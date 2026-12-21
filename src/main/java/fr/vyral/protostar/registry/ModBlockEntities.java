@@ -9,6 +9,7 @@ import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
 import java.util.List;
 import java.util.Set;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -31,6 +32,7 @@ public final class ModBlockEntities {
 	public static void initialize() {
 		for (BlockEntityType<? extends MachineBlockEntity> type : MACHINES) {
 			EnergyStorage.SIDED.registerForBlockEntity(MachineBlockEntity::energyFrom, type);
+			FluidStorage.SIDED.registerForBlockEntity(MachineBlockEntity::fluidsFrom, type);
 		}
 		EnergyStorage.SIDED.registerForBlockEntity((cable, side) -> cable.entrance(), ENERGY_CABLE);
 	}

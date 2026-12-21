@@ -12,10 +12,13 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -90,7 +93,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		}
 	};
 	protected final MachineEnergy energy;
+	protected final List<MachineTank> tanks;
 	private final EnergyStorage[] sideEnergy = new EnergyStorage[6];
+	@SuppressWarnings("unchecked")
+	private final Storage<FluidVariant>[] sideFluids = new Storage[6];
 	private FaceLayout faces = FaceLayout.OPEN;
 	protected Modifiers modifiers = Modifiers.NONE;
 
@@ -118,8 +124,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		this.kind = kind;
 		this.items = NonNullList.withSize(kind.slots().size(), ItemStack.EMPTY);
 		this.energy = new MachineEnergy(kind.capacity(), this::markUnsaved);
+		this.tanks = kind.tanks().stream().map(spec -> new MachineTank(spec, this::markUnsaved)).toList();
 		for (Direction side : Direction.values()) {
 			sideEnergy[side.ordinal()] = new SideEnergy(side);
+			sideFluids[side.ordinal()] = sideFluids(side);
 		}
 	}
 
@@ -282,6 +290,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		int speed = count(UpgradeType.SPEED);
 		modifiers = new Modifiers(1 + 0.5F * speed, (1 + 0.8F * speed) * (float) Math.pow(0.8, count(UpgradeType.EFFICIENCY)), count(UpgradeType.SILENCE) > 0);
 		energy.setCapacity(kind.capacity() * (1 + count(UpgradeType.CAPACITY)));
+		tanks.forEach(tank -> tank.setMultiplier(1 + count(UpgradeType.CAPACITY)));
 	}
 
 	// ---- Sides
@@ -358,6 +367,50 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		public long getCapacity() {
 			return energy.capacity();
 		}
+	}
+
+	// ---- Fluids
+
+	/** The tanks seen from a side: what may enter goes to the inputs, what may leave comes from the outputs. */
+	public @Nullable Storage<FluidVariant> fluidsFrom(@Nullable Direction side) {
+		if (side == null || tanks.isEmpty()) {
+			return null;
+		}
+		FaceMode mode = face(side);
+		return mode.insertsFluids() || mode.extractsFluids() ? sideFluids[side.ordinal()] : null;
+	}
+
+	private Storage<FluidVariant> sideFluids(Direction side) {
+		List<Storage<FluidVariant>> parts = new ArrayList<>();
+		for (MachineTank tank : tanks) {
+			TankSpec.Role role = tank.spec().role();
+			parts.add(new FilteringStorage<>(tank) {
+				@Override
+				protected boolean canInsert(FluidVariant fluid) {
+					return !isRemoved() && role != TankSpec.Role.OUTPUT && face(side).insertsFluids();
+				}
+
+				@Override
+				protected boolean canExtract(FluidVariant fluid) {
+					return !isRemoved() && role != TankSpec.Role.INPUT && face(side).extractsFluids();
+				}
+
+				@Override
+				public boolean supportsInsertion() {
+					return canInsert(FluidVariant.blank());
+				}
+
+				@Override
+				public boolean supportsExtraction() {
+					return canExtract(FluidVariant.blank());
+				}
+			});
+		}
+		return new CombinedStorage<>(parts);
+	}
+
+	public List<MachineTank> tanks() {
+		return tanks;
 	}
 
 	// ---- Items
@@ -463,7 +516,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	/** Whether breaking the machine would lose something if it did not drop itself. */
 	public boolean hasSomethingToKeep() {
-		return !isEmpty() || !modules.isEmpty() || energy.amount() > 0;
+		return !isEmpty() || !modules.isEmpty() || energy.amount() > 0 || tanks.stream().anyMatch(tank -> tank.amount > 0);
 	}
 
 	// ---- Saving
@@ -505,7 +558,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			work.add(value);
 			busy |= value != 0;
 		}
-		return new MachineMemory(faces, ItemContainerContents.fromItems(modules.getItems()), busy ? work : List.of());
+		return new MachineMemory(faces, ItemContainerContents.fromItems(modules.getItems()), busy ? work : List.of(),
+				tanks.stream().anyMatch(tank -> tank.amount > 0) ? tanks.stream().map(MachineTank::content).toList() : List.of());
 	}
 
 	private void remember(MachineMemory memory) {
@@ -521,6 +575,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			work[index] = index < memory.work().size() ? memory.work().get(index) : 0;
 		}
 		loadWork(work);
+		for (int index = 0; index < tanks.size(); index++) {
+			tanks.get(index).setContent(index < memory.tanks().size() ? memory.tanks().get(index) : MachineTank.Content.EMPTY);
+		}
 	}
 
 	@Override
@@ -558,7 +615,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	private Visual currentVisual() {
 		return new Visual(status, statusValue, Math.round(intensity() * 32) / 32F, Math.round(energy.ratio() * 64) / 64F, modifiers.silent(),
-				displayedItems().stream().map(stack -> stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1)).toList());
+				displayedItems().stream().map(stack -> stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1)).toList(),
+				tanks.stream().map(tank -> new Visual.Level(tank.variant, Math.round(tank.ratio() * 64) / 64F)).toList());
 	}
 
 	private void syncVisual(ServerLevel level) {
@@ -646,7 +704,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	}
 
 	public MachineView view() {
-		return new MachineView(energy.amount(), energy.capacity(), energyRate(), intensity(), secondaryGauge(), progress(), status, statusValue, faces);
+		return new MachineView(energy.amount(), energy.capacity(), energyRate(), intensity(), secondaryGauge(), progress(), status, statusValue, faces,
+				tanks.stream().map(tank -> new MachineView.TankView(tank.variant, tank.amount, tank.getCapacity())).toList());
 	}
 
 	public MachineKind kind() {
