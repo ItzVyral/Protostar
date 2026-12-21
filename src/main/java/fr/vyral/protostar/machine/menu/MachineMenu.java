@@ -92,6 +92,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 				case OUTPUT -> false;
 				case FUEL -> stack.has(DataComponents.COOKING_FUEL);
 				case INPUT -> kind == MachineKind.ROLLER_MILL ? ModRecipes.canMill(player.level(), stack)
+						: kind == MachineKind.CENTRIFUGE ? ModRecipes.canCentrifuge(player.level(), stack)
 						: player.level().recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack);
 			};
 		}

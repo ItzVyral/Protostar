@@ -1,12 +1,14 @@
 package fr.vyral.protostar.machine;
 
 import com.mojang.serialization.Codec;
+import fr.vyral.protostar.registry.ModFluids;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.material.Fluids;
 
 /** Everything the shared machine code must know about a machine: slots, energy limits, allowed settings. */
 public enum MachineKind {
@@ -27,11 +29,35 @@ public enum MachineKind {
 	BATTERY(200_000, 320, 320,
 			List.of(),
 			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.CLOSED),
-			EnumSet.of(UpgradeType.CAPACITY));
+			EnumSet.of(UpgradeType.CAPACITY)),
+	/** Holds any fluid or gas, one at a time. */
+	FLUID_TANK(0, 0, 0,
+			List.of(),
+			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.CAPACITY),
+			List.of(new TankSpec(TankSpec.Role.STORAGE, 16, fluid -> true))),
+	HOSE_PUMP(10_000, 160, 0,
+			List.of(),
+			Modes.FLUID,
+			EnumSet.allOf(UpgradeType.class),
+			List.of(new TankSpec(TankSpec.Role.OUTPUT, 4, fluid -> true))),
+	ELECTROLYZER(20_000, 320, 0,
+			List.of(),
+			Modes.FLUID,
+			EnumSet.allOf(UpgradeType.class),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(Fluids.WATER)), new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true),
+					new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true))),
+	CENTRIFUGE(20_000, 320, 0,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 63, 18), new SlotSpec(SlotSpec.Role.INPUT, 117, 18),
+					new SlotSpec(SlotSpec.Role.OUTPUT, 63, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 117, 56)),
+			List.of(FaceMode.values()),
+			EnumSet.allOf(UpgradeType.class),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.OXYGEN))));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
 	private static final class Modes {
 		static final List<FaceMode> SOLID = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.ENERGY, FaceMode.CLOSED);
+		static final List<FaceMode> FLUID = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.ENERGY, FaceMode.FLUID, FaceMode.CLOSED);
 	}
 
 	public static final int UPGRADE_SLOTS = 4;

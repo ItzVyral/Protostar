@@ -158,6 +158,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		return List.of();
 	}
 
+	/** One more thing the animation must know, such as the length of a hose. */
+	protected float detail() {
+		return 0;
+	}
+
 	/** Extra gauge of the interface, between 0 and 1. For instance the fuel left in a generator. */
 	protected float secondaryGauge() {
 		return 0;
@@ -254,6 +259,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	}
 
 	public int comparatorSignal() {
+		if (kind == MachineKind.FLUID_TANK) {
+			return tanks.getFirst().amount == 0 ? 0 : 1 + (int) (tanks.getFirst().ratio() * 14);
+		}
+		if (items.isEmpty() && kind.maxExtract() == 0) {
+			return 0;
+		}
 		if (kind == MachineKind.BATTERY || kind == MachineKind.FIREBOX_GENERATOR) {
 			return energy.amount() == 0 ? 0 : 1 + (int) (energy.ratio() * 14);
 		}
@@ -616,7 +627,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	private Visual currentVisual() {
 		return new Visual(status, statusValue, Math.round(intensity() * 32) / 32F, Math.round(energy.ratio() * 64) / 64F, modifiers.silent(),
 				displayedItems().stream().map(stack -> stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1)).toList(),
-				tanks.stream().map(tank -> new Visual.Level(tank.variant, Math.round(tank.ratio() * 64) / 64F)).toList());
+				tanks.stream().map(tank -> new Visual.Level(tank.variant, Math.round(tank.ratio() * 64) / 64F)).toList(),
+				Math.round(detail() * 4) / 4F);
 	}
 
 	private void syncVisual(ServerLevel level) {

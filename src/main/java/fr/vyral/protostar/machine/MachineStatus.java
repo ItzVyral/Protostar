@@ -19,7 +19,18 @@ public enum MachineStatus {
 	DISCHARGING(Signal.ON),
 	BATTERY_IDLE(Signal.OFF),
 	BATTERY_EMPTY(Signal.OFF),
-	BATTERY_FULL(Signal.OFF);
+	BATTERY_FULL(Signal.OFF),
+	FILLING(Signal.ON),
+	EMPTYING(Signal.ON),
+	TANK_IDLE(Signal.OFF),
+	TANK_EMPTY(Signal.OFF),
+	TANK_FULL(Signal.OFF),
+	LOWERING(Signal.ON),
+	NOTHING_TO_PUMP(Signal.BLOCKED),
+	WAITING_WATER(Signal.OFF),
+	WAITING_OXYGEN(Signal.BLOCKED),
+	/** Runs, but at a third of its speed. */
+	UNBALANCED(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 
