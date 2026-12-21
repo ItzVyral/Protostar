@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.recipe.CentrifugingRecipe;
 import fr.vyral.protostar.recipe.MillingRecipe;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
@@ -64,6 +65,12 @@ final class ModRecipeProvider extends FabricRecipeProvider {
 				mill("iron_dust_from_block", Ingredient.of(Items.RAW_IRON_BLOCK), ModItems.IRON_DUST, 18, 800);
 				mill("copper_dust_from_block", Ingredient.of(Items.RAW_COPPER_BLOCK), ModItems.COPPER_DUST, 18, 800);
 				mill("gold_dust_from_block", Ingredient.of(Items.RAW_GOLD_BLOCK), ModItems.GOLD_DUST, 18, 800);
+				spin("iron_dust_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.IRON_RAW_MATERIALS)), ModItems.IRON_DUST, 3);
+				spin("copper_dust_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_RAW_MATERIALS)), ModItems.COPPER_DUST, 3);
+				spin("gold_dust_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.GOLD_RAW_MATERIALS)), ModItems.GOLD_DUST, 3);
+				spin("iron_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.IRON_ORES)), ModItems.IRON_DUST, 3);
+				spin("copper_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_ORES)), ModItems.COPPER_DUST, 10);
+				spin("gold_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.GOLD_ORES)), ModItems.GOLD_DUST, 3);
 				mill("cobblestone", Ingredient.of(Items.STONE), Items.COBBLESTONE, 1, 60);
 				mill("gravel", Ingredient.of(Items.COBBLESTONE), Items.GRAVEL, 1, 60);
 				mill("sand", Ingredient.of(Items.GRAVEL), Items.SAND, 1, 60);
@@ -80,6 +87,11 @@ final class ModRecipeProvider extends FabricRecipeProvider {
 			private void metal(String name, Item dust, Item ingot, float experience) {
 				oreSmelting(List.of(dust), RecipeCategory.MISC, CookingBookCategory.MISC, ingot, experience, 200, name + "_ingot");
 				oreBlasting(List.of(dust), RecipeCategory.MISC, CookingBookCategory.MISC, ingot, experience, 100, name + "_ingot");
+			}
+
+			private void spin(String name, Ingredient ingredient, Item result, int count) {
+				output.accept(ResourceKey.create(Registries.RECIPE, Protostar.id("centrifuging/" + name)),
+						new CentrifugingRecipe(ingredient, new ItemStackTemplate(result, count), CentrifugingRecipe.DEFAULT_TIME, CentrifugingRecipe.DEFAULT_OXYGEN), null);
 			}
 
 			private void mill(String name, Ingredient ingredient, Item result, int count, int time) {

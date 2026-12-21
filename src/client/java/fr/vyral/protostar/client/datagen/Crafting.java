@@ -37,7 +37,14 @@ final class Crafting {
 			entry('G', null, ModItems.GOLD_DUST),
 			entry('L', null, Items.LAPIS_LAZULI),
 			entry('w', ItemTags.WOOL, Items.WOOL.white()),
-			entry('p', null, Items.PAPER));
+			entry('p', null, Items.PAPER),
+			entry('P', null, Items.PISTON),
+			entry('b', null, Items.BUCKET),
+			entry('d', ConventionalItemTags.GOLD_INGOTS, Items.GOLD_INGOT),
+			entry('l', null, Items.LEATHER),
+			entry('z', null, Items.BLAZE_ROD),
+			entry('T', null, ModBlocks.FLUID_TANK),
+			entry('t', null, ModBlocks.FLUID_PIPE));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
 
@@ -49,6 +56,12 @@ final class Crafting {
 		shaped("coil_furnace", ModBlocks.COIL_FURNACE, 1, "ooo", "gMg", "rFr");
 		shaped("energy_cable", ModBlocks.ENERGY_CABLE, 6, "gog");
 		shaped("battery", ModBlocks.BATTERY, 1, "gog", "gRg", "iMi");
+		shaped("fluid_tank", ModBlocks.FLUID_TANK, 1, "igi", "gMg", "igi");
+		shaped("fluid_pipe", ModBlocks.FLUID_PIPE, 6, "igi");
+		shaped("hose_pump", ModBlocks.HOSE_PUMP, 1, "iPi", "oMo", "rtr");
+		shaped("electrolyzer", ModBlocks.ELECTROLYZER, 1, "ToT", "oMo", "rRr");
+		shaped("centrifuge", ModBlocks.CENTRIFUGE, 1, "bib", "oMo", "dRd");
+		shaped("jetpack", ModItems.JETPACK, 1, "TlT", "oMo", "z z");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

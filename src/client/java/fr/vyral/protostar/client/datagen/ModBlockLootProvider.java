@@ -25,7 +25,9 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 	public void generate() {
 		dropSelf(ModBlocks.MACHINE_CASING);
 		dropSelf(ModBlocks.ENERGY_CABLE);
-		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY)) {
+		dropSelf(ModBlocks.FLUID_PIPE);
+		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY,
+				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE)) {
 			add(machine, dropWithContent(machine));
 		}
 	}
