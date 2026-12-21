@@ -1,0 +1,19 @@
+// The sheath, repeated every 4 pixels, with its strip of light. The light follows the rows.
+color n #1B3347
+grid
+fnndfnndfnndfnnd
+ennbennbennbennb
+ennbennbennbennb
+ennbennbennbennb
+fnndfnndfnndfnnd
+ennbennbennbennb
+ennbennbennbennb
+ennbennbennbennb
+fnndfnndfnndfnnd
+ennbennbennbennb
+ennbennbennbennb
+ennbennbennbennb
+fnndfnndfnndfnnd
+ennbennbennbennb
+ennbennbennbennb
+ennbennbennbennb
