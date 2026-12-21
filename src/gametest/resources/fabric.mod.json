@@ -12,6 +12,7 @@
 			"fr.vyral.protostar.test.MachineGameTest",
 			"fr.vyral.protostar.test.CableGameTest",
 			"fr.vyral.protostar.test.FactoryGameTest",
+			"fr.vyral.protostar.test.FluidGameTest",
 			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest"]
