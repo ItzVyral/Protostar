@@ -100,7 +100,7 @@ public final class RollerMillBlockEntity extends PoweredMachineBlockEntity {
 
 	@Override
 	protected List<ItemStack> displayedItems() {
-		return List.of(getItem(INPUT));
+		return List.of(getItem(INPUT), getItem(OUTPUTS[0]).isEmpty() ? getItem(OUTPUTS[1]) : getItem(OUTPUTS[0]));
 	}
 
 	@Override
