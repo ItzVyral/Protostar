@@ -8,7 +8,9 @@
 		"main": ["fr.vyral.protostar.test.TestBlocks"],
 		"fabric-gametest": [
 			"fr.vyral.protostar.test.EnergyApiGameTest",
-			"fr.vyral.protostar.test.ContentGameTest"
+			"fr.vyral.protostar.test.ContentGameTest",
+			"fr.vyral.protostar.test.MachineGameTest",
+			"fr.vyral.protostar.test.CableGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest"]
 	},
