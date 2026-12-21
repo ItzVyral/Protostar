@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=east,signal=blocked": {
+      "model": "protostar:block/firebox_generator_blocked",
+      "y": 90
+    },
+    "facing=east,signal=off": {
+      "model": "protostar:block/firebox_generator",
+      "y": 90
+    },
+    "facing=east,signal=on": {
+      "model": "protostar:block/firebox_generator_on",
+      "y": 90
+    },
+    "facing=north,signal=blocked": {
+      "model": "protostar:block/firebox_generator_blocked"
+    },
+    "facing=north,signal=off": {
+      "model": "protostar:block/firebox_generator"
+    },
+    "facing=north,signal=on": {
+      "model": "protostar:block/firebox_generator_on"
+    },
+    "facing=south,signal=blocked": {
+      "model": "protostar:block/firebox_generator_blocked",
+      "y": 180
+    },
+    "facing=south,signal=off": {
+      "model": "protostar:block/firebox_generator",
+      "y": 180
+    },
+    "facing=south,signal=on": {
+      "model": "protostar:block/firebox_generator_on",
+      "y": 180
+    },
+    "facing=west,signal=blocked": {
+      "model": "protostar:block/firebox_generator_blocked",
+      "y": 270
+    },
+    "facing=west,signal=off": {
+      "model": "protostar:block/firebox_generator",
+      "y": 270
+    },
+    "facing=west,signal=on": {
+      "model": "protostar:block/firebox_generator_on",
+      "y": 270
+    }
+  }
+}

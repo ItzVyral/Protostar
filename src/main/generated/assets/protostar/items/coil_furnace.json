@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "protostar:block/coil_furnace_item"
+  }
+}

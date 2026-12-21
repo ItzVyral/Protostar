@@ -1,0 +1,295 @@
+package fr.vyral.protostar.client.datagen;
+
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.cable.Flow;
+import fr.vyral.protostar.machine.Signal;
+import java.util.Locale;
+import java.util.function.Predicate;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+
+/**
+ * The shapes of the blocks, all facing north. They share one skeleton (brass brackets, steel beams, enamel panels)
+ * and each machine opens it in its own way, to be recognised by its silhouette alone.
+ * Moving parts are left out: the block entity renderers draw them. The "item" variants show them standing still.
+ */
+final class MachineModels {
+	private MachineModels() {
+	}
+
+	private static Identifier block(String name) {
+		return Protostar.id("block/" + name);
+	}
+
+	private static BoxModel start(String... textures) {
+		BoxModel model = new BoxModel().texture("particle", block("machine_casing")).texture("shell", block("machine_casing"))
+				.texture("steel", block("steel")).texture("brass", block("brass")).texture("lamps", block("lamps"));
+		for (String texture : textures) {
+			model.texture(texture, block(texture));
+		}
+		return model;
+	}
+
+	// ---- Skeleton
+
+	/**
+	 * Brass brackets flush with the block, steel beams half a pixel behind.
+	 * Recessed beams would leave a slit between two casings: a thin dark seal behind each beam closes it.
+	 */
+	private static void frame(BoxModel model, double height, Predicate<Direction[]> hasBeam) {
+		double[] top = {16, height, 16};
+		for (Direction.Axis along : Direction.Axis.values()) {
+			Direction.Axis u = Direction.Axis.values()[(along.ordinal() + 1) % 3];
+			Direction.Axis v = Direction.Axis.values()[(along.ordinal() + 2) % 3];
+			for (Direction.AxisDirection uSide : Direction.AxisDirection.values()) {
+				for (Direction.AxisDirection vSide : Direction.AxisDirection.values()) {
+					Direction[] sides = {Direction.get(uSide, u), Direction.get(vSide, v)};
+					if (hasBeam.test(sides)) {
+						beam(model, top, along, sides[0], sides[1]);
+					}
+				}
+			}
+		}
+		for (int corner = 0; corner < 8; corner++) {
+			double x = (corner & 1) == 0 ? 0 : 13;
+			boolean high = (corner & 2) != 0;
+			double z = (corner & 4) == 0 ? 0 : 13;
+			double y = high ? height - 3 : 0;
+			model.box(x, y, z, x + 3, y + 3, z + 3, box -> box.all("shell").drawnAt(0, high ? 16 - height : 0, 0));
+		}
+	}
+
+	/** The beam running along an axis, on the edge shared by the two given sides, with its two seals. */
+	private static void beam(BoxModel model, double[] top, Direction.Axis along, Direction first, Direction second) {
+		double[] from = new double[3];
+		double[] to = new double[3];
+		span(from, to, along, 3, top[along.ordinal()] - 3);
+		depth(from, to, top, first, 0.5, 3);
+		depth(from, to, top, second, 0.5, 3);
+		double lift = first == Direction.UP || second == Direction.UP ? 16 - top[1] : 0;
+		model.box(from, to, box -> box.all("shell").drawnAt(0, lift, 0)
+				.without(Direction.get(Direction.AxisDirection.NEGATIVE, along), Direction.get(Direction.AxisDirection.POSITIVE, along)));
+		seal(model, top, along, first, second);
+		seal(model, top, along, second, first);
+	}
+
+	/** Fills the half pixel between the beam and the block edge on one side, two pixels behind the other side. */
+	private static void seal(BoxModel model, double[] top, Direction.Axis along, Direction edge, Direction facing) {
+		double[] from = new double[3];
+		double[] to = new double[3];
+		span(from, to, along, 3, top[along.ordinal()] - 3);
+		depth(from, to, top, edge, 0, 0.5);
+		depth(from, to, top, facing, 2, 2);
+		model.box(from, to, box -> box.face(facing, "shell", 4, 12, 12, 13));
+	}
+
+	private static void span(double[] from, double[] to, Direction.Axis axis, double start, double end) {
+		from[axis.ordinal()] = start;
+		to[axis.ordinal()] = end;
+	}
+
+	/** Places a box between two depths, measured inwards from the given side of the machine. */
+	private static void depth(double[] from, double[] to, double[] top, Direction side, double near, double far) {
+		boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+		double end = top[side.getAxis().ordinal()];
+		span(from, to, side.getAxis(), positive ? end - far : near, positive ? end - near : far);
+	}
+
+	/** The status lamp: dark, cyan or orange. */
+	private static void lamp(BoxModel model, double x, double y, double z, Signal signal) {
+		int u = signal.ordinal() * 4;
+		model.box(x - 0.4, y - 0.4, z - 0.3, x + 2.4, y + 2.4, z + 0.5, "brass");
+		model.box(x, y, z - 0.6, x + 2, y + 2, z, box -> {
+			for (Direction side : Direction.values()) {
+				box.face(side, "lamps", u, 0, u + 4, 4);
+			}
+			box.without(Direction.SOUTH).glowing(signal == Signal.OFF ? 0 : 15);
+		});
+	}
+
+	// ---- Blocks
+
+	static BoxModel casing() {
+		BoxModel model = start();
+		model.box(1.5, 1.5, 1.5, 14.5, 14.5, 14.5, "shell");
+		frame(model, 16, sides -> true);
+		return model;
+	}
+
+	/** A low stove with a barred window on the fire, and behind it a hood with a chimney and two pistons. */
+	static BoxModel fireboxGenerator(Signal signal, boolean item) {
+		BoxModel model = start("firebox_chamber", "coal_bed", "vent");
+		frame(model, 12, sides -> true);
+		// The chamber is hollow: a back, two walls, a floor and a ceiling lined with bricks.
+		model.box(1.5, 1.5, 8, 14.5, 10.5, 14.5, box -> box.all("shell").drawnAt(0, 2, 0).face(Direction.NORTH, "firebox_chamber").without(Direction.UP));
+		model.box(1.5, 1.5, 1.5, 3, 10.5, 8, box -> box.all("shell").drawnAt(0, 2, 0).face(Direction.EAST, "firebox_chamber"));
+		model.box(13, 1.5, 1.5, 14.5, 10.5, 8, box -> box.all("shell").drawnAt(0, 2, 0).face(Direction.WEST, "firebox_chamber"));
+		model.box(3, 1.5, 1.5, 13, 3, 8, box -> box.all("shell").face(Direction.UP, "firebox_chamber").without(Direction.WEST, Direction.EAST));
+		model.box(3, 9, 1.5, 13, 10.5, 8, box -> box.all("shell").face(Direction.DOWN, "firebox_chamber").without(Direction.WEST, Direction.EAST).face(Direction.UP, "vent", 3, 3.5, 13, 10));
+		model.box(3, 3, 2.5, 13, 4.2, 8, box -> box.face(Direction.UP, "coal_bed").face(Direction.NORTH, "coal_bed"));
+		for (double x : new double[] {5, 7.7, 10.4}) {
+			model.box(x, 3, 0.9, x + 0.6, 9, 1.4, "steel");
+		}
+		model.box(6, 5.6, 0.4, 10, 6.4, 0.9, "brass");
+		// Hood, chimney, and the two sockets where the pistons slide.
+		model.box(1, 10.5, 8, 15, 14, 15, box -> box.all("steel").without(Direction.DOWN));
+		model.box(10.5, 14, 9.5, 14.5, 16, 13.5, box -> box.all("steel").face(Direction.UP, "lamps", 12, 0, 16, 4));
+		model.box(10, 14, 9, 15, 14.6, 14, "brass");
+		for (double x : new double[] {2, 6}) {
+			model.box(x, 14, 9.75, x + 3.5, 14.5, 13.25, box -> box.all("brass").face(Direction.UP, "lamps", 12, 0, 16, 4));
+			if (item) {
+				piston(model, x + 0.75);
+			}
+		}
+		lamp(model, 11, 0.7, 0.5, signal);
+		return model;
+	}
+
+	private static void piston(BoxModel model, double x) {
+		model.box(x + 0.5, 14.5, 11, x + 1.5, 15.2, 12, "steel");
+		model.box(x, 15.2, 10.5, x + 2, 16, 12.5, "brass");
+	}
+
+	/** A heavy base and two towers holding the rollers in the open: items are seen being crushed. */
+	static BoxModel rollerMill(Signal signal, boolean item) {
+		BoxModel model = start("mill_deck", "mill_roller");
+		model.texture("dark", block("furnace_inside"));
+		frame(model, 16, sides -> sides[0] == Direction.DOWN || sides[1] == Direction.DOWN);
+		model.box(1.5, 1.5, 1.5, 14.5, 8, 14.5, box -> box.all("shell").drawnAt(0, 3, 0).without(Direction.UP));
+		model.box(0.5, 8, 0.5, 15.5, 9, 15.5, box -> box.all("steel").face(Direction.UP, "mill_deck"));
+		for (double x : new double[] {0, 13}) {
+			double outside = x == 0 ? 0.5 : 13;
+			model.box(outside, 9, 1, outside + 2.5, 15, 15, box -> box.all("steel").without(Direction.DOWN));
+			model.box(outside, 3, 1, outside + 1, 8, 3, "steel");
+			model.box(outside, 3, 13, outside + 1, 8, 15, "steel");
+			double plate = x == 0 ? 0 : 15.5;
+			for (double z : new double[] {3.25, 9.75}) {
+				model.box(plate, 10.75, z, plate + 0.5, 13.75, z + 3, box -> box.all("brass").drawnAt(0, 0, -z));
+			}
+		}
+		// The chute where the dust comes out.
+		model.box(4, 3.2, 1.3, 12, 6.8, 1.5, box -> box.face(Direction.NORTH, "dark", 0, 12.5, 8, 16));
+		model.box(3.5, 6.8, 0.6, 12.5, 7.5, 1.5, "brass");
+		model.box(3.5, 2.8, 0, 12.5, 3.4, 1.5, "brass");
+		if (item) {
+			model.box(3, 9.6, 1.9, 13, 14.9, 7.2, "mill_roller");
+			model.box(3, 9.6, 8.6, 13, 14.9, 13.9, "mill_roller");
+		}
+		lamp(model, 12.6, 5, 1.5, signal);
+		return model;
+	}
+
+	/** A wide oven, open at the front: three items cook on a rack under the coils. */
+	static BoxModel coilFurnace(Signal signal, boolean item) {
+		BoxModel model = start("furnace_inside", "furnace_grid", "vent");
+		frame(model, 16, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
+				&& (sides[0] == Direction.NORTH || sides[1] == Direction.NORTH)));
+		for (double x : new double[] {0.5, 14}) {
+			model.box(x, 3, 0.5, x + 1.5, 13, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+		}
+		model.box(1.5, 1.5, 12, 14.5, 14.5, 14.5, box -> box.all("shell").face(Direction.NORTH, "furnace_inside"));
+		model.box(1.5, 1.5, 1.5, 2, 14.5, 12, box -> box.all("shell").face(Direction.EAST, "furnace_inside"));
+		model.box(14, 1.5, 1.5, 14.5, 14.5, 12, box -> box.all("shell").face(Direction.WEST, "furnace_inside"));
+		model.box(2, 1.5, 1.5, 14, 4, 12, box -> box.all("shell").face(Direction.UP, "furnace_inside").face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
+		model.box(2, 12.5, 1.5, 14, 14.5, 12, box -> box.all("shell").face(Direction.DOWN, "furnace_inside").face(Direction.NORTH, "steel").face(Direction.UP, "vent")
+				.without(Direction.WEST, Direction.EAST));
+		model.box(2, 5.6, 2, 14, 5.6, 12, box -> box.face(Direction.UP, "furnace_grid").face(Direction.DOWN, "furnace_grid"));
+		model.box(2, 5.2, 1.6, 14, 6, 2.2, "steel");
+		if (item) {
+			model.texture("coil", block("item_coil"));
+			for (double z : new double[] {3, 6, 9}) {
+				model.box(2, 10.4, z, 14, 11.8, z + 1.4, "coil");
+			}
+		}
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	/** A glass column between two heavy caps. */
+	static BoxModel battery(Signal signal, boolean item) {
+		BoxModel model = start("battery_glass", "energy");
+		for (double y : new double[] {0, 13}) {
+			boolean high = y > 0;
+			model.box(2.5, high ? 13 : 0.5, 2.5, 13.5, high ? 15.5 : 3, 13.5, "steel");
+			for (int corner = 0; corner < 4; corner++) {
+				double x = (corner & 1) == 0 ? 2 : 11;
+				double z = (corner & 2) == 0 ? 2 : 11;
+				model.box(x, y, z, x + 3, y + 3, z + 3, box -> box.all("shell").drawnAt(x == 2 ? -2 : 2, 0, z == 2 ? -2 : 2));
+			}
+		}
+		for (int corner = 0; corner < 4; corner++) {
+			double x = (corner & 1) == 0 ? 2.5 : 12;
+			double z = (corner & 2) == 0 ? 2.5 : 12;
+			model.box(x, 3, z, x + 1.5, 13, z + 1.5, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+		}
+		model.box(6, 15.5, 6, 10, 16, 10, "brass");
+		model.box(4, 3, 4, 12, 13, 12, box -> box.all("battery_glass").without(Direction.UP, Direction.DOWN));
+		if (item) {
+			model.box(5, 3, 5, 11, 8, 11, box -> box.all("energy").without(Direction.DOWN).glowing(15));
+		}
+		lamp(model, 7, 0.6, 2.5, signal);
+		return model;
+	}
+
+	// ---- Cable
+
+	private static String suffix(Flow flow) {
+		return "_" + flow.getSerializedName();
+	}
+
+	static BoxModel cableCore(Flow flow) {
+		String core = flow == Flow.NONE ? "cable_core" : "cable_core" + suffix(flow);
+		return start().texture("core", block(core)).box(5, 5, 5, 11, 11, 11, box -> box.all("core").glowing(flow == Flow.NONE ? 0 : 6));
+	}
+
+	/**
+	 * Half a cable: the northern one goes from the edge to the core, the southern one from the core to the edge.
+	 * The light is placed along the whole block, so that pulses run from cable to cable without a jump.
+	 */
+	static BoxModel cableArm(Flow flow, boolean south) {
+		BoxModel model = start("cable_arm").texture("light", block("cable_light" + suffix(flow)));
+		arm(model, flow, south);
+		return model;
+	}
+
+	private static void arm(BoxModel model, Flow flow, boolean south) {
+		double z1 = south ? 11 : 0;
+		double z2 = south ? 16 : 5;
+		double ring = south ? 15 : 0;
+		Direction inside = south ? Direction.NORTH : Direction.SOUTH;
+		model.box(6, 6, z1, 10, 10, z2, box -> {
+			alongRows(box, "cable_arm", 0, 4, z1, z2);
+			box.face(inside.getOpposite(), "steel", 6, 6, 10, 10);
+		});
+		int glow = flow == Flow.NONE ? 0 : 15;
+		model.box(7, 5.95, z1, 9, 10.05, z2, box -> {
+			alongRows(box, "light", 0, 2, z1, z2);
+			box.without(Direction.WEST, Direction.EAST).glowing(glow);
+		});
+		model.box(5.95, 7, z1, 10.05, 9, z2, box -> {
+			alongRows(box, "light", 0, 2, z1, z2);
+			box.without(Direction.UP, Direction.DOWN).glowing(glow);
+		});
+		model.box(5.5, 5.5, ring, 10.5, 10.5, ring + 1, "brass");
+	}
+
+	/** Turns the texture so that its rows follow the z axis on the four long sides. */
+	private static void alongRows(BoxModel.Box box, String texture, double u1, double u2, double z1, double z2) {
+		box.face(Direction.UP, texture, u1, z1, u2, z2)
+				.face(Direction.DOWN, texture, u1, z1, u2, z2, 180)
+				.face(Direction.WEST, texture, u1, z1, u2, z2, 270)
+				.face(Direction.EAST, texture, u1, z1, u2, z2, 90);
+	}
+
+	static BoxModel cableItem() {
+		BoxModel model = start("cable_arm").texture("light", block("cable_light" + suffix(Flow.LOW))).texture("core", block("cable_core_low"));
+		model.box(5, 5, 5, 11, 11, 11, "core");
+		arm(model, Flow.LOW, false);
+		arm(model, Flow.LOW, true);
+		return model;
+	}
+
+	static String modelSuffix(Signal signal) {
+		return signal == Signal.OFF ? "" : "_" + signal.name().toLowerCase(Locale.ROOT);
+	}
+}

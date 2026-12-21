@@ -1,0 +1,215 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 180,
+          "texture": "#cable_arm",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            5.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#cable_arm",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            5.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#steel",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#cable_arm",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            5.0
+          ]
+        },
+        "west": {
+          "rotation": 270,
+          "texture": "#cable_arm",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        6.0,
+        0.0
+      ],
+      "to": [
+        10.0,
+        10.0,
+        5.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 180,
+          "texture": "#light",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            5.0
+          ]
+        },
+        "up": {
+          "texture": "#light",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        7.0,
+        5.95,
+        0.0
+      ],
+      "light_emission": 15,
+      "to": [
+        9.0,
+        10.05,
+        5.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "rotation": 90,
+          "texture": "#light",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            5.0
+          ]
+        },
+        "west": {
+          "rotation": 270,
+          "texture": "#light",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        5.95,
+        7.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "to": [
+        10.05,
+        9.0,
+        5.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            5.5,
+            15.0,
+            10.5,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            15.0,
+            5.5,
+            16.0,
+            10.5
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#brass",
+          "uv": [
+            5.5,
+            5.5,
+            10.5,
+            10.5
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            5.5,
+            5.5,
+            10.5,
+            10.5
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            5.5,
+            0.0,
+            10.5,
+            1.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            0.0,
+            5.5,
+            1.0,
+            10.5
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        5.5,
+        0.0
+      ],
+      "to": [
+        10.5,
+        10.5,
+        1.0
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "cable_arm": "protostar:block/cable_arm",
+    "lamps": "protostar:block/lamps",
+    "light": "protostar:block/cable_light_low",
+    "particle": "protostar:block/machine_casing",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel"
+  }
+}

@@ -1,13 +1,27 @@
 package fr.vyral.protostar.client.datagen;
 
+import fr.vyral.protostar.cable.CableBlock;
+import fr.vyral.protostar.cable.Flow;
+import fr.vyral.protostar.machine.MachineBlock;
+import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModItems;
+import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.PipeBlock;
 
 final class ModModelProvider extends FabricModelProvider {
 	ModModelProvider(FabricPackOutput output) {
@@ -17,71 +31,68 @@ final class ModModelProvider extends FabricModelProvider {
 	@Override
 	public void generateBlockStateModels(BlockModelGenerators generators) {
 		Identifier casing = ModelLocationUtils.getModelLocation(ModBlocks.MACHINE_CASING);
-		generators.modelOutput.accept(casing, casing(casing));
+		generators.modelOutput.accept(casing, MachineModels.casing());
 		generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.MACHINE_CASING, BlockModelGenerators.plainVariant(casing)));
+
+		machine(generators, ModBlocks.FIREBOX_GENERATOR, MachineModels::fireboxGenerator);
+		machine(generators, ModBlocks.ROLLER_MILL, MachineModels::rollerMill);
+		machine(generators, ModBlocks.COIL_FURNACE, MachineModels::coilFurnace);
+		machine(generators, ModBlocks.BATTERY, MachineModels::battery);
+		cable(generators);
+	}
+
+	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+				.with(PropertyDispatch.initial(MachineBlock.SIGNAL).generate(signal -> {
+					Identifier model = ModelLocationUtils.getModelLocation(block, MachineModels.modelSuffix(signal));
+					generators.modelOutput.accept(model, shape.apply(signal, false));
+					return BlockModelGenerators.plainVariant(model);
+				}))
+				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		Identifier item = ModelLocationUtils.getModelLocation(block, "_item");
+		generators.modelOutput.accept(item, shape.apply(Signal.ON, true));
+		generators.registerSimpleItemModel(block, item);
+	}
+
+	private static void cable(BlockModelGenerators generators) {
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(ModBlocks.ENERGY_CABLE);
+		for (Flow flow : Flow.values()) {
+			Identifier core = ModelLocationUtils.getModelLocation(ModBlocks.ENERGY_CABLE, "_core_" + flow.getSerializedName());
+			Identifier north = ModelLocationUtils.getModelLocation(ModBlocks.ENERGY_CABLE, "_north_" + flow.getSerializedName());
+			Identifier south = ModelLocationUtils.getModelLocation(ModBlocks.ENERGY_CABLE, "_south_" + flow.getSerializedName());
+			generators.modelOutput.accept(core, MachineModels.cableCore(flow));
+			generators.modelOutput.accept(north, MachineModels.cableArm(flow, false));
+			generators.modelOutput.accept(south, MachineModels.cableArm(flow, true));
+			parts.with(BlockModelGenerators.condition(CableBlock.FLOW, flow), BlockModelGenerators.plainVariant(core));
+			// Each axis turns both halves the same way, so that the light crosses the block in one direction.
+			arm(parts, flow, Direction.NORTH, north, BlockModelGenerators.NOP);
+			arm(parts, flow, Direction.SOUTH, south, BlockModelGenerators.NOP);
+			arm(parts, flow, Direction.EAST, north, BlockModelGenerators.Y_ROT_90);
+			arm(parts, flow, Direction.WEST, south, BlockModelGenerators.Y_ROT_90);
+			arm(parts, flow, Direction.UP, north, BlockModelGenerators.X_ROT_270);
+			arm(parts, flow, Direction.DOWN, south, BlockModelGenerators.X_ROT_270);
+		}
+		generators.blockStateOutput.accept(parts);
+		Identifier item = ModelLocationUtils.getModelLocation(ModBlocks.ENERGY_CABLE, "_item");
+		generators.modelOutput.accept(item, MachineModels.cableItem());
+		generators.registerSimpleItemModel(ModBlocks.ENERGY_CABLE, item);
+	}
+
+	private static void arm(MultiPartGenerator parts, Flow flow, Direction side, Identifier model, VariantMutator turn) {
+		MultiVariant variant = BlockModelGenerators.plainVariant(model).with(turn);
+		parts.with(BlockModelGenerators.condition(CableBlock.FLOW, flow).term(PipeBlock.PROPERTY_BY_DIRECTION.get(side), true), variant);
 	}
 
 	@Override
 	public void generateItemModels(ItemModelGenerators generators) {
-	}
-
-	/**
-	 * Brass brackets flush with the block, steel beams half a pixel behind, enamel panel one more pixel behind.
-	 * Recessed beams would leave a slit between two casings: a thin dark seal behind each beam closes it.
-	 */
-	private static BoxModel casing(Identifier texture) {
-		double panel = 1.5;
-		BoxModel model = new BoxModel().texture("particle", texture).texture("shell", texture);
-		model.box(panel, panel, panel, 16 - panel, 16 - panel, 16 - panel, "shell");
-		for (Direction.Axis along : Direction.Axis.values()) {
-			Direction.Axis u = Direction.Axis.values()[(along.ordinal() + 1) % 3];
-			Direction.Axis v = Direction.Axis.values()[(along.ordinal() + 2) % 3];
-			for (Direction.AxisDirection uSide : Direction.AxisDirection.values()) {
-				for (Direction.AxisDirection vSide : Direction.AxisDirection.values()) {
-					beam(model, along, Direction.get(uSide, u), Direction.get(vSide, v));
-				}
-			}
+		generators.generateFlatItem(ModItems.STAR_CHART, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.TUNING_WRENCH, ModelTemplates.FLAT_HANDHELD_ITEM);
+		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.IRON_DUST, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.COPPER_DUST, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.GOLD_DUST, ModelTemplates.FLAT_ITEM);
+		for (Item module : ModItems.MODULES.values()) {
+			generators.generateFlatItem(module, ModelTemplates.FLAT_ITEM);
 		}
-		for (int corner = 0; corner < 8; corner++) {
-			double x = (corner & 1) == 0 ? 0 : 13;
-			double y = (corner & 2) == 0 ? 0 : 13;
-			double z = (corner & 4) == 0 ? 0 : 13;
-			model.box(x, y, z, x + 3, y + 3, z + 3, "shell");
-		}
-		return model;
-	}
-
-	/** The beam running along an axis, on the edge shared by the two given sides, with its two seals. */
-	private static void beam(BoxModel model, Direction.Axis along, Direction first, Direction second) {
-		double[] from = new double[3];
-		double[] to = new double[3];
-		span(from, to, along, 3, 13);
-		depth(from, to, first, 0.5, 3);
-		depth(from, to, second, 0.5, 3);
-		model.box(from, to, box -> box.all("shell")
-				.without(Direction.get(Direction.AxisDirection.NEGATIVE, along), Direction.get(Direction.AxisDirection.POSITIVE, along)));
-		seal(model, along, first, second);
-		seal(model, along, second, first);
-	}
-
-	/** Fills the half pixel between the beam and the block edge on one side, two pixels behind the other side. */
-	private static void seal(BoxModel model, Direction.Axis along, Direction edge, Direction facing) {
-		double[] from = new double[3];
-		double[] to = new double[3];
-		span(from, to, along, 3, 13);
-		depth(from, to, edge, 0, 0.5);
-		depth(from, to, facing, 2, 2);
-		model.box(from, to, box -> box.face(facing, "shell", 4, 12, 12, 13));
-	}
-
-	private static void span(double[] from, double[] to, Direction.Axis axis, double start, double end) {
-		from[axis.ordinal()] = start;
-		to[axis.ordinal()] = end;
-	}
-
-	/** Places a box between two depths, measured inwards from the given side of the block. */
-	private static void depth(double[] from, double[] to, Direction side, double near, double far) {
-		boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-		span(from, to, side.getAxis(), positive ? 16 - far : near, positive ? 16 - near : far);
 	}
 }

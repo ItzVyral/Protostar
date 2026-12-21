@@ -1,0 +1,268 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_core_none"
+      },
+      "when": {
+        "flow": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_none"
+      },
+      "when": {
+        "flow": "none",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_none"
+      },
+      "when": {
+        "flow": "none",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_none",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "flow": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_none",
+        "y": 90
+      },
+      "when": {
+        "flow": "none",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_none",
+        "x": 270
+      },
+      "when": {
+        "flow": "none",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_none",
+        "x": 270
+      },
+      "when": {
+        "down": "true",
+        "flow": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_core_low"
+      },
+      "when": {
+        "flow": "low"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_low"
+      },
+      "when": {
+        "flow": "low",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_low"
+      },
+      "when": {
+        "flow": "low",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_low",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "flow": "low"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_low",
+        "y": 90
+      },
+      "when": {
+        "flow": "low",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_low",
+        "x": 270
+      },
+      "when": {
+        "flow": "low",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_low",
+        "x": 270
+      },
+      "when": {
+        "down": "true",
+        "flow": "low"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_core_high"
+      },
+      "when": {
+        "flow": "high"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_high"
+      },
+      "when": {
+        "flow": "high",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_high"
+      },
+      "when": {
+        "flow": "high",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_high",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "flow": "high"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_high",
+        "y": 90
+      },
+      "when": {
+        "flow": "high",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_high",
+        "x": 270
+      },
+      "when": {
+        "flow": "high",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_high",
+        "x": 270
+      },
+      "when": {
+        "down": "true",
+        "flow": "high"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_core_saturated"
+      },
+      "when": {
+        "flow": "saturated"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_saturated"
+      },
+      "when": {
+        "flow": "saturated",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_saturated"
+      },
+      "when": {
+        "flow": "saturated",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_saturated",
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "flow": "saturated"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_saturated",
+        "y": 90
+      },
+      "when": {
+        "flow": "saturated",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_north_saturated",
+        "x": 270
+      },
+      "when": {
+        "flow": "saturated",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/energy_cable_south_saturated",
+        "x": 270
+      },
+      "when": {
+        "down": "true",
+        "flow": "saturated"
+      }
+    }
+  ]
+}
