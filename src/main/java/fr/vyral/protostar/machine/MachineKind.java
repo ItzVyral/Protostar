@@ -11,7 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 /** Everything the shared machine code must know about a machine: slots, energy limits, allowed settings. */
 public enum MachineKind {
 	FIREBOX_GENERATOR(20_000, 0, 160,
-			List.of(new SlotSpec(SlotSpec.Role.FUEL, 80, 52)),
+			List.of(new SlotSpec(SlotSpec.Role.FUEL, 56, 52)),
 			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.ENERGY, FaceMode.CLOSED),
 			EnumSet.allOf(UpgradeType.class)),
 	ROLLER_MILL(10_000, 160, 0,
@@ -19,8 +19,8 @@ public enum MachineKind {
 			List.of(FaceMode.values()),
 			EnumSet.allOf(UpgradeType.class)),
 	COIL_FURNACE(10_000, 160, 0,
-			List.of(new SlotSpec(SlotSpec.Role.INPUT, 53, 18), new SlotSpec(SlotSpec.Role.INPUT, 80, 18), new SlotSpec(SlotSpec.Role.INPUT, 107, 18),
-					new SlotSpec(SlotSpec.Role.OUTPUT, 53, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 80, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 107, 56)),
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 63, 18), new SlotSpec(SlotSpec.Role.INPUT, 90, 18), new SlotSpec(SlotSpec.Role.INPUT, 117, 18),
+					new SlotSpec(SlotSpec.Role.OUTPUT, 63, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 90, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 117, 56)),
 			List.of(FaceMode.values()),
 			EnumSet.allOf(UpgradeType.class)),
 	/** Its input and output modes are about energy, since it holds no item. */
