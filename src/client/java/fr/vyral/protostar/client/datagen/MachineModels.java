@@ -141,6 +141,11 @@ final class MachineModels {
 				piston(model, x + 0.75);
 			}
 		}
+		if (item) {
+			model.texture("flame", block("flame")).texture("ember_glow", block("ember_glow"));
+			model.box(3, 4, 5, 13, 9, 5, box -> box.face(Direction.NORTH, "flame", 0, 4, 16, 16).glowing(15));
+			model.box(3, 4.25, 2.5, 13, 4.25, 8, box -> box.face(Direction.UP, "ember_glow").glowing(15));
+		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
 	}
