@@ -2,6 +2,8 @@ package fr.vyral.protostar.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.client.gadget.JetpackClient;
+import fr.vyral.protostar.client.render.JetpackRenderer;
 import fr.vyral.protostar.client.render.MachineEffects;
 import fr.vyral.protostar.client.render.MachineRenderers;
 import fr.vyral.protostar.client.screen.MachineScreen;
@@ -12,12 +14,14 @@ import fr.vyral.protostar.item.StarChartItem;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineViewPayload;
+import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
@@ -27,13 +31,16 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.WritableRegistry;
 
 public final class ProtostarClient implements ClientModInitializer {
+	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Protostar.id("main"));
 	public static final KeyMapping OBSERVATORY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.protostar.observatory",
-			InputConstants.Type.KEYBOARD, InputConstants.KEY_O, KeyMapping.Category.register(Protostar.id("main"))));
+			InputConstants.Type.KEYBOARD, InputConstants.KEY_O, CATEGORY));
 
 	@Override
 	@SuppressWarnings("unchecked")
 	public void onInitializeClient() {
 		MachineRenderers.register();
+		ArmorRenderer.register(JetpackRenderer::new, ModItems.JETPACK);
+		JetpackClient.initialize(CATEGORY);
 		MachineBlockEntity.clientEffects = MachineEffects::tick;
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.MACHINE, MachineScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(MachineViewPayload.TYPE, (payload, context) -> {
