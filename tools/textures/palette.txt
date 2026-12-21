@@ -1,0 +1,28 @@
+// Shell, dark to light. The hue slides from violet-blue to cold steel.
+a #0D1020
+b #141A2E
+c #1D2540
+d #2A3553
+e #3B4A66
+f #5B7090
+g #8FA3BD
+G #C9D3E0
+// Brass
+H #4E2C22
+h #7A4A2A
+i #B37A36
+j #D8A24A
+k #F6D88A
+// Plasma and heat, dark red to blue-white
+r #6E1F2E
+p #C93F33
+P #FF6A3D
+o #FFA04A
+y #FFDB7D
+w #FFF7DC
+W #DDF3FF
+// Energy
+n #14617F
+N #2BA9D1
+M #4DE1FF
+m #C4F7FF
