@@ -111,6 +111,10 @@
 	"screen.protostar.observatory.far": "Allume d'abord : %s",
 	"screen.protostar.observatory.progress": "%s / %s",
 	"screen.protostar.observatory.complete": "Constellation complète. L'usine double les minerais !",
+	"screen.protostar.observatory.star": "Ton étoile",
+	"screen.protostar.observatory.star.awakening": "Éveil : %s %%",
+	"screen.protostar.observatory.star.hint": "Elle dort encore.",
+	"screen.protostar.observatory.star.how": "Chaque succès la réveille un peu.",
 	"screen.protostar.observatory.recipe": "Fabrication",
 
 	"key.protostar.observatory": "Ouvrir l'Observatoire",

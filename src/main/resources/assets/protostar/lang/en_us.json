@@ -111,6 +111,10 @@
 	"screen.protostar.observatory.far": "Light first: %s",
 	"screen.protostar.observatory.progress": "%s / %s",
 	"screen.protostar.observatory.complete": "Constellation complete. Your factory doubles ores!",
+	"screen.protostar.observatory.star": "Your star",
+	"screen.protostar.observatory.star.awakening": "Awakening: %s%%",
+	"screen.protostar.observatory.star.hint": "Still asleep.",
+	"screen.protostar.observatory.star.how": "Each success wakes it a little.",
 	"screen.protostar.observatory.recipe": "Crafting",
 
 	"key.protostar.observatory": "Open the Observatory",
