@@ -161,17 +161,17 @@ final class PressureRenderers {
 			pose.rotateDegrees(Axis.YP, state.spin * (shaking ? 18 : 36));
 			pose.translate(-0.5F, 0, -0.5F);
 			collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> {
-				box(matrix, buffer, brass, 7, 9.6F, 7, 9, 13.6F, 9, state.lightCoords, WHITE);
-				box(matrix, buffer, steel, 1.4F, 11.8F, 7.2F, 14.6F, 12.8F, 8.8F, state.lightCoords, WHITE);
+				box(matrix, buffer, brass, 7, 12.2F, 7, 9, 15.6F, 9, state.lightCoords, WHITE);
+				box(matrix, buffer, steel, 1.4F, 14, 7.2F, 14.6F, 15, 8.8F, state.lightCoords, WHITE);
 				for (float x : new float[] {1.2F, 11.4F}) {
-					box(matrix, buffer, steel, x, 9.6F, 6.3F, x + 3.4F, 12.2F, 9.7F, state.lightCoords, WHITE);
-					box(matrix, buffer, brass, x - 0.1F, 11.4F, 6.2F, x + 3.5F, 11.9F, 9.8F, state.lightCoords, WHITE);
+					box(matrix, buffer, steel, x, 12.2F, 6.3F, x + 3.4F, 14.4F, 9.7F, state.lightCoords, WHITE);
+					box(matrix, buffer, brass, x - 0.1F, 13.6F, 6.2F, x + 3.5F, 14.1F, 9.8F, state.lightCoords, WHITE);
 				}
 			});
 			for (int arm = 0; arm < Math.min(2, state.items.size()); arm++) {
 				if (!state.items.get(arm).isEmpty()) {
 					pose.pushPose();
-					pose.translate((arm == 0 ? 13.1F : 2.9F) / 16, 13.2F / 16, 0.5F);
+					pose.translate((arm == 0 ? 13.1F : 2.9F) / 16, 15.6F / 16, 0.5F);
 					pose.rotateDegrees(Axis.YP, 90);
 					pose.scale(0.26F, 0.26F, 0.26F);
 					item(state.items.get(arm), pose, collector, state.lightCoords);
