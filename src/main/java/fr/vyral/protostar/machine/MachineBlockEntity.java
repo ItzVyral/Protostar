@@ -9,6 +9,7 @@ import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -591,6 +592,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		}
 	}
 
+	/** Sounds and particles, plugged in by the client: this class must also load on a dedicated server. */
+	public static Consumer<MachineBlockEntity> clientEffects = machine -> {
+	};
+
 	/** Smooths what the server sends a few times per second, and turns the moving parts. */
 	public final void clientTick() {
 		lastShownIntensity = shownIntensity;
@@ -603,6 +608,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			spin -= 10_000;
 			lastSpin -= 10_000;
 		}
+		clientEffects.accept(this);
 	}
 
 	public Visual visual() {
