@@ -4,7 +4,7 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 
 ![Une petite usine, la nuit](docs/images/factory.png)
 
-> Mod en cours de développement. Le premier palier, **Étincelle**, est en construction.
+> Mod en cours de développement. Le premier palier, **Étincelle**, est jouable.
 
 ## Palier 1 : Étincelle
 
@@ -17,6 +17,8 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 - **L'Observatoire** : une carte du ciel qui montre où tu en es et quoi faire ensuite. Touche `O`.
 
 ![L'Observatoire](docs/images/observatory.png)
+
+![Une machine en panne explique pourquoi](docs/images/status.png)
 
 Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine cassée garde son énergie, son contenu et ses réglages.
 
