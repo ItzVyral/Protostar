@@ -49,11 +49,19 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(options -> options.keyToggleGui);
 
 			picture(context, server, "overlay", "-0.5 -60 3 0 25");
+			picture(context, server, "overlay-blocked", "3 -60 3.5 -90 30");
 			interfaceOf(context, server, "gui-generator", GENERATOR);
 			interfaceOf(context, server, "gui-mill", MILL);
 			interfaceOf(context, server, "gui-furnace", FURNACE);
 			interfaceOf(context, server, "gui-battery", BATTERY);
 
+			for (String item : new String[] {"firebox_generator", "roller_mill", "coil_furnace", "battery", "energy_cable", "machine_casing", "iron_dust", "copper_dust", "gold_dust", "efficiency_module", "capacity_module", "silence_module"}) {
+				server.runCommand("give @a protostar:" + item);
+			}
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitTicks(10);
+			shot(context, "inventory");
+			context.setScreen(() -> null);
 			context.setScreen(ObservatoryScreen::new);
 			context.waitTicks(10);
 			shot(context, "observatory");
@@ -84,6 +92,10 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 		server.runCommand("item replace block -1 -60 5 container.1 with protostar:gold_dust 20");
 		server.runCommand("item replace block -1 -60 5 container.2 with minecraft:beef 20");
 		server.runCommand("item replace block -1 -60 5 container.3 with minecraft:iron_ingot 7");
+		// One machine in trouble, and one with tuned sides.
+		server.runCommand("setblock 5 -60 3 protostar:roller_mill[facing=west]");
+		server.runCommand("item replace block 5 -60 3 container.0 with minecraft:raw_gold 6");
+		server.runCommand("data merge block -1 -60 5 {memory:{faces:1105}}");
 		server.runCommand("give @a protostar:tuning_wrench");
 		server.runCommand("give @a protostar:speed_module 3");
 		server.runCommand("give @a protostar:copper_coil 9");
@@ -108,7 +120,8 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 		context.waitForScreen(MachineScreen.class);
 		context.waitTicks(20);
 		shot(context, name);
-		context.setScreen(() -> null);
+		// Like the escape key, so that the server closes the menu too.
+		context.runOnClient(client -> client.player.closeContainer());
 		context.waitTicks(5);
 	}
 
