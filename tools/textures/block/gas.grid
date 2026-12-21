@@ -1,0 +1,22 @@
+// Slow swirls, in light tones only: tinted with the colour of the gas.
+scroll 16 5
+color x #FFFFFF
+color z #DCDCDC
+color v #B4B4B4
+grid
+zzzvvvzzzzzxxzzz
+zzvvvvvzzzxxxxzz
+zvvvvvvvzzzxxxzz
+zzvvvzzzzzzzxzzv
+zzzzzzzxxzzzzzvv
+xzzzzzxxxxzzzvvv
+xxzzzzzxxxxzzzvv
+xxxzzzzzxxzzzzzv
+xxzzzvvzzzzzzzzx
+zzzzvvvvzzzzxxzz
+zzzvvvvvvzzxxxxz
+zzzzvvvvzzzzxxxz
+zxxzzvvzzzzzzxzz
+xxxxzzzzzvvzzzzz
+zxxxxzzzvvvvzzzz
+zzxxzzzzzvvvzzzz
