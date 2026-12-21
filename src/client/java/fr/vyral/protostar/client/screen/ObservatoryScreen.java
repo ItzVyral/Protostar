@@ -4,8 +4,10 @@ import fr.vyral.protostar.client.ProtostarClient;
 import fr.vyral.protostar.client.screen.Constellation.Star;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -30,6 +32,11 @@ public final class ObservatoryScreen extends Screen {
 	private static final Identifier STAR_OFF = Theme.sprite("star_off");
 	private static final Identifier STAR_NEXT = Theme.sprite("star_next");
 	private static final Identifier STAR_LIT = Theme.sprite("star_lit");
+	private static final Identifier SLEEPING_STAR = Theme.sprite("sleeping_star");
+	private static final Identifier STAR_FIRE = Theme.sprite("sleeping_star_fire");
+	private static final int STAR_SIZE = 56;
+	/** The tiers of the mod, from the first spark to the singularity. */
+	private static final int TIERS = 7;
 
 	private final Constellation constellation = Constellation.load("spark");
 	private @Nullable Star selected;
@@ -84,6 +91,7 @@ public final class ObservatoryScreen extends Screen {
 		Theme.draw(graphics, Theme.WELL, left + 6, top + 18, MAP_WIDTH - 6, HEIGHT - 24);
 		graphics.enableScissor(left + 8, top + 20, left + MAP_WIDTH - 2, top + HEIGHT - 8);
 		drawSky(graphics);
+		drawSleepingStar(graphics);
 		for (Star star : constellation.stars()) {
 			for (String name : star.parents()) {
 				Star parent = find(name);
@@ -114,6 +122,45 @@ public final class ObservatoryScreen extends Screen {
 			float twinkle = 0.25F + 0.2F * Mth.sin(time * (0.5F + random.nextFloat()) + random.nextFloat() * 6);
 			graphics.fill(x, y, x + 1, y + 1, ARGB.color(twinkle, random.nextInt(4) == 0 ? 0xF6D88A : 0xC9D3E0));
 		}
+	}
+
+	/**
+	 * The goal of the whole mod, always in sight: the player's own star, asleep behind the constellation.
+	 * Its cracks light up star after star. Each tier wakes it a little more, up to the ignition.
+	 */
+	private void drawSleepingStar(GuiGraphicsExtractor graphics) {
+		int x = starX() - STAR_SIZE / 2;
+		int y = starY() - STAR_SIZE / 2;
+		Theme.draw(graphics, SLEEPING_STAR, x, y, STAR_SIZE, STAR_SIZE);
+		float heartbeat = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 1100F);
+		float fire = tierProgress() * (0.45F + 0.25F * heartbeat);
+		if (fire > 0) {
+			graphics.blitSprite(GuiPipeline.TEXTURED, STAR_FIRE, x, y, STAR_SIZE, STAR_SIZE, fire);
+		}
+	}
+
+	private int starX() {
+		return left + 6 + (MAP_WIDTH - 6) / 2;
+	}
+
+	private int starY() {
+		return top + 18 + (HEIGHT - 24) / 2;
+	}
+
+	private float tierProgress() {
+		int total = constellation.stars().size();
+		return total == 0 ? 0 : (float) constellation.stars().stream().filter(this::lit).count() / total;
+	}
+
+	private boolean overSleepingStar(double mouseX, double mouseY) {
+		return Mth.square(mouseX - starX()) + Mth.square(mouseY - starY()) < Mth.square(STAR_SIZE / 2.0);
+	}
+
+	private List<Component> explainSleepingStar() {
+		return List.of(Component.translatable("screen.protostar.observatory.star").withColor(Theme.TITLE & 0xFFFFFF),
+				Component.translatable("screen.protostar.observatory.star.awakening", Theme.percent(tierProgress() / TIERS)).withColor(0xFFA04A),
+				Component.translatable("screen.protostar.observatory.star.hint").withColor(Theme.DIM & 0xFFFFFF),
+				Component.translatable("screen.protostar.observatory.star.how").withColor(Theme.DIM & 0xFFFFFF));
 	}
 
 	private void drawLink(GuiGraphicsExtractor graphics, Star from, Star to) {
@@ -174,6 +221,8 @@ public final class ObservatoryScreen extends Screen {
 		Star hovered = starAt(graphics.mouseX(), graphics.mouseY());
 		if (hovered != null) {
 			graphics.setTooltipForNextFrame(hovered.title(), graphics.mouseX(), graphics.mouseY());
+		} else if (overSleepingStar(graphics.mouseX(), graphics.mouseY())) {
+			graphics.setTooltipForNextFrame(font, explainSleepingStar(), Optional.empty(), graphics.mouseX(), graphics.mouseY());
 		}
 	}
 
