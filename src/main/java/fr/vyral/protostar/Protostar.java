@@ -3,6 +3,7 @@ package fr.vyral.protostar;
 import fr.vyral.protostar.cable.CableNetworks;
 import fr.vyral.protostar.command.ProtostarCommand;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.gadget.JetpackFlight;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlockEntities;
@@ -38,6 +39,7 @@ public final class Protostar implements ModInitializer {
 		ModCriteria.initialize();
 		CableNetworks.initialize();
 		PipeNetworks.initialize();
+		JetpackFlight.initialize();
 		ProtostarCommand.register();
 	}
 

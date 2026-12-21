@@ -2,6 +2,7 @@ package fr.vyral.protostar.registry;
 
 import com.mojang.serialization.Codec;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.gadget.JetpackState;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.MachineMemory;
 import net.minecraft.core.Registry;
@@ -13,6 +14,9 @@ public final class ModComponents {
 	public static final DataComponentType<MachineMemory> MACHINE_MEMORY = register("machine_memory", MachineMemory.CODEC);
 	/** The sides copied by a tuning wrench. */
 	public static final DataComponentType<FaceLayout> COPIED_FACES = register("copied_faces", FaceLayout.CODEC);
+
+	/** The fuel of a jetpack, and what it is doing. */
+	public static final DataComponentType<JetpackState> JETPACK = register("jetpack", JetpackState.CODEC);
 
 	private ModComponents() {
 	}

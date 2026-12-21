@@ -16,6 +16,9 @@ public final class ModSounds {
 	public static final SoundEvent PUMP = register("machine.pump");
 	public static final SoundEvent BUBBLES = register("machine.bubbles");
 	public static final SoundEvent CENTRIFUGE = register("machine.centrifuge");
+	public static final SoundEvent THRUST = register("item.jetpack");
+	public static final SoundEvent SLAM = register("item.jetpack.slam");
+	public static final SoundEvent REFUEL = register("item.jetpack.refuel");
 	public static final SoundEvent WRENCH = register("item.wrench");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
