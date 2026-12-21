@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:quartz_block",
+  "result": {
+    "count": 4,
+    "id": "minecraft:quartz"
+  },
+  "time": 80
+}

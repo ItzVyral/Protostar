@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "F": "minecraft:furnace",
+    "M": "protostar:machine_casing",
+    "g": "#c:glass_blocks",
+    "o": "protostar:copper_coil",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "ooo",
+    "gMg",
+    "rFr"
+  ],
+  "result": {
+    "id": "protostar:coil_furnace"
+  }
+}

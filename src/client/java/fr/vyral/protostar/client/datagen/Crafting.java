@@ -1,0 +1,70 @@
+package fr.vyral.protostar.client.datagen;
+
+import fr.vyral.protostar.machine.UpgradeType;
+import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModItems;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import org.jspecify.annotations.Nullable;
+
+/** The crafting recipes, written once: they feed both the game and the pages of the Observatory. */
+final class Crafting {
+	/** What a letter means: a tag if other mods may help, and the item drawn on the page. */
+	record Key(@Nullable TagKey<Item> tag, Item shown) {
+	}
+
+	record Shaped(Item result, int count, List<String> pattern, Map<Character, Key> keys) {
+	}
+
+	private static final Map<Character, Key> KEYS = Map.ofEntries(
+			entry('c', ConventionalItemTags.COPPER_INGOTS, Items.COPPER_INGOT),
+			entry('i', ConventionalItemTags.IRON_INGOTS, Items.IRON_INGOT),
+			entry('r', ConventionalItemTags.REDSTONE_DUSTS, Items.REDSTONE),
+			entry('g', ConventionalItemTags.GLASS_BLOCKS, Items.GLASS),
+			entry('s', null, Items.STONE),
+			entry('f', null, Items.FLINT),
+			entry('F', null, Items.FURNACE),
+			entry('R', null, Items.REDSTONE_BLOCK),
+			entry('M', null, ModBlocks.MACHINE_CASING),
+			entry('o', null, ModItems.COPPER_COIL),
+			entry('G', null, ModItems.GOLD_DUST),
+			entry('L', null, Items.LAPIS_LAZULI),
+			entry('w', ItemTags.WOOL, Items.WOOL.white()),
+			entry('p', null, Items.PAPER));
+
+	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
+
+	static {
+		shaped("machine_casing", ModBlocks.MACHINE_CASING, 1, "cic", "iri", "cic");
+		shaped("copper_coil", ModItems.COPPER_COIL, 2, " c ", "cic", " c ");
+		shaped("firebox_generator", ModBlocks.FIREBOX_GENERATOR, 1, " o ", "iMi", "iFi");
+		shaped("roller_mill", ModBlocks.ROLLER_MILL, 1, "sfs", "iMi", "ror");
+		shaped("coil_furnace", ModBlocks.COIL_FURNACE, 1, "ooo", "gMg", "rFr");
+		shaped("energy_cable", ModBlocks.ENERGY_CABLE, 6, "gog");
+		shaped("battery", ModBlocks.BATTERY, 1, "gog", "gRg", "iMi");
+		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
+		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
+		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");
+		shaped("efficiency_module", ModItems.MODULES.get(UpgradeType.EFFICIENCY), 1, "rcr", "cLc", "rcr");
+		shaped("capacity_module", ModItems.MODULES.get(UpgradeType.CAPACITY), 1, "rcr", "cRc", "rcr");
+		shaped("silence_module", ModItems.MODULES.get(UpgradeType.SILENCE), 1, "rcr", "cwc", "rcr");
+	}
+
+	private Crafting() {
+	}
+
+	private static Map.Entry<Character, Key> entry(char letter, @Nullable TagKey<Item> tag, ItemLike shown) {
+		return Map.entry(letter, new Key(tag, shown.asItem()));
+	}
+
+	private static void shaped(String name, ItemLike result, int count, String... pattern) {
+		SHAPED.put(name, new Shaped(result.asItem(), count, List.of(pattern), KEYS));
+	}
+}

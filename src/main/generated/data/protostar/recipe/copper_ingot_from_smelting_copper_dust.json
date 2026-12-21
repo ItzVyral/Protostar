@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "group": "copper_ingot",
+  "ingredient": "protostar:copper_dust",
+  "result": {
+    "id": "minecraft:copper_ingot"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "#c:ores/gold",
+  "result": {
+    "count": 2,
+    "id": "protostar:gold_dust"
+  },
+  "time": 140
+}

@@ -1,0 +1,8 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:gravel",
+  "result": {
+    "id": "minecraft:sand"
+  },
+  "time": 60
+}

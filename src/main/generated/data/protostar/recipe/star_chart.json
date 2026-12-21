@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "c": "#c:ingots/copper",
+    "p": "minecraft:paper"
+  },
+  "pattern": [
+    "ccc",
+    "ppp",
+    "ccc"
+  ],
+  "result": {
+    "id": "protostar:star_chart"
+  }
+}

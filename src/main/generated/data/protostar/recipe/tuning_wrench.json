@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "c": "#c:ingots/copper",
+    "i": "#c:ingots/iron"
+  },
+  "pattern": [
+    " i ",
+    " ci",
+    "c  "
+  ],
+  "result": {
+    "id": "protostar:tuning_wrench"
+  }
+}

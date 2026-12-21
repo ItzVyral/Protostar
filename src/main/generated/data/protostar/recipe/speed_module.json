@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "protostar:gold_dust",
+    "c": "#c:ingots/copper",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "rcr",
+    "cGc",
+    "rcr"
+  ],
+  "result": {
+    "id": "protostar:speed_module"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:raw_copper_block",
+  "result": {
+    "count": 18,
+    "id": "protostar:copper_dust"
+  },
+  "time": 800
+}

@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "#c:ores/copper",
+  "result": {
+    "count": 7,
+    "id": "protostar:copper_dust"
+  },
+  "time": 140
+}

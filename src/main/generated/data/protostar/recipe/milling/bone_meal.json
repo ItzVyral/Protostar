@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:bone",
+  "result": {
+    "count": 5,
+    "id": "minecraft:bone_meal"
+  },
+  "time": 60
+}

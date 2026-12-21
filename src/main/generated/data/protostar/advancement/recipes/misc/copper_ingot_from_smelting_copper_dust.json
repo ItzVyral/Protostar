@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_copper_dust": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:copper_dust"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "protostar:copper_ingot_from_smelting_copper_dust"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_copper_dust"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "protostar:copper_ingot_from_smelting_copper_dust"
+    ]
+  }
+}

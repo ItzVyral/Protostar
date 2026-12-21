@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "#c:glass_blocks",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "gog"
+  ],
+  "result": {
+    "count": 6,
+    "id": "protostar:energy_cable"
+  }
+}

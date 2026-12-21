@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "f": "minecraft:flint",
+    "i": "#c:ingots/iron",
+    "o": "protostar:copper_coil",
+    "r": "#c:dusts/redstone",
+    "s": "minecraft:stone"
+  },
+  "pattern": [
+    "sfs",
+    "iMi",
+    "ror"
+  ],
+  "result": {
+    "id": "protostar:roller_mill"
+  }
+}

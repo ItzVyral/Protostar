@@ -1,0 +1,9 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:raw_gold_block",
+  "result": {
+    "count": 18,
+    "id": "protostar:gold_dust"
+  },
+  "time": 800
+}

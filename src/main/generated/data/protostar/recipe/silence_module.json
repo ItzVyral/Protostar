@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "c": "#c:ingots/copper",
+    "r": "#c:dusts/redstone",
+    "w": "#minecraft:wool"
+  },
+  "pattern": [
+    "rcr",
+    "cwc",
+    "rcr"
+  ],
+  "result": {
+    "id": "protostar:silence_module"
+  }
+}

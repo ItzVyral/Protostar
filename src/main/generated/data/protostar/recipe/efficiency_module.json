@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "c": "#c:ingots/copper",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "rcr",
+    "cLc",
+    "rcr"
+  ],
+  "result": {
+    "id": "protostar:efficiency_module"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "protostar:milling",
+  "ingredient": "minecraft:cobblestone",
+  "result": {
+    "id": "minecraft:gravel"
+  },
+  "time": 60
+}
