@@ -16,15 +16,37 @@ import javax.imageio.ImageIO;
  * Turns the hand-drawn pixel grids of tools/textures into PNG files.
  * Usage, from the project root: java tools/TextureGen.java
  *
- * Colours shared by the whole mod live in palette.txt ("key #RRGGBB" or "key #RRGGBBAA").
- * A grid file may add or override colours with "color key #...", and set "output" and "scale".
- * Every other non-empty line after "grid" is a row of pixels. '_' is always transparent.
+ * Colours shared by the whole mod live in palette.txt ("key #RRGGBB" or "key #RRGGBBAA"). '_' is always transparent.
+ * A grid file is a list of directives, then "grid" and the rows of pixels:
+ *   color K #...           adds or replaces a colour
+ *   output path            writes somewhere else than textures/(same path).png
+ *   scale N                enlarges the final image
+ *   like other/file        takes the pixels of another grid, to draw it with other colours
+ *   scroll FRAMES TIME     animates by rolling the rows upwards, a full turn in FRAMES frames of TIME ticks
+ *   frames COUNT TIME      the rows hold COUNT frames, one above the other
+ *   nineslice BORDER       interface sprite whose borders keep their size when it is stretched
  * Enlarged previews, alone and tiled, go to tools/out (not versioned).
  */
 public final class TextureGen {
 	private static final Path SOURCES = Path.of("tools/textures");
 	private static final Path ASSETS = Path.of("src/client/resources/assets/protostar");
 	private static final Path PREVIEWS = Path.of("tools/out");
+
+	private static final class Grid {
+		final Map<Character, Integer> colors;
+		List<String> rows = new ArrayList<>();
+		String output;
+		int scale = 1;
+		int scrollFrames;
+		int frames = 1;
+		int frameTime;
+		int border;
+
+		Grid(Map<Character, Integer> shared, String name) {
+			colors = new HashMap<>(shared);
+			output = "textures/" + name + ".png";
+		}
+	}
 
 	public static void main(String[] args) throws IOException {
 		Map<Character, Integer> shared = new HashMap<>();
@@ -33,47 +55,63 @@ public final class TextureGen {
 				putColor(shared, line.trim(), "palette.txt");
 			}
 		}
-		List<Path> grids;
-		try (Stream<Path> files = Files.walk(SOURCES)) {
-			grids = files.filter(p -> p.toString().endsWith(".grid")).sorted().toList();
+		List<Path> files;
+		try (Stream<Path> walk = Files.walk(SOURCES)) {
+			files = walk.filter(p -> p.toString().endsWith(".grid")).sorted().toList();
 		}
-		for (Path grid : grids) {
-			generate(grid, shared);
+		for (Path file : files) {
+			String name = SOURCES.relativize(file).toString().replace('\\', '/').replace(".grid", "");
+			generate(name, read(name, shared));
 		}
-		System.out.println(grids.size() + " texture(s) generated");
+		System.out.println(files.size() + " texture(s) generated");
 	}
 
-	private static void generate(Path file, Map<Character, Integer> shared) throws IOException {
-		String name = SOURCES.relativize(file).toString().replace('\\', '/').replace(".grid", "");
-		String output = "textures/" + name + ".png";
-		int scale = 1;
-		Map<Character, Integer> colors = new HashMap<>(shared);
-		List<String> rows = new ArrayList<>();
+	private static Grid read(String name, Map<Character, Integer> shared) throws IOException {
+		Grid grid = new Grid(shared, name);
 		boolean inGrid = false;
-		for (String raw : Files.readAllLines(file)) {
+		for (String raw : Files.readAllLines(SOURCES.resolve(name + ".grid"))) {
 			String line = raw.strip();
 			if (line.isEmpty() || line.startsWith("//")) {
 				continue;
 			}
 			if (inGrid) {
-				rows.add(line);
-			} else if (line.equals("grid")) {
-				inGrid = true;
-			} else if (line.startsWith("output ")) {
-				output = line.substring(7).strip();
-			} else if (line.startsWith("scale ")) {
-				scale = Integer.parseInt(line.substring(6).strip());
-			} else if (line.startsWith("color ")) {
-				putColor(colors, line.substring(6).strip(), name);
-			} else {
-				throw new IllegalArgumentException(name + ": unknown line '" + line + "'");
+				grid.rows.add(line);
+				continue;
+			}
+			String[] words = line.split("\\s+");
+			switch (words[0]) {
+				case "grid" -> inGrid = true;
+				case "output" -> grid.output = words[1];
+				case "scale" -> grid.scale = Integer.parseInt(words[1]);
+				case "color" -> putColor(grid.colors, line.substring(6).strip(), name);
+				case "like" -> grid.rows = read(words[1], shared).rows;
+				case "scroll" -> {
+					grid.scrollFrames = Integer.parseInt(words[1]);
+					grid.frameTime = Integer.parseInt(words[2]);
+				}
+				case "frames" -> {
+					grid.frames = Integer.parseInt(words[1]);
+					grid.frameTime = Integer.parseInt(words[2]);
+				}
+				case "nineslice" -> grid.border = Integer.parseInt(words[1]);
+				default -> throw new IllegalArgumentException(name + ": unknown line '" + line + "'");
 			}
 		}
+		if (grid.rows.isEmpty()) {
+			throw new IllegalArgumentException(name + ": no pixels");
+		}
+		return grid;
+	}
 
-		int width = rows.getFirst().length();
-		BufferedImage image = new BufferedImage(width, rows.size(), BufferedImage.TYPE_INT_ARGB);
-		for (int y = 0; y < rows.size(); y++) {
-			String row = rows.get(y);
+	private static void generate(String name, Grid grid) throws IOException {
+		int width = grid.rows.getFirst().length();
+		int height = grid.rows.size();
+		if (height % grid.frames != 0) {
+			throw new IllegalArgumentException(name + ": " + height + " rows cannot hold " + grid.frames + " frames");
+		}
+		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < height; y++) {
+			String row = grid.rows.get(y);
 			if (row.length() != width) {
 				throw new IllegalArgumentException(name + ": row " + y + " has " + row.length() + " pixels, expected " + width);
 			}
@@ -82,14 +120,36 @@ public final class TextureGen {
 				if (key == '_') {
 					continue;
 				}
-				Integer color = colors.get(key);
+				Integer color = grid.colors.get(key);
 				if (color == null) {
 					throw new IllegalArgumentException(name + ": no colour for '" + key + "' at " + x + "," + y);
 				}
 				image.setRGB(x, y, color);
 			}
 		}
-		write(scale == 1 ? image : enlarge(image, scale), ASSETS.resolve(output));
+		BufferedImage result = image;
+		if (grid.scrollFrames > 0) {
+			result = new BufferedImage(width, height * grid.scrollFrames, BufferedImage.TYPE_INT_ARGB);
+			for (int frame = 0; frame < grid.scrollFrames; frame++) {
+				int shift = frame * height / grid.scrollFrames;
+				for (int y = 0; y < height; y++) {
+					for (int x = 0; x < width; x++) {
+						result.setRGB(x, frame * height + y, image.getRGB(x, (y + shift) % height));
+					}
+				}
+			}
+		}
+		Path output = ASSETS.resolve(grid.output);
+		write(grid.scale == 1 ? result : enlarge(result, grid.scale), output);
+		Path metadata = output.resolveSibling(output.getFileName() + ".mcmeta");
+		if (grid.frameTime > 0) {
+			Files.writeString(metadata, "{\n\t\"animation\": {\n\t\t\"frametime\": " + grid.frameTime + "\n\t}\n}\n");
+		} else if (grid.border > 0) {
+			Files.writeString(metadata, "{\n\t\"gui\": {\n\t\t\"scaling\": {\n\t\t\t\"type\": \"nine_slice\",\n\t\t\t\"width\": " + width + ",\n\t\t\t\"height\": " + height
+					+ ",\n\t\t\t\"border\": " + grid.border + "\n\t\t}\n\t}\n}\n");
+		} else {
+			Files.deleteIfExists(metadata);
+		}
 		write(preview(image), PREVIEWS.resolve(name.replace('/', '_') + ".png"));
 	}
 
