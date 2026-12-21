@@ -8,6 +8,7 @@ import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModCreativeTabs;
+import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
 import fr.vyral.protostar.registry.ModRecipes;
@@ -27,6 +28,7 @@ public final class Protostar implements ModInitializer {
 		ModComponents.initialize();
 		ModSounds.initialize();
 		ModBlocks.initialize();
+		ModFluids.initialize();
 		ModItems.initialize();
 		ModBlockEntities.initialize();
 		ModRecipes.initialize();
