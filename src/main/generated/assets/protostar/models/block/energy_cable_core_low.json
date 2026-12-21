@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "ambientocclusion": false,
   "elements": [
     {
       "faces": {
@@ -77,6 +78,7 @@
     "core": "protostar:block/cable_core_low",
     "lamps": "protostar:block/lamps",
     "particle": "protostar:block/machine_casing",
+    "seal": "protostar:block/seal",
     "shell": "protostar:block/machine_casing",
     "steel": "protostar:block/steel"
   }

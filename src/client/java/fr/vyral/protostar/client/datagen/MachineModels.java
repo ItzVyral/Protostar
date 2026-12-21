@@ -23,7 +23,7 @@ final class MachineModels {
 
 	private static BoxModel start(String... textures) {
 		BoxModel model = new BoxModel().texture("particle", block("machine_casing")).texture("shell", block("machine_casing"))
-				.texture("steel", block("steel")).texture("brass", block("brass")).texture("lamps", block("lamps"));
+				.texture("steel", block("steel")).texture("brass", block("brass")).texture("lamps", block("lamps")).texture("seal", block("seal")).ambientOcclusion(false);
 		for (String texture : textures) {
 			model.texture(texture, block(texture));
 		}
@@ -80,7 +80,7 @@ final class MachineModels {
 		span(from, to, along, 3, top[along.ordinal()] - 3);
 		depth(from, to, top, edge, 0, 0.5);
 		depth(from, to, top, facing, 2, 2);
-		model.box(from, to, box -> box.face(facing, "shell", 4, 12, 12, 13));
+		model.box(from, to, box -> box.face(facing, "seal"));
 	}
 
 	private static void span(double[] from, double[] to, Direction.Axis axis, double start, double end) {
@@ -110,7 +110,7 @@ final class MachineModels {
 	// ---- Blocks
 
 	static BoxModel casing() {
-		BoxModel model = start();
+		BoxModel model = start().ambientOcclusion(true);
 		model.box(1.5, 1.5, 1.5, 14.5, 14.5, 14.5, "shell");
 		frame(model, 16, sides -> true);
 		return model;
@@ -130,7 +130,7 @@ final class MachineModels {
 		for (double x : new double[] {5, 7.7, 10.4}) {
 			model.box(x, 3, 0.9, x + 0.6, 9, 1.4, "steel");
 		}
-		model.box(6, 5.6, 0.4, 10, 6.4, 0.9, "brass");
+		model.box(4.8, 5.6, 0.4, 11.2, 6.4, 0.9, "brass");
 		// Hood, chimney, and the two sockets where the pistons slide.
 		model.box(1, 10.5, 8, 15, 14, 15, box -> box.all("steel").without(Direction.DOWN));
 		model.box(10.5, 14, 9.5, 14.5, 16, 13.5, box -> box.all("steel").face(Direction.UP, "lamps", 12, 0, 16, 4));
@@ -141,7 +141,7 @@ final class MachineModels {
 				piston(model, x + 0.75);
 			}
 		}
-		lamp(model, 11, 0.7, 0.5, signal);
+		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
 	}
 
@@ -155,33 +155,38 @@ final class MachineModels {
 		BoxModel model = start("mill_deck", "mill_roller");
 		model.texture("dark", block("furnace_inside"));
 		frame(model, 16, sides -> sides[0] == Direction.DOWN || sides[1] == Direction.DOWN);
-		model.box(1.5, 1.5, 1.5, 14.5, 8, 14.5, box -> box.all("shell").drawnAt(0, 3, 0).without(Direction.UP));
+		// The base is hollow at the front: the dust falls into a real chute.
+		model.box(1.5, 1.5, 5, 14.5, 8, 14.5, box -> box.all("shell").drawnAt(0, 3, 0).face(Direction.NORTH, "dark").without(Direction.UP));
+		model.box(1.5, 1.5, 1.5, 4, 8, 5, box -> box.all("shell").drawnAt(0, 3, 0).face(Direction.EAST, "dark").without(Direction.UP));
+		model.box(12, 1.5, 1.5, 14.5, 8, 5, box -> box.all("shell").drawnAt(0, 3, 0).face(Direction.WEST, "dark").without(Direction.UP));
+		model.box(4, 6.8, 1.5, 12, 8, 5, box -> box.all("steel").face(Direction.DOWN, "dark").without(Direction.UP));
+		model.box(4, 1.5, 1.5, 12, 3.2, 5, box -> box.all("steel").face(Direction.UP, "dark"));
 		model.box(0.5, 8, 0.5, 15.5, 9, 15.5, box -> box.all("steel").face(Direction.UP, "mill_deck"));
 		for (double x : new double[] {0, 13}) {
 			double outside = x == 0 ? 0.5 : 13;
 			model.box(outside, 9, 1, outside + 2.5, 15, 15, box -> box.all("steel").without(Direction.DOWN));
-			model.box(outside, 3, 1, outside + 1, 8, 3, "steel");
-			model.box(outside, 3, 13, outside + 1, 8, 15, "steel");
+			double leg = x == 0 ? 0.5 : 14.5;
+			model.box(leg, 3, 1, leg + 1, 8, 3, "steel");
+			model.box(leg, 3, 13, leg + 1, 8, 15, "steel");
 			double plate = x == 0 ? 0 : 15.5;
 			for (double z : new double[] {3.25, 9.75}) {
 				model.box(plate, 10.75, z, plate + 0.5, 13.75, z + 3, box -> box.all("brass").drawnAt(0, 0, -z));
 			}
 		}
 		// The chute where the dust comes out.
-		model.box(4, 3.2, 1.3, 12, 6.8, 1.5, box -> box.face(Direction.NORTH, "dark", 0, 12.5, 8, 16));
 		model.box(3.5, 6.8, 0.6, 12.5, 7.5, 1.5, "brass");
 		model.box(3.5, 2.8, 0, 12.5, 3.4, 1.5, "brass");
 		if (item) {
 			model.box(3, 9.6, 1.9, 13, 14.9, 7.2, "mill_roller");
 			model.box(3, 9.6, 8.6, 13, 14.9, 13.9, "mill_roller");
 		}
-		lamp(model, 12.6, 5, 1.5, signal);
+		lamp(model, 7, 0.4, 0.5, signal);
 		return model;
 	}
 
 	/** A wide oven, open at the front: three items cook on a rack under the coils. */
 	static BoxModel coilFurnace(Signal signal, boolean item) {
-		BoxModel model = start("furnace_inside", "furnace_grid", "vent");
+		BoxModel model = start("furnace_inside", "furnace_grid");
 		frame(model, 16, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
 				&& (sides[0] == Direction.NORTH || sides[1] == Direction.NORTH)));
 		for (double x : new double[] {0.5, 14}) {
@@ -191,8 +196,9 @@ final class MachineModels {
 		model.box(1.5, 1.5, 1.5, 2, 14.5, 12, box -> box.all("shell").face(Direction.EAST, "furnace_inside"));
 		model.box(14, 1.5, 1.5, 14.5, 14.5, 12, box -> box.all("shell").face(Direction.WEST, "furnace_inside"));
 		model.box(2, 1.5, 1.5, 14, 4, 12, box -> box.all("shell").face(Direction.UP, "furnace_inside").face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
-		model.box(2, 12.5, 1.5, 14, 14.5, 12, box -> box.all("shell").face(Direction.DOWN, "furnace_inside").face(Direction.NORTH, "steel").face(Direction.UP, "vent")
-				.without(Direction.WEST, Direction.EAST));
+		// A grate instead of a roof: the glow of the coils is seen from above.
+		model.box(2, 14.5, 1.5, 14, 14.5, 12, box -> box.face(Direction.UP, "furnace_grid").face(Direction.DOWN, "furnace_grid"));
+		model.box(2, 12.5, 1.5, 14, 14.5, 2.2, "steel");
 		model.box(2, 5.6, 2, 14, 5.6, 12, box -> box.face(Direction.UP, "furnace_grid").face(Direction.DOWN, "furnace_grid"));
 		model.box(2, 5.2, 1.6, 14, 6, 2.2, "steel");
 		if (item) {
@@ -223,6 +229,10 @@ final class MachineModels {
 			model.box(x, 3, z, x + 1.5, 13, z + 1.5, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
 		}
 		model.box(6, 15.5, 6, 10, 16, 10, "brass");
+		// Where the cables plug in.
+		model.box(0, 6, 6, 4, 10, 10, "steel");
+		model.box(12, 6, 6, 16, 10, 10, "steel");
+		model.box(6, 6, 12, 10, 10, 16, "steel");
 		model.box(4, 3, 4, 12, 13, 12, box -> box.all("battery_glass").without(Direction.UP, Direction.DOWN));
 		if (item) {
 			model.box(5, 3, 5, 11, 8, 11, box -> box.all("energy").without(Direction.DOWN).glowing(15));
