@@ -2,6 +2,19 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 2 : Pression (22/12/2026)
+
+- **Un seul moteur pour câbles et tuyaux** (`BlockNetwork`, `NetworkManager`, `ConduitBlock`). Un nouveau réseau dit seulement ce qu'il déplace. Rien n'est stocké dedans.
+- **Plusieurs fluides passent dans les mêmes tuyaux** sans se mélanger : chacun va vers la machine qui l'accepte. Débit : 100 mB par tick pour un réseau.
+- **Les gaz sont des fluides sans bloc** (`GasFluid`). L'hydrogène est rose, comme en vrai, partout (`FluidColors`).
+- **Les cuves suivent les règles de l'énergie** : capacité augmentée par module, surplus gardé si on le retire, contenu gardé si on casse la machine.
+- **Le mode de face Fluides est en dernier dans `FaceMode`** : les sauvegardes retiennent la position dans la liste. Ne jamais réordonner cette liste, ni celles de `MachineStatus` et `MachineKind`.
+- **L'oxygène en trop s'échappe**, volontairement : sinon il bloquerait la production d'hydrogène.
+- **La pompe n'épuise pas l'eau qui se renouvelle**, et prend la lave bloc par bloc, le plus loin d'abord (256 blocs explorés au maximum).
+- **La centrifugeuse déséquilibrée est trois fois plus lente.** Les entonnoirs servent d'abord le bras le plus léger, donc une usine automatique s'équilibre seule.
+- **Jetpack :** le client déplace le joueur, le serveur brûle le carburant à partir des touches qu'il reçoit déjà. Le carburant est écrit toutes les 10 ticks pour limiter le réseau.
+- **Vol stationnaire :** la vitesse lue en fin de tick a déjà subi la gravité et le frottement. Il faut les annuler avant de corriger, sinon le joueur dérive vers le haut.
+
 ## Phase 1 : Étincelle (22/12/2026)
 
 ### Machines
