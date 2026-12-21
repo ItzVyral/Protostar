@@ -277,4 +277,24 @@ public class MachineGameTest {
 			helper.succeed();
 		});
 	}
+
+	@GameTest(maxTicks = 80)
+	public void workInProgressSurvivesBreaking(GameTestHelper helper) {
+		RollerMillBlockEntity mill = place(helper, POS, ModBlocks.ROLLER_MILL, RollerMillBlockEntity.class);
+		mill.energy().setAmount(mill.energy().capacity());
+		mill.setItem(0, new ItemStack(Items.RAW_IRON, 5));
+		helper.runAfterDelay(60, () -> {
+			float speed = mill.view().intensity();
+			float progress = mill.view().progress()[0];
+			helper.assertTrue(progress > 0.02F && speed > 0.1F, "the mill should be working, progress " + progress);
+			ItemStack stack = new ItemStack(ModBlocks.ROLLER_MILL);
+			stack.applyComponents(mill.collectComponents());
+			RollerMillBlockEntity placed = place(helper, POS.south(), ModBlocks.ROLLER_MILL, RollerMillBlockEntity.class);
+			placed.applyComponentsFromItemStack(stack);
+			placed.serverTick(helper.getLevel());
+			helper.assertTrue(placed.view().progress()[0] >= progress, "progress fell from " + progress + " to " + placed.view().progress()[0]);
+			helper.assertTrue(placed.view().intensity() >= speed, "speed fell from " + speed + " to " + placed.view().intensity());
+			helper.succeed();
+		});
+	}
 }
