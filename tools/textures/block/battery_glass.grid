@@ -1,0 +1,21 @@
+// Only the edges and the shine of the glass: the light inside must stay visible.
+color x #C9D3E0B0
+color z #8FA3BD80
+color v #FFFFFFD0
+grid
+________________
+________________
+________________
+____xxxxxxxx____
+____x______z____
+____x_v____z____
+____x_v____z____
+____x_v____z____
+____x______z____
+____x_v____z____
+____x______z____
+____x______z____
+____zzzzzzzz____
+________________
+________________
+________________
