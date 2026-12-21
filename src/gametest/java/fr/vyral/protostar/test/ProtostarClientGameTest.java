@@ -1,42 +1,115 @@
 package fr.vyral.protostar.test;
 
+import fr.vyral.protostar.client.screen.MachineScreen;
+import fr.vyral.protostar.client.screen.ObservatoryScreen;
+import fr.vyral.protostar.machine.MachineBlockEntity;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 
-/** Builds a small scene and takes the pictures that must be looked at before a phase is finished. */
+/** Builds a small factory and takes the pictures that must be looked at before a phase is finished. */
 @SuppressWarnings("UnstableApiUsage")
 public class ProtostarClientGameTest implements FabricClientGameTest {
+	/** The factory stands at fixed coordinates, on the grass of the flat test world. */
+	private static final int Y = -60;
+	private static final BlockPos GENERATOR = new BlockPos(3, Y, 5);
+	private static final BlockPos MILL = new BlockPos(1, Y, 5);
+	private static final BlockPos FURNACE = new BlockPos(-1, Y, 5);
+	private static final BlockPos BATTERY = new BlockPos(-3, Y, 5);
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		useFrench(context);
 		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			TestServerContext server = game.getServer();
-			server.runCommand("time set 2000");
-			server.runCommand("execute as @a at @s run fill ~-2 ~ ~5 ~2 ~2 ~5 protostar:machine_casing");
-			server.runCommand("execute as @a at @s run fill ~-2 ~ ~4 ~-1 ~ ~4 protostar:machine_casing");
-			server.runCommand("execute as @a at @s run setblock ~2 ~ ~3 protostar:machine_casing");
-			server.runCommand("give @a protostar:machine_casing");
-			server.runCommand("execute as @a at @s run tp @s ~3.5 ~1 ~-1.5 28 8");
+			buildFactory(server);
+			view(context, server, "0.5 -60 -0.6 0 8");
 			game.getConnection().waitForChunksRender();
-			context.runOnClient(client -> client.options.fov().set(45));
-			context.waitTicks(40);
-			context.getInput().pressKey(options -> options.keyToggleGui);
-			shot(context, "casing-world");
-
-			server.runCommand("execute as @a at @s run tp @s ~-2.9 ~ ~2.2 -33 23");
-			context.waitTicks(20);
-			shot(context, "casing-close");
+			context.runOnClient(client -> client.options.fov().set(50));
+			context.waitTicks(80);
 
 			context.getInput().pressKey(options -> options.keyToggleGui);
-			context.getInput().pressKey(options -> options.keyInventory);
+			picture(context, server, "factory-front", "0.5 -60 -0.6 0 8");
+			picture(context, server, "factory-back", "-3.5 -58 10.5 -150 28");
+			picture(context, server, "generator", "4.9 -60 3.1 38 24");
+			picture(context, server, "mill", "2.6 -59.6 3 30 32");
+			picture(context, server, "furnace", "-0.1 -60 3 12 20");
+			picture(context, server, "battery", "-1.2 -60 3.1 45 22");
+			picture(context, server, "cables", "1.5 -59.4 8.6 140 40");
+			server.runCommand("time set 18000");
+			context.waitTicks(30);
+			picture(context, server, "factory-night", "3.2 -60 0 22 10");
+			server.runCommand("time set 2000");
+			context.getInput().pressKey(options -> options.keyToggleGui);
+
+			picture(context, server, "overlay", "-0.5 -60 3 0 25");
+			interfaceOf(context, server, "gui-generator", GENERATOR);
+			interfaceOf(context, server, "gui-mill", MILL);
+			interfaceOf(context, server, "gui-furnace", FURNACE);
+			interfaceOf(context, server, "gui-battery", BATTERY);
+
+			context.setScreen(ObservatoryScreen::new);
 			context.waitTicks(10);
-			shot(context, "casing-inventory");
+			shot(context, "observatory");
+			context.setScreen(() -> null);
+			context.waitTicks(2);
 		}
+	}
+
+	private static void buildFactory(TestServerContext server) {
+		server.runCommand("gamerule advance_time false");
+		server.runCommand("time set 2000");
+		server.runCommand("setblock 3 -60 5 protostar:firebox_generator");
+		server.runCommand("setblock 1 -60 5 protostar:roller_mill");
+		server.runCommand("setblock -1 -60 5 protostar:coil_furnace");
+		server.runCommand("setblock -3 -60 5 protostar:battery");
+		server.runCommand("fill 3 -60 6 -3 -60 6 protostar:energy_cable");
+		server.runCommand("setblock 0 -59 6 protostar:energy_cable");
+		server.runCommand("setblock 0 -58 6 protostar:energy_cable");
+		// Everything already hot and running.
+		server.runCommand("data merge block 3 -60 5 {memory:{work:[1.0f,1200.0f,1600.0f]}}");
+		server.runCommand("data merge block 1 -60 5 {memory:{work:[1.0f,0.4f]},energy:8000L}");
+		server.runCommand("data merge block -1 -60 5 {memory:{work:[1.0f,0.2f,0.5f,0.8f,0.0f]},energy:9000L}");
+		server.runCommand("protostar energy -3 -60 5 62");
+		server.runCommand("item replace block 3 -60 5 container.0 with minecraft:coal 24");
+		server.runCommand("item replace block 1 -60 5 container.0 with minecraft:raw_iron 40");
+		server.runCommand("item replace block 1 -60 5 container.1 with protostar:iron_dust 12");
+		server.runCommand("item replace block -1 -60 5 container.0 with protostar:iron_dust 20");
+		server.runCommand("item replace block -1 -60 5 container.1 with protostar:gold_dust 20");
+		server.runCommand("item replace block -1 -60 5 container.2 with minecraft:beef 20");
+		server.runCommand("item replace block -1 -60 5 container.3 with minecraft:iron_ingot 7");
+		server.runCommand("give @a protostar:tuning_wrench");
+		server.runCommand("give @a protostar:speed_module 3");
+		server.runCommand("give @a protostar:copper_coil 9");
+	}
+
+	private static void view(ClientGameTestContext context, TestServerContext server, String place) {
+		server.runCommand("execute as @a run tp @s " + place);
+		context.waitTicks(12);
+	}
+
+	private static void picture(ClientGameTestContext context, TestServerContext server, String name, String place) {
+		view(context, server, place);
+		shot(context, name);
+	}
+
+	private static void interfaceOf(ClientGameTestContext context, TestServerContext server, String name, BlockPos pos) {
+		server.runCommand("execute as @a run tp @s 0.5 -60 2.5 0 20");
+		server.runOnServer(running -> {
+			ServerPlayer player = running.getPlayerList().getPlayers().getFirst();
+			player.openMenu((MachineBlockEntity) player.level().getBlockEntity(pos));
+		});
+		context.waitForScreen(MachineScreen.class);
+		context.waitTicks(20);
+		shot(context, name);
+		context.setScreen(() -> null);
+		context.waitTicks(5);
 	}
 
 	/** The reload needs the game to keep ticking, so the test must poll instead of blocking on the future. */
