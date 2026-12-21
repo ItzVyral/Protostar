@@ -1,9 +1,60 @@
 package fr.vyral.protostar.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.client.render.MachineEffects;
+import fr.vyral.protostar.client.render.MachineRenderers;
+import fr.vyral.protostar.client.screen.MachineScreen;
+import fr.vyral.protostar.client.screen.ObservatoryScreen;
+import fr.vyral.protostar.client.screen.StatusOverlay;
+import fr.vyral.protostar.client.sound.MachineSounds;
+import fr.vyral.protostar.item.StarChartItem;
+import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.menu.MachineMenu;
+import fr.vyral.protostar.machine.menu.MachineViewPayload;
+import fr.vyral.protostar.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.WritableRegistry;
 
 public final class ProtostarClient implements ClientModInitializer {
+	public static final KeyMapping OBSERVATORY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.protostar.observatory",
+			InputConstants.Type.KEYBOARD, InputConstants.KEY_O, KeyMapping.Category.register(Protostar.id("main"))));
+
 	@Override
+	@SuppressWarnings("unchecked")
 	public void onInitializeClient() {
+		MachineRenderers.register();
+		MachineBlockEntity.clientEffects = MachineEffects::tick;
+		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.MACHINE, MachineScreen::new);
+		ClientPlayNetworking.registerGlobalReceiver(MachineViewPayload.TYPE, (payload, context) -> {
+			if (context.player().containerMenu instanceof MachineMenu menu && menu.containerId == payload.containerId()) {
+				menu.receive(payload.view());
+			}
+		});
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Protostar.id("machine_status"), StatusOverlay::draw);
+
+		StarChartItem.openObservatory = ProtostarClient::openObservatory;
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (OBSERVATORY_KEY.consumeClick()) {
+				if (client.player != null) {
+					openObservatory();
+				}
+			}
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(MachineSounds::clear));
+	}
+
+	private static void openObservatory() {
+		Minecraft.getInstance().gui.setScreen(new ObservatoryScreen());
 	}
 }
