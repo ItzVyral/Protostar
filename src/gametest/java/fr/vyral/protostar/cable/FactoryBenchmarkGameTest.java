@@ -43,14 +43,14 @@ public class FactoryBenchmarkGameTest {
 			level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL);
 			machines.add((MachineBlockEntity) level.getBlockEntity(pos));
 		}
-		CableNetworks networks = CableNetworks.of(level);
+		var networks = CableNetworks.of(level);
 
 		long start = System.nanoTime();
 		networks.adoptOrphans();
 		double building = (System.nanoTime() - start) / 1e6;
 		// Only this network is ticked by hand: the other tests run in the same world.
 		CableNetwork network = networks.networkAt(corner);
-		helper.assertValueEqual(SIDE * SIDE, network.cables().size(), "cables in the network");
+		helper.assertValueEqual(SIDE * SIDE, network.members().size(), "cables in the network");
 
 		for (int tick = 0; tick < WARM_UP; tick++) {
 			keepBusy(machines);
