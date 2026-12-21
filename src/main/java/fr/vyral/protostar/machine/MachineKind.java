@@ -1,0 +1,86 @@
+package fr.vyral.protostar.machine;
+
+import com.mojang.serialization.Codec;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+
+/** Everything the shared machine code must know about a machine: slots, energy limits, allowed settings. */
+public enum MachineKind {
+	FIREBOX_GENERATOR(20_000, 0, 160,
+			List.of(new SlotSpec(SlotSpec.Role.FUEL, 80, 52)),
+			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.ENERGY, FaceMode.CLOSED),
+			EnumSet.allOf(UpgradeType.class)),
+	ROLLER_MILL(10_000, 160, 0,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 44, 36), new SlotSpec(SlotSpec.Role.OUTPUT, 116, 36), new SlotSpec(SlotSpec.Role.OUTPUT, 134, 36)),
+			List.of(FaceMode.values()),
+			EnumSet.allOf(UpgradeType.class)),
+	COIL_FURNACE(10_000, 160, 0,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 53, 18), new SlotSpec(SlotSpec.Role.INPUT, 80, 18), new SlotSpec(SlotSpec.Role.INPUT, 107, 18),
+					new SlotSpec(SlotSpec.Role.OUTPUT, 53, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 80, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 107, 56)),
+			List.of(FaceMode.values()),
+			EnumSet.allOf(UpgradeType.class)),
+	/** Its input and output modes are about energy, since it holds no item. */
+	BATTERY(200_000, 320, 320,
+			List.of(),
+			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.CAPACITY));
+
+	public static final int UPGRADE_SLOTS = 4;
+	private static final MachineKind[] VALUES = values();
+	public static final Codec<MachineKind> CODEC = Codec.STRING.xmap(name -> valueOf(name.toUpperCase(Locale.ROOT)), MachineKind::id);
+	public static final StreamCodec<RegistryFriendlyByteBuf, MachineKind> STREAM_CODEC =
+			StreamCodec.of((buffer, kind) -> buffer.writeByte(kind.ordinal()), buffer -> VALUES[buffer.readByte()]);
+
+	private final long capacity;
+	private final long maxInsert;
+	private final long maxExtract;
+	private final List<SlotSpec> slots;
+	private final List<FaceMode> faceModes;
+	private final Set<UpgradeType> upgrades;
+
+	MachineKind(long capacity, long maxInsert, long maxExtract, List<SlotSpec> slots, List<FaceMode> faceModes, Set<UpgradeType> upgrades) {
+		this.capacity = capacity;
+		this.maxInsert = maxInsert;
+		this.maxExtract = maxExtract;
+		this.slots = slots;
+		this.faceModes = faceModes;
+		this.upgrades = upgrades;
+	}
+
+	public String id() {
+		return name().toLowerCase(Locale.ROOT);
+	}
+
+	public long capacity() {
+		return capacity;
+	}
+
+	public long maxInsert() {
+		return maxInsert;
+	}
+
+	public long maxExtract() {
+		return maxExtract;
+	}
+
+	public List<SlotSpec> slots() {
+		return slots;
+	}
+
+	public List<FaceMode> faceModes() {
+		return faceModes;
+	}
+
+	public boolean supports(UpgradeType type) {
+		return upgrades.contains(type);
+	}
+
+	public FaceMode nextMode(FaceMode mode, boolean backwards) {
+		int index = Math.max(0, faceModes.indexOf(mode));
+		return faceModes.get(Math.floorMod(index + (backwards ? -1 : 1), faceModes.size()));
+	}
+}
