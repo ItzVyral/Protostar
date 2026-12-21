@@ -1,0 +1,84 @@
+package fr.vyral.protostar.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import fr.vyral.protostar.Protostar;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** Settings of config/protostar.json. The file is written on first launch, with every key at its default. */
+public final class ProtostarConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static ProtostarConfig instance = new ProtostarConfig();
+
+	/** Rules of the world: only the values of the server count. */
+	private float machineSpeed = 1;
+	private float energyCost = 1;
+	private float generatorOutput = 1;
+
+	/** Comfort of the player: only the values of the client count. */
+	private float machineVolume = 1;
+	private boolean statusOverlay = true;
+	private boolean animations = true;
+
+	public static ProtostarConfig get() {
+		return instance;
+	}
+
+	public float machineSpeed() {
+		return clamp(machineSpeed);
+	}
+
+	public float energyCost() {
+		return clamp(energyCost);
+	}
+
+	public float generatorOutput() {
+		return clamp(generatorOutput);
+	}
+
+	public float machineVolume() {
+		return Math.max(0, Math.min(1, machineVolume));
+	}
+
+	public boolean statusOverlay() {
+		return statusOverlay;
+	}
+
+	public boolean animations() {
+		return animations;
+	}
+
+	private static float clamp(float value) {
+		return Float.isFinite(value) ? Math.max(0.05F, Math.min(20, value)) : 1;
+	}
+
+	public static void load() {
+		Path file = FabricLoader.getInstance().getConfigDir().resolve("protostar.json");
+		if (Files.exists(file)) {
+			try (Reader reader = Files.newBufferedReader(file)) {
+				ProtostarConfig loaded = GSON.fromJson(reader, ProtostarConfig.class);
+				if (loaded != null) {
+					instance = loaded;
+				}
+			} catch (IOException | JsonParseException exception) {
+				// Keep the broken file as it is, so that the player can repair it.
+				Protostar.LOGGER.error("Cannot read {}, using the default settings", file, exception);
+				return;
+			}
+		}
+		try {
+			Files.createDirectories(file.getParent());
+			try (Writer writer = Files.newBufferedWriter(file)) {
+				GSON.toJson(instance, writer);
+			}
+		} catch (IOException exception) {
+			Protostar.LOGGER.warn("Cannot write {}", file, exception);
+		}
+	}
+}
