@@ -16,18 +16,23 @@ public enum MachineKind {
 			EnumSet.allOf(UpgradeType.class)),
 	ROLLER_MILL(10_000, 160, 0,
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 44, 36), new SlotSpec(SlotSpec.Role.OUTPUT, 116, 36), new SlotSpec(SlotSpec.Role.OUTPUT, 134, 36)),
-			List.of(FaceMode.values()),
+			Modes.SOLID,
 			EnumSet.allOf(UpgradeType.class)),
 	COIL_FURNACE(10_000, 160, 0,
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 63, 18), new SlotSpec(SlotSpec.Role.INPUT, 90, 18), new SlotSpec(SlotSpec.Role.INPUT, 117, 18),
 					new SlotSpec(SlotSpec.Role.OUTPUT, 63, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 90, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 117, 56)),
-			List.of(FaceMode.values()),
+			Modes.SOLID,
 			EnumSet.allOf(UpgradeType.class)),
 	/** Its input and output modes are about energy, since it holds no item. */
 	BATTERY(200_000, 320, 320,
 			List.of(),
 			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.CLOSED),
 			EnumSet.of(UpgradeType.CAPACITY));
+
+	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
+	private static final class Modes {
+		static final List<FaceMode> SOLID = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.ENERGY, FaceMode.CLOSED);
+	}
 
 	public static final int UPGRADE_SLOTS = 4;
 	private static final MachineKind[] VALUES = values();
@@ -41,8 +46,14 @@ public enum MachineKind {
 	private final List<SlotSpec> slots;
 	private final List<FaceMode> faceModes;
 	private final Set<UpgradeType> upgrades;
+	private final List<TankSpec> tanks;
 
 	MachineKind(long capacity, long maxInsert, long maxExtract, List<SlotSpec> slots, List<FaceMode> faceModes, Set<UpgradeType> upgrades) {
+		this(capacity, maxInsert, maxExtract, slots, faceModes, upgrades, List.of());
+	}
+
+	MachineKind(long capacity, long maxInsert, long maxExtract, List<SlotSpec> slots, List<FaceMode> faceModes, Set<UpgradeType> upgrades, List<TankSpec> tanks) {
+		this.tanks = tanks;
 		this.capacity = capacity;
 		this.maxInsert = maxInsert;
 		this.maxExtract = maxExtract;
@@ -69,6 +80,10 @@ public enum MachineKind {
 
 	public List<SlotSpec> slots() {
 		return slots;
+	}
+
+	public List<TankSpec> tanks() {
+		return tanks;
 	}
 
 	public List<FaceMode> faceModes() {
