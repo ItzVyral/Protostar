@@ -1,0 +1,179 @@
+package fr.vyral.protostar.pipe;
+
+import fr.vyral.protostar.network.BlockNetwork;
+import fr.vyral.protostar.network.Budget;
+import fr.vyral.protostar.network.FairShare;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Moves fluids and gases. Nothing stays inside, so two gases can share the same pipes without ever mixing:
+ * each one simply goes to the machines that want it.
+ */
+public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeContent> {
+	/** Two buckets per second for a whole network. */
+	public static final long THROUGHPUT = FluidConstants.BUCKET / 10;
+	private static final int MAX_FLUIDS = 4;
+	/** Keeps showing the last fluid for a moment, as machines often work in small gulps. */
+	private static final int MEMORY = 30;
+
+	private final Budget budget = new Budget(THROUGHPUT);
+	private PipeContent lastSeen = PipeContent.NONE;
+	private int sinceLastSeen;
+	private int turn;
+
+	PipeNetwork(ServerLevel level) {
+		super(level, PipeContent.NONE);
+	}
+
+	@Override
+	protected boolean isMember(BlockState state) {
+		return state.getBlock() instanceof FluidPipeBlock;
+	}
+
+	@Override
+	protected @Nullable Storage<FluidVariant> find(BlockPos pos, BlockState state, Direction side) {
+		return FluidStorage.SIDED.find(level, pos, state, null, side);
+	}
+
+	@Override
+	protected boolean takes(Storage<FluidVariant> storage) {
+		return storage.supportsInsertion();
+	}
+
+	@Override
+	protected boolean gives(Storage<FluidVariant> storage) {
+		return storage.supportsExtraction();
+	}
+
+	@Override
+	protected BlockState paint(BlockState state, PipeContent content) {
+		return state.setValue(FluidPipeBlock.CONTENT, content);
+	}
+
+	@Override
+	protected PipeContent work() {
+		FluidVariant mostMoved = FluidVariant.blank();
+		if (endpoints().size() > 1) {
+			List<FluidVariant> fluids = availableFluids();
+			long most = 0;
+			turn++;
+			for (int index = 0; index < fluids.size() && budget.left > 0; index++) {
+				FluidVariant fluid = fluids.get((index + turn) % fluids.size());
+				long moved = distribute(fluid);
+				if (moved > most) {
+					most = moved;
+					mostMoved = fluid;
+				}
+			}
+		}
+		budget.renew();
+		if (!mostMoved.isBlank()) {
+			lastSeen = PipeContent.of(mostMoved.getFluid());
+			sinceLastSeen = 0;
+		} else if (++sinceLastSeen > MEMORY) {
+			lastSeen = PipeContent.NONE;
+		}
+		return lastSeen;
+	}
+
+	private List<FluidVariant> availableFluids() {
+		Set<FluidVariant> fluids = new LinkedHashSet<>();
+		for (Endpoint<Storage<FluidVariant>> endpoint : endpoints()) {
+			if (gives(endpoint.storage())) {
+				for (StorageView<FluidVariant> view : endpoint.storage().nonEmptyViews()) {
+					fluids.add(view.getResource());
+					if (fluids.size() == MAX_FLUIDS) {
+						return new ArrayList<>(fluids);
+					}
+				}
+			}
+		}
+		return new ArrayList<>(fluids);
+	}
+
+	private long distribute(FluidVariant fluid) {
+		List<Endpoint<Storage<FluidVariant>>> producers = new ArrayList<>();
+		List<Endpoint<Storage<FluidVariant>>> consumers = new ArrayList<>();
+		List<Endpoint<Storage<FluidVariant>>> tanks = new ArrayList<>();
+		// A side can offer one fluid and ask for another, so roles are found again for each fluid.
+		for (Endpoint<Storage<FluidVariant>> endpoint : rotatedEndpoints()) {
+			boolean gives = gives(endpoint.storage()) && StorageUtil.simulateExtract(endpoint.storage(), fluid, 1, null) > 0;
+			boolean takes = takes(endpoint.storage()) && StorageUtil.simulateInsert(endpoint.storage(), fluid, 1, null) > 0;
+			if (gives && takes) {
+				tanks.add(endpoint);
+			} else if (gives) {
+				producers.add(endpoint);
+			} else if (takes) {
+				consumers.add(endpoint);
+			}
+		}
+		long before = budget.left;
+		if (!consumers.isEmpty()) {
+			List<Endpoint<Storage<FluidVariant>>> sources = new ArrayList<>(producers);
+			sources.addAll(tanks);
+			share(fluid, sources, consumers);
+		}
+		if (!tanks.isEmpty() && !producers.isEmpty() && budget.left > 0) {
+			share(fluid, producers, tanks);
+		}
+		return before - budget.left;
+	}
+
+	private void share(FluidVariant fluid, List<Endpoint<Storage<FluidVariant>>> sources, List<Endpoint<Storage<FluidVariant>>> targets) {
+		long[] wanted = new long[targets.size()];
+		for (int index = 0; index < wanted.length; index++) {
+			wanted[index] = StorageUtil.simulateInsert(targets.get(index).storage(), fluid, budget.left, null);
+		}
+		long available = 0;
+		for (Endpoint<Storage<FluidVariant>> source : sources) {
+			available += StorageUtil.simulateExtract(source.storage(), fluid, budget.left, null);
+		}
+		long[] granted = FairShare.split(wanted, Math.min(available, budget.left));
+		for (int index = 0; index < granted.length; index++) {
+			long left = granted[index];
+			for (Endpoint<Storage<FluidVariant>> source : sources) {
+				if (left == 0) {
+					break;
+				}
+				if (!source.pos().equals(targets.get(index).pos())) {
+					long moved = StorageUtil.move(source.storage(), targets.get(index).storage(), fluid::equals, left, null);
+					left -= moved;
+					budget.left -= moved;
+				}
+			}
+		}
+	}
+
+	/** Fluid pushed by a machine of another mod: handed over at once, never stored. */
+	long pushFromOutside(FluidVariant fluid, long maxAmount, TransactionContext transaction) {
+		long left = Math.min(maxAmount, budget.left);
+		long pushed = 0;
+		for (Endpoint<Storage<FluidVariant>> endpoint : endpoints()) {
+			if (left > 0 && takes(endpoint.storage())) {
+				long inserted = endpoint.storage().insert(fluid, left, transaction);
+				left -= inserted;
+				pushed += inserted;
+			}
+		}
+		if (pushed > 0) {
+			budget.updateSnapshots(transaction);
+			budget.left -= pushed;
+		}
+		return pushed;
+	}
+}
