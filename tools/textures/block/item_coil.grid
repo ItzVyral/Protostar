@@ -1,0 +1,6 @@
+// Glowing copper for the furnace icon.
+like block/coil
+color x #FFDB7D
+color z #FFA04A
+color v #FF6A3D
+color u #C93F33
