@@ -2,7 +2,10 @@
   "multipart": [
     {
       "apply": {
-        "model": "protostar:block/fluid_pipe_core"
+        "model": "protostar:block/fluid_pipe_core_none"
+      },
+      "when": {
+        "content": "none"
       }
     },
     {
@@ -65,6 +68,14 @@
     },
     {
       "apply": {
+        "model": "protostar:block/fluid_pipe_core_water"
+      },
+      "when": {
+        "content": "water"
+      }
+    },
+    {
+      "apply": {
         "model": "protostar:block/fluid_pipe_north_water"
       },
       "when": {
@@ -119,6 +130,14 @@
       "when": {
         "content": "water",
         "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_core_lava"
+      },
+      "when": {
+        "content": "lava"
       }
     },
     {
@@ -181,6 +200,14 @@
     },
     {
       "apply": {
+        "model": "protostar:block/fluid_pipe_core_hydrogen"
+      },
+      "when": {
+        "content": "hydrogen"
+      }
+    },
+    {
+      "apply": {
         "model": "protostar:block/fluid_pipe_north_hydrogen"
       },
       "when": {
@@ -239,6 +266,14 @@
     },
     {
       "apply": {
+        "model": "protostar:block/fluid_pipe_core_oxygen"
+      },
+      "when": {
+        "content": "oxygen"
+      }
+    },
+    {
+      "apply": {
         "model": "protostar:block/fluid_pipe_north_oxygen"
       },
       "when": {
@@ -293,6 +328,14 @@
       "when": {
         "content": "oxygen",
         "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_core_other"
+      },
+      "when": {
+        "content": "other"
       }
     },
     {

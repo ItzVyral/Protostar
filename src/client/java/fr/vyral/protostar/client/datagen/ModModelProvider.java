@@ -83,10 +83,10 @@ final class ModModelProvider extends FabricModelProvider {
 
 	private static void pipe(BlockModelGenerators generators) {
 		MultiPartGenerator parts = MultiPartGenerator.multiPart(ModBlocks.FLUID_PIPE);
-		Identifier core = ModelLocationUtils.getModelLocation(ModBlocks.FLUID_PIPE, "_core");
-		generators.modelOutput.accept(core, MachineModels.pipeCore());
-		parts.with(BlockModelGenerators.plainVariant(core));
 		for (PipeContent content : PipeContent.values()) {
+			Identifier core = ModelLocationUtils.getModelLocation(ModBlocks.FLUID_PIPE, "_core_" + content.getSerializedName());
+			generators.modelOutput.accept(core, MachineModels.pipeCore(content));
+			parts.with(BlockModelGenerators.condition(FluidPipeBlock.CONTENT, content), BlockModelGenerators.plainVariant(core));
 			Identifier north = ModelLocationUtils.getModelLocation(ModBlocks.FLUID_PIPE, "_north_" + content.getSerializedName());
 			Identifier south = ModelLocationUtils.getModelLocation(ModBlocks.FLUID_PIPE, "_south_" + content.getSerializedName());
 			generators.modelOutput.accept(north, MachineModels.pipeArm(content, false));

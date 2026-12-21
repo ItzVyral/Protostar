@@ -388,23 +388,24 @@ final class MachineModels {
 	/** A low drum, with the arms spinning above its rim. */
 	static BoxModel centrifuge(Signal signal, boolean item) {
 		BoxModel model = start("vent", "hose");
-		frame(model, 9, sides -> true);
-		model.box(1.5, 1.5, 1.5, 14.5, 7.5, 14.5, box -> box.all("shell").drawnAt(0, 3.5, 0).face(Direction.UP, "vent"));
-		model.box(5.5, 7.5, 5.5, 10.5, 9, 10.5, "steel");
-		model.box(6, 9, 6, 10, 9.6, 10, "brass");
+		frame(model, 12, sides -> true);
+		model.box(1.5, 1.5, 1.5, 14.5, 10.5, 14.5, box -> box.all("shell").drawnAt(0, 2, 0).face(Direction.UP, "vent"));
+		model.box(5.5, 10.5, 5.5, 10.5, 11.6, 10.5, "steel");
+		model.box(6, 11.6, 6, 10, 12.2, 10, "brass");
 		if (item) {
-			model.box(7, 9.6, 7, 9, 13.6, 9, "brass");
-			model.box(1.4, 11.8, 7.2, 14.6, 12.8, 8.8, "steel");
+			model.box(7, 12.2, 7, 9, 15.6, 9, "brass");
+			model.box(1.4, 14, 7.2, 14.6, 15, 8.8, "steel");
 			for (double x : new double[] {1.2, 11.4}) {
-				model.box(x, 9.6, 6.3, x + 3.4, 12.2, 9.7, "steel");
+				model.box(x, 12.2, 6.3, x + 3.4, 14.4, 9.7, "steel");
 			}
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
 	}
 
-	static BoxModel pipeCore() {
-		return start("pipe_core").box(4, 4, 4, 12, 12, 12, "pipe_core");
+	static BoxModel pipeCore(PipeContent content) {
+		String core = content == PipeContent.NONE ? "pipe_core" : "pipe_core_" + content.getSerializedName();
+		return start(core).box(4, 4, 4, 12, 12, 12, core);
 	}
 
 	/** Like the arms of a cable, but wider, and with a window on the real fluid. */
@@ -437,7 +438,7 @@ final class MachineModels {
 	}
 
 	static BoxModel pipeItem() {
-		BoxModel model = start("pipe_arm", "pipe_core").box(4, 4, 4, 12, 12, 12, "pipe_core");
+		BoxModel model = start("pipe_arm", "pipe_core_hydrogen").box(4, 4, 4, 12, 12, 12, "pipe_core_hydrogen");
 		pipeArm(model, PipeContent.HYDROGEN, false);
 		pipeArm(model, PipeContent.HYDROGEN, true);
 		return model;

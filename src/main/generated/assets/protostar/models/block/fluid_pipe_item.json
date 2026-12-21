@@ -5,7 +5,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -14,7 +14,7 @@
           ]
         },
         "east": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -23,7 +23,7 @@
           ]
         },
         "north": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -32,7 +32,7 @@
           ]
         },
         "south": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -41,7 +41,7 @@
           ]
         },
         "up": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -50,7 +50,7 @@
           ]
         },
         "west": {
-          "texture": "#pipe_core",
+          "texture": "#pipe_core_hydrogen",
           "uv": [
             4.0,
             4.0,
@@ -483,7 +483,7 @@
     "lamps": "protostar:block/lamps",
     "particle": "protostar:block/machine_casing",
     "pipe_arm": "protostar:block/pipe_arm",
-    "pipe_core": "protostar:block/pipe_core",
+    "pipe_core_hydrogen": "protostar:block/pipe_core_hydrogen",
     "seal": "protostar:block/seal",
     "shell": "protostar:block/machine_casing",
     "steel": "protostar:block/steel"
