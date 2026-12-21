@@ -1,7 +1,17 @@
 package fr.vyral.protostar;
 
+import fr.vyral.protostar.cable.CableNetworks;
+import fr.vyral.protostar.command.ProtostarCommand;
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.progress.ModCriteria;
+import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModCreativeTabs;
+import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.registry.ModMenus;
+import fr.vyral.protostar.registry.ModRecipes;
+import fr.vyral.protostar.registry.ModSounds;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -13,8 +23,18 @@ public final class Protostar implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ProtostarConfig.load();
+		ModComponents.initialize();
+		ModSounds.initialize();
 		ModBlocks.initialize();
+		ModItems.initialize();
+		ModBlockEntities.initialize();
+		ModRecipes.initialize();
+		ModMenus.initialize();
 		ModCreativeTabs.initialize();
+		ModCriteria.initialize();
+		CableNetworks.initialize();
+		ProtostarCommand.register();
 	}
 
 	public static Identifier id(String path) {

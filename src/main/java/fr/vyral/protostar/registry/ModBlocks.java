@@ -1,24 +1,40 @@
 package fr.vyral.protostar.registry;
 
+import fr.vyral.protostar.cable.CableBlock;
+import fr.vyral.protostar.item.MachineBlockItem;
+import fr.vyral.protostar.machine.MachineBlock;
+import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.MachineKind;
+import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ModBlocks {
-	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, Block::new,
-			BlockBehaviour.Properties.of()
-					.mapColor(MapColor.COLOR_BLUE)
-					.strength(3.5F, 6.0F)
-					.sound(BlockSoundSets.COPPER)
-					.requiresCorrectToolForDrops()
-					.noOcclusion());
+	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, Block::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
+
+	public static final MachineBlock FIREBOX_GENERATOR = machine(ModBlockItemIds.FIREBOX_GENERATOR, MachineKind.FIREBOX_GENERATOR,
+			() -> ModBlockEntities.FIREBOX_GENERATOR, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));
+	public static final MachineBlock ROLLER_MILL = machine(ModBlockItemIds.ROLLER_MILL, MachineKind.ROLLER_MILL,
+			() -> ModBlockEntities.ROLLER_MILL, Shapes.or(Block.box(0, 0, 0, 16, 9, 16), Block.box(0, 9, 0, 3, 16, 16), Block.box(13, 9, 0, 16, 16, 16)));
+	public static final MachineBlock COIL_FURNACE = machine(ModBlockItemIds.COIL_FURNACE, MachineKind.COIL_FURNACE,
+			() -> ModBlockEntities.COIL_FURNACE, Shapes.block());
+	public static final MachineBlock BATTERY = machine(ModBlockItemIds.BATTERY, MachineKind.BATTERY,
+			() -> ModBlockEntities.BATTERY, Block.box(2, 0, 2, 14, 16, 14));
+
+	public static final Block ENERGY_CABLE = register(ModBlockItemIds.ENERGY_CABLE, CableBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
 
 	private ModBlocks() {
 	}
@@ -27,10 +43,19 @@ public final class ModBlocks {
 	public static void initialize() {
 	}
 
-	private static Block register(BlockItemId id, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
-		Block block = Registry.register(BuiltInRegistries.BLOCK, id.block(), factory.apply(properties.setId(id.block())));
-		Registry.register(BuiltInRegistries.ITEM, id.item(),
-				new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(id.item())));
+	private static BlockBehaviour.Properties metal() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(3.5F, 6).sound(BlockSoundSets.COPPER).noOcclusion();
+	}
+
+	/** Machines drop whatever the tool: they carry energy and items that must never be lost. */
+	private static MachineBlock machine(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, VoxelShape shape) {
+		return register(id, properties -> new MachineBlock(kind, type, shape, properties), metal(), MachineBlockItem::new);
+	}
+
+	private static <T extends Block> T register(BlockItemId id, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties,
+			BiFunction<Block, Item.Properties, Item> itemFactory) {
+		T block = Registry.register(BuiltInRegistries.BLOCK, id.block(), factory.apply(properties.setId(id.block())));
+		Registry.register(BuiltInRegistries.ITEM, id.item(), itemFactory.apply(block, new Item.Properties().useBlockDescriptionPrefix().setId(id.item())));
 		return block;
 	}
 }

@@ -1,0 +1,41 @@
+package fr.vyral.protostar.registry;
+
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.cable.CableBlockEntity;
+import fr.vyral.protostar.machine.BatteryBlockEntity;
+import fr.vyral.protostar.machine.CoilFurnaceBlockEntity;
+import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
+import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.RollerMillBlockEntity;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import team.reborn.energy.api.EnergyStorage;
+
+public final class ModBlockEntities {
+	public static final BlockEntityType<FireboxGeneratorBlockEntity> FIREBOX_GENERATOR = register("firebox_generator", FireboxGeneratorBlockEntity::new, ModBlocks.FIREBOX_GENERATOR);
+	public static final BlockEntityType<RollerMillBlockEntity> ROLLER_MILL = register("roller_mill", RollerMillBlockEntity::new, ModBlocks.ROLLER_MILL);
+	public static final BlockEntityType<CoilFurnaceBlockEntity> COIL_FURNACE = register("coil_furnace", CoilFurnaceBlockEntity::new, ModBlocks.COIL_FURNACE);
+	public static final BlockEntityType<BatteryBlockEntity> BATTERY = register("battery", BatteryBlockEntity::new, ModBlocks.BATTERY);
+	public static final BlockEntityType<CableBlockEntity> ENERGY_CABLE = register("energy_cable", CableBlockEntity::new, ModBlocks.ENERGY_CABLE);
+
+	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY);
+
+	private ModBlockEntities() {
+	}
+
+	public static void initialize() {
+		for (BlockEntityType<? extends MachineBlockEntity> type : MACHINES) {
+			EnergyStorage.SIDED.registerForBlockEntity(MachineBlockEntity::energyFrom, type);
+		}
+		EnergyStorage.SIDED.registerForBlockEntity((cable, side) -> cable.entrance(), ENERGY_CABLE);
+	}
+
+	private static <T extends BlockEntity> BlockEntityType<T> register(String name, BlockEntityType.BlockEntitySupplier<T> factory, Block block) {
+		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Protostar.id(name), new BlockEntityType<>(factory, Set.of(block)));
+	}
+}

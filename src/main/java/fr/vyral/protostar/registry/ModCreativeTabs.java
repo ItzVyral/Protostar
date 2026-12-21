@@ -11,9 +11,23 @@ import net.minecraft.world.item.ItemStack;
 public final class ModCreativeTabs {
 	public static final CreativeModeTab MAIN = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Protostar.id("main"),
 			FabricCreativeModeTab.builder()
-					.icon(() -> new ItemStack(ModBlocks.MACHINE_CASING))
+					.icon(() -> new ItemStack(ModBlocks.FIREBOX_GENERATOR))
 					.title(Component.translatable("itemGroup.protostar.main"))
-					.displayItems((parameters, output) -> output.accept(ModBlocks.MACHINE_CASING))
+					.displayItems((parameters, output) -> {
+						output.accept(ModItems.STAR_CHART);
+						output.accept(ModItems.TUNING_WRENCH);
+						output.accept(ModBlocks.FIREBOX_GENERATOR);
+						output.accept(ModBlocks.ROLLER_MILL);
+						output.accept(ModBlocks.COIL_FURNACE);
+						output.accept(ModBlocks.BATTERY);
+						output.accept(ModBlocks.ENERGY_CABLE);
+						output.accept(ModBlocks.MACHINE_CASING);
+						output.accept(ModItems.COPPER_COIL);
+						ModItems.MODULES.values().forEach(output::accept);
+						output.accept(ModItems.IRON_DUST);
+						output.accept(ModItems.COPPER_DUST);
+						output.accept(ModItems.GOLD_DUST);
+					})
 					.build());
 
 	private ModCreativeTabs() {
