@@ -20,6 +20,8 @@ final class Theme {
 	static final Identifier SLOT_OUTPUT = sprite("slot_output");
 	static final Identifier SLOT_MODULE = sprite("slot_module");
 	static final Identifier ENERGY_LIGHT = sprite("energy");
+	/** Light swirls, tinted with the colour of what a tank holds. */
+	static final Identifier FLUID = sprite("fluid");
 	static final Identifier FLAME_ON = sprite("flame_on");
 	static final Identifier FLAME_OFF = sprite("flame_off");
 	static final Identifier GEAR = sprite("gear");

@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.RelativeSide;
@@ -11,8 +12,10 @@ import fr.vyral.protostar.machine.menu.MachineView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -82,20 +85,80 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			drawSlot(graphics, slot);
 		}
 		MachineView view = menu.view();
-		Theme.draw(graphics, Theme.WELL, 8, 18, 16, 54);
+		if (view.capacity() > 0) {
+			Theme.draw(graphics, Theme.WELL, 8, 18, 16, 54);
 		Theme.energyColumn(graphics, 10, 20, 12, 50, view.capacity() == 0 ? 0 : (float) view.energy() / view.capacity());
 		for (int mark = 1; mark < 4; mark++) {
 			graphics.fill(18, 20 + mark * 25 / 2, 22, 21 + mark * 25 / 2, 0x80090C18);
 		}
+		}
+		drawTanks(graphics, view);
 		switch (menu.kind()) {
 			case FIREBOX_GENERATOR -> drawGenerator(graphics, view);
 			case ROLLER_MILL -> drawMill(graphics, view);
 			case COIL_FURNACE -> drawFurnace(graphics, view);
 			case BATTERY -> drawBattery(graphics, view);
+			case FLUID_TANK -> drawTankContent(graphics, view);
+			case HOSE_PUMP -> drawSpinner(graphics, view, 74, 44);
+			case ELECTROLYZER -> graphics.text(font, "→", 80, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
+			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
 		}
 		drawStatus(graphics, view);
 		drawSides(graphics, view);
 		graphics.pose().popMatrix();
+	}
+
+	/** Where the tanks of each machine are drawn. */
+	private record Gauge(int x, int y, int width, int height) {
+	}
+
+	private List<Gauge> gauges() {
+		return switch (menu.kind()) {
+			case FLUID_TANK -> List.of(new Gauge(12, 18, 60, 54));
+			case HOSE_PUMP -> List.of(new Gauge(118, 18, 30, 54));
+			case ELECTROLYZER -> List.of(new Gauge(44, 18, 26, 54), new Gauge(98, 18, 26, 54), new Gauge(132, 18, 26, 54));
+			case CENTRIFUGE -> List.of(new Gauge(30, 18, 16, 54));
+			default -> List.of();
+		};
+	}
+
+	private void drawTanks(GuiGraphicsExtractor graphics, MachineView view) {
+		List<Gauge> gauges = gauges();
+		for (int index = 0; index < Math.min(gauges.size(), view.tanks().size()); index++) {
+			Gauge gauge = gauges.get(index);
+			MachineView.TankView tank = view.tanks().get(index);
+			Theme.draw(graphics, Theme.WELL, gauge.x, gauge.y, gauge.width, gauge.height);
+			int inner = gauge.height - 4;
+			int filled = tank.amount() == 0 ? 0 : Math.max(1, Math.round(inner * Math.min(1F, (float) tank.amount() / tank.capacity())));
+			if (filled > 0) {
+				int color = FluidColors.of(tank.fluid());
+				int bottom = gauge.y + gauge.height - 2;
+				graphics.enableScissor(gauge.x + 2, bottom - filled, gauge.x + gauge.width - 2, bottom);
+				for (int y = bottom - 16; y > bottom - filled - 16; y -= 16) {
+					for (int x = gauge.x + 2; x < gauge.x + gauge.width - 2; x += 16) {
+						graphics.blitSprite(GuiPipeline.TEXTURED, Theme.FLUID, x, y, 16, 16, color);
+					}
+				}
+				graphics.disableScissor();
+			}
+			for (int mark = 1; mark < 4; mark++) {
+				int y = gauge.y + 2 + mark * inner / 4;
+				graphics.fill(gauge.x + gauge.width - 7, y, gauge.x + gauge.width - 2, y + 1, 0x80090C18);
+			}
+		}
+	}
+
+	private void explainTanks(GuiGraphicsExtractor graphics, MachineView view, List<Component> lines) {
+		List<Gauge> gauges = gauges();
+		for (int index = 0; index < Math.min(gauges.size(), view.tanks().size()); index++) {
+			Gauge gauge = gauges.get(index);
+			MachineView.TankView tank = view.tanks().get(index);
+			if (over(graphics, gauge.x, gauge.y, gauge.width, gauge.height)) {
+				lines.add(tank.amount() == 0 ? Component.translatable("gui.protostar.tank_empty")
+						: FluidVariantAttributes.getName(tank.fluid()).copy().withColor(FluidColors.of(tank.fluid()) & 0xFFFFFF));
+				lines.add(Component.translatable("gui.protostar.tank", Theme.number(tank.amount() / 81), Theme.number(tank.capacity() / 81)).withStyle(ChatFormatting.GRAY));
+			}
+		}
 	}
 
 	private void drawSlot(GuiGraphicsExtractor graphics, Slot slot) {
@@ -141,6 +204,31 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			graphics.fill(68, 52, 68 + done, 56, 0xFFD8A24A);
 			graphics.fill(68, 52, 68 + done, 53, 0xFFF6D88A);
 		}
+	}
+
+	/** One big gear for what turns, with the progress below. */
+	private void drawSpinner(GuiGraphicsExtractor graphics, MachineView view, int x, int y) {
+		long now = Util.getMillis();
+		gearAngle = (gearAngle + (now - lastFrame) * 0.008F * view.intensity()) % (Mth.PI * 2);
+		lastFrame = now;
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y - 5);
+		graphics.pose().scale(1.5F, 1.5F);
+		gear(graphics, 0, 0, gearAngle);
+		graphics.pose().popMatrix();
+		Theme.draw(graphics, Theme.WELL, x - 15, y + 12, 30, 7);
+		int done = Math.round(26 * view.progress()[0]);
+		if (done > 0) {
+			graphics.fill(x - 13, y + 14, x - 13 + done, y + 17, 0xFFD8A24A);
+		}
+	}
+
+	private void drawTankContent(GuiGraphicsExtractor graphics, MachineView view) {
+		MachineView.TankView tank = view.tanks().getFirst();
+		Component name = tank.amount() == 0 ? Component.translatable("gui.protostar.tank_empty") : FluidVariantAttributes.getName(tank.fluid());
+		graphics.text(font, name, 80, 24, tank.amount() == 0 ? Theme.DIM : FluidColors.of(tank.fluid()), false);
+		graphics.text(font, Theme.number(tank.amount() / 81) + " mB", 80, 40, Theme.TEXT, false);
+		graphics.text(font, "/ " + Theme.number(tank.capacity() / 81) + " mB", 80, 52, Theme.DIM, false);
 	}
 
 	private static void gear(GuiGraphicsExtractor graphics, int centerX, int centerY, float angle) {
@@ -249,7 +337,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private List<Component> explain(GuiGraphicsExtractor graphics) {
 		MachineView view = menu.view();
 		List<Component> lines = new ArrayList<>();
-		if (over(graphics, 8, 18, 16, 54)) {
+		if (view.capacity() > 0 && over(graphics, 8, 18, 16, 54)) {
 			lines.add(Component.translatable("gui.protostar.energy", Theme.number(view.energy()), Theme.number(view.capacity())));
 			lines.add(Component.translatable("gui.protostar.rate", view.rate() > 0 ? "+" + view.rate() : Integer.toString(view.rate())).withStyle(ChatFormatting.GRAY));
 		} else if (over(graphics, 8, STATUS_Y, 160, 14)) {
@@ -265,6 +353,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			}
 		} else {
 			explainWork(graphics, view, lines);
+			explainTanks(graphics, view, lines);
 			for (Cell cell : Cell.values()) {
 				if (over(graphics, cell.x, cell.y, CELL, CELL)) {
 					FaceMode mode = view.faces().get(cell.side);
@@ -316,7 +405,14 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 					}
 				}
 			}
-			case BATTERY -> {
+			case HOSE_PUMP, CENTRIFUGE -> {
+				int x = menu.kind() == MachineKind.HOSE_PUMP ? 74 : 98;
+				if (over(graphics, x - 16, 26, 32, 40)) {
+					lines.add(Component.translatable("gui.protostar.speed", Theme.percent(view.intensity())));
+					lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[0])).withStyle(ChatFormatting.GRAY));
+				}
+			}
+			case BATTERY, FLUID_TANK, ELECTROLYZER -> {
 			}
 		}
 	}
