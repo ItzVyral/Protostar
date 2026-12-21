@@ -21,6 +21,12 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.COIL_FURNACE);
 						output.accept(ModBlocks.BATTERY);
 						output.accept(ModBlocks.ENERGY_CABLE);
+						output.accept(ModBlocks.HOSE_PUMP);
+						output.accept(ModBlocks.ELECTROLYZER);
+						output.accept(ModBlocks.CENTRIFUGE);
+						output.accept(ModBlocks.FLUID_TANK);
+						output.accept(ModBlocks.FLUID_PIPE);
+						output.accept(ModItems.JETPACK);
 						output.accept(ModBlocks.MACHINE_CASING);
 						output.accept(ModItems.COPPER_COIL);
 						ModItems.MODULES.values().forEach(output::accept);
