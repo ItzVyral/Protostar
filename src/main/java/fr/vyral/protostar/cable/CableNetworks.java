@@ -43,11 +43,15 @@ public final class CableNetworks {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
 			if (blockEntity instanceof CableBlockEntity) {
 				of(level).added(blockEntity.getBlockPos().asLong());
+			} else {
+				of(level).machineAppearedOrLeft(blockEntity.getBlockPos().asLong());
 			}
 		});
 		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
 			if (blockEntity instanceof CableBlockEntity) {
 				of(level).removed(blockEntity.getBlockPos().asLong());
+			} else {
+				of(level).machineAppearedOrLeft(blockEntity.getBlockPos().asLong());
 			}
 		});
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
@@ -83,6 +87,20 @@ public final class CableNetworks {
 		}
 	}
 
+	/** Chunks load one after the other: a cable at the edge must notice the machines that arrive after it. */
+	private void machineAppearedOrLeft(long pos) {
+		if (networkByCable.isEmpty()) {
+			return;
+		}
+		for (Direction side : Direction.values()) {
+			long cable = BlockPos.offset(pos, side);
+			CableNetwork network = networkByCable.get(cable);
+			if (network != null) {
+				network.neighbourChanged(cable);
+			}
+		}
+	}
+
 	void neighbourChanged(BlockPos pos) {
 		CableNetwork network = networkByCable.get(pos.asLong());
 		if (network != null) {
@@ -108,7 +126,7 @@ public final class CableNetworks {
 	}
 
 	/** Groups the orphans that touch each other, and joins them to the biggest network they touch, if any. */
-	private void adoptOrphans() {
+	void adoptOrphans() {
 		while (!orphans.isEmpty()) {
 			long start = orphans.iterator().nextLong();
 			LongArrayList group = new LongArrayList();
