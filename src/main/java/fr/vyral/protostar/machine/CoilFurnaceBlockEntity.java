@@ -1,6 +1,7 @@
 package fr.vyral.protostar.machine;
 
 import fr.vyral.protostar.registry.ModBlockEntities;
+import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.registry.ModTags;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -83,6 +84,7 @@ public final class CoilFurnaceBlockEntity extends PoweredMachineBlockEntity {
 		private float progress;
 		private boolean ready;
 		private ItemStack cachedInput = ItemStack.EMPTY;
+		private int cachedGeneration;
 		private @Nullable SmeltingRecipe recipe;
 		private ItemStack result = ItemStack.EMPTY;
 
@@ -98,9 +100,13 @@ public final class CoilFurnaceBlockEntity extends PoweredMachineBlockEntity {
 				progress = 0;
 				return MachineStatus.WAITING_INPUT;
 			}
-			if (!ItemStack.isSameItemSameComponents(cachedInput, input)) {
+			if (cachedGeneration != ModRecipes.generation() || !ItemStack.isSameItemSameComponents(cachedInput, input)) {
+				// Another item starts from scratch. After loading, nothing is cached yet: the saved progress still counts.
+				if (!cachedInput.isEmpty() && !ItemStack.isSameItemSameComponents(cachedInput, input)) {
+					progress = 0;
+				}
+				cachedGeneration = ModRecipes.generation();
 				cachedInput = input.copyWithCount(1);
-				progress = 0;
 				recipe = level.recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), level).map(RecipeHolder::value).orElse(null);
 				result = recipe == null ? ItemStack.EMPTY : recipe.assemble(new SingleRecipeInput(input));
 			}
@@ -127,13 +133,6 @@ public final class CoilFurnaceBlockEntity extends PoweredMachineBlockEntity {
 				experience += recipe.experience();
 				setChanged();
 			}
-		}
-	}
-
-	public void forgetRecipes() {
-		for (Lane lane : lanes) {
-			lane.cachedInput = ItemStack.EMPTY;
-			lane.recipe = null;
 		}
 	}
 
