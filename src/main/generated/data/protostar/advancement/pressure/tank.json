@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/doubled",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:fluid_tank"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.tank.description"
+    },
+    "icon": {
+      "id": "protostar:fluid_tank"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.tank"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

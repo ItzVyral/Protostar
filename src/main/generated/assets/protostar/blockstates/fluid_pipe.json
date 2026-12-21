@@ -1,0 +1,357 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_none"
+      },
+      "when": {
+        "content": "none",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_none"
+      },
+      "when": {
+        "content": "none",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_none",
+        "y": 90
+      },
+      "when": {
+        "content": "none",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_none",
+        "y": 90
+      },
+      "when": {
+        "content": "none",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_none",
+        "x": 270
+      },
+      "when": {
+        "content": "none",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_none",
+        "x": 270
+      },
+      "when": {
+        "content": "none",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_water"
+      },
+      "when": {
+        "content": "water",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_water"
+      },
+      "when": {
+        "content": "water",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_water",
+        "y": 90
+      },
+      "when": {
+        "content": "water",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_water",
+        "y": 90
+      },
+      "when": {
+        "content": "water",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_water",
+        "x": 270
+      },
+      "when": {
+        "content": "water",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_water",
+        "x": 270
+      },
+      "when": {
+        "content": "water",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_lava"
+      },
+      "when": {
+        "content": "lava",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_lava"
+      },
+      "when": {
+        "content": "lava",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_lava",
+        "y": 90
+      },
+      "when": {
+        "content": "lava",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_lava",
+        "y": 90
+      },
+      "when": {
+        "content": "lava",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_lava",
+        "x": 270
+      },
+      "when": {
+        "content": "lava",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_lava",
+        "x": 270
+      },
+      "when": {
+        "content": "lava",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_hydrogen"
+      },
+      "when": {
+        "content": "hydrogen",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_hydrogen"
+      },
+      "when": {
+        "content": "hydrogen",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_hydrogen",
+        "y": 90
+      },
+      "when": {
+        "content": "hydrogen",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_hydrogen",
+        "y": 90
+      },
+      "when": {
+        "content": "hydrogen",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_hydrogen",
+        "x": 270
+      },
+      "when": {
+        "content": "hydrogen",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_hydrogen",
+        "x": 270
+      },
+      "when": {
+        "content": "hydrogen",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_oxygen"
+      },
+      "when": {
+        "content": "oxygen",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_oxygen"
+      },
+      "when": {
+        "content": "oxygen",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_oxygen",
+        "y": 90
+      },
+      "when": {
+        "content": "oxygen",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_oxygen",
+        "y": 90
+      },
+      "when": {
+        "content": "oxygen",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_oxygen",
+        "x": 270
+      },
+      "when": {
+        "content": "oxygen",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_oxygen",
+        "x": 270
+      },
+      "when": {
+        "content": "oxygen",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_other"
+      },
+      "when": {
+        "content": "other",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_other"
+      },
+      "when": {
+        "content": "other",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_other",
+        "y": 90
+      },
+      "when": {
+        "content": "other",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_other",
+        "y": 90
+      },
+      "when": {
+        "content": "other",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_other",
+        "x": 270
+      },
+      "when": {
+        "content": "other",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_other",
+        "x": 270
+      },
+      "when": {
+        "content": "other",
+        "down": "true"
+      }
+    }
+  ]
+}

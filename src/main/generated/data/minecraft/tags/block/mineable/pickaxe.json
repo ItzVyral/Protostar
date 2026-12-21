@@ -5,6 +5,11 @@
     "protostar:roller_mill",
     "protostar:coil_furnace",
     "protostar:battery",
-    "protostar:energy_cable"
+    "protostar:energy_cable",
+    "protostar:fluid_tank",
+    "protostar:fluid_pipe",
+    "protostar:hose_pump",
+    "protostar:electrolyzer",
+    "protostar:centrifuge"
   ]
 }

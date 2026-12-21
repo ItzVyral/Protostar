@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "g": "#c:glass_blocks",
+    "i": "#c:ingots/iron"
+  },
+  "pattern": [
+    "igi",
+    "gMg",
+    "igi"
+  ],
+  "result": {
+    "id": "protostar:fluid_tank"
+  }
+}

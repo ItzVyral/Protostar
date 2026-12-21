@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "P": "minecraft:piston",
+    "i": "#c:ingots/iron",
+    "o": "protostar:copper_coil",
+    "r": "#c:dusts/redstone",
+    "t": "protostar:fluid_pipe"
+  },
+  "pattern": [
+    "iPi",
+    "oMo",
+    "rtr"
+  ],
+  "result": {
+    "id": "protostar:hose_pump"
+  }
+}

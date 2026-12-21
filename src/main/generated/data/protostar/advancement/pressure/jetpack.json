@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/hydrogen",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:jetpack"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.jetpack.description"
+    },
+    "icon": {
+      "id": "protostar:jetpack"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.jetpack"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

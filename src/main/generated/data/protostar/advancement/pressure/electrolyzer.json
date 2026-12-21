@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/pipe",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:electrolyzer"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.electrolyzer.description"
+    },
+    "icon": {
+      "id": "protostar:electrolyzer"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.electrolyzer"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

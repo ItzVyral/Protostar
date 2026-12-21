@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "R": "minecraft:redstone_block",
+    "b": "minecraft:bucket",
+    "d": "#c:ingots/gold",
+    "i": "#c:ingots/iron",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "bib",
+    "oMo",
+    "dRd"
+  ],
+  "result": {
+    "id": "protostar:centrifuge"
+  }
+}

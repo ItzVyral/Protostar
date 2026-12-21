@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/electrolyzer",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:centrifuge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.centrifuge.description"
+    },
+    "icon": {
+      "id": "protostar:centrifuge"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.centrifuge"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

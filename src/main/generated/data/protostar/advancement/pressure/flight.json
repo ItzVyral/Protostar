@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/jetpack",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "first_flight"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.pressure.flight.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "protostar:jetpack"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.flight"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

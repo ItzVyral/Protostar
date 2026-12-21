@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=east,signal=blocked": {
+      "model": "protostar:block/fluid_tank_blocked",
+      "y": 90
+    },
+    "facing=east,signal=off": {
+      "model": "protostar:block/fluid_tank",
+      "y": 90
+    },
+    "facing=east,signal=on": {
+      "model": "protostar:block/fluid_tank_on",
+      "y": 90
+    },
+    "facing=north,signal=blocked": {
+      "model": "protostar:block/fluid_tank_blocked"
+    },
+    "facing=north,signal=off": {
+      "model": "protostar:block/fluid_tank"
+    },
+    "facing=north,signal=on": {
+      "model": "protostar:block/fluid_tank_on"
+    },
+    "facing=south,signal=blocked": {
+      "model": "protostar:block/fluid_tank_blocked",
+      "y": 180
+    },
+    "facing=south,signal=off": {
+      "model": "protostar:block/fluid_tank",
+      "y": 180
+    },
+    "facing=south,signal=on": {
+      "model": "protostar:block/fluid_tank_on",
+      "y": 180
+    },
+    "facing=west,signal=blocked": {
+      "model": "protostar:block/fluid_tank_blocked",
+      "y": 270
+    },
+    "facing=west,signal=off": {
+      "model": "protostar:block/fluid_tank",
+      "y": 270
+    },
+    "facing=west,signal=on": {
+      "model": "protostar:block/fluid_tank_on",
+      "y": 270
+    }
+  }
+}

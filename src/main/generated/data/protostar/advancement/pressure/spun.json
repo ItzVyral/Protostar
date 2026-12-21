@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/centrifuge",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "ore_spun"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.spun.description"
+    },
+    "icon": {
+      "id": "protostar:iron_dust"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.spun"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

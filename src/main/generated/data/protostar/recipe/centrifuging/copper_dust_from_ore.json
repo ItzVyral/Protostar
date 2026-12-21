@@ -1,0 +1,8 @@
+{
+  "type": "protostar:centrifuging",
+  "ingredient": "#c:ores/copper",
+  "result": {
+    "count": 10,
+    "id": "protostar:copper_dust"
+  }
+}

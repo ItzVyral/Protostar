@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "#c:glass_blocks",
+    "i": "#c:ingots/iron"
+  },
+  "pattern": [
+    "igi"
+  ],
+  "result": {
+    "count": 6,
+    "id": "protostar:fluid_pipe"
+  }
+}

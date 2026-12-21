@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/tank",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:hose_pump"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.pump.description"
+    },
+    "icon": {
+      "id": "protostar:hose_pump"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.pump"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

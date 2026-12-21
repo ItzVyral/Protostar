@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/spun",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "balanced_spin"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.balanced.description"
+    },
+    "icon": {
+      "id": "protostar:centrifuge"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.balanced"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

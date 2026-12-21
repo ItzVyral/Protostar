@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "T": "protostar:fluid_tank",
+    "l": "minecraft:leather",
+    "o": "protostar:copper_coil",
+    "z": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    "TlT",
+    "oMo",
+    "z z"
+  ],
+  "result": {
+    "id": "protostar:jetpack"
+  }
+}

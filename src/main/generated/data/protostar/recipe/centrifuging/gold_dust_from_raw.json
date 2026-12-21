@@ -1,0 +1,8 @@
+{
+  "type": "protostar:centrifuging",
+  "ingredient": "#c:raw_materials/gold",
+  "result": {
+    "count": 3,
+    "id": "protostar:gold_dust"
+  }
+}

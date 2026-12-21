@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "protostar:block/fluid_tank_item"
+  }
+}

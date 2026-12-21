@@ -1,0 +1,8 @@
+{
+  "type": "protostar:centrifuging",
+  "ingredient": "#c:ores/iron",
+  "result": {
+    "count": 3,
+    "id": "protostar:iron_dust"
+  }
+}

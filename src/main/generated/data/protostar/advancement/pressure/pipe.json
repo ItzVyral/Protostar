@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/tank",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:fluid_pipe"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.pipe.description"
+    },
+    "icon": {
+      "id": "protostar:fluid_pipe"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.pipe"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

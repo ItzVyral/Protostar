@@ -1,0 +1,219 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 180,
+          "texture": "#pipe_arm",
+          "uv": [
+            0.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#pipe_arm",
+          "uv": [
+            0.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#steel",
+          "uv": [
+            4.0,
+            4.0,
+            12.0,
+            12.0
+          ]
+        },
+        "up": {
+          "texture": "#pipe_arm",
+          "uv": [
+            0.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "west": {
+          "rotation": 270,
+          "texture": "#pipe_arm",
+          "uv": [
+            0.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        4.0,
+        4.0,
+        0.0
+      ],
+      "to": [
+        12.0,
+        12.0,
+        4.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 180,
+          "texture": "#flow",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#flow",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        7.0,
+        3.95,
+        0.0
+      ],
+      "light_emission": 10,
+      "shade_direction_override": "up",
+      "to": [
+        9.0,
+        12.05,
+        4.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "rotation": 90,
+          "texture": "#flow",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            4.0
+          ]
+        },
+        "west": {
+          "rotation": 270,
+          "texture": "#flow",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        3.95,
+        7.0,
+        0.0
+      ],
+      "light_emission": 10,
+      "shade_direction_override": "up",
+      "to": [
+        12.05,
+        9.0,
+        4.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            3.6,
+            14.8,
+            12.4,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            14.8,
+            3.5999999999999996,
+            16.0,
+            12.4
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#brass",
+          "uv": [
+            3.5999999999999996,
+            3.5999999999999996,
+            12.4,
+            12.4
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            3.6,
+            3.5999999999999996,
+            12.4,
+            12.4
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            3.6,
+            0.0,
+            12.4,
+            1.2
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            0.0,
+            3.5999999999999996,
+            1.2,
+            12.4
+          ]
+        }
+      },
+      "from": [
+        3.6,
+        3.6,
+        0.0
+      ],
+      "to": [
+        12.4,
+        12.4,
+        1.2
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "flow": "protostar:block/pipe_flow_lava",
+    "lamps": "protostar:block/lamps",
+    "particle": "protostar:block/machine_casing",
+    "pipe_arm": "protostar:block/pipe_arm",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel"
+  }
+}

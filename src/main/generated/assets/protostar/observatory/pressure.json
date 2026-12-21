@@ -1,0 +1,239 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:fluid_tank",
+      "name": "tank",
+      "parents": [],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:fluid_tank",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "minecraft:glass",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:glass",
+            "protostar:machine_casing",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "minecraft:glass",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 126
+    },
+    {
+      "goal": false,
+      "icon": "protostar:fluid_pipe",
+      "name": "pipe",
+      "parents": [
+        "tank"
+      ],
+      "recipe": {
+        "count": 6,
+        "result": "protostar:fluid_pipe",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "minecraft:glass",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 84,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "protostar:hose_pump",
+      "name": "pump",
+      "parents": [
+        "tank"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:hose_pump",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "minecraft:piston",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:machine_casing",
+            "protostar:copper_coil"
+          ],
+          [
+            "minecraft:redstone",
+            "protostar:fluid_pipe",
+            "minecraft:redstone"
+          ]
+        ]
+      },
+      "x": 136,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:water_bucket",
+      "name": "pumped",
+      "parents": [
+        "pump"
+      ],
+      "x": 136,
+      "y": 88
+    },
+    {
+      "goal": false,
+      "icon": "protostar:electrolyzer",
+      "name": "electrolyzer",
+      "parents": [
+        "pipe",
+        "pump"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:electrolyzer",
+        "rows": [
+          [
+            "protostar:fluid_tank",
+            "protostar:copper_coil",
+            "protostar:fluid_tank"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:machine_casing",
+            "protostar:copper_coil"
+          ],
+          [
+            "minecraft:redstone",
+            "minecraft:redstone_block",
+            "minecraft:redstone"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 90
+    },
+    {
+      "goal": false,
+      "icon": "protostar:electrolyzer",
+      "name": "hydrogen",
+      "parents": [
+        "electrolyzer"
+      ],
+      "x": 110,
+      "y": 64
+    },
+    {
+      "goal": false,
+      "icon": "protostar:centrifuge",
+      "name": "centrifuge",
+      "parents": [
+        "electrolyzer"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:centrifuge",
+        "rows": [
+          [
+            "minecraft:bucket",
+            "minecraft:iron_ingot",
+            "minecraft:bucket"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:machine_casing",
+            "protostar:copper_coil"
+          ],
+          [
+            "minecraft:gold_ingot",
+            "minecraft:redstone_block",
+            "minecraft:gold_ingot"
+          ]
+        ]
+      },
+      "x": 84,
+      "y": 82
+    },
+    {
+      "goal": false,
+      "icon": "protostar:iron_dust",
+      "name": "spun",
+      "parents": [
+        "centrifuge"
+      ],
+      "x": 62,
+      "y": 62
+    },
+    {
+      "goal": false,
+      "icon": "protostar:centrifuge",
+      "name": "balanced",
+      "parents": [
+        "spun"
+      ],
+      "x": 50,
+      "y": 38
+    },
+    {
+      "goal": false,
+      "icon": "protostar:jetpack",
+      "name": "jetpack",
+      "parents": [
+        "hydrogen"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:jetpack",
+        "rows": [
+          [
+            "protostar:fluid_tank",
+            "minecraft:leather",
+            "protostar:fluid_tank"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:machine_casing",
+            "protostar:copper_coil"
+          ],
+          [
+            "minecraft:blaze_rod",
+            "",
+            "minecraft:blaze_rod"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 40
+    },
+    {
+      "goal": true,
+      "icon": "protostar:jetpack",
+      "name": "flight",
+      "parents": [
+        "jetpack"
+      ],
+      "x": 110,
+      "y": 16
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:zombie_head",
+      "name": "slam",
+      "parents": [
+        "jetpack"
+      ],
+      "x": 156,
+      "y": 34
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/jetpack",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "monster_slam"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.slam.description"
+    },
+    "icon": {
+      "id": "minecraft:zombie_head"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.slam"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

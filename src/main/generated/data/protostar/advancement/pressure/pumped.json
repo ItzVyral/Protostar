@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/pump",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "first_pumped"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.pumped.description"
+    },
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.pumped"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
