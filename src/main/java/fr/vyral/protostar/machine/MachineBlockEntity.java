@@ -118,6 +118,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	private float lastShownFill;
 	private float spin;
 	private float lastSpin;
+	private float shownDetail;
+	private float lastShownDetail;
 
 	protected MachineBlockEntity(BlockEntityType<?> type, MachineKind kind, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -671,6 +673,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		lastShownIntensity = shownIntensity;
 		lastShownFill = shownFill;
 		lastSpin = spin;
+		lastShownDetail = shownDetail;
+		shownDetail += (visual.detail() - shownDetail) * 0.3F;
 		shownIntensity += (visual.intensity() - shownIntensity) * 0.15F;
 		shownFill += (visual.fill() - shownFill) * 0.2F;
 		spin += shownIntensity;
@@ -687,6 +691,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	public float shownIntensity(float partialTick) {
 		return lastShownIntensity + (shownIntensity - lastShownIntensity) * partialTick;
+	}
+
+	public float shownDetail(float partialTick) {
+		return lastShownDetail + (shownDetail - lastShownDetail) * partialTick;
 	}
 
 	public float shownFill(float partialTick) {

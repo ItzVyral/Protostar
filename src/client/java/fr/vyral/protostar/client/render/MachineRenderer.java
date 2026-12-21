@@ -67,6 +67,8 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 		state.intensity = machine.shownIntensity(partialTick);
 		state.fill = machine.shownFill(partialTick);
 		state.spin = ProtostarConfig.get().animations() ? machine.spin(partialTick) : 0;
+		state.tanks = machine.visual().tanks();
+		state.detail = machine.shownDetail(partialTick);
 		state.items.clear();
 		int seed = (int) machine.getBlockPos().asLong();
 		for (ItemStack stack : machine.visual().items()) {

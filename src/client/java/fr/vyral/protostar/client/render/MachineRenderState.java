@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.render;
 
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.machine.Visual;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -16,4 +17,7 @@ public final class MachineRenderState extends BlockEntityRenderState {
 	/** Grows with the work done: drives every cycle. */
 	float spin;
 	final List<ItemStackRenderState> items = new ArrayList<>();
+	List<Visual.Level> tanks = List.of();
+	/** The length of a hose, or whether something shakes. */
+	float detail;
 }
