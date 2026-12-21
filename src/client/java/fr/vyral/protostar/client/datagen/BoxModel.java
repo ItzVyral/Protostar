@@ -58,7 +58,9 @@ final class BoxModel implements ModelInstance {
 	static final class Box {
 		private final double[] from;
 		private final double[] to;
+		private final double[] shift = new double[3];
 		private final Map<Direction, JsonObject> faces = new LinkedHashMap<>();
+		private int emission;
 
 		private Box(double[] from, double[] to) {
 			this.from = from;
@@ -84,8 +86,16 @@ final class BoxModel implements ModelInstance {
 
 		/** A face showing a chosen part of the texture instead of the one found at its position. */
 		Box face(Direction direction, String texture, double u1, double v1, double u2, double v2) {
+			return face(direction, texture, u1, v1, u2, v2, 0);
+		}
+
+		Box face(Direction direction, String texture, double u1, double v1, double u2, double v2, int rotation) {
 			face(direction, texture);
-			faces.get(direction).add("uv", array(u1, v1, u2, v2));
+			JsonObject face = faces.get(direction);
+			face.add("uv", array(u1, v1, u2, v2));
+			if (rotation != 0) {
+				face.addProperty("rotation", rotation);
+			}
 			return this;
 		}
 
@@ -97,17 +107,56 @@ final class BoxModel implements ModelInstance {
 			return this;
 		}
 
+		/** Takes the texture as if the box were moved by this much. */
+		Box drawnAt(double x, double y, double z) {
+			shift[0] = x;
+			shift[1] = y;
+			shift[2] = z;
+			return this;
+		}
+
+		/** Glows in the dark, from 0 to 15. */
+		Box glowing(int level) {
+			emission = level;
+			return this;
+		}
+
 		private boolean touchesBlockEdge(Direction direction) {
 			int axis = direction.getAxis().ordinal();
 			return direction.getAxisDirection() == Direction.AxisDirection.POSITIVE ? to[axis] == 16 : from[axis] == 0;
+		}
+
+		private JsonArray projectedUv(Direction direction) {
+			double x1 = from[0] + shift[0];
+			double y1 = from[1] + shift[1];
+			double z1 = from[2] + shift[2];
+			double x2 = to[0] + shift[0];
+			double y2 = to[1] + shift[1];
+			double z2 = to[2] + shift[2];
+			return switch (direction) {
+				case NORTH -> array(16 - x2, 16 - y2, 16 - x1, 16 - y1);
+				case SOUTH -> array(x1, 16 - y2, x2, 16 - y1);
+				case WEST -> array(z1, 16 - y2, z2, 16 - y1);
+				case EAST -> array(16 - z2, 16 - y2, 16 - z1, 16 - y1);
+				case UP -> array(x1, z1, x2, z2);
+				case DOWN -> array(x1, 16 - z2, x2, 16 - z1);
+			};
 		}
 
 		private JsonObject toJson() {
 			JsonObject json = new JsonObject();
 			json.add("from", array(from));
 			json.add("to", array(to));
+			if (emission > 0) {
+				json.addProperty("light_emission", emission);
+			}
 			JsonObject facesJson = new JsonObject();
-			faces.forEach((direction, face) -> facesJson.add(direction.getSerializedName(), face));
+			faces.forEach((direction, face) -> {
+				if (!face.has("uv")) {
+					face.add("uv", projectedUv(direction));
+				}
+				facesJson.add(direction.getSerializedName(), face);
+			});
 			json.add("faces", facesJson);
 			return json;
 		}
