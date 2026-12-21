@@ -26,3 +26,16 @@ n #14617F
 N #2BA9D1
 M #4DE1FF
 m #C4F7FF
+// Firebrick
+q #33202A
+Q #4A2B30
+t #63392F
+// Copper
+1 #5E2B25
+2 #9C4A33
+3 #D47B4B
+4 #F5B07C
+// Iron dust and polished steel
+5 #6F7486
+6 #A3A9B8
+7 #D9DDE6
