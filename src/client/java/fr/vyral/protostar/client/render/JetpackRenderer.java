@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.gadget.JetpackItem;
 import fr.vyral.protostar.gadget.JetpackState;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
@@ -25,7 +26,7 @@ public final class JetpackRenderer implements ArmorRenderer {
 	public JetpackRenderer(EntityRendererProvider.Context context) {
 		steel = sprite(context, "steel");
 		brass = sprite(context, "brass");
-		energy = sprite(context, "energy");
+		energy = sprite(context, "gas");
 	}
 
 	private static TextureAtlasSprite sprite(EntityRendererProvider.Context context, String name) {
@@ -56,7 +57,7 @@ public final class JetpackRenderer implements ArmorRenderer {
 		if (level > 0.05F) {
 			collector.submitCustomGeometry(pose, MachineRenderer.glow(), (matrix, buffer) -> {
 				for (float x : new float[] {5.2F, 9.6F}) {
-					MachineRenderer.glowingBox(matrix, buffer, energy, x, 4.6F, 1.9F, x + 1.2F, 4.6F + level, 2.1F, 0xFFD8F2FF);
+					MachineRenderer.glowingBox(matrix, buffer, energy, x, 4.6F, 1.9F, x + 1.2F, 4.6F + level, 2.1F, FluidColors.HYDROGEN);
 				}
 			});
 		}

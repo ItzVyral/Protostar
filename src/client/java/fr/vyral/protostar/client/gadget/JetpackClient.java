@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.gadget;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.gadget.JetpackFlight;
 import fr.vyral.protostar.gadget.JetpackItem;
 import fr.vyral.protostar.gadget.JetpackState;
@@ -123,7 +124,7 @@ public final class JetpackClient {
 		graphics.fill(x, y, x + 9, y + 38, 0xFF3B4A66);
 		graphics.fill(x + 1, y + 1, x + 8, y + 37, 0xFF090C18);
 		int height = Math.round(34 * state.ratio());
-		int color = state.ratio() < 0.15F ? 0xFFFF6A3D : 0xFF8FD8FF;
+		int color = state.ratio() < 0.15F ? 0xFFFF6A3D : FluidColors.HYDROGEN;
 		graphics.fill(x + 2, y + 36 - height, x + 7, y + 36, color);
 		for (int mark = 1; mark < 4; mark++) {
 			graphics.fill(x + 5, y + 2 + mark * 34 / 4, x + 7, y + 3 + mark * 34 / 4, 0xFF3B4A66);

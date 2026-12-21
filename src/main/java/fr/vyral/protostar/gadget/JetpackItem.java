@@ -1,5 +1,6 @@
 package fr.vyral.protostar.gadget;
 
+import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.machine.MachineTank;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModFluids;
@@ -58,7 +59,7 @@ public final class JetpackItem extends Item {
 
 	@Override
 	public int getBarColor(ItemStack stack) {
-		return 0x4DE1FF;
+		return FluidColors.HYDROGEN & 0xFFFFFF;
 	}
 
 	@Override
