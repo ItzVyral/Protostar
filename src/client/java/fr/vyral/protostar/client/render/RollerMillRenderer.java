@@ -38,7 +38,7 @@ final class RollerMillRenderer extends MachineRenderer<RollerMillBlockEntity> {
 		float shake = crushing ? Mth.sin(state.spin * 2.3F) * 0.3F * state.intensity : 0;
 		pose.pushPose();
 		pose.translate((8 + shake) / 16, (15.4F - 1.6F * sink) / 16, 0.5F);
-		pose.rotateDegrees(Axis.YP, 90 + shake * 14);
+		pose.rotateDegrees(Axis.YP, shake * 14);
 		pose.scale(0.42F, 0.42F, 0.42F);
 		item(state.items.getFirst(), pose, collector, state.lightCoords);
 		pose.popPose();
@@ -51,7 +51,7 @@ final class RollerMillRenderer extends MachineRenderer<RollerMillBlockEntity> {
 		}
 		for (int heap = 0; heap < 3; heap++) {
 			pose.pushPose();
-			pose.translate((5.6F + heap * 2.4F) / 16, 4.7F / 16, (0.9F + heap % 2 * 0.15F) / 16);
+			pose.translate((5.6F + heap * 2.4F) / 16, 4.7F / 16, (3 + heap % 2 * 0.4F) / 16);
 			pose.scale(0.24F, 0.24F, 0.24F);
 			item(state.items.getLast(), pose, collector, state.lightCoords);
 			pose.popPose();
