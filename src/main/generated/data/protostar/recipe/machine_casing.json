@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "c": "#c:ingots/copper",
+    "i": "#c:ingots/iron",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "cic",
+    "iri",
+    "cic"
+  ],
+  "result": {
+    "id": "protostar:machine_casing"
+  }
+}
