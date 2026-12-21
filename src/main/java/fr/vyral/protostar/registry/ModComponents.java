@@ -1,0 +1,26 @@
+package fr.vyral.protostar.registry;
+
+import com.mojang.serialization.Codec;
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.machine.FaceLayout;
+import fr.vyral.protostar.machine.MachineMemory;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+public final class ModComponents {
+	/** Settings, modules and work in progress of a machine that was broken. */
+	public static final DataComponentType<MachineMemory> MACHINE_MEMORY = register("machine_memory", MachineMemory.CODEC);
+	/** The sides copied by a tuning wrench. */
+	public static final DataComponentType<FaceLayout> COPIED_FACES = register("copied_faces", FaceLayout.CODEC);
+
+	private ModComponents() {
+	}
+
+	public static void initialize() {
+	}
+
+	private static <T> DataComponentType<T> register(String name, Codec<T> codec) {
+		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Protostar.id(name), DataComponentType.<T>builder().persistent(codec).build());
+	}
+}
