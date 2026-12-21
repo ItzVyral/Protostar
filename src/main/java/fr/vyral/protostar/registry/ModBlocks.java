@@ -5,6 +5,7 @@ import fr.vyral.protostar.item.MachineBlockItem;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
+import fr.vyral.protostar.machine.Signal;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -25,13 +26,13 @@ public final class ModBlocks {
 	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, Block::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
 
 	public static final MachineBlock FIREBOX_GENERATOR = machine(ModBlockItemIds.FIREBOX_GENERATOR, MachineKind.FIREBOX_GENERATOR,
-			() -> ModBlockEntities.FIREBOX_GENERATOR, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));
+			() -> ModBlockEntities.FIREBOX_GENERATOR, 13, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));
 	public static final MachineBlock ROLLER_MILL = machine(ModBlockItemIds.ROLLER_MILL, MachineKind.ROLLER_MILL,
-			() -> ModBlockEntities.ROLLER_MILL, Shapes.or(Block.box(0, 0, 0, 16, 9, 16), Block.box(0, 9, 0, 3, 16, 16), Block.box(13, 9, 0, 16, 16, 16)));
+			() -> ModBlockEntities.ROLLER_MILL, 0, Shapes.or(Block.box(0, 0, 0, 16, 9, 16), Block.box(0, 9, 0, 3, 16, 16), Block.box(13, 9, 0, 16, 16, 16)));
 	public static final MachineBlock COIL_FURNACE = machine(ModBlockItemIds.COIL_FURNACE, MachineKind.COIL_FURNACE,
-			() -> ModBlockEntities.COIL_FURNACE, Shapes.block());
+			() -> ModBlockEntities.COIL_FURNACE, 10, Shapes.block());
 	public static final MachineBlock BATTERY = machine(ModBlockItemIds.BATTERY, MachineKind.BATTERY,
-			() -> ModBlockEntities.BATTERY, Block.box(2, 0, 2, 14, 16, 14));
+			() -> ModBlockEntities.BATTERY, 6, Block.box(2, 0, 2, 14, 16, 14));
 
 	public static final Block ENERGY_CABLE = register(ModBlockItemIds.ENERGY_CABLE, CableBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
@@ -48,8 +49,8 @@ public final class ModBlocks {
 	}
 
 	/** Machines drop whatever the tool: they carry energy and items that must never be lost. */
-	private static MachineBlock machine(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, VoxelShape shape) {
-		return register(id, properties -> new MachineBlock(kind, type, shape, properties), metal(), MachineBlockItem::new);
+	private static MachineBlock machine(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, int light, VoxelShape shape) {
+		return register(id, properties -> new MachineBlock(kind, type, shape, properties), metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? light : 0), MachineBlockItem::new);
 	}
 
 	private static <T extends Block> T register(BlockItemId id, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties,
