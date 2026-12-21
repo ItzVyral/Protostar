@@ -1,10 +1,20 @@
 package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModComponents;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import team.reborn.energy.api.EnergyStorage;
 
 final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 	ModBlockLootProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -14,5 +24,19 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 	@Override
 	public void generate() {
 		dropSelf(ModBlocks.MACHINE_CASING);
+		dropSelf(ModBlocks.ENERGY_CABLE);
+		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY)) {
+			add(machine, dropWithContent(machine));
+		}
+	}
+
+	/** Without the usual explosion condition: a creeper must not destroy the content of a machine. */
+	private static LootTable.Builder dropWithContent(Block machine) {
+		return LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(machine)
+				.apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+						.include(DataComponents.CUSTOM_NAME)
+						.include(DataComponents.CONTAINER)
+						.include(ModComponents.MACHINE_MEMORY)
+						.include(EnergyStorage.ENERGY_COMPONENT))));
 	}
 }

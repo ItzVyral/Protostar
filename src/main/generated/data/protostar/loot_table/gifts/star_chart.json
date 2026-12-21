@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:advancement_reward",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "protostar:star_chart"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}
