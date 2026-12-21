@@ -1,10 +1,14 @@
 package fr.vyral.protostar.machine;
 
+import fr.vyral.protostar.gadget.JetpackItem;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.registry.ModSounds;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -94,8 +98,30 @@ public final class MachineBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (!stack.isEmpty() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && !machine.tanks().isEmpty() && useOnTanks(stack, machine, level, player, hand, hit)) {
+			return InteractionResult.SUCCESS;
+		}
 		// Let the wrench work instead of opening the interface.
 		return stack.is(ModItems.TUNING_WRENCH) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
+	}
+
+	/** Fills a jetpack, or pours and fills buckets. */
+	private static boolean useOnTanks(ItemStack stack, MachineBlockEntity machine, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(ModItems.JETPACK)) {
+			if (level.isClientSide()) {
+				return true;
+			}
+			long filled = 0;
+			for (MachineTank tank : machine.tanks()) {
+				filled += JetpackItem.refuel(stack, tank);
+			}
+			if (filled > 0) {
+				level.playSound(null, hit.getBlockPos(), ModSounds.REFUEL, SoundSource.BLOCKS, 0.8F, 1);
+			}
+			return true;
+		}
+		var fluids = machine.fluidsFrom(hit.getDirection());
+		return fluids != null && FluidStorageUtil.interactWithFluidStorage(fluids, player, hand);
 	}
 
 	@Override
