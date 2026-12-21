@@ -1,0 +1,264 @@
+package fr.vyral.protostar.client.screen;
+
+import fr.vyral.protostar.client.ProtostarClient;
+import fr.vyral.protostar.client.screen.Constellation.Star;
+import fr.vyral.protostar.registry.ModSounds;
+import java.util.List;
+import java.util.stream.Collectors;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/** The guide of the mod: a map of the sky where each achievement lights a star, and where the next one shines in blue. */
+public final class ObservatoryScreen extends Screen {
+	private static final int WIDTH = 308;
+	private static final int HEIGHT = 170;
+	private static final int MAP_WIDTH = 204;
+	private static final int DETAIL_X = MAP_WIDTH + 8;
+	private static final int DETAIL_WIDTH = WIDTH - DETAIL_X - 8;
+	private static final Identifier STAR_OFF = Theme.sprite("star_off");
+	private static final Identifier STAR_NEXT = Theme.sprite("star_next");
+	private static final Identifier STAR_LIT = Theme.sprite("star_lit");
+
+	private final Constellation constellation = Constellation.load("spark");
+	private @Nullable Star selected;
+	private int left;
+	private int top;
+
+	private enum State {
+		LIT, NEXT, FAR
+	}
+
+	public ObservatoryScreen() {
+		super(Component.translatable("screen.protostar.observatory"));
+	}
+
+	@Override
+	protected void init() {
+		left = (width - WIDTH) / 2;
+		top = (height - HEIGHT) / 2;
+		if (selected == null) {
+			selected = constellation.stars().stream().filter(star -> state(star) == State.NEXT).findFirst()
+					.orElse(constellation.stars().isEmpty() ? null : constellation.stars().getLast());
+		}
+	}
+
+	private boolean lit(Star star) {
+		if (minecraft.getConnection() == null) {
+			return false;
+		}
+		var advancements = minecraft.getConnection().getAdvancements();
+		var holder = advancements.get(star.advancement());
+		var progress = holder == null ? null : advancements.progress().get(holder);
+		return progress != null && progress.isDone();
+	}
+
+	private @Nullable Star find(String name) {
+		return constellation.stars().stream().filter(star -> star.name().equals(name)).findFirst().orElse(null);
+	}
+
+	private State state(Star star) {
+		if (lit(star)) {
+			return State.LIT;
+		}
+		return star.parents().stream().map(this::find).allMatch(parent -> parent == null || lit(parent)) ? State.NEXT : State.FAR;
+	}
+
+	// ---- Drawing
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		Theme.draw(graphics, Theme.PANEL, left, top, WIDTH, HEIGHT);
+		Theme.draw(graphics, Theme.WELL, left + 6, top + 18, MAP_WIDTH - 6, HEIGHT - 24);
+		graphics.enableScissor(left + 8, top + 20, left + MAP_WIDTH - 2, top + HEIGHT - 8);
+		drawSky(graphics);
+		for (Star star : constellation.stars()) {
+			for (String name : star.parents()) {
+				Star parent = find(name);
+				if (parent != null) {
+					drawLink(graphics, parent, star);
+				}
+			}
+		}
+		constellation.stars().forEach(star -> drawStar(graphics, star));
+		graphics.disableScissor();
+	}
+
+	private int mapX(Star star) {
+		return left + star.x() - 4;
+	}
+
+	private int mapY(Star star) {
+		return top + star.y() + 16;
+	}
+
+	/** Always the same sky, softly twinkling. */
+	private void drawSky(GuiGraphicsExtractor graphics) {
+		RandomSource random = RandomSource.createThreadLocalInstance(42);
+		float time = Util.getMillis() / 1000F;
+		for (int index = 0; index < 90; index++) {
+			int x = left + 8 + random.nextInt(MAP_WIDTH - 10);
+			int y = top + 20 + random.nextInt(HEIGHT - 28);
+			float twinkle = 0.25F + 0.2F * Mth.sin(time * (0.5F + random.nextFloat()) + random.nextFloat() * 6);
+			graphics.fill(x, y, x + 1, y + 1, ARGB.color(twinkle, random.nextInt(4) == 0 ? 0xF6D88A : 0xC9D3E0));
+		}
+	}
+
+	private void drawLink(GuiGraphicsExtractor graphics, Star from, Star to) {
+		boolean bright = lit(from) && lit(to);
+		boolean open = lit(from) && state(to) == State.NEXT;
+		float dx = mapX(to) - mapX(from);
+		float dy = mapY(to) - mapY(from);
+		int length = Math.round(Mth.sqrt(dx * dx + dy * dy));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(mapX(from) + 0.5F, mapY(from) + 0.5F);
+		graphics.pose().rotate((float) Mth.atan2(dy, dx));
+		if (bright) {
+			graphics.fill(0, -1, length, 1, 0x40D8A24A);
+			graphics.fill(0, 0, length, 1, 0xFFD8A24A);
+		} else {
+			int shift = open ? (int) (Util.getMillis() / 120 % 6) : 0;
+			for (int step = shift - 6; step < length; step += 6) {
+				graphics.fill(Math.max(0, step), 0, Math.clamp(step + 3, 0, length), 1, open ? 0xFF2BA9D1 : 0xFF2A3553);
+			}
+		}
+		graphics.pose().popMatrix();
+	}
+
+	private void drawStar(GuiGraphicsExtractor graphics, Star star) {
+		State state = state(star);
+		float scale = star.goal() ? 1.6F : 1;
+		if (state == State.NEXT) {
+			scale *= 1.1F + 0.12F * Mth.sin(Util.getMillis() / 250F);
+		}
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(mapX(star) + 0.5F, mapY(star) + 0.5F);
+		if (star == selected) {
+			float turn = Util.getMillis() / 900F;
+			for (int corner = 0; corner < 4; corner++) {
+				graphics.pose().pushMatrix();
+				graphics.pose().rotate(turn + corner * Mth.HALF_PI);
+				graphics.fill(-3, Math.round(-9 * Math.max(1, scale * 0.9F)), 3, Math.round(-9 * Math.max(1, scale * 0.9F)) + 1, 0xFFF6D88A);
+				graphics.pose().popMatrix();
+			}
+		}
+		graphics.pose().scale(scale, scale);
+		graphics.pose().translate(-6.5F, -6.5F);
+		Theme.draw(graphics, state == State.LIT ? STAR_LIT : state == State.NEXT ? STAR_NEXT : STAR_OFF, 0, 0, 13, 13);
+		graphics.pose().popMatrix();
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		long done = constellation.stars().stream().filter(this::lit).count();
+		int total = constellation.stars().size();
+		graphics.text(font, Component.translatable("screen.protostar.observatory.spark"), left + 8, top + 7, Theme.TITLE, false);
+		Component count = Component.translatable("screen.protostar.observatory.progress", done, total);
+		graphics.text(font, count, left + WIDTH - 9 - font.width(count), top + 7, done == total ? Theme.TITLE : Theme.DIM, false);
+		if (selected != null) {
+			drawDetail(graphics, selected, done == total);
+		}
+		Star hovered = starAt(graphics.mouseX(), graphics.mouseY());
+		if (hovered != null) {
+			graphics.setTooltipForNextFrame(hovered.title(), graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	private void drawDetail(GuiGraphicsExtractor graphics, Star star, boolean complete) {
+		int x = left + DETAIL_X;
+		int y = top + 20;
+		State state = state(star);
+		MutableComponent label = switch (state) {
+			case LIT -> Component.translatable("screen.protostar.observatory.lit");
+			case NEXT -> Component.translatable("screen.protostar.observatory.next");
+			case FAR -> Component.translatable("screen.protostar.observatory.far", star.parents().stream().map(this::find)
+					.filter(parent -> parent != null && !lit(parent)).map(parent -> parent.title().getString()).collect(Collectors.joining(", ")));
+		};
+		y = paragraph(graphics, label, x, y, state == State.LIT ? Theme.TITLE : state == State.NEXT ? Theme.ENERGY : Theme.DIM) + 2;
+		y = paragraph(graphics, star.title(), x, y, 0xFFFFF7DC) + 3;
+		y = paragraph(graphics, complete && star.goal() ? Component.translatable("screen.protostar.observatory.complete") : star.description(), x, y, Theme.TEXT) + 4;
+		if (star.recipe() != null) {
+			drawRecipe(graphics, star.recipe(), x, Math.max(y, top + HEIGHT - 8 - star.recipe().rows().size() * 17));
+		}
+	}
+
+	private int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
+		for (var line : font.split(text, DETAIL_WIDTH)) {
+			graphics.text(font, line, x, y, color, false);
+			y += 9;
+		}
+		return y;
+	}
+
+	private void drawRecipe(GuiGraphicsExtractor graphics, Constellation.Recipe recipe, int x, int y) {
+		List<List<ItemStack>> rows = recipe.rows();
+		for (int row = 0; row < rows.size(); row++) {
+			for (int column = 0; column < rows.get(row).size(); column++) {
+				int cellX = x + column * 17;
+				int cellY = y + row * 17;
+				graphics.fill(cellX, cellY, cellX + 16, cellY + 16, 0xFF1D2540);
+				ingredient(graphics, rows.get(row).get(column), cellX, cellY);
+			}
+		}
+		int resultX = x + DETAIL_WIDTH - 20;
+		int resultY = y + rows.size() * 17 / 2 - 9;
+		Theme.draw(graphics, Theme.SLOT_OUTPUT, resultX, resultY, 18, 18);
+		ingredient(graphics, recipe.result(), resultX + 1, resultY + 1);
+		graphics.itemDecorations(font, recipe.result(), resultX + 1, resultY + 1);
+		graphics.text(font, "→", x + 54, resultY + 5, Theme.DIM, false);
+	}
+
+	private void ingredient(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+		if (stack.isEmpty()) {
+			return;
+		}
+		graphics.item(stack, x, y);
+		if (graphics.mouseX() >= x && graphics.mouseX() < x + 16 && graphics.mouseY() >= y && graphics.mouseY() < y + 16) {
+			graphics.setTooltipForNextFrame(font, stack, graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	// ---- Controls
+
+	private @Nullable Star starAt(double mouseX, double mouseY) {
+		return constellation.stars().stream().filter(star -> Math.abs(mapX(star) - mouseX) <= 8 && Math.abs(mapY(star) - mouseY) <= 8).findFirst().orElse(null);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		Star star = starAt(event.x(), event.y());
+		if (star != null) {
+			selected = star;
+			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.OBSERVATORY, lit(star) ? 1.2F : 0.9F, 0.6F));
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (minecraft.options.keyInventory.matches(event) || ProtostarClient.OBSERVATORY_KEY.matches(event)) {
+			onClose();
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}
