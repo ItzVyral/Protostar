@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.progress.ModCriteria;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -37,29 +38,35 @@ final class ModAdvancementProvider extends FabricAdvancementProvider {
 	public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> output) {
 		Map<String, AdvancementHolder> done = new HashMap<>();
 		// Lit as soon as the player enters the world, which gives the star chart once.
-		done.put("root", Advancement.Builder.advancement()
-				.rootDisplay(Stars.ROOT.icon(), title("root"), description("root"), Identifier.withDefaultNamespace("gui/advancements/backgrounds/stone"), AdvancementType.TASK, false, false, false)
+		done.put("spark/root", Advancement.Builder.advancement()
+				.rootDisplay(Stars.ROOT.icon(), title("spark/root"), description("spark/root"), Identifier.withDefaultNamespace("gui/advancements/backgrounds/stone"), AdvancementType.TASK, false, false, false)
 				.addCriterion("tick", PlayerTrigger.TriggerInstance.tick())
 				.rewards(AdvancementRewards.Builder.loot(future(registries.lookupOrThrow(Registries.LOOT_TABLE), ModGiftProvider.STAR_CHART)))
 				.save(output, Protostar.id(Stars.ROOT.path())));
-		for (Stars.Star star : Stars.SPARK) {
+		List<Stars.Star> stars = Stars.tiers().stream().flatMap(List::stream).filter(star -> star != Stars.ROOT).toList();
+		AdvancementHolder goal = null;
+		for (Stars.Star star : stars) {
 			Advancement.Builder builder = Advancement.Builder.advancement()
-					.parent(done.get(star.parents().getFirst()))
-					.display(star.icon(), title(star.name()), description(star.name()), star.goal() ? AdvancementType.GOAL : AdvancementType.TASK, true, star.goal(), false);
+					.parent(star.parents().isEmpty() ? goal : done.get(star.tier() + "/" + star.parents().getFirst()))
+					.display(star.icon(), title(star.path()), description(star.path()), star.goal() ? AdvancementType.GOAL : AdvancementType.TASK, true, star.goal(), false);
 			if (star.event() == null) {
 				builder.addCriterion("held", InventoryChangeTrigger.TriggerInstance.hasItems(star.icon()));
 			} else {
 				builder.addCriterion("happened", ModCriteria.MACHINE_EVENT.when(star.event()));
 			}
-			done.put(star.name(), builder.save(output, Protostar.id(star.path())));
+			AdvancementHolder saved = builder.save(output, Protostar.id(star.path()));
+			done.put(star.path(), saved);
+			if (star.goal()) {
+				goal = saved;
+			}
 		}
 	}
 
-	private static Component title(String name) {
-		return Component.translatable("star.protostar.spark." + name);
+	private static Component title(String path) {
+		return Component.translatable("star.protostar." + path.replace("/", "."));
 	}
 
-	private static Component description(String name) {
-		return Component.translatable("star.protostar.spark." + name + ".description");
+	private static Component description(String path) {
+		return Component.translatable("star.protostar." + path.replace("/", ".") + ".description");
 	}
 }

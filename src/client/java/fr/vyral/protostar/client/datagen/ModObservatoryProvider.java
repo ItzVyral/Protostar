@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import fr.vyral.protostar.Protostar;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -15,19 +14,20 @@ import net.minecraft.world.item.Item;
 
 /** Writes the map of the Observatory: where each star is, what it shows, and how to craft its item. */
 final class ModObservatoryProvider implements DataProvider {
-	private final Path file;
+	private final Path folder;
 
 	ModObservatoryProvider(FabricPackOutput output) {
-		file = output.getOutputFolder().resolve("assets/" + Protostar.MOD_ID + "/observatory/spark.json");
+		folder = output.getOutputFolder().resolve("assets/" + Protostar.MOD_ID + "/observatory");
 	}
 
 	@Override
 	public CompletableFuture<?> run(CachedOutput cache) {
+		return CompletableFuture.allOf(Stars.tiers().stream().map(tier -> save(cache, tier)).toArray(CompletableFuture[]::new));
+	}
+
+	private CompletableFuture<?> save(CachedOutput cache, List<Stars.Star> tier) {
 		JsonArray stars = new JsonArray();
-		List<Stars.Star> all = new ArrayList<>();
-		all.add(Stars.ROOT);
-		all.addAll(Stars.SPARK);
-		for (Stars.Star star : all) {
+		for (Stars.Star star : tier) {
 			JsonObject json = new JsonObject();
 			json.addProperty("name", star.name());
 			json.addProperty("x", star.x());
@@ -44,7 +44,7 @@ final class ModObservatoryProvider implements DataProvider {
 		}
 		JsonObject root = new JsonObject();
 		root.add("stars", stars);
-		return DataProvider.saveStable(cache, root, file);
+		return DataProvider.saveStable(cache, root, folder.resolve(tier.getFirst().tier() + ".json"));
 	}
 
 	private static JsonObject recipe(Crafting.Shaped recipe) {

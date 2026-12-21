@@ -3,8 +3,10 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.machine.UpgradeType;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import org.jspecify.annotations.Nullable;
 
@@ -13,9 +15,9 @@ import org.jspecify.annotations.Nullable;
  * and the map drawn on the client. A star is lit by holding an item, or by an event of a machine.
  */
 final class Stars {
-	record Star(String name, int x, int y, Item icon, @Nullable String event, boolean goal, @Nullable String recipe, List<String> parents) {
+	record Star(String tier, String name, int x, int y, Item icon, @Nullable String event, boolean goal, @Nullable String recipe, List<String> parents) {
 		String path() {
-			return "spark/" + name;
+			return tier + "/" + name;
 		}
 	}
 
@@ -29,22 +31,48 @@ final class Stars {
 			held("mill", 96, 72, ModBlocks.ROLLER_MILL, "roller_mill", "generator"),
 			event("dust", 78, 52, ModItems.IRON_DUST, "ore_milled", false, null, "mill"),
 			held("furnace", 130, 66, ModBlocks.COIL_FURNACE, "coil_furnace", "generator"),
-			event("doubled", 110, 20, net.minecraft.world.item.Items.IRON_INGOT, "dust_smelted", true, null, "dust", "furnace"),
+			event("doubled", 110, 20, Items.IRON_INGOT, "dust_smelted", true, null, "dust", "furnace"),
 			held("battery", 178, 66, ModBlocks.BATTERY, "battery", "cable"),
 			event("full", 168, 40, ModBlocks.BATTERY, "battery_full", false, null, "battery"),
 			event("tuned", 42, 66, ModItems.TUNING_WRENCH, "side_tuned", false, "tuning_wrench", "casing"),
 			event("module", 52, 40, ModItems.MODULES.get(UpgradeType.SPEED), "module_installed", false, "speed_module", "mill"));
 
-	static final Star ROOT = new Star("root", 110, 130, ModItems.STAR_CHART, null, false, "star_chart", List.of());
+	static final Star ROOT = new Star("spark", "root", 110, 130, ModItems.STAR_CHART, null, false, "star_chart", List.of());
+
+	/** Together they draw a rocket. */
+	static final List<Star> PRESSURE = List.of(
+			pressure("tank", 110, 126, ModBlocks.FLUID_TANK, null, false, "fluid_tank"),
+			pressure("pipe", 84, 112, ModBlocks.FLUID_PIPE, null, false, "fluid_pipe", "tank"),
+			pressure("pump", 136, 112, ModBlocks.HOSE_PUMP, null, false, "hose_pump", "tank"),
+			pressure("pumped", 136, 88, Items.WATER_BUCKET, "first_pumped", false, null, "pump"),
+			pressure("electrolyzer", 110, 90, ModBlocks.ELECTROLYZER, null, false, "electrolyzer", "pipe", "pump"),
+			pressure("hydrogen", 110, 64, ModBlocks.ELECTROLYZER, "first_hydrogen", false, null, "electrolyzer"),
+			pressure("centrifuge", 84, 82, ModBlocks.CENTRIFUGE, null, false, "centrifuge", "electrolyzer"),
+			pressure("spun", 62, 62, ModItems.IRON_DUST, "ore_spun", false, null, "centrifuge"),
+			pressure("balanced", 50, 38, ModBlocks.CENTRIFUGE, "balanced_spin", false, null, "spun"),
+			pressure("jetpack", 110, 40, ModItems.JETPACK, null, false, "jetpack", "hydrogen"),
+			pressure("flight", 110, 16, ModItems.JETPACK, "first_flight", true, null, "jetpack"),
+			pressure("slam", 156, 34, Items.ZOMBIE_HEAD, "monster_slam", false, null, "jetpack"));
+
+	private static Star pressure(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("pressure", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
+	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
+	static List<List<Star>> tiers() {
+		List<Star> spark = new ArrayList<>(List.of(ROOT));
+		spark.addAll(SPARK);
+		return List.of(spark, PRESSURE);
+	}
 
 	private Stars() {
 	}
 
 	private static Star held(String name, int x, int y, ItemLike item, String recipe, String... parents) {
-		return new Star(name, x, y, item.asItem(), null, false, recipe, List.of(parents));
+		return new Star("spark", name, x, y, item.asItem(), null, false, recipe, List.of(parents));
 	}
 
 	private static Star event(String name, int x, int y, ItemLike icon, String event, boolean goal, @Nullable String recipe, String... parents) {
-		return new Star(name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+		return new Star("spark", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 }
