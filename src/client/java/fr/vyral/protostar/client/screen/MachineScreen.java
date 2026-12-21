@@ -110,17 +110,16 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	}
 
 	private void drawGenerator(GuiGraphicsExtractor graphics, MachineView view) {
-		Theme.draw(graphics, Theme.FLAME_OFF, 81, 34, 14, 14);
+		Theme.draw(graphics, Theme.FLAME_OFF, 57, 34, 14, 14);
 		int burning = Mth.ceil(view.secondary() * 14);
 		if (burning > 0) {
-			graphics.enableScissor(81, 48 - burning, 95, 48);
-			Theme.draw(graphics, Theme.FLAME_ON, 81, 34, 14, 14);
+			graphics.enableScissor(57, 48 - burning, 71, 48);
+			Theme.draw(graphics, Theme.FLAME_ON, 57, 34, 14, 14);
 			graphics.disableScissor();
 		}
 		// The thermometer: the hotter, the more energy.
-		Theme.draw(graphics, Theme.WELL, 108, 34, 58, 12);
-		gradient(graphics, 110, 36, 54, 8, view.intensity());
-		graphics.text(font, Component.translatable("gui.protostar.rate", "+" + view.rate()), 109, 52, view.rate() > 0 ? Theme.ENERGY : Theme.DIM, false);
+		Theme.draw(graphics, Theme.WELL, 84, 40, 58, 12);
+		gradient(graphics, 86, 42, 54, 8, view.intensity());
 	}
 
 	private static void gradient(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float filled) {
@@ -153,9 +152,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	}
 
 	private void drawFurnace(GuiGraphicsExtractor graphics, MachineView view) {
-		int color = HeatColor.of(view.intensity());
+		int color = HeatColor.of(view.intensity() * 0.5F);
 		for (int lane = 0; lane < view.progress().length; lane++) {
-			int x = 53 + lane * 27;
+			int x = 63 + lane * 27;
 			// The coil above the lane shares its heat, the bar below shows how far the item is.
 			for (int turn = 0; turn < 4; turn++) {
 				graphics.fill(x + turn * 4, 38, x + turn * 4 + 3, 41, view.intensity() < 0.02F ? 0xFF5E2B25 : color);
@@ -171,11 +170,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private void drawBattery(GuiGraphicsExtractor graphics, MachineView view) {
 		graphics.text(font, Component.literal(Theme.number(view.energy()) + " E"), 34, 22, Theme.ENERGY, false);
 		graphics.text(font, Component.literal("/ " + Theme.number(view.capacity()) + " E"), 34, 34, Theme.DIM, false);
-		int rate = view.rate();
-		graphics.text(font, Component.translatable("gui.protostar.rate", rate > 0 ? "+" + rate : Integer.toString(rate)), 34, 50, rate == 0 ? Theme.DIM : Theme.TEXT, false);
 		Component time = remainingTime(view);
 		if (time != null) {
-			graphics.text(font, time, 34, 62, Theme.DIM, false);
+			graphics.text(font, time, 34, 52, Theme.DIM, false);
 		}
 	}
 
@@ -206,8 +203,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			graphics.fill(cell.x + 1, cell.y + 1, cell.x + CELL - 1, cell.y + CELL - 1, mode.color());
 			graphics.fill(cell.x + 1, cell.y + 1, cell.x + CELL - 1, cell.y + 2, 0x50FFFFFF);
 			graphics.fill(cell.x + 1, cell.y + CELL - 2, cell.x + CELL - 1, cell.y + CELL - 1, 0x50000000);
+			graphics.fill(cell.x + 3, cell.y + 3, cell.x + CELL - 3, cell.y + CELL - 3, 0xFF1D2540);
 			if (cell.side == RelativeSide.FRONT) {
-				graphics.fill(cell.x + 5, cell.y + 5, cell.x + CELL - 5, cell.y + CELL - 5, 0xFF141A2E);
+				graphics.fill(cell.x + 5, cell.y + 5, cell.x + CELL - 5, cell.y + CELL - 5, mode.color());
 			}
 			if (over(graphics, cell.x, cell.y, CELL, CELL)) {
 				graphics.outline(cell.x, cell.y, CELL, CELL, 0xFFFFF7DC);
@@ -223,8 +221,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
 		graphics.text(font, title, 8, 7, Theme.TITLE, false);
 		MachineView view = menu.view();
-		if (view.rate() < 0 && menu.kind() != MachineKind.BATTERY) {
-			Component rate = Component.translatable("gui.protostar.rate", view.rate());
+		if (view.rate() != 0) {
+			Component rate = Component.translatable("gui.protostar.rate", view.rate() > 0 ? "+" + view.rate() : Integer.toString(view.rate()));
 			graphics.text(font, rate, WIDTH - 9 - font.width(rate), 7, Theme.ENERGY, false);
 		}
 		centered(graphics, Component.translatable("gui.protostar.modules"), 7);
@@ -298,9 +296,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private void explainWork(GuiGraphicsExtractor graphics, MachineView view, List<Component> lines) {
 		switch (menu.kind()) {
 			case FIREBOX_GENERATOR -> {
-				if (over(graphics, 108, 34, 58, 12)) {
+				if (over(graphics, 84, 40, 58, 12)) {
 					lines.add(Component.translatable("gui.protostar.heat", Theme.percent(view.intensity())));
-				} else if (over(graphics, 81, 34, 14, 14)) {
+				} else if (over(graphics, 57, 34, 14, 14)) {
 					lines.add(Component.translatable("gui.protostar.fuel", Theme.percent(view.secondary())));
 				}
 			}
@@ -312,7 +310,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			}
 			case COIL_FURNACE -> {
 				for (int lane = 0; lane < view.progress().length; lane++) {
-					if (over(graphics, 53 + lane * 27, 37, 16, 18)) {
+					if (over(graphics, 63 + lane * 27, 37, 16, 18)) {
 						lines.add(Component.translatable("gui.protostar.heat", Theme.percent(view.intensity())));
 						lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[lane])).withStyle(ChatFormatting.GRAY));
 					}
