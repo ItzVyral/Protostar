@@ -1,6 +1,7 @@
 package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -13,7 +14,8 @@ public final class ModSounds {
 	public static final SoundEvent COILS = register("machine.coils");
 	public static final SoundEvent BATTERY = register("machine.battery");
 	public static final SoundEvent WRENCH = register("item.wrench");
-	public static final SoundEvent OBSERVATORY = register("ui.observatory");
+	/** Played by the interface, which asks for a holder. */
+	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
 
 	private ModSounds() {
 	}
