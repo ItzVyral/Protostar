@@ -4,7 +4,7 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 
 ![Une petite usine, la nuit](docs/images/factory.png)
 
-> Mod en cours de développement. Le premier palier, **Étincelle**, est jouable.
+> Mod en cours de développement. Les deux premiers paliers, **Étincelle** et **Pression**, sont jouables.
 
 ## Palier 1 : Étincelle
 
@@ -21,6 +21,16 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 ![Une machine en panne explique pourquoi](docs/images/status.png)
 
 Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine cassée garde son énergie, son contenu et ses réglages.
+
+## Palier 2 : Pression
+
+![Électrolyseur, centrifugeuse et réservoirs](docs/images/pressure.png)
+
+- **Pompe à tuyau** : descend jusqu'à l'eau ou la lave.
+- **Électrolyseur** : sépare l'eau en hydrogène, le carburant de l'étoile, et en oxygène.
+- **Centrifugeuse** : triple les minerais avec de l'oxygène. Il faut équilibrer ses deux bras.
+- **Tuyaux et réservoirs** : on voit ce qui coule.
+- **Jetpack à hydrogène** : voler, planer, ou s'écraser sur les monstres dans une onde de choc.
 
 ## Versions
 
