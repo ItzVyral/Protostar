@@ -176,4 +176,25 @@ public class CableGameTest {
 			helper.succeed();
 		});
 	}
+
+	/** What happens when the chunk of the machine loads after the chunk of the cable: no neighbour update is sent. */
+	@GameTest(maxTicks = 40)
+	public void machineLoadedAfterItsCableIsFound(GameTestHelper helper) {
+		helper.setBlock(1, 1, 1, ModBlocks.BATTERY);
+		cables(helper, 2, 4, 1);
+		helper.setBlock(5, 1, 1, ModBlocks.ROLLER_MILL);
+		helper.getBlockEntity(new BlockPos(1, 1, 1), BatteryBlockEntity.class).energy().setAmount(50_000);
+		BlockPos millPos = helper.absolutePos(new BlockPos(5, 1, 1));
+		helper.runAfterDelay(5, () -> {
+			helper.getLevel().removeBlockEntity(millPos);
+			helper.runAfterDelay(5, () -> {
+				RollerMillBlockEntity late = new RollerMillBlockEntity(millPos, helper.getLevel().getBlockState(millPos));
+				helper.getLevel().setBlockEntity(late);
+				helper.runAfterDelay(5, () -> {
+					helper.assertTrue(late.energy().amount() > 0, "the machine that came later should be fed");
+					helper.succeed();
+				});
+			});
+		});
+	}
 }
