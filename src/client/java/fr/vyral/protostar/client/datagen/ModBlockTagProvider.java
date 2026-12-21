@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.references.BlockItemId;
 import net.minecraft.tags.BlockTags;
 
 final class ModBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
@@ -14,6 +15,9 @@ final class ModBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 
 	@Override
 	protected void addTags(HolderLookup.Provider registries) {
-		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlockItemIds.MACHINE_CASING);
+		var pickaxe = builder(BlockTags.MINEABLE_WITH_PICKAXE);
+		for (BlockItemId id : ModBlockItemIds.ALL) {
+			pickaxe.add(id);
+		}
 	}
 }
