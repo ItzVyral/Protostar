@@ -2,6 +2,48 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 1 : Étincelle (22/12/2026)
+
+### Machines
+
+- **Une classe de base, `MachineBlockEntity`.** Énergie, objets, faces, modules, sauvegarde, synchronisation et raison d'arrêt y sont. Une machine simple n'écrit que son travail (`work`) et ce qu'elle doit retenir (`saveWork` / `loadWork`).
+- **`MachineKind` décrit chaque machine** : cases, limites d'énergie, faces et modules permis. Le menu et l'écran, uniques pour toutes, s'en servent des deux côtés.
+- **Les machines ont de l'inertie** (`PoweredMachineBlockEntity`). Elles montent en régime, et ralentissent au lieu de s'arrêter quand l'énergie manque. C'est leur identité : garder ce principe.
+- **Le générateur plein ne brûle rien.** Le feu couve et la chaleur baisse lentement.
+- **Une machine tombe quel que soit l'outil**, et même dans une explosion : elle transporte de l'énergie et des objets qui ne doivent jamais être perdus.
+- **Retirer un module de capacité ne perd pas d'énergie** : le surplus reste, mais plus rien n'entre.
+- **Le voyant attend 8 ticks** avant de changer, pour ne jamais clignoter.
+
+### Faces
+
+- **Un seul mode par face** (Libre, Entrée, Sortie, Énergie, Fermée), une seule couleur partout. Tout est Libre par défaut : un débutant peut ignorer ce réglage. Les fluides et les gaz ajouteront des modes à cette liste.
+- **Les faces sont relatives à l'avant**, pour que copier et coller garde un sens.
+
+### Câbles
+
+- **Un réseau ne contient pas d'énergie.** Il la déplace directement des générateurs vers les machines, puis le reste vers les batteries. Couper un câble ne peut donc rien perdre.
+- **Débit de 160 E/t pour tout un réseau.** En orange, il est saturé.
+- **Les réseaux ne sont reconstruits que si un câble apparaît ou disparaît.** Un bloc voisin chargé plus tard prévient aussi le câble.
+- **Mesure :** 200 machines et 2 025 câbles actifs coûtent environ 1 ms par tick (`FactoryBenchmarkGameTest`, budget de 5 ms).
+
+### Observatoire
+
+- **Les étoiles sont des progrès du jeu** (`Stars`) : la progression par joueur, la sauvegarde et le multijoueur sont donc gérés par Minecraft.
+- **`Crafting` écrit chaque recette une seule fois**, pour le jeu et pour les pages de l'Observatoire. Si un pack de données change une recette, la page garde l'ancienne.
+- **La carte est offerte à la première connexion**, et la touche O ouvre l'Observatoire sans elle.
+
+### Rendu
+
+- **Ce qui brille n'a pas de côté sombre** : `shade_direction_override` dans les modèles, `glowingBox` dans les animations.
+- **Les couleurs de la chaleur sont dans `HeatColor`.** Le blanc bleuté est réservé au plasma et aux étoiles.
+- **Deux sons au maximum par type de machine**, les plus proches.
+
+### Pièges rencontrés
+
+- Les arguments de commande viennent de `net.minecraft.commands.arguments`, pas de Brigadier.
+- `preRemoveSideEffects` vide les conteneurs au sol : il est neutralisé, sinon le contenu serait dupliqué avec le butin.
+- Ne jamais remettre un avancement à zéro parce que la recette n'est pas encore en mémoire : c'est le cas juste après un chargement.
+
 ## Phase 0 : Socle (21/12/2026)
 
 - **Énergie : Team Reborn Energy 5.0.0, sans API interne.** Compilée pour 26.1 mais fonctionne en 26.4.1 : transferts, annulations, recherche sur un bloc et sauvegarde dans un objet sont couverts par `EnergyApiGameTest`. Elle est embarquée dans notre jar.
