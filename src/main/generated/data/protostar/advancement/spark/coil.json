@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/root",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:copper_coil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.coil.description"
+    },
+    "icon": {
+      "id": "protostar:copper_coil"
+    },
+    "title": {
+      "translate": "star.protostar.spark.coil"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

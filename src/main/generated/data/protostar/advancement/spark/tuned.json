@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:spark/casing",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "side_tuned"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.tuned.description"
+    },
+    "icon": {
+      "id": "protostar:tuning_wrench"
+    },
+    "title": {
+      "translate": "star.protostar.spark.tuned"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

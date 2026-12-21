@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:spark/mill",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "module_installed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.module.description"
+    },
+    "icon": {
+      "id": "protostar:speed_module"
+    },
+    "title": {
+      "translate": "star.protostar.spark.module"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

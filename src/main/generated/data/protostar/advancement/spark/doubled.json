@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:spark/dust",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "dust_smelted"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.spark.doubled.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:iron_ingot"
+    },
+    "title": {
+      "translate": "star.protostar.spark.doubled"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

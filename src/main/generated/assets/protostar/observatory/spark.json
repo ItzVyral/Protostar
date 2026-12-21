@@ -1,0 +1,344 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:star_chart",
+      "name": "root",
+      "parents": [],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:star_chart",
+        "rows": [
+          [
+            "minecraft:copper_ingot",
+            "minecraft:copper_ingot",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:paper",
+            "minecraft:paper",
+            "minecraft:paper"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "minecraft:copper_ingot",
+            "minecraft:copper_ingot"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 130
+    },
+    {
+      "goal": false,
+      "icon": "protostar:machine_casing",
+      "name": "casing",
+      "parents": [
+        "root"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:machine_casing",
+        "rows": [
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "minecraft:redstone",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ]
+        ]
+      },
+      "x": 82,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "protostar:copper_coil",
+      "name": "coil",
+      "parents": [
+        "root"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:copper_coil",
+        "rows": [
+          [
+            "",
+            "minecraft:copper_ingot",
+            ""
+          ],
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "",
+            "minecraft:copper_ingot",
+            ""
+          ]
+        ]
+      },
+      "x": 138,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "protostar:firebox_generator",
+      "name": "generator",
+      "parents": [
+        "casing",
+        "coil"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:firebox_generator",
+        "rows": [
+          [
+            "",
+            "protostar:copper_coil",
+            ""
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:machine_casing",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "minecraft:furnace",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 96
+    },
+    {
+      "goal": false,
+      "icon": "protostar:firebox_generator",
+      "name": "hot",
+      "parents": [
+        "generator"
+      ],
+      "x": 66,
+      "y": 88
+    },
+    {
+      "goal": false,
+      "icon": "protostar:energy_cable",
+      "name": "cable",
+      "parents": [
+        "generator"
+      ],
+      "recipe": {
+        "count": 6,
+        "result": "protostar:energy_cable",
+        "rows": [
+          [
+            "minecraft:glass",
+            "protostar:copper_coil",
+            "minecraft:glass"
+          ]
+        ]
+      },
+      "x": 154,
+      "y": 88
+    },
+    {
+      "goal": false,
+      "icon": "protostar:roller_mill",
+      "name": "mill",
+      "parents": [
+        "generator"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:roller_mill",
+        "rows": [
+          [
+            "minecraft:stone",
+            "minecraft:flint",
+            "minecraft:stone"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:machine_casing",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:redstone",
+            "protostar:copper_coil",
+            "minecraft:redstone"
+          ]
+        ]
+      },
+      "x": 96,
+      "y": 72
+    },
+    {
+      "goal": false,
+      "icon": "protostar:iron_dust",
+      "name": "dust",
+      "parents": [
+        "mill"
+      ],
+      "x": 78,
+      "y": 52
+    },
+    {
+      "goal": false,
+      "icon": "protostar:coil_furnace",
+      "name": "furnace",
+      "parents": [
+        "generator"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:coil_furnace",
+        "rows": [
+          [
+            "protostar:copper_coil",
+            "protostar:copper_coil",
+            "protostar:copper_coil"
+          ],
+          [
+            "minecraft:glass",
+            "protostar:machine_casing",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:redstone",
+            "minecraft:furnace",
+            "minecraft:redstone"
+          ]
+        ]
+      },
+      "x": 130,
+      "y": 66
+    },
+    {
+      "goal": true,
+      "icon": "minecraft:iron_ingot",
+      "name": "doubled",
+      "parents": [
+        "dust",
+        "furnace"
+      ],
+      "x": 110,
+      "y": 20
+    },
+    {
+      "goal": false,
+      "icon": "protostar:battery",
+      "name": "battery",
+      "parents": [
+        "cable"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:battery",
+        "rows": [
+          [
+            "minecraft:glass",
+            "protostar:copper_coil",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:glass",
+            "minecraft:redstone_block",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:machine_casing",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 178,
+      "y": 66
+    },
+    {
+      "goal": false,
+      "icon": "protostar:battery",
+      "name": "full",
+      "parents": [
+        "battery"
+      ],
+      "x": 168,
+      "y": 40
+    },
+    {
+      "goal": false,
+      "icon": "protostar:tuning_wrench",
+      "name": "tuned",
+      "parents": [
+        "casing"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:tuning_wrench",
+        "rows": [
+          [
+            "",
+            "minecraft:iron_ingot",
+            ""
+          ],
+          [
+            "",
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "",
+            ""
+          ]
+        ]
+      },
+      "x": 42,
+      "y": 66
+    },
+    {
+      "goal": false,
+      "icon": "protostar:speed_module",
+      "name": "module",
+      "parents": [
+        "mill"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:speed_module",
+        "rows": [
+          [
+            "minecraft:redstone",
+            "minecraft:copper_ingot",
+            "minecraft:redstone"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "protostar:gold_dust",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:redstone",
+            "minecraft:copper_ingot",
+            "minecraft:redstone"
+          ]
+        ]
+      },
+      "x": 52,
+      "y": 40
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/root",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:machine_casing"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.casing.description"
+    },
+    "icon": {
+      "id": "protostar:machine_casing"
+    },
+    "title": {
+      "translate": "star.protostar.spark.casing"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

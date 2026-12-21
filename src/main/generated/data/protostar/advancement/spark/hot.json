@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:spark/generator",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "firebox_hot"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.hot.description"
+    },
+    "icon": {
+      "id": "protostar:firebox_generator"
+    },
+    "title": {
+      "translate": "star.protostar.spark.hot"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

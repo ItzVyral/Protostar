@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/generator",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:roller_mill"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.mill.description"
+    },
+    "icon": {
+      "id": "protostar:roller_mill"
+    },
+    "title": {
+      "translate": "star.protostar.spark.mill"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

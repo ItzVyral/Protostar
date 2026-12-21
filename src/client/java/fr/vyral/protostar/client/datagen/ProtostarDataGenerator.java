@@ -9,7 +9,11 @@ public final class ProtostarDataGenerator implements DataGeneratorEntrypoint {
 		FabricDataGenerator.Pack pack = generator.createPack();
 		pack.addProvider(ModModelProvider::new);
 		pack.addProvider(ModBlockLootProvider::new);
+		pack.addProvider(ModGiftProvider::new);
 		pack.addProvider(ModBlockTagProvider::new);
+		pack.addProvider(ModItemTagProvider::new);
 		pack.addProvider(ModRecipeProvider::new);
+		pack.addProvider(ModAdvancementProvider::new);
+		pack.addProvider(ModObservatoryProvider::new);
 	}
 }

@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/casing",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:firebox_generator"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.generator.description"
+    },
+    "icon": {
+      "id": "protostar:firebox_generator"
+    },
+    "title": {
+      "translate": "star.protostar.spark.generator"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

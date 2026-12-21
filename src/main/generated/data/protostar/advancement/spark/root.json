@@ -1,0 +1,30 @@
+{
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "description": {
+      "translate": "star.protostar.spark.root.description"
+    },
+    "icon": {
+      "id": "protostar:star_chart"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "star.protostar.spark.root"
+    }
+  },
+  "requirements": [
+    [
+      "tick"
+    ]
+  ],
+  "rewards": {
+    "loot": "protostar:gifts/star_chart"
+  },
+  "sends_telemetry_event": true
+}

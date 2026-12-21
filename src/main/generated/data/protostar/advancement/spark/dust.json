@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:spark/mill",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "ore_milled"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.dust.description"
+    },
+    "icon": {
+      "id": "protostar:iron_dust"
+    },
+    "title": {
+      "translate": "star.protostar.spark.dust"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

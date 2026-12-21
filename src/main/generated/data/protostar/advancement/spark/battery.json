@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/cable",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:battery"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.battery.description"
+    },
+    "icon": {
+      "id": "protostar:battery"
+    },
+    "title": {
+      "translate": "star.protostar.spark.battery"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

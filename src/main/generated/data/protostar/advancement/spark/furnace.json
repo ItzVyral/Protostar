@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:spark/generator",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:coil_furnace"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.spark.furnace.description"
+    },
+    "icon": {
+      "id": "protostar:coil_furnace"
+    },
+    "title": {
+      "translate": "star.protostar.spark.furnace"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
