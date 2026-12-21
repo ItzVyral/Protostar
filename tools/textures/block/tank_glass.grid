@@ -1,0 +1,21 @@
+// The big window of a tank, with its level marks.
+color x #C9D3E0B0
+color z #8FA3BD80
+color v #FFFFFFD0
+grid
+________________
+________________
+__xxxxxxxxxxxx__
+__x_________zz__
+__x_v________z__
+__x_v________z__
+__x_v_______zz__
+__x__________z__
+__x__________z__
+__x_________zz__
+__x__________z__
+__x__________z__
+__x_________zz__
+__zzzzzzzzzzzz__
+________________
+________________
