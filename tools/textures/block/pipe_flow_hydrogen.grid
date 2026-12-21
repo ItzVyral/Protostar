@@ -1,0 +1,6 @@
+// Excited hydrogen really glows pink.
+like block/pipe_flow_water
+scroll 16 1
+color x #FFE3F6
+color z #FF9AD8
+color v #B4549C
