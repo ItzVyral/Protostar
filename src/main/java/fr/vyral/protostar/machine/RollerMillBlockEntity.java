@@ -21,6 +21,7 @@ public final class RollerMillBlockEntity extends PoweredMachineBlockEntity {
 
 	private float progress;
 	private ItemStack cachedInput = ItemStack.EMPTY;
+	private int cachedGeneration;
 	private @Nullable MillingRecipe recipe;
 
 	public RollerMillBlockEntity(BlockPos pos, BlockState state) {
@@ -65,9 +66,13 @@ public final class RollerMillBlockEntity extends PoweredMachineBlockEntity {
 	}
 
 	private void refreshRecipe(ServerLevel level, ItemStack input) {
-		if (!ItemStack.isSameItemSameComponents(cachedInput, input)) {
+		if (cachedGeneration != ModRecipes.generation() || !ItemStack.isSameItemSameComponents(cachedInput, input)) {
+			// Another item starts from scratch. After loading, nothing is cached yet: the saved progress still counts.
+			if (!cachedInput.isEmpty() && !ItemStack.isSameItemSameComponents(cachedInput, input)) {
+				progress = 0;
+			}
+			cachedGeneration = ModRecipes.generation();
 			cachedInput = input.copyWithCount(1);
-			progress = 0;
 			recipe = level.recipeAccess().getRecipeFor(ModRecipes.MILLING, new SingleRecipeInput(input), level).map(RecipeHolder::value).orElse(null);
 		}
 	}
@@ -85,12 +90,6 @@ public final class RollerMillBlockEntity extends PoweredMachineBlockEntity {
 			}
 		}
 		return -1;
-	}
-
-	/** Data packs may change the recipes: forget the cached one. */
-	public void forgetRecipe() {
-		cachedInput = ItemStack.EMPTY;
-		recipe = null;
 	}
 
 	@Override
