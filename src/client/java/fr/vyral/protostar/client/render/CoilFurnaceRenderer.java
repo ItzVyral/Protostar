@@ -9,12 +9,12 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 
-/** Coils going from dark copper to glowing gold, over the three items laid on the rack. */
+/** Coils going from dark copper to glowing orange, over the three items laid on the rack. */
 final class CoilFurnaceRenderer extends MachineRenderer<CoilFurnaceBlockEntity> {
 	private static final float[] COILS = {2.6F, 5, 7.4F, 9.8F};
 	private static final int COLD = 0xFFB0683F;
-	/** The bluish white of the hottest things is kept for plasma and stars. */
-	private static final float HOTTEST = 0.72F;
+	/** Stops at orange: gold would look like brass, and white is kept for plasma and stars. */
+	private static final float HOTTEST = 0.5F;
 	private final TextureAtlasSprite coil = sprite("coil");
 
 	CoilFurnaceRenderer(BlockEntityRendererProvider.Context context) {
