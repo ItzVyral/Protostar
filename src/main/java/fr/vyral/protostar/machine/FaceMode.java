@@ -10,7 +10,9 @@ public enum FaceMode {
 	/** Finished items leave through this side, and are pushed into the container next to it. */
 	OUTPUT(0xFFFFA04A, false, true, false),
 	ENERGY(0xFF4DE1FF, false, false, true),
-	CLOSED(0xFF2A3553, false, false, false);
+	CLOSED(0xFF2A3553, false, false, false),
+	/** Fluids and gases only. Kept last: saved machines remember the position of each mode in this list. */
+	FLUID(0xFF5FD6A4, false, false, false);
 
 	private static final FaceMode[] VALUES = values();
 
@@ -40,6 +42,14 @@ public enum FaceMode {
 
 	public boolean energy() {
 		return energy;
+	}
+
+	public boolean insertsFluids() {
+		return this == OPEN || this == INPUT || this == FLUID;
+	}
+
+	public boolean extractsFluids() {
+		return this == OPEN || this == OUTPUT || this == FLUID;
 	}
 
 	public static FaceMode byIndex(int index) {

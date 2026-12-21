@@ -85,6 +85,12 @@
 	"face_mode.protostar.closed": "Closed",
 	"face_mode.protostar.closed.hint": "Nothing goes through.",
 
+	"face_mode.protostar.fluid": "Fluids",
+	"face_mode.protostar.fluid.hint": "Fluids and gases only.",
+
+	"fluid.protostar.hydrogen": "Hydrogen",
+	"fluid.protostar.oxygen": "Oxygen",
+
 	"message.protostar.side": "%s: %s",
 	"message.protostar.sides_copied": "Sides copied. Sneak + click another machine to paste them.",
 	"message.protostar.sides_pasted": "Sides pasted.",
