@@ -20,9 +20,16 @@ import net.minecraft.resources.Identifier;
 final class BoxModel implements ModelInstance {
 	private final Map<String, Identifier> textures = new LinkedHashMap<>();
 	private final List<Box> boxes = new ArrayList<>();
+	private boolean ambientOcclusion = true;
 
 	BoxModel texture(String key, Identifier texture) {
 		textures.put(key, texture);
+		return this;
+	}
+
+	/** Without it, a machine looks the same whether it gives light or not, and what glows is never dimmed. */
+	BoxModel ambientOcclusion(boolean enabled) {
+		ambientOcclusion = enabled;
 		return this;
 	}
 
@@ -46,6 +53,9 @@ final class BoxModel implements ModelInstance {
 	public JsonElement get() {
 		JsonObject model = new JsonObject();
 		model.addProperty("parent", "minecraft:block/block");
+		if (!ambientOcclusion) {
+			model.addProperty("ambientocclusion", false);
+		}
 		JsonObject textureJson = new JsonObject();
 		textures.forEach((key, id) -> textureJson.addProperty(key, id.toString()));
 		model.add("textures", textureJson);
