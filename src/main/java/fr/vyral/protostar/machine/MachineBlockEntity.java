@@ -1,0 +1,664 @@
+package fr.vyral.protostar.machine;
+
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.item.ModuleItem;
+import fr.vyral.protostar.machine.menu.MachineMenu;
+import fr.vyral.protostar.machine.menu.MachineView;
+import fr.vyral.protostar.progress.ModCriteria;
+import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModComponents;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
+import team.reborn.energy.api.EnergyStorage;
+import team.reborn.energy.api.EnergyStorageUtil;
+
+/**
+ * Shared by every machine: energy, items, sides, modules, saving, and what is shown to the players.
+ * A machine only has to implement its own work, and say which work values must be remembered.
+ */
+public abstract class MachineBlockEntity extends BlockEntity implements WorldlyContainer, ExtendedMenuProvider<MachineMenu.OpenData> {
+	private static final int SAVE_VERSION = 1;
+	private static final int SYNC_INTERVAL = 4;
+	/** A new state must last this long before the lamp changes, so that it never flickers. */
+	private static final int STATUS_DELAY = 8;
+	private static final int EJECT_INTERVAL = 8;
+	private static final double EVENT_RANGE = 24;
+
+	private final MachineKind kind;
+	private final NonNullList<ItemStack> items;
+	private final SimpleContainer modules = new SimpleContainer(MachineKind.UPGRADE_SLOTS) {
+		@Override
+		public int getMaxStackSize() {
+			return 1;
+		}
+
+		@Override
+		public boolean canPlaceItem(int slot, ItemStack stack) {
+			return stack.getItem() instanceof ModuleItem module && kind.supports(module.type());
+		}
+
+		@Override
+		public boolean stillValid(Player player) {
+			return MachineBlockEntity.this.stillValid(player);
+		}
+
+		@Override
+		public void setChanged() {
+			super.setChanged();
+			applyModules();
+			MachineBlockEntity.this.setChanged();
+		}
+	};
+	protected final MachineEnergy energy;
+	private final EnergyStorage[] sideEnergy = new EnergyStorage[6];
+	private FaceLayout faces = FaceLayout.OPEN;
+	protected Modifiers modifiers = Modifiers.NONE;
+
+	private MachineStatus status = MachineStatus.WAITING_INPUT;
+	private int statusValue;
+	private MachineStatus candidateStatus = MachineStatus.WAITING_INPUT;
+	private int candidateAge;
+	private Visual sentVisual = Visual.NONE;
+	private int comparatorSignal = -1;
+	private int age;
+	@SuppressWarnings("unchecked")
+	private final BlockApiCache<EnergyStorage, Direction>[] energyNeighbours = new BlockApiCache[6];
+
+	/** Only used by the client: what the server last sent, then smoothed for the animations. */
+	private Visual visual = Visual.NONE;
+	private float shownIntensity;
+	private float lastShownIntensity;
+	private float shownFill;
+	private float lastShownFill;
+	private float spin;
+	private float lastSpin;
+
+	protected MachineBlockEntity(BlockEntityType<?> type, MachineKind kind, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+		this.kind = kind;
+		this.items = NonNullList.withSize(kind.slots().size(), ItemStack.EMPTY);
+		this.energy = new MachineEnergy(kind.capacity(), this::markUnsaved);
+		for (Direction side : Direction.values()) {
+			sideEnergy[side.ordinal()] = new SideEnergy(side);
+		}
+	}
+
+	// ---- What each machine defines
+
+	/** One tick of work. Returns the state the machine is in, through {@link #report}. */
+	protected abstract void work(ServerLevel level);
+
+	/** Whether an item is useful in an input slot. */
+	protected abstract boolean accepts(int slot, ItemStack stack);
+
+	/** Heat, speed or charge between 0 and 1: drives animations, sounds and gauges. */
+	protected abstract float intensity();
+
+	/** Progress of each lane, between 0 and 1. */
+	protected abstract float[] progress();
+
+	/** Energy used or produced during the last tick. */
+	protected abstract int energyRate();
+
+	/** Work in progress that must survive saving and breaking. */
+	protected abstract float[] saveWork();
+
+	protected abstract void loadWork(float[] work);
+
+	/** The items shown inside the machine by its animation. */
+	protected List<ItemStack> displayedItems() {
+		return List.of();
+	}
+
+	/** Extra gauge of the interface, between 0 and 1. For instance the fuel left in a generator. */
+	protected float secondaryGauge() {
+		return 0;
+	}
+
+	// ---- Tick
+
+	public final void serverTick(ServerLevel level) {
+		age++;
+		work(level);
+		if (age % EJECT_INTERVAL == 0) {
+			ejectItems(level);
+		}
+		pushEnergy(level);
+		if (age % SYNC_INTERVAL == 0) {
+			syncVisual(level);
+			updateComparator(level);
+		}
+	}
+
+	protected final void report(MachineStatus newStatus, int value) {
+		if (newStatus != candidateStatus) {
+			candidateStatus = newStatus;
+			candidateAge = 0;
+		} else {
+			candidateAge++;
+		}
+		if (candidateAge >= STATUS_DELAY || newStatus == status) {
+			statusValue = value;
+		}
+		if (newStatus != status && candidateAge >= STATUS_DELAY) {
+			status = newStatus;
+			BlockState state = getBlockState();
+			if (level != null && state.getValue(MachineBlock.SIGNAL) != status.signal()) {
+				level.setBlock(worldPosition, state.setValue(MachineBlock.SIGNAL, status.signal()), Block.UPDATE_CLIENTS);
+			}
+		}
+	}
+
+	private void ejectItems(ServerLevel level) {
+		for (Direction side : Direction.values()) {
+			if (kind != MachineKind.BATTERY && face(side) == FaceMode.OUTPUT && hasOutput()) {
+				Storage<ItemVariant> own = ItemStorage.SIDED.find(level, worldPosition, getBlockState(), this, side);
+				Storage<ItemVariant> target = ItemStorage.SIDED.find(level, worldPosition.relative(side), side.getOpposite());
+				if (own != null && target != null) {
+					StorageUtil.move(own, target, variant -> true, 16, null);
+				}
+			}
+		}
+	}
+
+	private boolean hasOutput() {
+		for (int slot = 0; slot < items.size(); slot++) {
+			if (kind.slots().get(slot).role() == SlotSpec.Role.OUTPUT && !items.get(slot).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Feeds the machines touching this one. Cables are left out: they come and take energy by themselves. */
+	private void pushEnergy(ServerLevel level) {
+		if (kind.maxExtract() == 0 || energy.amount() == 0) {
+			return;
+		}
+		for (Direction side : Direction.values()) {
+			FaceMode mode = face(side);
+			if (!givesEnergy(mode)) {
+				continue;
+			}
+			BlockApiCache<EnergyStorage, Direction> cache = energyNeighbours[side.ordinal()];
+			if (cache == null) {
+				cache = BlockApiCache.create(EnergyStorage.SIDED, level, worldPosition.relative(side));
+				energyNeighbours[side.ordinal()] = cache;
+			}
+			EnergyStorage target = cache.find(side.getOpposite());
+			if (target == null || !target.supportsInsertion() || level.getBlockState(cache.getPos()).is(ModBlocks.ENERGY_CABLE)) {
+				continue;
+			}
+			// Two storages must not play ping-pong: pushing into one needs an explicit output side.
+			if (target.supportsExtraction() && kind == MachineKind.BATTERY && mode != FaceMode.OUTPUT) {
+				continue;
+			}
+			EnergyStorageUtil.move(sideEnergy[side.ordinal()], target, kind.maxExtract(), null);
+		}
+	}
+
+	private void updateComparator(ServerLevel level) {
+		int signal = comparatorSignal();
+		if (signal != comparatorSignal) {
+			comparatorSignal = signal;
+			level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+		}
+	}
+
+	public int comparatorSignal() {
+		if (kind == MachineKind.BATTERY || kind == MachineKind.FIREBOX_GENERATOR) {
+			return energy.amount() == 0 ? 0 : 1 + (int) (energy.ratio() * 14);
+		}
+		return AbstractContainerMenu.getRedstoneSignalFromContainer(this);
+	}
+
+	/** Lights a star of the Observatory for the players who can see the machine. */
+	protected final void celebrate(ServerLevel level, String event) {
+		for (ServerPlayer player : level.players()) {
+			if (player.blockPosition().closerThan(worldPosition, EVENT_RANGE)) {
+				ModCriteria.MACHINE_EVENT.trigger(player, event);
+			}
+		}
+	}
+
+	// ---- Modules
+
+	/** How the installed modules change the machine. */
+	public record Modifiers(float speed, float energyUse, boolean silent) {
+		static final Modifiers NONE = new Modifiers(1, 1, false);
+	}
+
+	private int count(UpgradeType type) {
+		int count = 0;
+		for (ItemStack stack : modules) {
+			if (stack.getItem() instanceof ModuleItem module && module.type() == type) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private void applyModules() {
+		int speed = count(UpgradeType.SPEED);
+		modifiers = new Modifiers(1 + 0.5F * speed, (1 + 0.8F * speed) * (float) Math.pow(0.8, count(UpgradeType.EFFICIENCY)), count(UpgradeType.SILENCE) > 0);
+		energy.setCapacity(kind.capacity() * (1 + count(UpgradeType.CAPACITY)));
+	}
+
+	// ---- Sides
+
+	public FaceLayout faces() {
+		return faces;
+	}
+
+	public FaceMode face(Direction side) {
+		return faces.get(RelativeSide.of(getBlockState().getValue(MachineBlock.FACING), side));
+	}
+
+	public void setFaces(FaceLayout layout) {
+		FaceLayout adapted = layout.adaptedTo(kind);
+		if (!adapted.equals(faces)) {
+			faces = adapted;
+			setChanged();
+			if (level != null) {
+				level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+			}
+		}
+	}
+
+	private boolean takesEnergy(FaceMode mode) {
+		return kind.maxInsert() > 0 && (mode.energy() || kind == MachineKind.BATTERY && mode == FaceMode.INPUT);
+	}
+
+	private boolean givesEnergy(FaceMode mode) {
+		return kind.maxExtract() > 0 && (mode.energy() || kind == MachineKind.BATTERY && mode == FaceMode.OUTPUT);
+	}
+
+	/** The energy seen from a side, or null when this side has nothing to do with energy. */
+	public @Nullable EnergyStorage energyFrom(@Nullable Direction side) {
+		if (side == null) {
+			return null;
+		}
+		FaceMode mode = face(side);
+		return takesEnergy(mode) || givesEnergy(mode) ? sideEnergy[side.ordinal()] : null;
+	}
+
+	private final class SideEnergy implements EnergyStorage {
+		private final Direction side;
+
+		private SideEnergy(Direction side) {
+			this.side = side;
+		}
+
+		@Override
+		public boolean supportsInsertion() {
+			return !isRemoved() && takesEnergy(face(side));
+		}
+
+		@Override
+		public long insert(long maxAmount, TransactionContext transaction) {
+			return supportsInsertion() ? energy.insert(maxAmount, kind.maxInsert(), transaction) : 0;
+		}
+
+		@Override
+		public boolean supportsExtraction() {
+			return !isRemoved() && givesEnergy(face(side));
+		}
+
+		@Override
+		public long extract(long maxAmount, TransactionContext transaction) {
+			return supportsExtraction() ? energy.extract(maxAmount, kind.maxExtract(), transaction) : 0;
+		}
+
+		@Override
+		public long getAmount() {
+			return energy.amount();
+		}
+
+		@Override
+		public long getCapacity() {
+			return energy.capacity();
+		}
+	}
+
+	// ---- Items
+
+	protected final boolean canFit(ItemStack result, int slot) {
+		ItemStack current = items.get(slot);
+		return current.isEmpty() || ItemStack.isSameItemSameComponents(current, result) && current.getCount() + result.getCount() <= getMaxStackSize(current);
+	}
+
+	protected final void addTo(int slot, ItemStack result) {
+		ItemStack current = items.get(slot);
+		if (current.isEmpty()) {
+			items.set(slot, result.copy());
+		} else {
+			current.grow(result.getCount());
+		}
+	}
+
+	@Override
+	public int getContainerSize() {
+		return items.size();
+	}
+
+	@Override
+	public boolean isEmpty() {
+		return items.stream().allMatch(ItemStack::isEmpty);
+	}
+
+	@Override
+	public ItemStack getItem(int slot) {
+		return items.get(slot);
+	}
+
+	@Override
+	public ItemStack removeItem(int slot, int count) {
+		ItemStack removed = ContainerHelper.removeItem(items, slot, count);
+		if (!removed.isEmpty()) {
+			setChanged();
+		}
+		return removed;
+	}
+
+	@Override
+	public ItemStack removeItemNoUpdate(int slot) {
+		return ContainerHelper.takeItem(items, slot);
+	}
+
+	@Override
+	public void setItem(int slot, ItemStack stack) {
+		items.set(slot, stack);
+		stack.limitSize(getMaxStackSize(stack));
+		setChanged();
+	}
+
+	@Override
+	public void clearContent() {
+		items.clear();
+		setChanged();
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return Container.stillValidBlockEntity(this, player);
+	}
+
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return kind.slots().get(slot).role() != SlotSpec.Role.OUTPUT && accepts(slot, stack);
+	}
+
+	@Override
+	public int[] getSlotsForFace(Direction side) {
+		FaceMode mode = face(side);
+		int[] slots = new int[items.size()];
+		int count = 0;
+		for (int slot = 0; slot < slots.length; slot++) {
+			if (kind.slots().get(slot).role() == SlotSpec.Role.OUTPUT ? mode.extractsItems() : mode.insertsItems() || mode.extractsItems()) {
+				slots[count++] = slot;
+			}
+		}
+		return java.util.Arrays.copyOf(slots, count);
+	}
+
+	@Override
+	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+		return (side == null || face(side).insertsItems()) && canPlaceItem(slot, stack);
+	}
+
+	@Override
+	public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+		if (!face(side).extractsItems()) {
+			return false;
+		}
+		// An empty bucket left by lava is no longer fuel: it may leave like a finished item.
+		SlotSpec.Role role = kind.slots().get(slot).role();
+		return role == SlotSpec.Role.OUTPUT || role == SlotSpec.Role.FUEL && !accepts(slot, stack);
+	}
+
+	/** The normal way for a machine to vanish is through its loot, which already carries the items. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+	}
+
+	/** Whether breaking the machine would lose something if it did not drop itself. */
+	public boolean hasSomethingToKeep() {
+		return !isEmpty() || !modules.isEmpty() || energy.amount() > 0;
+	}
+
+	// ---- Saving
+
+	/** Cheaper than setChanged: energy moves every tick and must not wake the neighbours. */
+	private void markUnsaved() {
+		if (level != null) {
+			level.blockEntityChanged(worldPosition);
+		}
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putInt("version", SAVE_VERSION);
+		output.putLong("energy", energy.amount());
+		output.store("memory", MachineMemory.CODEC, memory());
+		ContainerHelper.saveAllItems(output, items);
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		var sent = input.read("visual", Visual.CODEC);
+		if (sent.isPresent()) {
+			receiveVisual(sent.get());
+			return;
+		}
+		items.clear();
+		ContainerHelper.loadAllItems(input, items);
+		input.read("memory", MachineMemory.CODEC).ifPresent(this::remember);
+		energy.setAmount(input.getLongOr("energy", 0));
+	}
+
+	private MachineMemory memory() {
+		List<Float> work = new ArrayList<>();
+		boolean busy = false;
+		for (float value : saveWork()) {
+			work.add(value);
+			busy |= value != 0;
+		}
+		return new MachineMemory(faces, ItemContainerContents.fromItems(modules.getItems()), busy ? work : List.of());
+	}
+
+	private void remember(MachineMemory memory) {
+		faces = memory.faces().adaptedTo(kind);
+		NonNullList<ItemStack> loaded = NonNullList.withSize(MachineKind.UPGRADE_SLOTS, ItemStack.EMPTY);
+		memory.modules().copyInto(loaded);
+		for (int slot = 0; slot < loaded.size(); slot++) {
+			modules.getItems().set(slot, loaded.get(slot));
+		}
+		applyModules();
+		float[] work = saveWork();
+		for (int index = 0; index < work.length; index++) {
+			work[index] = index < memory.work().size() ? memory.work().get(index) : 0;
+		}
+		loadWork(work);
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter components) {
+		super.applyImplicitComponents(components);
+		components.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+		remember(components.getOrDefault(ModComponents.MACHINE_MEMORY, MachineMemory.EMPTY));
+		energy.setAmount(components.getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L));
+	}
+
+	@Override
+	protected void collectImplicitComponents(DataComponentMap.Builder components) {
+		super.collectImplicitComponents(components);
+		if (!isEmpty()) {
+			components.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+		}
+		MachineMemory memory = memory();
+		if (!memory.equals(MachineMemory.EMPTY)) {
+			components.set(ModComponents.MACHINE_MEMORY, memory);
+		}
+		if (energy.amount() > 0) {
+			components.set(EnergyStorage.ENERGY_COMPONENT, energy.amount());
+		}
+	}
+
+	@Override
+	@Deprecated
+	public void removeComponentsFromTag(ValueOutput output) {
+		output.discard(ContainerHelper.TAG_ITEMS);
+		output.discard("memory");
+		output.discard("energy");
+	}
+
+	// ---- What players see
+
+	private Visual currentVisual() {
+		return new Visual(status, statusValue, Math.round(intensity() * 32) / 32F, Math.round(energy.ratio() * 64) / 64F, modifiers.silent(),
+				displayedItems().stream().map(stack -> stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1)).toList());
+	}
+
+	private void syncVisual(ServerLevel level) {
+		Visual now = currentVisual();
+		if (!now.equals(sentVisual)) {
+			sentVisual = now;
+			level.getChunkSource().blockChanged(worldPosition);
+		}
+	}
+
+	@Override
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), Protostar.LOGGER)) {
+			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
+			output.store("visual", Visual.CODEC, currentVisual());
+			return output.buildResult();
+		}
+	}
+
+	private void receiveVisual(Visual received) {
+		boolean first = visual == Visual.NONE;
+		visual = received;
+		if (first) {
+			shownIntensity = lastShownIntensity = received.intensity();
+			shownFill = lastShownFill = received.fill();
+		}
+	}
+
+	/** Smooths what the server sends a few times per second, and turns the moving parts. */
+	public final void clientTick() {
+		lastShownIntensity = shownIntensity;
+		lastShownFill = shownFill;
+		lastSpin = spin;
+		shownIntensity += (visual.intensity() - shownIntensity) * 0.15F;
+		shownFill += (visual.fill() - shownFill) * 0.2F;
+		spin += shownIntensity;
+		if (spin > 10_000) {
+			spin -= 10_000;
+			lastSpin -= 10_000;
+		}
+	}
+
+	public Visual visual() {
+		return visual;
+	}
+
+	public float shownIntensity(float partialTick) {
+		return lastShownIntensity + (shownIntensity - lastShownIntensity) * partialTick;
+	}
+
+	public float shownFill(float partialTick) {
+		return lastShownFill + (shownFill - lastShownFill) * partialTick;
+	}
+
+	/** Grows faster as the machine speeds up. Meant to be turned into an angle or a cycle. */
+	public float spin(float partialTick) {
+		return lastSpin + (spin - lastSpin) * partialTick;
+	}
+
+	// ---- Interface
+
+	@Override
+	public Component getDisplayName() {
+		return getBlockState().getBlock().getName();
+	}
+
+	@Override
+	public MachineMenu.OpenData getScreenOpeningData(ServerPlayer player) {
+		return new MachineMenu.OpenData(kind, view());
+	}
+
+	@Override
+	public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+		return new MachineMenu(containerId, inventory, this);
+	}
+
+	public MachineView view() {
+		return new MachineView(energy.amount(), energy.capacity(), energyRate(), intensity(), secondaryGauge(), progress(), status, statusValue, faces);
+	}
+
+	public MachineKind kind() {
+		return kind;
+	}
+
+	public SimpleContainer modules() {
+		return modules;
+	}
+
+	public MachineEnergy energy() {
+		return energy;
+	}
+
+	public MachineStatus status() {
+		return status;
+	}
+
+	public void onOutputTaken(ServerPlayer player) {
+	}
+}
