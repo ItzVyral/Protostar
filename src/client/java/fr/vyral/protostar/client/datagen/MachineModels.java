@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.cable.Flow;
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.pipe.PipeContent;
 import java.util.Locale;
 import java.util.function.Predicate;
 import net.minecraft.core.Direction;
@@ -301,6 +302,144 @@ final class MachineModels {
 		model.box(5, 5, 5, 11, 11, 11, "core");
 		arm(model, Flow.LOW, false);
 		arm(model, Flow.LOW, true);
+		return model;
+	}
+
+
+	// ---- Pressure
+
+	/** Glass from top to bottom: the fluid is the decoration. */
+	static BoxModel fluidTank(Signal signal, boolean item) {
+		BoxModel model = start("tank_glass");
+		frame(model, 16, sides -> sides[0].getAxis() == Direction.Axis.Y || sides[1].getAxis() == Direction.Axis.Y);
+		model.box(1.5, 0.5, 1.5, 14.5, 2.5, 14.5, "shell");
+		model.box(1.5, 13.5, 1.5, 14.5, 15, 14.5, "shell");
+		for (int corner = 0; corner < 4; corner++) {
+			double x = (corner & 1) == 0 ? 0.6 : 13.9;
+			double z = (corner & 2) == 0 ? 0.6 : 13.9;
+			model.box(x, 3, z, x + 1.5, 13, z + 1.5, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+		}
+		model.box(1.2, 2.5, 1.2, 14.8, 13.5, 14.8, MachineModels::window);
+		if (item) {
+			model.texture("flow", block("pipe_flow_water"));
+			model.box(2, 2.5, 2, 14, 9, 14, box -> box.all("flow").without(Direction.DOWN));
+		}
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	private static void window(BoxModel.Box box) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			box.face(side, "tank_glass", 2, 2, 14, 14);
+		}
+	}
+
+	/** Open at the front on a drum of hose, which unwinds as the pump looks for liquid. */
+	static BoxModel hosePump(Signal signal, boolean item) {
+		BoxModel model = start("hose");
+		openFront(model, "seal");
+		for (double x : new double[] {2, 12.6}) {
+			model.box(x, 4, 6.5, x + 1.4, 11, 9.5, "steel");
+			model.box(x - 0.1, 7.2, 6.9, x + 1.5, 9.4, 9.1, "brass");
+		}
+		model.box(6, 0, 6, 10, 0.6, 10, "brass");
+		model.box(5.5, 4, 5.5, 10.5, 4.6, 10.5, "brass");
+		if (item) {
+			model.box(3.4, 5.2, 4.9, 12.6, 11.4, 11.1, "hose");
+		}
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	/** Two bubbling columns: hydrogen on the left, oxygen on the right. */
+	static BoxModel electrolyzer(Signal signal, boolean item) {
+		BoxModel model = start("tank_glass");
+		openFront(model, "seal");
+		for (double x : new double[] {2.6, 8.6}) {
+			model.box(x, 4, 3, x + 4.8, 12.5, 7.8, MachineModels::window);
+			model.box(x - 0.2, 3.9, 2.8, x + 5, 4.7, 8, "brass");
+			model.box(x - 0.2, 11.8, 2.8, x + 5, 12.6, 8, "brass");
+			model.box(x + 2, 4.7, 5, x + 2.8, 8.6, 5.8, "steel");
+		}
+		if (item) {
+			model.texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
+			model.box(9, 4.7, 3.4, 13, 11.8, 7.4, box -> box.all("hydrogen").glowing(12));
+			model.box(3, 4.7, 3.4, 7, 11.8, 7.4, box -> box.all("oxygen").glowing(12));
+		}
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	/** A cabinet hollow at the front, between a base and a lid. */
+	private static void openFront(BoxModel model, String inside) {
+		model.texture(inside, block(inside));
+		frame(model, 16, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
+				&& (sides[0] == Direction.NORTH || sides[1] == Direction.NORTH)));
+		for (double x : new double[] {0.5, 14}) {
+			model.box(x, 3, 0.5, x + 1.5, 13, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+		}
+		model.box(1.5, 1.5, 12, 14.5, 14.5, 14.5, box -> box.all("shell").face(Direction.NORTH, inside));
+		model.box(1.5, 1.5, 1.5, 2, 14.5, 12, box -> box.all("shell").face(Direction.EAST, inside));
+		model.box(14, 1.5, 1.5, 14.5, 14.5, 12, box -> box.all("shell").face(Direction.WEST, inside));
+		model.box(2, 1.5, 1.5, 14, 4, 12, box -> box.all("shell").face(Direction.UP, "steel").face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
+		model.box(2, 12.5, 1.5, 14, 14.5, 12, box -> box.all("shell").face(Direction.DOWN, inside).face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
+	}
+
+	/** A low drum, with the arms spinning above its rim. */
+	static BoxModel centrifuge(Signal signal, boolean item) {
+		BoxModel model = start("vent", "hose");
+		frame(model, 9, sides -> true);
+		model.box(1.5, 1.5, 1.5, 14.5, 7.5, 14.5, box -> box.all("shell").drawnAt(0, 3.5, 0).face(Direction.UP, "vent"));
+		model.box(5.5, 7.5, 5.5, 10.5, 9, 10.5, "steel");
+		model.box(6, 9, 6, 10, 9.6, 10, "brass");
+		if (item) {
+			model.box(7, 9.6, 7, 9, 13.6, 9, "brass");
+			model.box(1.4, 11.8, 7.2, 14.6, 12.8, 8.8, "steel");
+			for (double x : new double[] {1.2, 11.4}) {
+				model.box(x, 9.6, 6.3, x + 3.4, 12.2, 9.7, "steel");
+			}
+		}
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	static BoxModel pipeCore() {
+		return start("pipe_core").box(4, 4, 4, 12, 12, 12, "pipe_core");
+	}
+
+	/** Like the arms of a cable, but wider, and with a window on the real fluid. */
+	static BoxModel pipeArm(PipeContent content, boolean south) {
+		BoxModel model = start("pipe_arm");
+		pipeArm(model, content, south);
+		return model;
+	}
+
+	private static void pipeArm(BoxModel model, PipeContent content, boolean south) {
+		double z1 = south ? 12 : 0;
+		double z2 = south ? 16 : 4;
+		model.box(4, 4, z1, 12, 12, z2, box -> {
+			alongRows(box, "pipe_arm", 0, 8, z1, z2);
+			box.face(south ? Direction.SOUTH : Direction.NORTH, "steel", 4, 4, 12, 12);
+		});
+		if (content != PipeContent.NONE) {
+			model.texture("flow", block("pipe_flow_" + content.getSerializedName()));
+			model.box(7, 3.95, z1, 9, 12.05, z2, box -> {
+				alongRows(box, "flow", 0, 2, z1, z2);
+				box.without(Direction.WEST, Direction.EAST).glowing(10);
+			});
+			model.box(3.95, 7, z1, 12.05, 9, z2, box -> {
+				alongRows(box, "flow", 0, 2, z1, z2);
+				box.without(Direction.UP, Direction.DOWN).glowing(10);
+			});
+		}
+		double ring = south ? 14.8 : 0;
+		model.box(3.6, 3.6, ring, 12.4, 12.4, ring + 1.2, "brass");
+	}
+
+	static BoxModel pipeItem() {
+		BoxModel model = start("pipe_arm", "pipe_core").box(4, 4, 4, 12, 12, 12, "pipe_core");
+		pipeArm(model, PipeContent.HYDROGEN, false);
+		pipeArm(model, PipeContent.HYDROGEN, true);
 		return model;
 	}
 
