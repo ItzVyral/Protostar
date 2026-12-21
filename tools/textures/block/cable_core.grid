@@ -1,4 +1,5 @@
 // The clamp in the middle of each cable, with a small window on the light.
+// Steel, not brass: a line of cables must stay quieter than the machines it feeds.
 color n #1B3347
 grid
 dddddddddddddddd
@@ -6,12 +7,12 @@ dddddddddddddddd
 dddddddddddddddd
 dddddddddddddddd
 dddddddddddddddd
-dddddkjjjjiddddd
-dddddjibbihddddd
-dddddjbnnbhddddd
-dddddjbnnbhddddd
-dddddjibbihddddd
-dddddihhhhHddddd
+dddddgffffeddddd
+dddddfebbedddddd
+dddddfbnnbdddddd
+dddddfbnnbdddddd
+dddddfebbedddddd
+dddddeddddcddddd
 dddddddddddddddd
 dddddddddddddddd
 dddddddddddddddd
