@@ -55,16 +55,21 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 			interfaceOf(context, server, "gui-furnace", FURNACE);
 			interfaceOf(context, server, "gui-battery", BATTERY);
 
+			context.setScreen(ObservatoryScreen::new);
+			context.waitTicks(10);
+			shot(context, "observatory");
+			server.runCommand("execute as @a run protostar tier 1");
+			context.waitTicks(20);
+			context.getInput().setCursorPos(500, 350);
+			context.waitTicks(5);
+			shot(context, "observatory-complete");
+			context.setScreen(() -> null);
 			for (String item : new String[] {"firebox_generator", "roller_mill", "coil_furnace", "battery", "energy_cable", "machine_casing", "iron_dust", "copper_dust", "gold_dust", "efficiency_module", "capacity_module", "silence_module"}) {
 				server.runCommand("give @a protostar:" + item);
 			}
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitTicks(10);
 			shot(context, "inventory");
-			context.setScreen(() -> null);
-			context.setScreen(ObservatoryScreen::new);
-			context.waitTicks(10);
-			shot(context, "observatory");
 			context.setScreen(() -> null);
 			context.waitTicks(2);
 		}
