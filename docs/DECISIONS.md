@@ -31,6 +31,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Les étoiles sont des progrès du jeu** (`Stars`) : la progression par joueur, la sauvegarde et le multijoueur sont donc gérés par Minecraft.
 - **`Crafting` écrit chaque recette une seule fois**, pour le jeu et pour les pages de l'Observatoire. Si un pack de données change une recette, la page garde l'ancienne.
 - **La carte est offerte à la première connexion**, et la touche O ouvre l'Observatoire sans elle.
+- **L'étoile du joueur dort au centre de la carte** : c'est le but du mod, toujours sous les yeux. Le palier 1 compte pour un septième de son éveil. Chaque palier suivant doit la réveiller un peu plus, jusqu'à l'allumage.
 
 ### Rendu
 
