@@ -13,7 +13,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Emblème du mod : un noyau tenu par un anneau.** Sur l'icône et gravé sur la coque.
 - **Textures et icône dans `src/client/resources`**, textes dans `src/main/resources` : le serveur et les tests ont besoin des textes, pas des images.
 - **Traductions écrites à la main**, pas générées. `ContentGameTest` vérifie que les deux langues ont les mêmes clés et que chaque objet a un nom.
-- **Le contrat Minecraft (EULA)** doit être accepté à la main pour lancer un serveur local (`run/eula.txt`, non versionné). Ne pas l'accepter automatiquement dans `build.gradle`.
+- **Le contrat Minecraft (EULA)** a été accepté par l'utilisateur pour les tests locaux (`run/eula.txt`, non versionné). Ne pas l'accepter automatiquement dans `build.gradle`.
 
 ### Pièges rencontrés
 
