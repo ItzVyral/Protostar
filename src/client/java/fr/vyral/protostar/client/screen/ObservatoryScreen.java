@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.screen;
 import fr.vyral.protostar.client.ProtostarClient;
 import fr.vyral.protostar.client.screen.Constellation.Star;
 import fr.vyral.protostar.registry.ModSounds;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -38,7 +39,10 @@ public final class ObservatoryScreen extends Screen {
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = 7;
 
-	private final Constellation constellation = Constellation.load("spark");
+	private static final String[] NAMES = {"spark", "pressure"};
+
+	private final List<Constellation> constellations = Arrays.stream(NAMES).map(Constellation::load).toList();
+	private Constellation constellation = constellations.getFirst();
 	private @Nullable Star selected;
 	private int left;
 	private int top;
@@ -56,9 +60,17 @@ public final class ObservatoryScreen extends Screen {
 		left = (width - WIDTH) / 2;
 		top = (height - HEIGHT) / 2;
 		if (selected == null) {
-			selected = constellation.stars().stream().filter(star -> state(star) == State.NEXT).findFirst()
-					.orElse(constellation.stars().isEmpty() ? null : constellation.stars().getLast());
+			// Opens on the furthest tier the player has reached.
+			for (int index = 1; index < constellations.size() && goalLit(index - 1); index++) {
+				constellation = constellations.get(index);
+			}
+			selectNext();
 		}
+	}
+
+	private void selectNext() {
+		selected = constellation.stars().stream().filter(star -> state(star) == State.NEXT).findFirst()
+					.orElse(constellation.stars().isEmpty() ? null : constellation.stars().getLast());
 	}
 
 	private boolean lit(Star star) {
@@ -71,6 +83,22 @@ public final class ObservatoryScreen extends Screen {
 		return progress != null && progress.isDone();
 	}
 
+	private boolean goalLit(int tier) {
+		return constellations.get(tier).stars().stream().filter(Star::goal).allMatch(this::lit);
+	}
+
+	private int tier() {
+		return constellations.indexOf(constellation);
+	}
+
+	private void turnTo(int tier) {
+		if (tier >= 0 && tier < constellations.size() && tier != tier()) {
+			constellation = constellations.get(tier);
+			selectNext();
+			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.OBSERVATORY, 0.7F, 0.4F));
+		}
+	}
+
 	private @Nullable Star find(String name) {
 		return constellation.stars().stream().filter(star -> star.name().equals(name)).findFirst().orElse(null);
 	}
@@ -78,6 +106,9 @@ public final class ObservatoryScreen extends Screen {
 	private State state(Star star) {
 		if (lit(star)) {
 			return State.LIT;
+		}
+		if (star.parents().isEmpty() && tier() > 0 && !goalLit(tier() - 1)) {
+			return State.FAR;
 		}
 		return star.parents().stream().map(this::find).allMatch(parent -> parent == null || lit(parent)) ? State.NEXT : State.FAR;
 	}
@@ -133,7 +164,7 @@ public final class ObservatoryScreen extends Screen {
 		int y = starY() - STAR_SIZE / 2;
 		Theme.draw(graphics, SLEEPING_STAR, x, y, STAR_SIZE, STAR_SIZE);
 		float heartbeat = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 1100F);
-		float fire = tierProgress() * (0.45F + 0.25F * heartbeat);
+		float fire = (1 - (float) Math.pow(0.45, awakening())) * (0.8F + 0.2F * heartbeat);
 		if (fire > 0) {
 			graphics.blitSprite(GuiPipeline.TEXTURED, STAR_FIRE, x, y, STAR_SIZE, STAR_SIZE, fire);
 		}
@@ -147,9 +178,13 @@ public final class ObservatoryScreen extends Screen {
 		return top + 18 + (HEIGHT - 24) / 2;
 	}
 
-	private float tierProgress() {
-		int total = constellation.stars().size();
-		return total == 0 ? 0 : (float) constellation.stars().stream().filter(this::lit).count() / total;
+	/** Tiers completed so far, with the part already done of the current ones. */
+	private float awakening() {
+		float sum = 0;
+		for (Constellation tier : constellations) {
+			sum += tier.stars().isEmpty() ? 0 : (float) tier.stars().stream().filter(this::lit).count() / tier.stars().size();
+		}
+		return sum;
 	}
 
 	private boolean overSleepingStar(double mouseX, double mouseY) {
@@ -158,7 +193,7 @@ public final class ObservatoryScreen extends Screen {
 
 	private List<Component> explainSleepingStar() {
 		return List.of(Component.translatable("screen.protostar.observatory.star").withColor(Theme.TITLE & 0xFFFFFF),
-				Component.translatable("screen.protostar.observatory.star.awakening", Theme.percent(tierProgress() / TIERS)).withColor(0xFFA04A),
+				Component.translatable("screen.protostar.observatory.star.awakening", Theme.percent(awakening() / TIERS)).withColor(0xFFA04A),
 				Component.translatable("screen.protostar.observatory.star.hint").withColor(Theme.DIM & 0xFFFFFF),
 				Component.translatable("screen.protostar.observatory.star.how").withColor(Theme.DIM & 0xFFFFFF));
 	}
@@ -212,7 +247,9 @@ public final class ObservatoryScreen extends Screen {
 		super.extractRenderState(graphics);
 		long done = constellation.stars().stream().filter(this::lit).count();
 		int total = constellation.stars().size();
-		graphics.text(font, Component.translatable("screen.protostar.observatory.spark"), left + 8, top + 7, Theme.TITLE, false);
+		graphics.text(font, Component.translatable("screen.protostar.observatory." + constellation.name()), left + 20, top + 7, Theme.TITLE, false);
+		arrow(graphics, "‹", left + 9, tier() > 0);
+		arrow(graphics, "›", left + MAP_WIDTH - 8, tier() < constellations.size() - 1);
 		Component count = Component.translatable("screen.protostar.observatory.progress", done, total);
 		graphics.text(font, count, left + WIDTH - 9 - font.width(count), top + 7, done == total ? Theme.TITLE : Theme.DIM, false);
 		if (selected != null) {
@@ -226,6 +263,11 @@ public final class ObservatoryScreen extends Screen {
 		}
 	}
 
+	private void arrow(GuiGraphicsExtractor graphics, String symbol, int x, boolean active) {
+		boolean hovered = active && Math.abs(graphics.mouseX() - x - 2) < 7 && Math.abs(graphics.mouseY() - top - 11) < 7;
+		graphics.text(font, symbol, x, top + 7, !active ? Theme.LINE : hovered ? 0xFFFFF7DC : Theme.ENERGY, false);
+	}
+
 	private void drawDetail(GuiGraphicsExtractor graphics, Star star, boolean complete) {
 		int x = left + DETAIL_X;
 		int y = top + 20;
@@ -233,15 +275,19 @@ public final class ObservatoryScreen extends Screen {
 		MutableComponent label = switch (state) {
 			case LIT -> Component.translatable("screen.protostar.observatory.lit");
 			case NEXT -> Component.translatable("screen.protostar.observatory.next");
-			case FAR -> Component.translatable("screen.protostar.observatory.far", star.parents().stream().map(this::find)
+			case FAR -> Component.translatable("screen.protostar.observatory.far", star.parents().isEmpty() ? goalTitle(tier() - 1) : star.parents().stream().map(this::find)
 					.filter(parent -> parent != null && !lit(parent)).map(parent -> parent.title().getString()).collect(Collectors.joining(", ")));
 		};
 		y = paragraph(graphics, label, x, y, state == State.LIT ? Theme.TITLE : state == State.NEXT ? Theme.ENERGY : Theme.DIM) + 2;
 		y = paragraph(graphics, star.title(), x, y, 0xFFFFF7DC) + 3;
-		y = paragraph(graphics, complete && star.goal() ? Component.translatable("screen.protostar.observatory.complete") : star.description(), x, y, Theme.TEXT) + 4;
+		y = paragraph(graphics, complete && star.goal() ? Component.translatable("screen.protostar.observatory.complete." + constellation.name()) : star.description(), x, y, Theme.TEXT) + 4;
 		if (star.recipe() != null) {
 			drawRecipe(graphics, star.recipe(), x, Math.max(y, top + HEIGHT - 8 - star.recipe().rows().size() * 17));
 		}
+	}
+
+	private String goalTitle(int tier) {
+		return constellations.get(tier).stars().stream().filter(Star::goal).map(star -> star.title().getString()).collect(Collectors.joining(", "));
 	}
 
 	private int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
@@ -288,6 +334,16 @@ public final class ObservatoryScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (Math.abs(event.y() - top - 11) < 7) {
+			if (Math.abs(event.x() - left - 11) < 7) {
+				turnTo(tier() - 1);
+				return true;
+			}
+			if (Math.abs(event.x() - left - MAP_WIDTH + 6) < 7) {
+				turnTo(tier() + 1);
+				return true;
+			}
+		}
 		Star star = starAt(event.x(), event.y());
 		if (star != null) {
 			selected = star;
