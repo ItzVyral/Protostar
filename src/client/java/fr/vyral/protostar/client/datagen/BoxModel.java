@@ -149,6 +149,8 @@ final class BoxModel implements ModelInstance {
 			json.add("to", array(to));
 			if (emission > 0) {
 				json.addProperty("light_emission", emission);
+				// Light has no dark side: every face is as bright as the top one.
+				json.addProperty("shade_direction_override", "up");
 			}
 			JsonObject facesJson = new JsonObject();
 			faces.forEach((direction, face) -> {

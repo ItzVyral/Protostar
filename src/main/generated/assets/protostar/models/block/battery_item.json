@@ -1062,6 +1062,7 @@
         5.0
       ],
       "light_emission": 15,
+      "shade_direction_override": "up",
       "to": [
         11.0,
         8.0,
@@ -1190,6 +1191,7 @@
         1.9
       ],
       "light_emission": 15,
+      "shade_direction_override": "up",
       "to": [
         9.0,
         2.6,

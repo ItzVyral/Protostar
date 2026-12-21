@@ -2770,6 +2770,7 @@
         -0.09999999999999998
       ],
       "light_emission": 15,
+      "shade_direction_override": "up",
       "to": [
         13.0,
         2.7,
