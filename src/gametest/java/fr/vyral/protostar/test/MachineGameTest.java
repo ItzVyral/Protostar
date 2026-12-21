@@ -254,7 +254,7 @@ public class MachineGameTest {
 	public void sidesDecideWhatGoesThrough(GameTestHelper helper) {
 		RollerMillBlockEntity mill = place(helper, POS, ModBlocks.ROLLER_MILL, RollerMillBlockEntity.class);
 		mill.setItem(1, new ItemStack(ModItems.IRON_DUST, 8));
-		for (FaceMode mode : FaceMode.values()) {
+		for (FaceMode mode : mill.kind().faceModes()) {
 			mill.setFaces(mill.faces().with(RelativeSide.TOP, mode));
 			helper.assertValueEqual(mode.energy(), mill.energyFrom(Direction.UP) != null, mode + " lets energy through");
 			helper.assertValueEqual(mode.insertsItems(), mill.canPlaceItemThroughFace(0, new ItemStack(Items.RAW_IRON), Direction.UP), mode + " lets ore in");
