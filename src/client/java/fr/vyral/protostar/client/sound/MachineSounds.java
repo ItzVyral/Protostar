@@ -71,7 +71,10 @@ public final class MachineSounds {
 			case FIREBOX_GENERATOR -> ModSounds.FIREBOX;
 			case ROLLER_MILL -> ModSounds.MILL;
 			case COIL_FURNACE -> ModSounds.COILS;
-			case BATTERY -> ModSounds.BATTERY;
+			case BATTERY, FLUID_TANK -> ModSounds.BATTERY;
+			case HOSE_PUMP -> ModSounds.PUMP;
+			case ELECTROLYZER -> ModSounds.BUBBLES;
+			case CENTRIFUGE -> ModSounds.CENTRIFUGE;
 		};
 	}
 

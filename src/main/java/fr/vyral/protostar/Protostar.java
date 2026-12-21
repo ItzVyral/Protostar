@@ -3,6 +3,7 @@ package fr.vyral.protostar;
 import fr.vyral.protostar.cable.CableNetworks;
 import fr.vyral.protostar.command.ProtostarCommand;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -36,6 +37,7 @@ public final class Protostar implements ModInitializer {
 		ModCreativeTabs.initialize();
 		ModCriteria.initialize();
 		CableNetworks.initialize();
+		PipeNetworks.initialize();
 		ProtostarCommand.register();
 	}
 

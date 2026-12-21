@@ -13,6 +13,9 @@ public final class ModSounds {
 	public static final SoundEvent MILL = register("machine.mill");
 	public static final SoundEvent COILS = register("machine.coils");
 	public static final SoundEvent BATTERY = register("machine.battery");
+	public static final SoundEvent PUMP = register("machine.pump");
+	public static final SoundEvent BUBBLES = register("machine.bubbles");
+	public static final SoundEvent CENTRIFUGE = register("machine.centrifuge");
 	public static final SoundEvent WRENCH = register("item.wrench");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));

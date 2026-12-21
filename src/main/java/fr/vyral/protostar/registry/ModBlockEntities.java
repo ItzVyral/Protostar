@@ -3,10 +3,15 @@ package fr.vyral.protostar.registry;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.cable.CableBlockEntity;
 import fr.vyral.protostar.machine.BatteryBlockEntity;
+import fr.vyral.protostar.machine.CentrifugeBlockEntity;
 import fr.vyral.protostar.machine.CoilFurnaceBlockEntity;
+import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
+import fr.vyral.protostar.machine.FluidTankBlockEntity;
+import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
+import fr.vyral.protostar.pipe.FluidPipeBlockEntity;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -23,8 +28,13 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<CoilFurnaceBlockEntity> COIL_FURNACE = register("coil_furnace", CoilFurnaceBlockEntity::new, ModBlocks.COIL_FURNACE);
 	public static final BlockEntityType<BatteryBlockEntity> BATTERY = register("battery", BatteryBlockEntity::new, ModBlocks.BATTERY);
 	public static final BlockEntityType<CableBlockEntity> ENERGY_CABLE = register("energy_cable", CableBlockEntity::new, ModBlocks.ENERGY_CABLE);
+	public static final BlockEntityType<FluidTankBlockEntity> FLUID_TANK = register("fluid_tank", FluidTankBlockEntity::new, ModBlocks.FLUID_TANK);
+	public static final BlockEntityType<FluidPipeBlockEntity> FLUID_PIPE = register("fluid_pipe", FluidPipeBlockEntity::new, ModBlocks.FLUID_PIPE);
+	public static final BlockEntityType<HosePumpBlockEntity> HOSE_PUMP = register("hose_pump", HosePumpBlockEntity::new, ModBlocks.HOSE_PUMP);
+	public static final BlockEntityType<ElectrolyzerBlockEntity> ELECTROLYZER = register("electrolyzer", ElectrolyzerBlockEntity::new, ModBlocks.ELECTROLYZER);
+	public static final BlockEntityType<CentrifugeBlockEntity> CENTRIFUGE = register("centrifuge", CentrifugeBlockEntity::new, ModBlocks.CENTRIFUGE);
 
-	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY);
+	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE);
 
 	private ModBlockEntities() {
 	}
@@ -35,6 +45,7 @@ public final class ModBlockEntities {
 			FluidStorage.SIDED.registerForBlockEntity(MachineBlockEntity::fluidsFrom, type);
 		}
 		EnergyStorage.SIDED.registerForBlockEntity((cable, side) -> cable.entrance(), ENERGY_CABLE);
+		FluidStorage.SIDED.registerForBlockEntity((pipe, side) -> pipe.entrance(), FLUID_PIPE);
 	}
 
 	private static <T extends BlockEntity> BlockEntityType<T> register(String name, BlockEntityType.BlockEntitySupplier<T> factory, Block block) {

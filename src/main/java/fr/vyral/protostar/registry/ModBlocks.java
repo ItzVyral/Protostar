@@ -6,6 +6,7 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.pipe.FluidPipeBlock;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -36,6 +37,15 @@ public final class ModBlocks {
 
 	public static final Block ENERGY_CABLE = register(ModBlockItemIds.ENERGY_CABLE, CableBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
+
+	public static final MachineBlock FLUID_TANK = machine(ModBlockItemIds.FLUID_TANK, MachineKind.FLUID_TANK,
+			() -> ModBlockEntities.FLUID_TANK, 0, Block.box(1, 0, 1, 15, 16, 15));
+	public static final Block FLUID_PIPE = register(ModBlockItemIds.FLUID_PIPE, FluidPipeBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
+
+	public static final MachineBlock HOSE_PUMP = machine(ModBlockItemIds.HOSE_PUMP, MachineKind.HOSE_PUMP, () -> ModBlockEntities.HOSE_PUMP, 0, Shapes.block());
+	public static final MachineBlock ELECTROLYZER = machine(ModBlockItemIds.ELECTROLYZER, MachineKind.ELECTROLYZER, () -> ModBlockEntities.ELECTROLYZER, 7, Shapes.block());
+	public static final MachineBlock CENTRIFUGE = machine(ModBlockItemIds.CENTRIFUGE, MachineKind.CENTRIFUGE, () -> ModBlockEntities.CENTRIFUGE, 0, Shapes.block());
 
 	private ModBlocks() {
 	}

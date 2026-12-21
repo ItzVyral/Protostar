@@ -12,8 +12,14 @@ public final class ModBlockItemIds {
 	public static final BlockItemId COIL_FURNACE = create("coil_furnace");
 	public static final BlockItemId BATTERY = create("battery");
 	public static final BlockItemId ENERGY_CABLE = create("energy_cable");
+	public static final BlockItemId FLUID_TANK = create("fluid_tank");
+	public static final BlockItemId FLUID_PIPE = create("fluid_pipe");
+	public static final BlockItemId HOSE_PUMP = create("hose_pump");
+	public static final BlockItemId ELECTROLYZER = create("electrolyzer");
+	public static final BlockItemId CENTRIFUGE = create("centrifuge");
 
-	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE);
+	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE, FLUID_TANK, FLUID_PIPE,
+			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE);
 
 	private ModBlockItemIds() {
 	}
