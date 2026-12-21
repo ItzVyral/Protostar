@@ -75,8 +75,9 @@ public final class JetpackClient {
 	/** Cancels gravity, breathes a little, and sinks gently when sneaking. */
 	private static double hoverSpeed(Player player, double current, boolean sinking) {
 		double wanted = sinking ? -0.28 : 0.012 * Mth.sin(player.tickCount * 0.16F);
-		double reached = Mth.lerp(0.3 * spool, current, wanted);
-		return reached / DRAG + GRAVITY * spool;
+		// The game has already applied gravity and drag to the current speed: take them back, then settle.
+		double beforeGravity = current / DRAG + GRAVITY;
+		return Mth.lerp(0.3 * spool, Mth.lerp(spool, current, beforeGravity), wanted);
 	}
 
 	/** Flames under the two nozzles, for everyone around. */
