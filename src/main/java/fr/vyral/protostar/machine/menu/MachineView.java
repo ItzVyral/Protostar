@@ -2,12 +2,18 @@ package fr.vyral.protostar.machine.menu;
 
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.MachineStatus;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 /** A snapshot of a machine for the player who has its interface open. */
-public record MachineView(long energy, long capacity, int rate, float intensity, float secondary, float[] progress, MachineStatus status, int statusValue, FaceLayout faces) {
+public record MachineView(long energy, long capacity, int rate, float intensity, float secondary, float[] progress, MachineStatus status, int statusValue, FaceLayout faces, List<TankView> tanks) {
+	public record TankView(FluidVariant fluid, long amount, long capacity) {
+	}
+
 	public static final StreamCodec<RegistryFriendlyByteBuf, MachineView> STREAM_CODEC = StreamCodec.of(MachineView::write, MachineView::read);
 
 	private static void write(RegistryFriendlyByteBuf buffer, MachineView view) {
@@ -23,6 +29,12 @@ public record MachineView(long energy, long capacity, int rate, float intensity,
 		buffer.writeByte(view.status.ordinal());
 		buffer.writeVarInt(view.statusValue);
 		buffer.writeInt(view.faces.packed());
+		buffer.writeByte(view.tanks.size());
+		for (TankView tank : view.tanks) {
+			FluidVariant.PACKET_CODEC.encode(buffer, tank.fluid);
+			buffer.writeVarLong(tank.amount);
+			buffer.writeVarLong(tank.capacity);
+		}
 	}
 
 	private static MachineView read(RegistryFriendlyByteBuf buffer) {
@@ -35,14 +47,21 @@ public record MachineView(long energy, long capacity, int rate, float intensity,
 		for (int index = 0; index < progress.length; index++) {
 			progress[index] = buffer.readFloat();
 		}
-		return new MachineView(energy, capacity, rate, intensity, secondary, progress, MachineStatus.byIndex(buffer.readByte()), buffer.readVarInt(), new FaceLayout(buffer.readInt()));
+		MachineStatus status = MachineStatus.byIndex(buffer.readByte());
+		int statusValue = buffer.readVarInt();
+		FaceLayout faces = new FaceLayout(buffer.readInt());
+		List<TankView> tanks = new ArrayList<>();
+		for (int left = buffer.readByte(); left > 0; left--) {
+			tanks.add(new TankView(FluidVariant.PACKET_CODEC.decode(buffer), buffer.readVarLong(), buffer.readVarLong()));
+		}
+		return new MachineView(energy, capacity, rate, intensity, secondary, progress, status, statusValue, faces, tanks);
 	}
 
 	@Override
 	public boolean equals(Object other) {
 		return other instanceof MachineView that && energy == that.energy && capacity == that.capacity && rate == that.rate && intensity == that.intensity
 				&& secondary == that.secondary && Arrays.equals(progress, that.progress) && status == that.status && statusValue == that.statusValue
-				&& faces.equals(that.faces);
+				&& faces.equals(that.faces) && tanks.equals(that.tanks);
 	}
 
 	@Override
