@@ -106,12 +106,12 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 		server.runCommand("give @a protostar:copper_coil 9");
 	}
 
-	private static void view(ClientGameTestContext context, TestServerContext server, String place) {
+	static void view(ClientGameTestContext context, TestServerContext server, String place) {
 		server.runCommand("execute as @a run tp @s " + place);
 		context.waitTicks(12);
 	}
 
-	private static void picture(ClientGameTestContext context, TestServerContext server, String name, String place) {
+	static void picture(ClientGameTestContext context, TestServerContext server, String name, String place) {
 		view(context, server, place);
 		shot(context, name);
 	}
@@ -131,7 +131,7 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The reload needs the game to keep ticking, so the test must poll instead of blocking on the future. */
-	private static void useFrench(ClientGameTestContext context) {
+	static void useFrench(ClientGameTestContext context) {
 		CompletableFuture<Void> reload = context.computeOnClient(client -> {
 			client.options.languageCode = "fr_fr";
 			client.getLanguageManager().setSelected("fr_fr");
@@ -140,7 +140,7 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> reload.isDone());
 	}
 
-	private static void shot(ClientGameTestContext context, String name) {
+	static void shot(ClientGameTestContext context, String name) {
 		context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
 	}
 }

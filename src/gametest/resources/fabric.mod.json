@@ -13,9 +13,10 @@
 			"fr.vyral.protostar.test.CableGameTest",
 			"fr.vyral.protostar.test.FactoryGameTest",
 			"fr.vyral.protostar.test.FluidGameTest",
+			"fr.vyral.protostar.test.PressureGameTest",
 			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest"]
 	},
 	"depends": {
 		"protostar": "*"
