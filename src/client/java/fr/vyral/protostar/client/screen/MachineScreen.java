@@ -1,0 +1,359 @@
+package fr.vyral.protostar.client.screen;
+
+import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.machine.FaceMode;
+import fr.vyral.protostar.machine.MachineKind;
+import fr.vyral.protostar.machine.RelativeSide;
+import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.machine.SlotSpec;
+import fr.vyral.protostar.machine.menu.MachineMenu;
+import fr.vyral.protostar.machine.menu.MachineView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import org.jspecify.annotations.Nullable;
+
+/** The interface of all machines: the work in the middle, the reason of a stop below it, modules and sides on the right. */
+public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
+	private static final int WIDTH = 176;
+	private static final int HEIGHT = 178;
+	private static final int PANEL_WIDTH = 62;
+	private static final int PANEL_HEIGHT = 124;
+	private static final int CELL = 14;
+	private static final int SIDES_X = MachineMenu.PANEL_X + 8;
+	private static final int SIDES_Y = 72;
+	private static final int STATUS_Y = 76;
+
+	/** The six sides laid flat, like an unfolded box. */
+	private enum Cell {
+		TOP(RelativeSide.TOP, 1, 0), LEFT(RelativeSide.LEFT, 0, 1), FRONT(RelativeSide.FRONT, 1, 1), RIGHT(RelativeSide.RIGHT, 2, 1),
+		BOTTOM(RelativeSide.BOTTOM, 1, 2), BACK(RelativeSide.BACK, 2, 2);
+
+		private final RelativeSide side;
+		private final int x;
+		private final int y;
+
+		Cell(RelativeSide side, int column, int row) {
+			this.side = side;
+			this.x = SIDES_X + column * (CELL + 1);
+			this.y = SIDES_Y + row * (CELL + 1);
+		}
+	}
+
+	private static final int RESET_X = SIDES_X + 2;
+	private static final int RESET_Y = SIDES_Y + 2 * (CELL + 1) + 3;
+
+	private float gearAngle;
+	private long lastFrame = Util.getMillis();
+
+	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, WIDTH, HEIGHT);
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		// Centre both panels together, so that nothing leaves a small window.
+		leftPos = Math.max(2, (width - MachineMenu.PANEL_X - PANEL_WIDTH) / 2);
+		updateSlotWidgets();
+	}
+
+	// ---- Drawing
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(leftPos, topPos);
+		Theme.draw(graphics, Theme.PANEL, 0, 0, WIDTH, HEIGHT);
+		Theme.draw(graphics, Theme.PANEL, MachineMenu.PANEL_X, 0, PANEL_WIDTH, PANEL_HEIGHT);
+		for (Slot slot : menu.slots) {
+			drawSlot(graphics, slot);
+		}
+		MachineView view = menu.view();
+		Theme.draw(graphics, Theme.WELL, 8, 18, 16, 54);
+		Theme.energyColumn(graphics, 10, 20, 12, 50, view.capacity() == 0 ? 0 : (float) view.energy() / view.capacity());
+		for (int mark = 1; mark < 4; mark++) {
+			graphics.fill(18, 20 + mark * 25 / 2, 22, 21 + mark * 25 / 2, 0x80090C18);
+		}
+		switch (menu.kind()) {
+			case FIREBOX_GENERATOR -> drawGenerator(graphics, view);
+			case ROLLER_MILL -> drawMill(graphics, view);
+			case COIL_FURNACE -> drawFurnace(graphics, view);
+			case BATTERY -> drawBattery(graphics, view);
+		}
+		drawStatus(graphics, view);
+		drawSides(graphics, view);
+		graphics.pose().popMatrix();
+	}
+
+	private void drawSlot(GuiGraphicsExtractor graphics, Slot slot) {
+		int index = slot.index;
+		int machineSlots = menu.kind().slots().size();
+		if (index < machineSlots) {
+			boolean output = menu.kind().slots().get(index).role() == SlotSpec.Role.OUTPUT;
+			Theme.draw(graphics, output ? Theme.SLOT_OUTPUT : Theme.SLOT, slot.x - 1, slot.y - 1, 18, 18);
+		} else {
+			Theme.draw(graphics, index < machineSlots + MachineKind.UPGRADE_SLOTS ? Theme.SLOT_MODULE : Theme.SLOT, slot.x - 1, slot.y - 1, 18, 18);
+		}
+	}
+
+	private void drawGenerator(GuiGraphicsExtractor graphics, MachineView view) {
+		Theme.draw(graphics, Theme.FLAME_OFF, 81, 34, 14, 14);
+		int burning = Mth.ceil(view.secondary() * 14);
+		if (burning > 0) {
+			graphics.enableScissor(81, 48 - burning, 95, 48);
+			Theme.draw(graphics, Theme.FLAME_ON, 81, 34, 14, 14);
+			graphics.disableScissor();
+		}
+		// The thermometer: the hotter, the more energy.
+		Theme.draw(graphics, Theme.WELL, 108, 34, 58, 12);
+		gradient(graphics, 110, 36, 54, 8, view.intensity());
+		graphics.text(font, Component.translatable("gui.protostar.rate", "+" + view.rate()), 109, 52, view.rate() > 0 ? Theme.ENERGY : Theme.DIM, false);
+	}
+
+	private static void gradient(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float filled) {
+		int end = Math.round(width * Math.clamp(filled, 0F, 1F));
+		for (int column = 0; column < end; column++) {
+			graphics.fill(x + column, y, x + column + 1, y + height, HeatColor.of((float) column / width));
+		}
+	}
+
+	private void drawMill(GuiGraphicsExtractor graphics, MachineView view) {
+		long now = Util.getMillis();
+		gearAngle = (gearAngle + (now - lastFrame) * 0.006F * view.intensity()) % (Mth.PI * 2);
+		lastFrame = now;
+		gear(graphics, 80, 38, gearAngle);
+		gear(graphics, 94, 38, -gearAngle + 0.39F);
+		Theme.draw(graphics, Theme.WELL, 66, 50, 42, 8);
+		int done = Math.round(38 * view.progress()[0]);
+		if (done > 0) {
+			graphics.fill(68, 52, 68 + done, 56, 0xFFD8A24A);
+			graphics.fill(68, 52, 68 + done, 53, 0xFFF6D88A);
+		}
+	}
+
+	private static void gear(GuiGraphicsExtractor graphics, int centerX, int centerY, float angle) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(centerX, centerY);
+		graphics.pose().rotate(angle);
+		Theme.draw(graphics, Theme.GEAR, -8, -8, 16, 16);
+		graphics.pose().popMatrix();
+	}
+
+	private void drawFurnace(GuiGraphicsExtractor graphics, MachineView view) {
+		int color = HeatColor.of(view.intensity());
+		for (int lane = 0; lane < view.progress().length; lane++) {
+			int x = 53 + lane * 27;
+			// The coil above the lane shares its heat, the bar below shows how far the item is.
+			for (int turn = 0; turn < 4; turn++) {
+				graphics.fill(x + turn * 4, 38, x + turn * 4 + 3, 41, view.intensity() < 0.02F ? 0xFF5E2B25 : color);
+			}
+			Theme.draw(graphics, Theme.WELL, x + 4, 43, 8, 11);
+			int done = Math.round(7 * view.progress()[lane]);
+			if (done > 0) {
+				graphics.fill(x + 6, 45, x + 10, 45 + done, color);
+			}
+		}
+	}
+
+	private void drawBattery(GuiGraphicsExtractor graphics, MachineView view) {
+		graphics.text(font, Component.literal(Theme.number(view.energy()) + " E"), 34, 22, Theme.ENERGY, false);
+		graphics.text(font, Component.literal("/ " + Theme.number(view.capacity()) + " E"), 34, 34, Theme.DIM, false);
+		int rate = view.rate();
+		graphics.text(font, Component.translatable("gui.protostar.rate", rate > 0 ? "+" + rate : Integer.toString(rate)), 34, 50, rate == 0 ? Theme.DIM : Theme.TEXT, false);
+		Component time = remainingTime(view);
+		if (time != null) {
+			graphics.text(font, time, 34, 62, Theme.DIM, false);
+		}
+	}
+
+	private static @Nullable Component remainingTime(MachineView view) {
+		int rate = view.rate();
+		long missing = rate > 0 ? view.capacity() - view.energy() : view.energy();
+		if (rate == 0 || missing <= 0) {
+			return null;
+		}
+		long seconds = missing / Math.abs(rate) / 20;
+		String text = seconds >= 3600 ? seconds / 3600 + " h " + seconds % 3600 / 60 + " min" : seconds >= 60 ? seconds / 60 + " min " + seconds % 60 + " s" : seconds + " s";
+		return Component.translatable(rate > 0 ? "gui.protostar.battery_time_full" : "gui.protostar.battery_time_empty", text);
+	}
+
+	private void drawStatus(GuiGraphicsExtractor graphics, MachineView view) {
+		Theme.draw(graphics, Theme.WELL, 8, STATUS_Y, 160, 14);
+		Signal signal = view.status().signal();
+		boolean lit = signal != Signal.BLOCKED || Util.getMillis() / 400 % 2 == 0;
+		graphics.fill(12, STATUS_Y + 4, 18, STATUS_Y + 10, lit ? signal.color() : 0xFF6E1F2E);
+		graphics.fill(12, STATUS_Y + 4, 17, STATUS_Y + 5, 0x60FFFFFF);
+		graphics.text(font, view.status().text(view.statusValue()), 22, STATUS_Y + 3, signal == Signal.BLOCKED ? 0xFFFFA04A : Theme.TEXT, false);
+	}
+
+	private void drawSides(GuiGraphicsExtractor graphics, MachineView view) {
+		for (Cell cell : Cell.values()) {
+			FaceMode mode = view.faces().get(cell.side);
+			graphics.fill(cell.x, cell.y, cell.x + CELL, cell.y + CELL, 0xFF090C18);
+			graphics.fill(cell.x + 1, cell.y + 1, cell.x + CELL - 1, cell.y + CELL - 1, mode.color());
+			graphics.fill(cell.x + 1, cell.y + 1, cell.x + CELL - 1, cell.y + 2, 0x50FFFFFF);
+			graphics.fill(cell.x + 1, cell.y + CELL - 2, cell.x + CELL - 1, cell.y + CELL - 1, 0x50000000);
+			if (cell.side == RelativeSide.FRONT) {
+				graphics.fill(cell.x + 5, cell.y + 5, cell.x + CELL - 5, cell.y + CELL - 5, 0xFF141A2E);
+			}
+			if (over(graphics, cell.x, cell.y, CELL, CELL)) {
+				graphics.outline(cell.x, cell.y, CELL, CELL, 0xFFFFF7DC);
+			}
+		}
+		Theme.draw(graphics, Theme.RESET, RESET_X, RESET_Y, 9, 9);
+		if (over(graphics, RESET_X, RESET_Y, 9, 9)) {
+			graphics.outline(RESET_X - 1, RESET_Y - 1, 11, 11, 0xFFFFF7DC);
+		}
+	}
+
+	@Override
+	protected void extractLabels(GuiGraphicsExtractor graphics) {
+		graphics.text(font, title, 8, 7, Theme.TITLE, false);
+		MachineView view = menu.view();
+		if (view.rate() < 0 && menu.kind() != MachineKind.BATTERY) {
+			Component rate = Component.translatable("gui.protostar.rate", view.rate());
+			graphics.text(font, rate, WIDTH - 9 - font.width(rate), 7, Theme.ENERGY, false);
+		}
+		centered(graphics, Component.translatable("gui.protostar.modules"), 7);
+		centered(graphics, Component.translatable("gui.protostar.sides"), SIDES_Y - 12);
+	}
+
+	private void centered(GuiGraphicsExtractor graphics, Component text, int y) {
+		graphics.text(font, text, MachineMenu.PANEL_X + (PANEL_WIDTH - font.width(text)) / 2, y, Theme.TITLE, false);
+	}
+
+	// ---- Explanations
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		if (menu.getCarried().isEmpty()) {
+			List<Component> lines = explain(graphics);
+			if (!lines.isEmpty()) {
+				graphics.setTooltipForNextFrame(font, lines, Optional.empty(), graphics.mouseX(), graphics.mouseY());
+			}
+		}
+	}
+
+	private List<Component> explain(GuiGraphicsExtractor graphics) {
+		MachineView view = menu.view();
+		List<Component> lines = new ArrayList<>();
+		if (over(graphics, 8, 18, 16, 54)) {
+			lines.add(Component.translatable("gui.protostar.energy", Theme.number(view.energy()), Theme.number(view.capacity())));
+			lines.add(Component.translatable("gui.protostar.rate", view.rate() > 0 ? "+" + view.rate() : Integer.toString(view.rate())).withStyle(ChatFormatting.GRAY));
+		} else if (over(graphics, 8, STATUS_Y, 160, 14)) {
+			lines.add(view.status().text(view.statusValue()));
+			for (String line : wrap(view.status().hint(view.statusValue()).getString())) {
+				lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+			}
+		} else if (over(graphics, RESET_X, RESET_Y, 9, 9)) {
+			lines.add(Component.translatable("gui.protostar.reset_sides"));
+		} else if (over(graphics, MachineMenu.MODULES_X - 1, MachineMenu.MODULES_Y - 1, 36, 36)) {
+			if (getHoveredSlot() != null && !getHoveredSlot().slot().hasItem()) {
+				lines.add(Component.translatable("gui.protostar.module_slot"));
+			}
+		} else {
+			explainWork(graphics, view, lines);
+			for (Cell cell : Cell.values()) {
+				if (over(graphics, cell.x, cell.y, CELL, CELL)) {
+					FaceMode mode = view.faces().get(cell.side);
+					lines.add(Component.translatable("message.protostar.side", Component.translatable(cell.side.translationKey()),
+							Component.translatable(mode.translationKey()).withColor(mode == FaceMode.CLOSED ? 0x8FA3BD : mode.color() & 0xFFFFFF)));
+					lines.add(Component.translatable(mode.translationKey() + ".hint").withStyle(ChatFormatting.GRAY));
+					lines.add(Component.translatable("gui.protostar.side_controls").withStyle(ChatFormatting.DARK_GRAY));
+				}
+			}
+		}
+		return lines;
+	}
+
+	/** Cuts a long hint at the spaces, since tooltips do not wrap. */
+	private List<String> wrap(String text) {
+		List<String> lines = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		for (String word : text.split(" ")) {
+			if (!line.isEmpty() && font.width(line + " " + word) > 180) {
+				lines.add(line.toString());
+				line.setLength(0);
+			}
+			line.append(line.isEmpty() ? "" : " ").append(word);
+		}
+		lines.add(line.toString());
+		return lines;
+	}
+
+	private void explainWork(GuiGraphicsExtractor graphics, MachineView view, List<Component> lines) {
+		switch (menu.kind()) {
+			case FIREBOX_GENERATOR -> {
+				if (over(graphics, 108, 34, 58, 12)) {
+					lines.add(Component.translatable("gui.protostar.heat", Theme.percent(view.intensity())));
+				} else if (over(graphics, 81, 34, 14, 14)) {
+					lines.add(Component.translatable("gui.protostar.fuel", Theme.percent(view.secondary())));
+				}
+			}
+			case ROLLER_MILL -> {
+				if (over(graphics, 66, 28, 42, 32)) {
+					lines.add(Component.translatable("gui.protostar.speed", Theme.percent(view.intensity())));
+					lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[0])).withStyle(ChatFormatting.GRAY));
+				}
+			}
+			case COIL_FURNACE -> {
+				for (int lane = 0; lane < view.progress().length; lane++) {
+					if (over(graphics, 53 + lane * 27, 37, 16, 18)) {
+						lines.add(Component.translatable("gui.protostar.heat", Theme.percent(view.intensity())));
+						lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[lane])).withStyle(ChatFormatting.GRAY));
+					}
+				}
+			}
+			case BATTERY -> {
+			}
+		}
+	}
+
+	private boolean over(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+		return isHovering(x, y, width, height, graphics.mouseX(), graphics.mouseY());
+	}
+
+	// ---- Clicks
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (event.isLeftMouse() || event.isRightMouse()) {
+			for (Cell cell : Cell.values()) {
+				if (isHovering(cell.x, cell.y, CELL, CELL, event.x(), event.y())) {
+					press(MachineMenu.buttonFor(cell.side, event.isRightMouse()));
+					return true;
+				}
+			}
+			if (isHovering(RESET_X, RESET_Y, 9, 9, event.x(), event.y())) {
+				press(MachineMenu.RESET_BUTTON);
+				return true;
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	private void press(int button) {
+		minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2F, 0.25F));
+	}
+
+	@Override
+	protected boolean hasClickedOutside(double mouseX, double mouseY) {
+		boolean inPanel = mouseX >= leftPos + MachineMenu.PANEL_X && mouseX < leftPos + MachineMenu.PANEL_X + PANEL_WIDTH && mouseY >= topPos && mouseY < topPos + PANEL_HEIGHT;
+		return !inPanel && super.hasClickedOutside(mouseX, mouseY);
+	}
+}
