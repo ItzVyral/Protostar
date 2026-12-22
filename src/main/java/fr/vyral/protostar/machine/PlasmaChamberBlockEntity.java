@@ -133,6 +133,11 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 
 	/** Opens or closes the chamber, depending on what was last seen of its parts. */
 	private void applyStructure(ServerLevel level) {
+		if (check.result() == StructureCheck.Result.COMPLETE && !whole) {
+			// Something may have vanished in silence since it was last seen: look at everything again before closing.
+			check.forget();
+			check.tick(level);
+		}
 		StructureCheck.Result result = check.result();
 		if (result == StructureCheck.Result.COMPLETE && !whole) {
 			whole = true;
@@ -157,7 +162,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		shownSignal = status().signal();
 		for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
 			BlockPos pos = worldPosition.offset(cell.offset());
-			if (cell.part() == ChamberBlueprint.PORT) {
+			if (cell.part() == ChamberBlueprint.PORT && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock) {
 				BlockState state = level.getBlockState(pos).setValue(ChamberPortBlock.FACING, cell.outward()).setValue(ChamberPortBlock.SIGNAL, shownSignal);
 				level.setBlock(pos, state, Block.UPDATE_CLIENTS);
 				if (level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port) {
