@@ -4,11 +4,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.machine.MachineStatus;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.multiblock.MultiblockCore;
 import fr.vyral.protostar.multiblock.MultiblockItem;
 import fr.vyral.protostar.multiblock.Part;
+import fr.vyral.protostar.star.RingBlueprint;
+import fr.vyral.protostar.star.StarView;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
@@ -43,6 +47,8 @@ public final class GhostRenderer {
 	/** From the edge of the plan. */
 	private static final double RANGE = 24;
 	private static final int MOST_MODELS = 64;
+	private static final int MOST_IN_THE_SKY = 120;
+	private static final Blueprint.Cell SKY = new Blueprint.Cell(BlockPos.ZERO, Part.EMPTY);
 	/** How long each choice of a socket is shown. */
 	private static final int CHOICE_TICKS = 30;
 	/** A ghost closer than this would hide everything else. */
@@ -93,6 +99,9 @@ public final class GhostRenderer {
 		for (MultiblockCore core : CoreIndex.in(level)) {
 			if (player.position().closerThan(Vec3.atCenterOf(core.getBlockPos()), core.blueprint().reach() + RANGE)) {
 				compare(level, core.blueprint(), core.getBlockPos());
+				if (core instanceof StarAnchorBlockEntity anchor && anchor.visual().status() == MachineStatus.SKY_BLOCKED) {
+					findInTheSky(level, anchor.getBlockPos());
+				}
 			}
 		}
 		if (!(aim instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
@@ -129,6 +138,16 @@ public final class GhostRenderer {
 		}
 		for (Ghost ghost : missing) {
 			(MODELS.size() < MOST_MODELS && ghost.cell.offset().getY() == lowest ? MODELS : LATER).add(ghost);
+		}
+	}
+
+	/** The blocks that stand where the star will be. */
+	private static void findInTheSky(ClientLevel level, BlockPos anchor) {
+		BlockPos middle = anchor.above(StarView.HEIGHT);
+		for (BlockPos pos : StarAnchorBlockEntity.sky(anchor)) {
+			if (OBSTACLES.size() < MOST_IN_THE_SKY && StarAnchorBlockEntity.inTheWay(middle, pos) && !level.getBlockState(pos).isAir()) {
+				OBSTACLES.add(new Ghost(pos.immutable(), RingBlueprint.PLAN, SKY));
+			}
 		}
 	}
 

@@ -24,5 +24,6 @@ public final class MachineRenderers {
 		BlockEntityRenderers.register(registry, ModBlockEntities.CENTRIFUGE, PressureRenderers.Centrifuge::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.RESONANCE_SORTER, SorterRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.PLASMA_CORE, PlasmaChamberRenderer::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.STAR_LENS, StarLensRenderer::new);
 	}
 }
