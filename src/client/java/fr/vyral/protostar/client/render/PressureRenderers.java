@@ -67,6 +67,7 @@ final class PressureRenderers {
 
 	static final class Pump extends MachineRenderer<HosePumpBlockEntity> {
 		private final TextureAtlasSprite hose = sprite("hose");
+		private final TextureAtlasSprite coil = sprite("hose_coil");
 		private final TextureAtlasSprite brass = sprite("brass");
 
 		Pump(BlockEntityRendererProvider.Context context) {
@@ -98,7 +99,7 @@ final class PressureRenderers {
 		void draw(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector) {
 			float length = state.detail;
 			// The coil of hose gets thinner as it goes down, and turns with it. Two brass plates hold it.
-			float coil = 3.2F - 1.2F * length / HosePumpBlockEntity.MAX_DEPTH;
+			float radius = 3.2F - 1.2F * length / HosePumpBlockEntity.MAX_DEPTH;
 			for (int pass = 0; pass < 4; pass++) {
 				pose.pushPose();
 				pose.translate(0, 8.3F / 16, 0.5F);
@@ -108,7 +109,7 @@ final class PressureRenderers {
 				collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> {
 					PoseStack.Pose shifted = matrix.copy();
 					shifted.translate(0, -0.5F, -0.5F);
-					side(shifted, buffer, hose, 4, 12, coil, state.lightCoords);
+					side(shifted, buffer, coil, 4, 12, radius, state.lightCoords);
 					side(shifted, buffer, brass, 3.4F + end, 4.2F - end, 3.7F, state.lightCoords);
 					side(shifted, buffer, brass, 11.8F + end, 12.6F - end, 3.7F, state.lightCoords);
 				});

@@ -339,7 +339,7 @@ final class MachineModels {
 
 	/** Open at the front on a drum of hose, which unwinds as the pump looks for liquid. */
 	static BoxModel hosePump(Signal signal, boolean item) {
-		BoxModel model = start("hose");
+		BoxModel model = start("hose", "hose_coil");
 		openFront(model, "seal");
 		for (double x : new double[] {2, 12.6}) {
 			model.box(x, 4, 6.5, x + 1.4, 11, 9.5, "steel");
@@ -349,7 +349,7 @@ final class MachineModels {
 		model.box(5.5, 4, 5.5, 10.5, 4.6, 10.5, "brass");
 		if (item) {
 			// Three crossed boxes stand for the octagon that the renderer can turn.
-			octagon(model, "hose", 4, 12, 3.2);
+			octagon(model, "hose_coil", 4, 12, 3.2);
 			octagon(model, "brass", 3.4, 4.2, 3.7);
 			octagon(model, "brass", 11.8, 12.6, 3.7);
 			model.box(7, 4, 7, 9, 8, 9, "hose");
