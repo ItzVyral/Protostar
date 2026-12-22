@@ -431,4 +431,31 @@ public class RailGameTest {
 			helper.succeed();
 		});
 	}
+
+	/** A rail outside a protected place must not change the machine inside. */
+	@GameTest
+	public void theWrenchRespectsProtectedNeighbours(GameTestHelper helper) {
+		var level = helper.getLevel();
+		rails(helper, 1, 1, 1);
+		helper.setBlock(new BlockPos(2, 1, 1), ModBlocks.ROLLER_MILL.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
+		RollerMillBlockEntity mill = helper.getBlockEntity(new BlockPos(2, 1, 1), RollerMillBlockEntity.class);
+		Container chest = chest(helper, 0, 1, 1);
+		var player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.TUNING_WRENCH));
+		var zone = TestProtection.protect(helper.absolutePos(new BlockPos(2, 0, 0)), helper.absolutePos(new BlockPos(6, 4, 4)));
+		var before = mill.faces();
+		BlockPos rail = helper.absolutePos(new BlockPos(1, 1, 1));
+		Runnable click = () -> player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(rail).add(0.45, 0, 0), Direction.EAST, rail, false)));
+		click.run();
+		var guarded = mill.faces();
+		TestProtection.open(zone);
+		click.run();
+		var tuned = mill.faces();
+		level.getServer().getPlayerList().remove(player);
+		helper.assertTrue(before.equals(guarded), "the protected mill should not have changed");
+		helper.assertFalse(before.equals(tuned), "the same click works once the place is open");
+		helper.assertTrue(chest.isEmpty(), "nothing else happened");
+		helper.succeed();
+	}
 }
