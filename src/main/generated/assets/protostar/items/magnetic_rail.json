@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "protostar:block/magnetic_rail_item"
+  }
+}

@@ -18,11 +18,11 @@ final class MachineModels {
 	private MachineModels() {
 	}
 
-	private static Identifier block(String name) {
+	static Identifier block(String name) {
 		return Protostar.id("block/" + name);
 	}
 
-	private static BoxModel start(String... textures) {
+	static BoxModel start(String... textures) {
 		BoxModel model = new BoxModel().texture("particle", block("machine_casing")).texture("shell", block("machine_casing"))
 				.texture("steel", block("steel")).texture("brass", block("brass")).texture("lamps", block("lamps")).texture("seal", block("seal")).ambientOcclusion(false);
 		for (String texture : textures) {
@@ -37,7 +37,7 @@ final class MachineModels {
 	 * Brass brackets flush with the block, steel beams half a pixel behind.
 	 * Recessed beams would leave a slit between two casings: a thin dark seal behind each beam closes it.
 	 */
-	private static void frame(BoxModel model, double height, Predicate<Direction[]> hasBeam) {
+	static void frame(BoxModel model, double height, Predicate<Direction[]> hasBeam) {
 		double[] top = {16, height, 16};
 		for (Direction.Axis along : Direction.Axis.values()) {
 			Direction.Axis u = Direction.Axis.values()[(along.ordinal() + 1) % 3];

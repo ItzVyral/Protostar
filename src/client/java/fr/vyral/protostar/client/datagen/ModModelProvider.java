@@ -6,8 +6,11 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
 import fr.vyral.protostar.pipe.PipeContent;
+import fr.vyral.protostar.rail.RailBlock;
+import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import java.util.List;
 import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
@@ -17,13 +20,18 @@ import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
@@ -48,6 +56,8 @@ final class ModModelProvider extends FabricModelProvider {
 		machine(generators, ModBlocks.CENTRIFUGE, MachineModels::centrifuge);
 		cable(generators);
 		pipe(generators);
+		rail(generators);
+		sorter(generators);
 	}
 
 	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
@@ -114,12 +124,85 @@ final class ModModelProvider extends FabricModelProvider {
 		parts.with(BlockModelGenerators.condition(look, value).term(PipeBlock.PROPERTY_BY_DIRECTION.get(side), true), variant);
 	}
 
+	/** Turns a model drawn towards the north. */
+	private static VariantMutator towards(Direction side) {
+		return switch (side) {
+			case NORTH -> BlockModelGenerators.NOP;
+			case EAST -> BlockModelGenerators.Y_ROT_90;
+			case SOUTH -> BlockModelGenerators.Y_ROT_180;
+			case WEST -> BlockModelGenerators.Y_ROT_270;
+			case UP -> BlockModelGenerators.X_ROT_270;
+			case DOWN -> BlockModelGenerators.X_ROT_90;
+		};
+	}
+
+	private static MultiVariant part(BlockModelGenerators generators, Block block, String name, BoxModel shape) {
+		Identifier model = ModelLocationUtils.getModelLocation(block, "_" + name);
+		generators.modelOutput.accept(model, shape);
+		return BlockModelGenerators.plainVariant(model);
+	}
+
+	private static void ports(MultiPartGenerator parts, BlockModelGenerators generators, Block block) {
+		MultiVariant deliver = part(generators, block, "deliver", MagnetModels.railPort(true));
+		MultiVariant take = part(generators, block, "take", MagnetModels.railPort(false));
+		for (Direction side : Direction.values()) {
+			parts.with(BlockModelGenerators.condition(RailBlock.SIDES.get(side), RailSide.DELIVER), deliver.with(towards(side)));
+			parts.with(BlockModelGenerators.condition(RailBlock.SIDES.get(side), RailSide.TAKE), take.with(towards(side)));
+		}
+	}
+
+	private static void rail(BlockModelGenerators generators) {
+		Block block = ModBlocks.MAGNETIC_RAIL;
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		MultiVariant straight = part(generators, block, "straight", MagnetModels.railStraight());
+		MultiVariant arm = part(generators, block, "arm", MagnetModels.railArm());
+		MultiVariant pad = part(generators, block, "pad", MagnetModels.railPad());
+		for (Direction side : new Direction[] {Direction.NORTH, Direction.EAST, Direction.UP}) {
+			parts.with(MagnetModels.straight(side), straight.with(towards(side)));
+		}
+		parts.with(MagnetModels.node(), part(generators, block, "node", MagnetModels.railNode()));
+		for (Direction side : Direction.values()) {
+			parts.with(MagnetModels.connected(side), arm.with(towards(side)));
+			parts.with(MagnetModels.closedSideOfNode(side), pad.with(towards(side)));
+		}
+		ports(parts, generators, block);
+		generators.blockStateOutput.accept(parts);
+		part(generators, block, "item", MagnetModels.railItem());
+		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
+	}
+
+	private static void sorter(BlockModelGenerators generators) {
+		Block block = ModBlocks.RESONANCE_SORTER;
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		parts.with(part(generators, block, "cube", MagnetModels.sorter(false)));
+		MultiVariant arm = part(generators, block, "arm", MagnetModels.railArm());
+		for (Direction side : Direction.values()) {
+			parts.with(MagnetModels.connected(side), arm.with(towards(side)));
+		}
+		ports(parts, generators, block);
+		generators.blockStateOutput.accept(parts);
+		part(generators, block, "item", MagnetModels.sorter(true));
+		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
+	}
+
+	/** Drawn flat in the inventory, where a small 3D model would be hard to read, and in relief in the hand. */
+	private static void glove(ItemModelGenerators generators) {
+		Identifier relief = ModelLocationUtils.getModelLocation(ModItems.GRAVITY_GLOVE, "_in_hand");
+		generators.modelOutput.accept(relief, MagnetModels.glove());
+		ItemModel.Unbaked flat = ItemModelUtils.plainModel(generators.createFlatItemModel(ModItems.GRAVITY_GLOVE, ModelTemplates.FLAT_ITEM));
+		generators.itemModelOutput.accept(ModItems.GRAVITY_GLOVE, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(relief),
+				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF), flat)));
+	}
+
 	@Override
 	public void generateItemModels(ItemModelGenerators generators) {
 		generators.generateFlatItem(ModItems.STAR_CHART, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.TUNING_WRENCH, ModelTemplates.FLAT_HANDHELD_ITEM);
 		generators.generateFlatItem(ModItems.JETPACK, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.MAGNET, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.LINK_TABLET, ModelTemplates.FLAT_ITEM);
+		glove(generators);
 		generators.generateFlatItem(ModItems.IRON_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.GOLD_DUST, ModelTemplates.FLAT_ITEM);
