@@ -29,6 +29,8 @@ public final class StarSky {
 	/** How dark the world is just before a birth, and just before an end. */
 	private static final float BIRTH_DARK = 0.94F;
 	private static final float LAST_DARK = 0.5F;
+	/** An alarm is seen on the grass, before it is heard. */
+	private static final Vector3fc DANGER = new Vector3f(1, 0.3F, 0.18F);
 	/** Even white hot, a star gives a warm light. */
 	private static final int WHITE_HOT = 0xFFFFD890;
 	private static final double WHOLE = 48;
@@ -85,7 +87,7 @@ public final class StarSky {
 			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
 			float own = near * arrived * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
-				color.add(softened(show).mul(own));
+				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
 				heat += show.heat() * own;
 				weight += own;
 			}

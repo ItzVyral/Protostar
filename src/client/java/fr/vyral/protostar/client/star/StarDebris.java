@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What flies around a star: the meals that climb from the anchor, and the blocks that a collapse seems to tear away. The
@@ -37,7 +39,9 @@ import net.minecraft.world.phys.Vec3;
 public final class StarDebris {
 	private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
 	private static final int CLIMB_TICKS = 36;
-	private static final int DELAY = 3;
+	/** Nothing flies from under the feet of a player, even one who walks there later. */
+	private static final double FEET = 3;
+	private static final int DELAY = 1;
 	private static final int FLIGHT_TICKS = 32;
 	private static final int RETURN_TICKS = 33;
 
@@ -56,6 +60,7 @@ public final class StarDebris {
 		private final BlockPos pos;
 		private final int delay;
 		private final BlockModelRenderState model = new BlockModelRenderState();
+		private BlockState state = Blocks.AIR.defaultBlockState();
 		private boolean gone;
 		private int age;
 
@@ -63,6 +68,29 @@ public final class StarDebris {
 			this.anchor = anchor;
 			this.pos = pos;
 			this.delay = delay;
+		}
+
+		/** @return whether it still flies, or will */
+		private boolean follow(ClientLevel level, @Nullable LocalPlayer player) {
+			age++;
+			boolean close = player != null && !player.isSpectator() && player.position().closerThan(Vec3.atCenterOf(pos), FEET);
+			if (gone) {
+				if (close && level.getBlockState(pos).isAir()) {
+					level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				}
+				return !close;
+			}
+			if (age < delay) {
+				return true;
+			}
+			state = level.getBlockState(pos);
+			if (close || state.isAir()) {
+				return false;
+			}
+			gone = true;
+			new BlockModelResolver(Minecraft.getInstance().getModelManager()).update(model, state, CONTEXT);
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			return true;
 		}
 	}
 
@@ -103,17 +131,8 @@ public final class StarDebris {
 
 	private static void tick(ClientLevel level) {
 		CLIMBERS.removeIf(climber -> ++climber.age >= CLIMB_TICKS);
-		for (Flyer flyer : FLYERS) {
-			flyer.age++;
-			if (!flyer.gone && flyer.age >= flyer.delay) {
-				flyer.gone = true;
-				BlockState state = level.getBlockState(flyer.pos);
-				if (!state.isAir()) {
-					new BlockModelResolver(Minecraft.getInstance().getModelManager()).update(flyer.model, state, CONTEXT);
-					level.setBlock(flyer.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-				}
-			}
-		}
+		LocalPlayer player = Minecraft.getInstance().player;
+		FLYERS.removeIf(flyer -> !flyer.follow(level, player));
 	}
 
 	private static void submit(LevelSubmitContext context) {

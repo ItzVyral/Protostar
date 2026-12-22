@@ -48,7 +48,7 @@ import net.minecraft.world.phys.Vec3;
  * that seem to fly away never leave the world, only the pictures sent to the players say so.
  */
 public final class StarAccident {
-	private static final int MOST_PULLED = 40;
+	private static final int MOST_PULLED = 96;
 	private static final int PULL_REACH = 26;
 	private static final double PLAYER_SPACE = 3;
 	/** The blocks come back with the shock wave: then everybody gets the truth again. */

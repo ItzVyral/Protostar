@@ -86,7 +86,7 @@ public final class StarRenderer {
 		float seconds = star.seconds(partialTick);
 		float standing = pylonsSeen(view, camera.pos);
 		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
-			lines(view, show, standing, star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
+			lines(view, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
 		}
 		// The first light of the star, or the last one.
 		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
@@ -169,7 +169,7 @@ public final class StarRenderer {
 	}
 
 	/** The ring that links the heads, and the eight lines that rise from them to the star. */
-	private static void lines(StarView view, StarShow show, float strength, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void lines(StarView view, StarShow show, float strength, float alert, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		boolean igniting = view.phase() == StarPhase.IGNITING;
 		float beams = strength * show.beams() * (view.asleep() ? 0.3F : 1);
 		if (beams <= 0) {
@@ -186,10 +186,10 @@ public final class StarRenderer {
 				if (igniting) {
 					MagnetLines.beam(matrix, buffer, camera, tip, middle, lit * beams, age, age > Ignition.CONVERGENCE);
 				} else {
-					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()), seconds, show.strain());
+					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()), seconds, show.strain(), alert);
 				}
 				if (view.stands((pylon + 1) % Pylons.COUNT) && (!igniting || age > (pylon + 1) * Ignition.PYLON_STEP)) {
-					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds);
+					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds, alert);
 				}
 			}
 		});

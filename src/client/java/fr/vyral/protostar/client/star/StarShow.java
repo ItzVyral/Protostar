@@ -36,6 +36,15 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		};
 	}
 
+	/** How much the red of the danger colours what is around the star, between 0 and 1. */
+	static float alert(ClientStar star, long gameTime, float partialTick) {
+		return switch (star.view().phase()) {
+			case ALARM -> star.view().asleep() ? 0 : smooth(star.age(gameTime, partialTick), 0, 30);
+			case COLLAPSING -> 1;
+			default -> 0;
+		};
+	}
+
 	/** How dark the world gets while the plasma gathers. */
 	static float ignitionDark(float age) {
 		float gathering = smooth(age, Ignition.CONVERGENCE - 40, Ignition.COUNTDOWN) * 0.65F;
