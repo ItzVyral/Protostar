@@ -23,9 +23,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /** The sounds, the words and the flashes that go with a star. Each one is played once, when its time comes. */
@@ -39,6 +41,7 @@ public final class StarCues {
 	private static final int LATE = 10;
 	private static final int FLASH_TICKS = 34;
 	private static final int BREATH = 40;
+	private static final int EMBER_TICKS = 90;
 	/** The notes of the eight pylons: a scale that ends where it started, higher. */
 	private static final float[] NOTES = {0.5F, 0.561F, 0.63F, 0.749F, 0.841F, 0.944F, 1.122F, 1.5F};
 
@@ -138,6 +141,9 @@ public final class StarCues {
 	}
 
 	private static void born(ClientStar star, int tick, double distance) {
+		if (tick < EMBER_TICKS && ProtostarConfig.get().animations()) {
+			embers(star, tick);
+		}
 		if (tick == Math.round(distance / SOUND_SPEED)) {
 			play(ModSounds.STAR_BIRTH, star.view().centre(), 12, 0.7F);
 		}
@@ -146,6 +152,22 @@ public final class StarCues {
 		}
 		if (tick == 70) {
 			title(Component.translatable("title.protostar.born").withStyle(ChatFormatting.GOLD), Component.translatable("title.protostar.born.hint"), 20, 70, 30);
+		}
+	}
+
+	/** The first breath of the star throws drops of fire, that fall on the land around. */
+	private static void embers(ClientStar star, int tick) {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		Vec3 middle = star.view().centre();
+		for (int count = 0; count < (tick < 12 ? 10 : 2); count++) {
+			Vec3 out = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.6, random.nextGaussian()).normalize();
+			Vec3 place = middle.add(out.scale(star.view().radius() * 1.2));
+			level.addParticle(ParticleTypes.LAVA, true, true, place.x, place.y, place.z, 0, 0, 0);
+			level.addParticle(ParticleTypes.FLAME, true, true, place.x, place.y, place.z, out.x * 0.35, out.y * 0.35, out.z * 0.35);
 		}
 	}
 
