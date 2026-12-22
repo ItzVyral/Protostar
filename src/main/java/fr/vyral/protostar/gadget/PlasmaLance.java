@@ -235,19 +235,24 @@ public final class PlasmaLance {
 		int left = ITEMS_PER_HIT;
 		for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(impact, impact).inflate(0.7))) {
 			ItemStack stack = entity.getItem();
-			ItemStack cooked = left > 0 ? smelted(level, stack) : ItemStack.EMPTY;
+			ItemStack cooked = left > 0 && !GravityGlove.isOnShow(entity) ? smelted(level, stack) : ItemStack.EMPTY;
 			if (cooked.isEmpty()) {
 				continue;
 			}
 			int count = Math.min(left, stack.getCount());
-			left -= count;
-			ItemStack rest = stack.copyWithCount(stack.getCount() - count);
-			entity.setItem(cooked.copyWithCount(cooked.getCount() * count));
-			if (!rest.isEmpty()) {
-				ItemEntity other = new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), rest);
+			ItemStack done = cooked.copyWithCount(cooked.getCount() * count);
+			if (count == stack.getCount()) {
+				entity.setItem(done);
+			} else {
+				// What is raw stays under the beam. It only shrinks once the cooked part is really in the world.
+				ItemEntity other = new ItemEntity(level, entity.getX(), entity.getY(), entity.getZ(), done, 0, 0.1, 0);
 				other.setDefaultPickUpDelay();
-				level.addFreshEntity(other);
+				if (!level.addFreshEntity(other)) {
+					continue;
+				}
+				entity.setItem(stack.copyWithCount(stack.getCount() - count));
 			}
+			left -= count;
 			level.sendParticles(ParticleTypes.FLAME, entity.getX(), entity.getY() + 0.2, entity.getZ(), 5, 0.1, 0.1, 0.1, 0.01);
 		}
 	}

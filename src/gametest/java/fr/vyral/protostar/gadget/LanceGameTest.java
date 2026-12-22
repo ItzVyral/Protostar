@@ -174,20 +174,27 @@ public class LanceGameTest {
 		});
 	}
 
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = 45)
 	public void smeltsWhatLiesOnTheGround(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		helper.setBlock(TARGET, Blocks.STONE_BRICKS);
 		BlockPos spot = helper.absolutePos(new BlockPos(4, 2, 3));
 		ItemEntity ore = new ItemEntity(helper.getLevel(), spot.getX() + 0.8, spot.getY() + 0.4, spot.getZ() + 0.5, new ItemStack(Items.RAW_COPPER, 10), 0, 0, 0);
 		ore.setNoGravity(true);
-		ore.setNeverPickUp();
+		ore.setPickUpDelay(2_000);
 		helper.getLevel().addFreshEntity(ore);
+		// A display, right beside it.
+		ItemEntity shown = new ItemEntity(helper.getLevel(), spot.getX() + 0.8, spot.getY() + 0.4, spot.getZ() + 0.5, new ItemStack(Items.RAW_GOLD, 3), 0, 0, 0);
+		shown.setNoGravity(true);
+		shown.setNeverPickUp();
+		helper.getLevel().addFreshEntity(shown);
 		press(player);
 		helper.succeedWhen(() -> {
 			helper.assertValueEqual(onGround(helper, Items.RAW_COPPER) + onGround(helper, Items.COPPER_INGOT) + player.getInventory().countItem(Items.RAW_COPPER)
 					+ player.getInventory().countItem(Items.COPPER_INGOT), 10, "copper, at every moment");
-			helper.assertTrue(onGround(helper, Items.COPPER_INGOT) + player.getInventory().countItem(Items.COPPER_INGOT) >= 8, "ingots");
+			helper.assertValueEqual(shown.getItem().getCount(), 3, "gold on show");
+			helper.assertTrue(shown.getItem().is(Items.RAW_GOLD), "what is on show must stay raw");
+			helper.assertTrue(onGround(helper, Items.COPPER_INGOT) + player.getInventory().countItem(Items.COPPER_INGOT) == 10, "the whole pile should be cooked: what is still raw must not hop out of the beam");
 			leave(helper, player);
 		});
 	}

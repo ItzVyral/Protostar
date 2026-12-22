@@ -328,7 +328,7 @@ public final class GravityGlove {
 		if (entity instanceof OwnableEntity pet && pet.getOwnerReference() != null && !pet.getOwnerReference().getUUID().equals(player.getUUID())) {
 			return Refusal.NOT_YOURS;
 		}
-		if (entity instanceof ItemEntity item && pickUpDelay(item) == NEVER) {
+		if (entity instanceof ItemEntity item && isOnShow(item)) {
 			// On display in a shop or a map. An item that was only just dropped is still a toy.
 			return Refusal.UNMOVABLE;
 		}
@@ -339,6 +339,11 @@ public final class GravityGlove {
 	}
 
 	/** The game does not tell how long is left, but it writes it down. */
+	/** Something on show, that nobody may take: a gadget must leave it as it is. */
+	static boolean isOnShow(ItemEntity item) {
+		return pickUpDelay(item) == NEVER;
+	}
+
 	private static int pickUpDelay(ItemEntity item) {
 		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, item.registryAccess());
 		item.saveWithoutId(output);
