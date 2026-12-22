@@ -8,6 +8,7 @@ import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.PartPlacer;
 import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.test.TestProtection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +96,43 @@ public class StarRingGameTest {
 		helper.runAfterDelay(4, () -> {
 			check(helper, arena.core().isWhole(), "the ring should be whole");
 			arena.leave(player);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
+	/** The far end of the ring may stand on the land of somebody else. */
+	@GameTest(maxTicks = 40)
+	public void noPartLandsOnProtectedGround(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		arena.level().setBlock(arena.anchor(), ModBlocks.STAR_ANCHOR.defaultBlockState(), Block.UPDATE_ALL);
+		ServerPlayer player = arena.witness(helper);
+		BlockPos foot = arena.anchor().offset(Pylons.FEET.getFirst());
+		player.snapTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 2.5);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.MACHINE_CASING, 4));
+		var zone = TestProtection.protect(foot, foot);
+		var result = PartPlacer.place(arena.core(), arena.level(), player, InteractionHand.MAIN_HAND);
+		TestProtection.open(zone);
+		check(helper, result != null && !result.consumesAction(), "the placement should be refused: " + result);
+		check(helper, arena.level().getBlockState(foot).isAir() && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 4, "and cost nothing");
+		arena.leave(player);
+		arena.close();
+		helper.succeed();
+	}
+
+	/** What the star takes with it when its anchor is destroyed: nothing but its light. */
+	@GameTest(maxTicks = 60)
+	public void anAnchorThatVanishesLeavesNoGhost(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		StarAnchorBlockEntity core = arena.ring();
+		core.fillUp();
+		core.bear(arena.level());
+		helper.runAfterDelay(25, () -> {
+			check(helper, arena.level().getBlockState(Pylons.head(arena.anchor(), 2)).getValue(PylonHeadBlock.LIT), "the heads should shine");
+			arena.level().setBlock(arena.anchor(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			StarView last = StarIndex.of(arena.level()).at(arena.anchor());
+			check(helper, last != null && last.phase() == StarPhase.FADING, "the star should fade");
+			check(helper, !arena.level().getBlockState(Pylons.head(arena.anchor(), 2)).getValue(PylonHeadBlock.LIT), "and the heads go dark");
 			arena.close();
 			helper.succeed();
 		});
