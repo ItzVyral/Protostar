@@ -78,6 +78,8 @@ public final class PlasmaLance {
 	private static final float HARDEST = 40;
 
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+	/** When each player last struck. Kept from one press to the next: tapping must not be faster than holding. */
+	private static final Map<UUID, Integer> LAST_STRIKES = new HashMap<>();
 
 	/** A block that is being melted. */
 	private static final class Melt {
@@ -132,8 +134,14 @@ public final class PlasmaLance {
 			}
 			List.copyOf(SESSIONS.values()).forEach(PlasmaLance::tick);
 		});
-		ServerPlayerEvents.LEAVE.register(PlasmaLance::end);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> List.copyOf(SESSIONS.values()).forEach(session -> end(session.player)));
+		ServerPlayerEvents.LEAVE.register(player -> {
+			end(player);
+			LAST_STRIKES.remove(player.getUUID());
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			List.copyOf(SESSIONS.values()).forEach(session -> end(session.player));
+			LAST_STRIKES.clear();
+		});
 	}
 
 	/** Fires at a block or a creature instead of using it. A refusal must still reach the server, who explains it. */
@@ -196,7 +204,7 @@ public final class PlasmaLance {
 		Vec3 seen = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getLocation();
 		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, player, eyes, seen, player.getBoundingBox().expandTowards(seen.subtract(eyes)).inflate(1),
 				entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator(), 0.15F);
-		boolean strikes = session.age % HIT_INTERVAL == 0;
+		boolean strikes = strikesNow(player);
 		if (entityHit != null) {
 			if (strikes) {
 				burn(session, (LivingEntity) entityHit.getEntity(), entityHit);
@@ -212,6 +220,16 @@ public final class PlasmaLance {
 			return;
 		}
 		heat(session, level, blockHit.getBlockPos());
+	}
+
+	private static boolean strikesNow(ServerPlayer player) {
+		int now = player.level().getServer().getTickCount();
+		Integer last = LAST_STRIKES.get(player.getUUID());
+		if (last != null && now - last < HIT_INTERVAL) {
+			return false;
+		}
+		LAST_STRIKES.put(player.getUUID(), now);
+		return true;
 	}
 
 	private static void burn(Session session, LivingEntity victim, EntityHitResult hit) {
