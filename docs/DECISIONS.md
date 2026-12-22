@@ -39,7 +39,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ### Accident
 
-- **75 secondes d'alarme, toujours entières** : elles repartent de zéro si l'anneau dort, si personne n'est à moins de 96 blocs, ou après un rechargement. La soupape marche jusqu'au bout.
+- **75 secondes d'alarme, toujours entières** : elles repartent de zéro si l'anneau dort, si personne n'est à moins de 96 blocs, ou après un rechargement. La purge marche jusqu'au bout.
 - **Une alarme sans témoin attend, muette et sans éclairer** : ni compte à rebours, ni sirène, ni énergie gratuite.
 - **L'onde de choc épargne** objets au sol, cadres, porte-armures, véhicules et animaux apprivoisés. Avec `accidentDamage` désactivé, elle ne blesse personne.
 - **Les blocs qui s'envolent n'ont jamais quitté le monde.** Seules les images des joueurs le montrent. Un arrêt en plein milieu n'a donc rien à réparer.

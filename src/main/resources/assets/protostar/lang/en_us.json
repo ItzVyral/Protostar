@@ -526,9 +526,6 @@
 	"title.protostar.born": "Your star is born",
 	"title.protostar.born.hint": "It is already hungry",
 	"message.protostar.star_alarm": "Breach in %s s: %s",
-	"message.protostar.star_alarm.advice1": "loosen the squeeze",
-	"message.protostar.star_alarm.advice2": "power the anchor again",
-	"message.protostar.star_alarm.advice3": "or open the relief valve",
 	"subtitles.protostar.star.pylon": "A pylon lights up",
 	"subtitles.protostar.star.flow": "Plasma converges",
 	"subtitles.protostar.star.heartbeat": "A heart beats",
@@ -555,7 +552,7 @@
 	"status.protostar.star_asleep": "Part of the ring is asleep",
 	"status.protostar.star_asleep.hint": "Come closer: everything waits for the whole ring to wake up. The star is safe.",
 	"status.protostar.star_alarm": "Breach in %s s",
-	"status.protostar.star_alarm.hint": "Loosen the squeeze, give its energy back, or open the relief valve.",
+	"status.protostar.star_alarm.hint": "Loosen the squeeze, give its energy back, or vent the star.",
 	"status.protostar.igniting": "Ignition in %s s",
 	"status.protostar.igniting.hint": "Look up. Nothing is used before the birth.",
 	"status.protostar.collapsing": "It is collapsing: %s s",
@@ -596,7 +593,7 @@
 	"gui.protostar.ignite.hint": "Uses 3,000,000 E, 48 buckets of hydrogen, 6 of helium and the 8 ampoules, only at the birth.",
 	"gui.protostar.ignite.stop": "Stop",
 	"gui.protostar.ignite.stop.hint": "Nothing has been used yet.",
-	"gui.protostar.vent": "Relief",
+	"gui.protostar.vent": "Vent",
 	"gui.protostar.vent.hint": "Lets a quarter of the star go: it calms down at once and cools. Always works.",
 	"gui.protostar.valve": "Hydrogen valve: %s (%s mB/t)",
 	"gui.protostar.valve.hint": "At this setting, its mass will go towards %s.",
@@ -683,10 +680,17 @@
 	"star.protostar.ignition.aimed": "Wireless",
 	"star.protostar.ignition.aimed.description": "Wrench on the lens, then on a machine. Aim at the anchor: the star will hold itself.",
 	"star.protostar.ignition.rescued": "Caught in time",
-	"star.protostar.ignition.rescued.description": "Save a star in alarm: loosen the squeeze, give its energy back, or open the relief valve.",
+	"star.protostar.ignition.rescued.description": "Save a star in alarm: loosen the squeeze, give its energy back, or vent it.",
 	"star.protostar.ignition.dwarf": "The golden age",
 	"star.protostar.ignition.dwarf.description": "A mass of 40 and 7,000 K make it a yellow dwarf. No monster is born under its light.",
 
 	"screen.protostar.blueprint.plasma_chamber": "Plan of the Plasma Chamber",
-	"screen.protostar.blueprint.confinement_ring": "Plan of the Star Ring"
+	"screen.protostar.blueprint.confinement_ring": "Plan of the Star Ring",
+
+	"message.protostar.star_alarm.squeeze": "loosen the squeeze",
+	"message.protostar.star_alarm.energy": "power the anchor",
+	"message.protostar.star_alarm.ring": "mend the ring",
+	"message.protostar.star_alarm.hold": "hold on, it works",
+	"message.protostar.star_alarm.purge": "vent it!",
+	"gui.protostar.star_alarm": "%s s: %s"
 }

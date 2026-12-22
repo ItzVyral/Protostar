@@ -526,9 +526,6 @@
 	"title.protostar.born": "Ton étoile est née",
 	"title.protostar.born.hint": "Elle a déjà faim",
 	"message.protostar.star_alarm": "Rupture dans %s s : %s",
-	"message.protostar.star_alarm.advice1": "desserre l'étreinte",
-	"message.protostar.star_alarm.advice2": "rends son énergie à l'ancre",
-	"message.protostar.star_alarm.advice3": "ou ouvre la soupape",
 	"subtitles.protostar.star.pylon": "Un pylône s'allume",
 	"subtitles.protostar.star.flow": "Un plasma converge",
 	"subtitles.protostar.star.heartbeat": "Un cœur bat",
@@ -555,7 +552,7 @@
 	"status.protostar.star_asleep": "Une partie de l'anneau dort",
 	"status.protostar.star_asleep.hint": "Rapproche-toi : tout attend que l'anneau entier se réveille. L'étoile ne risque rien.",
 	"status.protostar.star_alarm": "Rupture dans %s s",
-	"status.protostar.star_alarm.hint": "Desserre l'étreinte, rends-lui son énergie, ou ouvre la soupape.",
+	"status.protostar.star_alarm.hint": "Desserre l'étreinte, rends-lui son énergie, ou purge l'étoile.",
 	"status.protostar.igniting": "Allumage dans %s s",
 	"status.protostar.igniting.hint": "Lève les yeux. Rien n'est consommé avant la naissance.",
 	"status.protostar.collapsing": "Elle s'effondre : %s s",
@@ -596,7 +593,7 @@
 	"gui.protostar.ignite.hint": "Dépense 3 000 000 E, 48 seaux d'hydrogène, 6 d'hélium et les 8 ampoules, à la naissance seulement.",
 	"gui.protostar.ignite.stop": "Arrêter",
 	"gui.protostar.ignite.stop.hint": "Rien n'a encore été dépensé.",
-	"gui.protostar.vent": "Soupape",
+	"gui.protostar.vent": "Purger",
 	"gui.protostar.vent.hint": "Laisse partir un quart de l'étoile : elle se calme tout de suite et refroidit. Marche toujours.",
 	"gui.protostar.valve": "Vanne d'hydrogène : %s (%s mB/t)",
 	"gui.protostar.valve.hint": "Avec ce réglage, sa masse ira vers %s.",
@@ -683,10 +680,17 @@
 	"star.protostar.ignition.aimed": "Sans fil",
 	"star.protostar.ignition.aimed.description": "Clé sur la lentille, puis sur une machine. Vise l'ancre : l'étoile se tiendra toute seule.",
 	"star.protostar.ignition.rescued": "Rattrapée au vol",
-	"star.protostar.ignition.rescued.description": "Sauve une étoile en alarme : relâche l'étreinte, rends-lui son énergie, ou ouvre la soupape.",
+	"star.protostar.ignition.rescued.description": "Sauve une étoile en alarme : desserre l'étreinte, rends-lui son énergie, ou purge-la.",
 	"star.protostar.ignition.dwarf": "L'âge d'or",
 	"star.protostar.ignition.dwarf.description": "Une masse de 40 et 7 000 K en font une naine jaune. Aucun monstre ne naît sous sa lumière.",
 
 	"screen.protostar.blueprint.plasma_chamber": "Plan de la chambre à plasma",
-	"screen.protostar.blueprint.confinement_ring": "Plan de l'anneau stellaire"
+	"screen.protostar.blueprint.confinement_ring": "Plan de l'anneau stellaire",
+
+	"message.protostar.star_alarm.squeeze": "desserre l'étreinte",
+	"message.protostar.star_alarm.energy": "rends l'énergie",
+	"message.protostar.star_alarm.ring": "répare l'anneau",
+	"message.protostar.star_alarm.hold": "tiens bon, ça marche",
+	"message.protostar.star_alarm.purge": "purge !",
+	"gui.protostar.star_alarm": "%s s : %s"
 }

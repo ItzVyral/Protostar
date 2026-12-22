@@ -181,9 +181,7 @@ public final class StarCues {
 		}
 		if (tick % 10 == 0) {
 			int left = Math.max(0, (StarBalance.ALARM_TICKS - tick + 19) / 20);
-			// One piece of advice at a time, slowly enough to be read.
-			int advice = tick / 120 % 3 + 1;
-			Minecraft.getInstance().gui.hud.setOverlayMessage(Component.translatable("message.protostar.star_alarm", left, Component.translatable("message.protostar.star_alarm.advice" + advice)).withStyle(ChatFormatting.GOLD), false);
+			Minecraft.getInstance().gui.hud.setOverlayMessage(Component.translatable("message.protostar.star_alarm", left, StarAdvice.of(star.view(), left)).withStyle(ChatFormatting.GOLD), false);
 		}
 	}
 
