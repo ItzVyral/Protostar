@@ -24,6 +24,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -48,6 +49,9 @@ public final class StarEater {
 	/** Written on what a player dropped by dying, and kept in the saves: no star may touch it, whoever is to blame. */
 	private static final String KEEPSAKE = "protostar.keepsake";
 	private static final double GRAVE = 4;
+	/** What a creeper that goes off inside throws out. */
+	private static final int CREEPER_DROPS = 2;
+	private static final int CHARGED_DROPS = 4;
 
 	/** What has just been spat out, and until when it is left alone. */
 	private static final Map<Entity, Long> SPAT = new WeakHashMap<>();
@@ -70,8 +74,8 @@ public final class StarEater {
 		if (star == null) {
 			return;
 		}
-		Vec3 middle = StarView.centre(anchor.getBlockPos());
-		double radius = StarBalance.radius(star.mass());
+		Vec3 middle = anchor.middle();
+		double radius = star.radius();
 		for (Entity entity : level.getEntities((Entity) null, new AABB(middle, middle).inflate(radius + PULL_REACH), StarEater::concerned)) {
 			Vec3 towards = middle.subtract(entity.getBoundingBox().getCenter());
 			double distance = towards.length();
@@ -114,6 +118,14 @@ public final class StarEater {
 	}
 
 	private static void meet(ServerLevel level, StarAnchorBlockEntity anchor, Entity entity, Vec3 from) {
+		if (entity instanceof ItemEntity item && item.getItem().getItem() instanceof StarSeedItem seed) {
+			if (anchor.plant(level, seed.seed())) {
+				item.discard();
+			} else {
+				spit(level, entity, from);
+			}
+			return;
+		}
 		if (belongsToSomebody(entity)) {
 			spit(level, entity, from);
 			return;
@@ -124,6 +136,9 @@ public final class StarEater {
 			swallow(level, anchor, new ItemStack(block.state().getBlock()), from);
 		} else {
 			anchor.feed(level, StarFoods.of(level.registryAccess(), entity), 1, from);
+			if (entity instanceof Creeper creeper) {
+				anchor.provoke(level, creeper.isPowered() ? CHARGED_DROPS : CREEPER_DROPS);
+			}
 		}
 		entity.discard();
 	}
@@ -173,7 +188,7 @@ public final class StarEater {
 
 	/** Boxes, machines and batteries that are not empty must never vanish by mistake. */
 	public static boolean holdsSomething(ItemStack stack) {
-		return remembers(stack) || stack.has(DataComponents.LODESTONE_TRACKER) || stack.has(DataComponents.BUCKET_ENTITY_DATA) || stack.is(ModTags.STAR_SPITS_ITEMS) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.ENTITY_DATA) || stack.has(ModComponents.MACHINE_MEMORY)
+		return stack.getItem() instanceof StarSeedItem || remembers(stack) || stack.has(DataComponents.LODESTONE_TRACKER) || stack.has(DataComponents.BUCKET_ENTITY_DATA) || stack.is(ModTags.STAR_SPITS_ITEMS) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.ENTITY_DATA) || stack.has(ModComponents.MACHINE_MEMORY)
 				|| stack.getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L) > 0
 				|| !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY)
 				|| !stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();

@@ -68,7 +68,7 @@ public enum MachineKind {
 			EnumSet.of(UpgradeType.EFFICIENCY, UpgradeType.SILENCE),
 			List.of(new TankSpec(TankSpec.Role.INPUT, 64, fluid -> fluid.isOf(ModFluids.HYDROGEN)), new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(ModFluids.HELIUM)))),
 	/** Gathers the light of a star, and passes it on. */
-	STAR_LENS(4_000, 0, 320,
+	STAR_LENS(16_000, 0, 1_280,
 			List.of(),
 			List.of(FaceMode.OPEN, FaceMode.ENERGY, FaceMode.CLOSED),
 			EnumSet.of(UpgradeType.CAPACITY, UpgradeType.SILENCE)),

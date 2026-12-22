@@ -18,6 +18,7 @@ import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.StarAnchorBlock;
 import fr.vyral.protostar.star.StarAnchorItem;
 import fr.vyral.protostar.star.StarForgeBlock;
+import fr.vyral.protostar.star.StarLensBlock;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -82,8 +83,9 @@ public final class ModBlocks {
 			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(StarAnchorBlock.BURNING) ? 4 : state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 7 : 0), StarAnchorItem::new);
 	public static final Block PYLON_MAST = register(ModBlockItemIds.PYLON_MAST, PartBlock::new, metal(), MachineBlockItem::new);
 	public static final Block PYLON_HEAD = register(ModBlockItemIds.PYLON_HEAD, PylonHeadBlock::new, metal().lightLevel(PylonHeadBlock::light), MachineBlockItem::new);
-	public static final MachineBlock STAR_LENS = machine(ModBlockItemIds.STAR_LENS, MachineKind.STAR_LENS, () -> ModBlockEntities.STAR_LENS, 8,
-			Shapes.or(Block.box(2, 0, 2, 14, 4, 14), Block.box(1, 4, 1, 15, 16, 15)));
+	public static final StarLensBlock STAR_LENS = register(ModBlockItemIds.STAR_LENS, properties -> new StarLensBlock(MachineKind.STAR_LENS, () -> ModBlockEntities.STAR_LENS,
+			Shapes.or(Block.box(2, 0, 2, 14, 4, 14), Block.box(1, 4, 1, 15, 16, 15)), properties),
+			metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 8 : 0), MachineBlockItem::new);
 
 	public static final StarForgeBlock STAR_FORGE = register(ModBlockItemIds.STAR_FORGE, properties -> new StarForgeBlock(MachineKind.STAR_FORGE, () -> ModBlockEntities.STAR_FORGE,
 			Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(4, 6, 4, 12, 9, 12), Block.box(0.5, 6, 0.5, 4.5, 15, 4.5), Block.box(11.5, 6, 0.5, 15.5, 15, 4.5), Block.box(0.5, 6, 11.5, 4.5, 15, 15.5), Block.box(11.5, 6, 11.5, 15.5, 15, 15.5)), properties),

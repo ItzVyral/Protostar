@@ -13,7 +13,9 @@ public enum StarPhase {
 	/** The confinement has just blown up. Only the light is left. */
 	BURST("burst"),
 	/** It goes out quietly, or its anchor is gone. */
-	FADING("fading");
+	FADING("fading"),
+	/** A seed has taken: it becomes something else, and nobody can stop it. */
+	TURNING("turning");
 
 	public static final Codec<StarPhase> CODEC = Codec.STRING.xmap(StarPhase::byId, phase -> phase.id);
 

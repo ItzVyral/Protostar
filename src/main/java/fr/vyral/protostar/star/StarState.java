@@ -8,7 +8,7 @@ import net.minecraft.util.RandomSource;
 /** One star, as its anchor keeps it. The rules are in {@link StarBalance}; here is only what changes. */
 public final class StarState {
 	/** Written in every save. A later format reads the older ones from this number. */
-	private static final int VERSION = 1;
+	private static final int VERSION = 2;
 	/** The most that a meal changes in a tick, so that a chest of coal never makes a star jump. */
 	private static final double MASS_PER_TICK = 0.02;
 	private static final double KELVIN_PER_TICK = 10;
@@ -30,8 +30,23 @@ public final class StarState {
 			Meal.CODEC.lenientOptionalFieldOf("owed", Meal.NONE).forGetter(star -> star.owed),
 			always(Codec.INT, "shudder_in", StarBalance.SHUDDER_LEAST_WAIT).forGetter(star -> star.shudderIn),
 			Codec.INT.lenientOptionalFieldOf("seed", 0).forGetter(star -> star.seed),
-			Codec.STRING.lenientOptionalFieldOf("name", "").forGetter(star -> star.name)
+			Codec.STRING.lenientOptionalFieldOf("name", "").forGetter(star -> star.name),
+			Later.CODEC.lenientOptionalFieldOf("later", Later.NONE).forGetter(StarState::later)
 	).apply(fields, StarState::new));
+
+	/** What only the later stages need. A save without it is that of a quiet star. */
+	private record Later(StarStage next, int eruptIn, int eruptAge, int direction, int provokedAgo, int spin, int turned) {
+		static final Later NONE = new Later(StarStage.YELLOW_DWARF, Eruption.LEAST_WAIT, -1, 0, Eruption.PROVOKED_WAIT, 0, 0);
+		static final Codec<Later> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+				StarStage.CODEC.optionalFieldOf("next", StarStage.YELLOW_DWARF).forGetter(Later::next),
+				Codec.INT.optionalFieldOf("erupt_in", Eruption.LEAST_WAIT).forGetter(Later::eruptIn),
+				Codec.INT.optionalFieldOf("erupt_age", -1).forGetter(Later::eruptAge),
+				Codec.INT.optionalFieldOf("direction", 0).forGetter(Later::direction),
+				Codec.INT.optionalFieldOf("provoked_ago", Eruption.PROVOKED_WAIT).forGetter(Later::provokedAgo),
+				Codec.INT.optionalFieldOf("spin", 0).forGetter(Later::spin),
+				Codec.INT.optionalFieldOf("turned", 0).forGetter(Later::turned)
+		).apply(fields, Later::new));
+	}
 
 	/** What has been eaten and is not digested yet. */
 	public record Meal(double mass, double kelvin, double stability) {
@@ -56,8 +71,13 @@ public final class StarState {
 	 *
 	 * @param hydrogen in millibuckets
 	 * @param hold     how well the field holds, between 0 and 1
+	 * @param valve    only for a pulsar: how fast it is told to spin
+	 * @param missed   only for a pulsar: the part of the last turn of its beam that no lens took
 	 */
-	public record Supply(double hydrogen, boolean helium, int squeeze, double hold) {
+	public record Supply(double hydrogen, boolean helium, int squeeze, double hold, int valve, double missed) {
+		public Supply(double hydrogen, boolean helium, int squeeze, double hold) {
+			this(hydrogen, helium, squeeze, hold, 0, 0);
+		}
 	}
 
 	private StarStage stage;
@@ -71,20 +91,40 @@ public final class StarState {
 	private int shudderFor;
 	private final int seed;
 	private String name;
+	private StarStage next;
+	private int eruptIn;
+	/** Ticks since the warning, or below 0 when nothing is coming. */
+	private int eruptAge;
+	private int direction;
+	private int provokedAgo;
+	private int spin;
+	/** How far the beam of a pulsar is from the north, in ticks. */
+	private int turned;
 
-	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name) {
+	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name, Later later) {
 		this.stage = stage;
 		// The accident never goes on behind the back of the players: they get the whole alarm again.
 		boolean slipping = phase == StarPhase.ALARM || phase == StarPhase.COLLAPSING;
 		this.phase = slipping ? StarPhase.ALARM : phase;
 		this.age = slipping ? 0 : Math.max(0, age);
 		this.mass = sane(mass, StarBalance.BIRTH_MASS, StarBalance.MOST_MASS);
-		this.kelvin = sane(kelvin, StarBalance.BIRTH_KELVIN, StarBalance.HOTTEST);
+		this.kelvin = sane(kelvin, StarBalance.BIRTH_KELVIN, stage.hottest());
 		this.stability = sane(stability, StarBalance.BIRTH_STABILITY, 1);
 		this.owed = owed;
 		this.shudderIn = shudderIn;
 		this.seed = seed;
 		this.name = name;
+		next = later.next;
+		eruptIn = Math.clamp(later.eruptIn, 0, Eruption.MOST_WAIT);
+		eruptAge = Math.min(later.eruptAge, Eruption.END);
+		direction = Math.floorMod(later.direction, Pylons.COUNT);
+		provokedAgo = Math.max(0, later.provokedAgo);
+		spin = Math.clamp(later.spin, 0, StarBalance.NOTCHES);
+		turned = Math.floorMod(later.turned, Rhythm.period(spin));
+	}
+
+	private Later later() {
+		return new Later(next, eruptIn, eruptAge, direction, provokedAgo, spin, turned);
 	}
 
 	private static double sane(double value, double otherwise, double most) {
@@ -94,17 +134,31 @@ public final class StarState {
 	/** A star about to be lit. */
 	public static StarState igniting(int seed) {
 		return new StarState(VERSION, StarStage.PROTOSTAR, StarPhase.IGNITING, 0, StarBalance.BIRTH_MASS, StarBalance.BIRTH_KELVIN, StarBalance.BIRTH_STABILITY,
-				Meal.NONE, StarBalance.SHUDDER_MOST_WAIT, seed, "");
+				Meal.NONE, StarBalance.SHUDDER_MOST_WAIT, seed, "", Later.NONE);
 	}
 
 	/** One tick of the life of a star that burns. */
 	public void live(Supply supply, RandomSource random) {
-		mass = Math.clamp(mass + StarBalance.massChange(mass, supply.hydrogen), 0, StarBalance.MOST_MASS);
+		mass = Math.clamp(mass + StarBalance.massChange(stage, mass, supply.hydrogen, spin), 0, StarBalance.MOST_MASS);
 		kelvin += StarBalance.kelvinChange(kelvin, StarBalance.settledKelvin(stage, mass, supply.squeeze, supply.helium));
 		stability += StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM);
+		if (stage == StarStage.PULSAR) {
+			stability += StarBalance.missedChange(supply.missed, spin);
+			turn(supply.valve);
+		}
+		provokedAgo++;
 		digest();
 		shudder(random);
 		settle();
+	}
+
+	/** The beam turns. It only changes its pace when it points north, so that nobody loses the beat. */
+	private void turn(int valve) {
+		turned++;
+		if (turned >= Rhythm.period(spin)) {
+			turned = 0;
+			spin = Math.clamp(valve, 0, StarBalance.NOTCHES);
+		}
 	}
 
 	private void digest() {
@@ -132,9 +186,16 @@ public final class StarState {
 
 	private void settle() {
 		mass = Math.clamp(mass, 0, StarBalance.MOST_MASS);
-		kelvin = Math.clamp(kelvin, 0, StarBalance.HOTTEST);
+		kelvin = Math.clamp(kelvin, 0, stage.hottest());
 		stability = Math.clamp(stability, 0, 1);
+		StarStage before = stage;
 		stage = StarBalance.stage(stage, mass, kelvin);
+		if (before.ordinal() > StarStage.YELLOW_DWARF.ordinal() && stage != before) {
+			// Back to gold. What it had eaten was meant for something much bigger.
+			kelvin = StarBalance.FALLEN_KELVIN;
+			owed = Meal.NONE;
+			calmDown();
+		}
 	}
 
 	public void eat(Meal meal) {
@@ -153,6 +214,86 @@ public final class StarState {
 	public void enter(StarPhase next) {
 		phase = next;
 		age = 0;
+	}
+
+	// ---- The later stages
+
+	/** A seed has taken. */
+	public void turnInto(StarStage stage) {
+		next = stage;
+		calmDown();
+		enter(StarPhase.TURNING);
+	}
+
+	/** The new star is there. */
+	public void become(StarStage stage) {
+		this.stage = stage;
+		kelvin = StarBalance.settledKelvin(stage, mass, 0, false);
+		owed = Meal.NONE;
+		spin = 0;
+		turned = 0;
+		calmDown();
+	}
+
+	/** No eruption any more, and none for a while. */
+	public void calmDown() {
+		eruptAge = -1;
+		eruptIn = Eruption.LEAST_WAIT;
+	}
+
+	/** @return whether an eruption has just been announced */
+	public boolean waitForEruption(RandomSource random) {
+		if (stage != StarStage.BLUE_GIANT || eruptAge >= 0 || --eruptIn > 0) {
+			return false;
+		}
+		announce(random);
+		return true;
+	}
+
+	public void announce(RandomSource random) {
+		eruptAge = 0;
+		direction = random.nextInt(Pylons.COUNT);
+		eruptIn = random.nextIntBetweenInclusive(Eruption.LEAST_WAIT, Eruption.MOST_WAIT);
+	}
+
+	/** One tick of a coming eruption. It ends by itself. */
+	public void erupt() {
+		if (eruptAge >= 0 && ++eruptAge > Eruption.END) {
+			eruptAge = -1;
+		}
+	}
+
+	public int eruptAge() {
+		return eruptAge;
+	}
+
+	public int direction() {
+		return direction;
+	}
+
+	/** Whether something thrown in makes it burst out. Not again before a while. */
+	public boolean provoke() {
+		if (stage == StarStage.PROTOSTAR || provokedAgo < Eruption.PROVOKED_WAIT) {
+			return false;
+		}
+		provokedAgo = 0;
+		return true;
+	}
+
+	public StarStage next() {
+		return next;
+	}
+
+	public int spin() {
+		return spin;
+	}
+
+	public int turned() {
+		return turned;
+	}
+
+	public double radius() {
+		return StarBalance.radius(stage, mass);
 	}
 
 	/** For the commands and the tests. */

@@ -2,11 +2,14 @@ package fr.vyral.protostar.star;
 
 import fr.vyral.protostar.gadget.GravityGlove;
 import fr.vyral.protostar.gadget.StellarSuit;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
+import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -32,6 +35,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A drop of living fire that a star has lost. It floats down slowly, burns those who touch it, turns red as it cools, then
@@ -50,6 +54,9 @@ public final class StarDropEntity extends Entity {
 	/** Only used by the client: where it has just been, for its tail. */
 	public static final int TAIL = 12;
 	private final Vec3[] tail = new Vec3[TAIL];
+
+	/** The anchor of the giant that threw it, which is happy to see it picked up. */
+	private @Nullable BlockPos giant;
 
 	public StarDropEntity(EntityType<? extends StarDropEntity> type, Level level) {
 		super(type, level);
@@ -208,8 +215,16 @@ public final class StarDropEntity extends Entity {
 		return true;
 	}
 
+	public void setGiant(BlockPos anchor) {
+		giant = anchor.immutable();
+	}
+
 	/** The light and the noise of a drop that goes into its bottle. */
 	public void caught(ServerLevel level) {
+		if (giant != null && Cluster.isPresent(level, giant) && level.getBlockEntity(giant) instanceof StarAnchorBlockEntity anchor) {
+			anchor.harvested();
+			anchor.honour(level, "drop_harvested");
+		}
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.25, getZ(), 14, 0.15, 0.15, 0.15, 0.15);
 		sound(level, ModSounds.STAR_DROP_CAUGHT, 0.9F, 1);
 	}
@@ -256,11 +271,13 @@ public final class StarDropEntity extends Entity {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		output.putInt("heat", (int) Math.clamp(entityData.get(COLD_AT) - level().getGameTime(), 0, LIFE));
 		output.putBoolean("handled", wasHandled());
+		output.storeNullable("giant", BlockPos.CODEC, giant);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		entityData.set(COLD_AT, level().getGameTime() + Math.clamp(input.getIntOr("heat", LIFE), 0, LIFE));
 		entityData.set(HANDLED, input.getBooleanOr("handled", false));
+		giant = input.read("giant", BlockPos.CODEC).orElse(null);
 	}
 }

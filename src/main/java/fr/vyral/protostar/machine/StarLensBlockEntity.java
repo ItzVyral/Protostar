@@ -3,6 +3,8 @@ package fr.vyral.protostar.machine;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.star.Rhythm;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarView;
 import java.util.List;
@@ -11,6 +13,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -32,7 +35,11 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 	public static final double STAR_RANGE = 64;
 	public static final double BEAM_RANGE = 32;
 	/** A lens passes this much per tick, its own light and that of the others together. */
-	public static final int THROUGHPUT = 320;
+	public static final int THROUGHPUT = 1_280;
+	/** The most that a lens can take from one beam of a pulsar. */
+	public static final double PULSE = 16_000;
+	/** How long it tells the redstone that a beam has just passed. */
+	private static final int BEAT = 4;
 	/** What is left after each hop. */
 	private static final double KEPT = 0.9;
 	private static final int LOOK_INTERVAL = 20;
@@ -51,6 +58,16 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 	private double crumbs;
 	private double passed;
 	private int sent;
+
+	/** Under a pulsar: when its iris last opened, and when the beam last passed. */
+	private boolean powered;
+	private long opened = Long.MIN_VALUE / 2;
+	private long passedAt = Long.MIN_VALUE / 2;
+	private boolean beating;
+	/** What the last beam was worth, for each tick of its turn. */
+	private double average;
+	private MachineStatus verdict = MachineStatus.PULSE_BLIND;
+	private int verdictValue;
 
 	/** Only for the clients: where the light comes from, and where it goes. */
 	private Beams shown = Beams.NONE;
@@ -78,8 +95,18 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		if (clock % LOOK_INTERVAL == 0 || clock < LOOK_INTERVAL && anchor == null) {
 			look(level);
 		}
+		if (beating && level.getGameTime() - passedAt >= BEAT) {
+			beat(level, false);
+		}
 		gathered = 0;
 		if (anchor != null && Cluster.isPresent(level, anchor) && level.getBlockEntity(anchor) instanceof StarAnchorBlockEntity star) {
+			double beam = star.waitForBeam(level, worldPosition);
+			if (beam >= 0) {
+				listen(level, star, beam);
+				shine(level);
+				report(verdict, verdictValue);
+				return;
+			}
 			gathered = star.lightFor(level, worldPosition, distance);
 			crumbs += gathered;
 			int full = (int) crumbs;
@@ -94,6 +121,69 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		} else {
 			report(blocked ? MachineStatus.LINE_BLOCKED : MachineStatus.NO_STAR_IN_SIGHT, 0);
 		}
+	}
+
+	// ---- Under a pulsar
+
+	/** Opens its iris on a pulse of redstone, and takes the beam when it comes: whole in rhythm, a little of it otherwise. */
+	private void listen(ServerLevel level, StarAnchorBlockEntity anchor, double beam) {
+		StarView star = StarIndex.of(level).at(anchor.getBlockPos());
+		if (star == null) {
+			return;
+		}
+		long time = level.getGameTime();
+		boolean signal = level.hasNeighborSignal(worldPosition);
+		if (signal && !powered && !beating) {
+			opened = time;
+		}
+		powered = signal;
+		gathered = average;
+		int period = star.period();
+		double bearing = Rhythm.bearing(star.anchor(), worldPosition);
+		if (Rhythm.untilPass(time, star.motion().beat(), period, bearing) != 0 || time == passedAt) {
+			return;
+		}
+		passedAt = time;
+		long lead = time - opened;
+		boolean open = lead < period;
+		boolean inRhythm = open && Rhythm.inRhythm((int) lead);
+		double offered = beam * (inRhythm ? 1 : Rhythm.BLIND);
+		double reach = StarAnchorBlockEntity.reach(distance);
+		long wanted = (long) (offered * reach);
+		long taken = energy.produce(wanted);
+		average = (double) taken / period;
+		gathered = average;
+		anchor.beamTaken(taken / reach, inRhythm);
+		if (inRhythm && taken * 2 < wanted) {
+			judge(MachineStatus.PULSE_FULL, 0);
+		} else if (inRhythm) {
+			judge(MachineStatus.PULSE_CAUGHT, (int) taken);
+			level.playSound(null, worldPosition, ModSounds.STAR_NOTE, SoundSource.BLOCKS, modifiers.silent() ? 0.4F : 2, Rhythm.note(bearing));
+		} else if (!open) {
+			judge(MachineStatus.PULSE_BLIND, 0);
+		} else {
+			int error = Rhythm.error((int) lead, period);
+			judge(error < 0 ? MachineStatus.PULSE_EARLY : MachineStatus.PULSE_LATE, Math.abs(error));
+		}
+		if (inRhythm) {
+			celebrate(level, "pulse_caught");
+		}
+		beat(level, true);
+	}
+
+	private void judge(MachineStatus status, int value) {
+		verdict = status;
+		verdictValue = value;
+	}
+
+	/** Tells the redstone around. The other lenses, and the repeaters between them, only wait for that. */
+	private void beat(ServerLevel level, boolean on) {
+		beating = on;
+		level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+	}
+
+	public boolean beating() {
+		return beating;
 	}
 
 	/** Finds the closest star that nothing hides, and checks that the target is still in view. */

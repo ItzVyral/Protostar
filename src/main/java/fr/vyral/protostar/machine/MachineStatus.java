@@ -94,7 +94,9 @@ public enum MachineStatus {
 	FORGE_BACK(Signal.ON),
 	/** What lies on the claws makes nothing yet. */
 	FORGE_MISSING(Signal.OFF),
-	STAR_TOO_YOUNG(Signal.BLOCKED);
+	STAR_TOO_YOUNG(Signal.BLOCKED),
+	/** Too few lenses for the beam: the value is what is lost, out of a hundred. */
+	BEAM_WASTED(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 

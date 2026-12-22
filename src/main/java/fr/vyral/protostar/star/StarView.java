@@ -19,8 +19,28 @@ import net.minecraft.world.phys.Vec3;
  * @param danger  how far from the anchor its end would destroy the ground, in blocks. 0 when the world forbids it
  * @param asleep  a part of the ring is not loaded: nothing changes until somebody comes back
  */
-public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger) {
-	/** From the anchor to the middle of the star. */
+public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger, Motion motion) {
+	/**
+	 * What moves by itself in the sky, from moments that everybody knows.
+	 *
+	 * @param beat      a moment when the beam of a pulsar pointed north
+	 * @param spin      how fast it turns, as a position of the valve
+	 * @param eruption  when the next eruption was announced, or below 0 when there is none
+	 * @param direction where it goes, as the number of a pylon
+	 * @param next      what it is becoming, while it changes
+	 */
+	public record Motion(long beat, int spin, long eruption, int direction, StarStage next) {
+		public static final Motion NONE = new Motion(0, 0, -1, 0, StarStage.YELLOW_DWARF);
+		static final Codec<Motion> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+				Codec.LONG.optionalFieldOf("beat", 0L).forGetter(Motion::beat),
+				Codec.INT.optionalFieldOf("spin", 0).forGetter(Motion::spin),
+				Codec.LONG.optionalFieldOf("eruption", -1L).forGetter(Motion::eruption),
+				Codec.INT.optionalFieldOf("direction", 0).forGetter(Motion::direction),
+				StarStage.CODEC.optionalFieldOf("next", StarStage.YELLOW_DWARF).forGetter(Motion::next)
+		).apply(fields, Motion::new));
+	}
+
+	/** From the anchor to the middle of a star that is not a giant. */
 	public static final int HEIGHT = 22;
 	public static final int ALL_PYLONS = 0xFF;
 	public static final int LONGEST_NAME = 64;
@@ -38,8 +58,14 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 			Codec.INT.optionalFieldOf("pylons", ALL_PYLONS).forGetter(StarView::pylons),
 			Codec.INT.optionalFieldOf("squeeze", 0).forGetter(StarView::squeeze),
 			Codec.BOOL.optionalFieldOf("asleep", true).forGetter(StarView::asleep),
-			Codec.FLOAT.optionalFieldOf("danger", 0F).forGetter(StarView::danger)
+			Codec.FLOAT.optionalFieldOf("danger", 0F).forGetter(StarView::danger),
+			Motion.CODEC.optionalFieldOf("motion", Motion.NONE).forGetter(StarView::motion)
 	).apply(fields, StarView::new));
+
+	/** One that does not move. */
+	public StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger) {
+		this(anchor, name, stage, mass, kelvin, stability, phase, since, seed, pylons, squeeze, asleep, danger, Motion.NONE);
+	}
 
 	public static final StreamCodec<ByteBuf, StarView> STREAM_CODEC = StreamCodec.of(StarView::write, StarView::read);
 
@@ -58,12 +84,18 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 		buffer.writeByte(view.squeeze);
 		buffer.writeBoolean(view.asleep);
 		buffer.writeFloat(view.danger);
+		buffer.writeVarLong(view.motion.beat);
+		buffer.writeByte(view.motion.spin);
+		buffer.writeLong(view.motion.eruption);
+		buffer.writeByte(view.motion.direction);
+		buffer.writeUtf(view.motion.next.id());
 	}
 
 	private static StarView read(ByteBuf plain) {
 		FriendlyByteBuf buffer = new FriendlyByteBuf(plain);
 		return new StarView(buffer.readBlockPos(), buffer.readUtf(LONGEST_NAME), StarStage.byId(buffer.readUtf()), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
-				StarPhase.values()[Math.clamp(buffer.readByte(), 0, StarPhase.values().length - 1)], buffer.readVarLong(), buffer.readInt(), buffer.readByte() & ALL_PYLONS, buffer.readByte(), buffer.readBoolean(), buffer.readFloat());
+				StarPhase.values()[Math.clamp(buffer.readByte(), 0, StarPhase.values().length - 1)], buffer.readVarLong(), buffer.readInt(), buffer.readByte() & ALL_PYLONS, buffer.readByte(), buffer.readBoolean(), buffer.readFloat(),
+				new Motion(buffer.readVarLong(), buffer.readByte(), buffer.readLong(), buffer.readByte(), StarStage.byId(buffer.readUtf())));
 	}
 
 	public static Vec3 centre(BlockPos anchor) {
@@ -71,41 +103,65 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 	}
 
 	public Vec3 centre() {
-		return centre(anchor);
+		return new Vec3(anchor.getX() + 0.5, anchor.getY() + StarBalance.height(stage, mass) + 0.5, anchor.getZ() + 0.5);
+	}
+
+	/** From the anchor to its middle, in whole blocks. */
+	public int height() {
+		return (int) Math.ceil(StarBalance.height(stage, mass));
 	}
 
 	public float radius() {
-		return (float) StarBalance.radius(mass);
+		return (float) StarBalance.radius(stage, mass);
 	}
 
 	/** Between 0 and 1, for the colours. */
 	public float heat() {
-		return (float) (kelvin / StarBalance.HOTTEST);
+		return stage.heat(kelvin);
 	}
 
 	/** Which list of colours it takes: see {@link StarTint}. */
 	public int tint() {
-		return StarTint.HEAT;
+		return stage.tint();
 	}
 
 	/** How long a turn of the pieces of a forge lasts around it, in ticks. */
 	public int lapTicks() {
-		return 120;
+		return switch (stage) {
+			case PULSAR -> 2 * period();
+			case BLUE_GIANT -> 100;
+			default -> 120;
+		};
+	}
+
+	/** How long a turn of its beam lasts, for a pulsar. */
+	public int period() {
+		return Rhythm.period(motion.spin);
 	}
 
 	/** The energy that an armour drinks under it during some ticks. */
 	public double suitLight(long time, int ticks) {
-		return (stage == StarStage.PROTOSTAR ? 250 : 1_000) * ticks;
+		return switch (stage) {
+			case PROTOSTAR -> 250 * ticks;
+			case YELLOW_DWARF -> 1_000 * ticks;
+			case BLUE_GIANT -> 4_000 * ticks;
+			// All at once, when the beam goes over the land: twice the same for a slow one and a fast one would not be fair.
+			case PULSAR -> Math.floorMod(time - motion.beat, (long) period()) < ticks ? 20_000 : 0;
+		};
 	}
 
 	/** What an orbital hammer calls down from it. */
 	public OrbitalHammer.Style hammer() {
-		return OrbitalHammer.Style.COLUMN;
+		return switch (stage) {
+			case BLUE_GIANT -> OrbitalHammer.Style.GIANT;
+			case PULSAR -> OrbitalHammer.Style.ROW;
+			default -> OrbitalHammer.Style.COLUMN;
+		};
 	}
 
 	/** Whether it gives twice as much to those who forge around it. */
 	public boolean generous() {
-		return false;
+		return stage == StarStage.BLUE_GIANT;
 	}
 
 	public boolean stands(int pylon) {
@@ -114,7 +170,7 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 
 	/** Whether the players would notice the difference. */
 	public boolean looksLike(StarView other) {
-		return phase == other.phase && since == other.since && stage == other.stage && pylons == other.pylons && squeeze == other.squeeze && asleep == other.asleep && name.equals(other.name)
+		return phase == other.phase && since == other.since && stage == other.stage && pylons == other.pylons && squeeze == other.squeeze && asleep == other.asleep && name.equals(other.name) && motion.equals(other.motion)
 				&& Math.abs(mass - other.mass) < 0.02F && Math.abs(kelvin - other.kelvin) < 4 && Math.abs(stability - other.stability) < 0.004F;
 	}
 }

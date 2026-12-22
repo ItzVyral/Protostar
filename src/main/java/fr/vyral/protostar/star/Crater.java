@@ -60,6 +60,8 @@ final class Crater {
 	private final BlockPos anchor;
 	private final StarFury fury;
 	private final int seed;
+	/** That of the star above its anchor. */
+	private final int height;
 	private final int size;
 	private final int[] floors;
 	private final List<Column> columns = new ArrayList<>();
@@ -70,16 +72,17 @@ final class Crater {
 	private int next;
 	private int flying;
 
-	Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed) {
+	Crater(ServerLevel level, StarView star, StarFury fury) {
 		this.level = level;
-		this.anchor = anchor.immutable();
+		anchor = star.anchor().immutable();
 		this.fury = fury;
-		this.seed = seed;
+		seed = star.seed();
+		height = star.height();
 		size = fury.danger();
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
 		for (int x = -size; x <= size; x++) {
 			for (int z = -size; z <= size; z++) {
-				double out = StarFury.outward(seed, fury.reach(), x, z);
+				double out = fury.outward(seed, x, z);
 				boolean inside = out < 1 && Cluster.isPresent(level, anchor.offset(x, 0, z));
 				floors[index(x, z)] = inside ? floor(x, z, out) : UNKNOWN;
 				if (inside) {
@@ -169,7 +172,7 @@ final class Crater {
 		int z = anchor.getZ() + column.z;
 		int floor = floors[index(column.x, column.z)];
 		// What was built far above the star is out of the zone that the player was told about.
-		int surface = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, anchor.getY() + StarView.HEIGHT + size);
+		int surface = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, anchor.getY() + height + size);
 		BlockPos top = new BlockPos(x, Math.max(surface, floor), z);
 		if (!allowed(top)) {
 			return;

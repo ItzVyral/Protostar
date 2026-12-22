@@ -8,20 +8,28 @@ import com.mojang.serialization.Codec;
  */
 public enum StarStage {
 	/** A red and nervous ember. */
-	PROTOSTAR("protostar", 3_000, 1),
+	PROTOSTAR("protostar", 3_000, 12_000, StarTint.HEAT, 1),
 	/** Golden and steady. */
-	YELLOW_DWARF("yellow_dwarf", 6_000, 1.125);
+	YELLOW_DWARF("yellow_dwarf", 6_000, 12_000, StarTint.HEAT, 1.125),
+	/** Huge and blue. It bursts out every few minutes, and wants four times more field. */
+	BLUE_GIANT("blue_giant", 16_000, 25_000, StarTint.GIANT, 0.42),
+	/** Tiny, white and heavy. Two beams turn around it like those of a lighthouse. */
+	PULSAR("pulsar", 600_000, 600_000, StarTint.PULSAR, 6.2);
 
 	/** A name nobody knows gives the first stage: a star is never lost for that. */
 	public static final Codec<StarStage> CODEC = Codec.STRING.xmap(StarStage::byId, stage -> stage.id);
 
 	private final String id;
 	private final int warmth;
+	private final int hottest;
+	private final int tint;
 	private final double temper;
 
-	StarStage(String id, int warmth, double temper) {
+	StarStage(String id, int warmth, int hottest, int tint, double temper) {
 		this.id = id;
 		this.warmth = warmth;
+		this.hottest = hottest;
+		this.tint = tint;
 		this.temper = temper;
 	}
 
@@ -32,6 +40,23 @@ public enum StarStage {
 	/** The temperature it keeps by itself, in kelvins, before its mass and before the squeeze. */
 	public int warmth() {
 		return warmth;
+	}
+
+	/** The most it can bear, in kelvins. */
+	public int hottest() {
+		return hottest;
+	}
+
+	/** Which list of colours it takes: see {@link StarTint}. */
+	public int tint() {
+		return tint;
+	}
+
+	/** A temperature as a place in its list of colours, between 0 and 1. */
+	public float heat(double kelvin) {
+		// A giant is never cold: its whole list of blues is for what really happens to it.
+		double coldest = this == BLUE_GIANT ? 11_000 : 0;
+		return (float) Math.clamp((kelvin - coldest) / (hottest - coldest), 0, 1);
 	}
 
 	/** How violent its end is for its size, see {@link StarFury}. */

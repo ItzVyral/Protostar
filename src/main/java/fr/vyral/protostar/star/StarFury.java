@@ -8,16 +8,27 @@ package fr.vyral.protostar.star;
  * a later stage has nothing else to choose.
  *
  * @param power about 6 for a star that has just been born, 14 for a young yellow dwarf, 20 for the heaviest one
+ * @param arms  the trenches that cross in the middle, for the stars that have beams
  */
-public record StarFury(double power) {
+public record StarFury(double power, int arms) {
 	/** The biggest crater, whatever the star: a world has to live with it. */
 	private static final double WIDEST = 39;
 	private static final double DEEPEST = 22;
+	/** A pulsar carves this many trenches, in both ways, with beams that nothing holds any more. */
+	private static final int PULSAR_ARMS = 3;
+	private static final double ARM_LENGTH = 3.3;
+	/** Half of the width of a trench, and the crater in the middle, as parts of its length. */
+	private static final double ARM_WIDTH = 0.085;
+	private static final double ARM_MIDDLE = 0.32;
 	/** The edge of a crater is uneven: it goes in by this part of its reach, never out. */
 	private static final double UNEVEN = 0.2;
 
 	public static StarFury of(StarStage stage, double radius) {
-		return new StarFury(Math.pow(Math.max(0, radius), 1.8) * stage.temper());
+		return new StarFury(Math.pow(Math.max(0, radius), 1.8) * stage.temper(), armsOf(stage));
+	}
+
+	private static int armsOf(StarStage stage) {
+		return stage == StarStage.PULSAR ? PULSAR_ARMS : 0;
 	}
 
 	public static StarFury of(StarView star) {
@@ -26,7 +37,7 @@ public record StarFury(double power) {
 
 	/** From the anchor to the furthest block that the crater can touch. */
 	public double reach() {
-		return Math.min(WIDEST, 1.06 * power);
+		return Math.min(WIDEST, (arms > 0 ? ARM_LENGTH : 1.06) * power);
 	}
 
 	/** What an interface says: beyond this many blocks, nothing is destroyed. */
@@ -66,11 +77,38 @@ public record StarFury(double power) {
 	 * @param angle around the anchor, in radians
 	 */
 	public static double edge(int seed, double angle) {
+		return edge(0, seed, angle);
+	}
+
+	private static double edge(int arms, int seed, double angle) {
 		double first = (seed & 0xFF) * 0.0245;
 		double second = (seed >> 8 & 0xFF) * 0.0245;
 		double third = (seed >> 16 & 0xFF) * 0.0245;
 		double bumps = 0.5 * Math.sin(3 * angle + first) + 0.3 * Math.sin(5 * angle + second) + 0.2 * Math.sin(11 * angle + third);
-		return 1 - UNEVEN * (0.5 + 0.5 * bumps);
+		double round = 1 - UNEVEN * (0.5 + 0.5 * bumps);
+		if (arms == 0) {
+			return round;
+		}
+		double furthest = ARM_MIDDLE * round;
+		for (int arm = 0; arm < arms; arm++) {
+			// Seen from the middle, a straight trench is far away in its own direction, and close on its sides.
+			double off = Math.abs(Math.sin(angle - first - Math.PI * arm / arms - 0.35 * Math.sin(second + 2 * arm)));
+			furthest = Math.max(furthest, Math.min(1 - 0.18 * (0.5 + 0.5 * Math.sin(third + 5 * arm)), ARM_WIDTH / Math.max(1.0E-6, off)));
+		}
+		return furthest;
+	}
+
+	/** The same for the star that the players see: they know everything it takes. */
+	public static double edge(StarView star, double angle) {
+		return edge(armsOf(star.stage()), star.seed(), angle);
+	}
+
+	public static double outward(StarView star, double reach, double x, double z) {
+		return Math.sqrt(x * x + z * z) / (reach * edge(star, Math.atan2(z, x)));
+	}
+
+	double outward(int seed, double x, double z) {
+		return Math.sqrt(x * x + z * z) / (reach() * edge(arms, seed, Math.atan2(z, x)));
 	}
 
 	/** How far a place is from the anchor: 0 in the middle, 1 on the line where the destruction stops. */

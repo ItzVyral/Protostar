@@ -22,6 +22,30 @@ public final class StarBalance {
 	public static final double DWARF_KELVIN = 7_000;
 	public static final double DWARF_LEAST_MASS = 30;
 
+	/** What a seed asks of a yellow dwarf, and what makes a giant or a pulsar one again. */
+	public static final double GIANT_SEED_MASS = 80;
+	public static final double GIANT_SEED_KELVIN = 9_000;
+	public static final double GIANT_SEED_STABILITY = 0.5;
+	public static final double GIANT_LEAST_MASS = 60;
+	public static final double GIANT_LEAST_KELVIN = 14_000;
+	public static final double PULSAR_SEED_MASS = 60;
+	public static final double PULSAR_SEED_KELVIN = 5_000;
+	public static final double PULSAR_SEED_STABILITY = 0.3;
+	public static final double PULSAR_LEAST_MASS = 40;
+	/** A star that falls back lands here. */
+	public static final double FALLEN_KELVIN = 8_000;
+	/** From the seed to the new star. */
+	public static final int TURNING_TICKS = 300;
+	/** The free space that a giant needs around its middle, in blocks. */
+	public static final int GIANT_ROOM = 13;
+	private static final double PULSAR_RADIUS = 1.3;
+	private static final int DWARF_HEIGHT = 22;
+	private static final int GIANT_GROUND = 17;
+	private static final double GIANT_FIELD = 4;
+	private static final double GIANT_CALM_TICKS = 9_600;
+	/** What each beam that finds no lens takes from a pulsar, for each position of the valve. The slowest ones forgive everything. */
+	private static final double[] MISSED = {0, 0, 1.0 / 9_600, 1.0 / 2_400, 1.0 / 1_200};
+
 	/** With this part of the field it wants, a star calms down instead of slipping away. */
 	private static final double HELD = 0.98;
 	/** Above it, an alarm stops. */
@@ -54,14 +78,40 @@ public final class StarBalance {
 		return 1.6 + 0.34 * Math.sqrt(Math.max(0, mass));
 	}
 
+	public static double radius(StarStage stage, double mass) {
+		return switch (stage) {
+			case BLUE_GIANT -> 4 + 0.08 * Math.max(0, mass);
+			case PULSAR -> PULSAR_RADIUS;
+			default -> radius(mass);
+		};
+	}
+
+	/** From the anchor to the middle of the star. A giant rises as it grows: whatever its size, the base below it stays clear. */
+	public static double height(StarStage stage, double mass) {
+		return stage == StarStage.BLUE_GIANT ? GIANT_GROUND + radius(stage, mass) : DWARF_HEIGHT;
+	}
+
 	/** Hydrogen taken when it is there, in millibuckets. */
 	public static double hydrogenUse(int valve) {
 		return HYDROGEN_PER_NOTCH * valve;
 	}
 
+	public static double hydrogenUse(StarStage stage, int valve) {
+		return (stage == StarStage.BLUE_GIANT ? 3 : 1) * hydrogenUse(valve);
+	}
+
 	/** It burns more as it grows, so every position of the valve leads to its own mass. */
 	public static double massChange(double mass, double hydrogen) {
 		return (hydrogen - HYDROGEN_PER_MASS * mass) / GAS_PER_MASS;
+	}
+
+	/** A pulsar only spins on its hydrogen, and wears out: it wants to be fed by hand. */
+	public static double massChange(StarStage stage, double mass, double hydrogen, int valve) {
+		return switch (stage) {
+			case BLUE_GIANT -> (hydrogen - 3 * HYDROGEN_PER_MASS * mass) / GAS_PER_MASS;
+			case PULSAR -> -(1 + valve) / 24_000.0;
+			default -> massChange(mass, hydrogen);
+		};
 	}
 
 	/** Where the mass settles. */
@@ -71,7 +121,10 @@ public final class StarBalance {
 
 	/** Where the temperature settles. */
 	public static double settledKelvin(StarStage stage, double mass, int squeeze, boolean helium) {
-		return Math.min(HOTTEST, stage.warmth() + HEAT_PER_MASS * mass + HEAT_PER_SQUEEZE * squeeze + (helium ? HELIUM_HEAT : 0));
+		if (stage == StarStage.PULSAR) {
+			return stage.warmth();
+		}
+		return Math.min(stage.hottest(), stage.warmth() + HEAT_PER_MASS * mass + HEAT_PER_SQUEEZE * squeeze + (helium ? HELIUM_HEAT : 0));
 	}
 
 	public static double kelvinChange(double kelvin, double settled) {
@@ -81,6 +134,10 @@ public final class StarBalance {
 	/** Electricity wanted by the field, before the modules and the settings of the world. */
 	public static double fieldWanted(double mass, int squeeze, boolean shuddering) {
 		return (60 + 1.4 * mass) * (1 + 0.25 * squeeze) * (shuddering ? 1.5 : 1);
+	}
+
+	public static double fieldWanted(StarStage stage, double mass, int squeeze, boolean shuddering) {
+		return (stage == StarStage.BLUE_GIANT ? GIANT_FIELD : 1) * fieldWanted(mass, squeeze, shuddering);
 	}
 
 	/** How well the star is held, between 0 and 1. */
@@ -105,7 +162,7 @@ public final class StarBalance {
 		if (hold < HELD) {
 			change -= (1 - hold) / SLIP_TICKS;
 		} else if (stability < calmest(squeeze)) {
-			change += Math.min(calmest(squeeze) - stability, (rescue && squeeze == 0 ? 3 : 1) / CALM_TICKS);
+			change += Math.min(calmest(squeeze) - stability, (rescue && squeeze == 0 ? 3 : 1) / (stage == StarStage.BLUE_GIANT && !rescue ? GIANT_CALM_TICKS : CALM_TICKS));
 		}
 		double strain = squeeze == 3 ? 1.0 / 12_000 : squeeze >= 4 ? 1.0 / 6_000 : 0;
 		return change - (stage == StarStage.PROTOSTAR ? 2 * strain : strain);
@@ -117,10 +174,22 @@ public final class StarBalance {
 		return (120 + 14 * mass * warmth * warmth) * (1 + 0.1 * squeeze);
 	}
 
+	/** That of a pulsar comes in pulses: this is what it gives in the long run, each tick. */
+	public static double light(StarStage stage, double mass, double kelvin, int squeeze, int valve) {
+		return stage == StarStage.PULSAR ? 40 * mass * (1 + 0.5 * valve) * (1 + 0.1 * squeeze) : light(mass, kelvin, squeeze);
+	}
+
+	/** @param missed the part of the last turn of the beam that no lens took */
+	public static double missedChange(double missed, int valve) {
+		return -missed * MISSED[Math.clamp(valve, 0, NOTCHES)];
+	}
+
 	public static StarStage stage(StarStage now, double mass, double kelvin) {
 		return switch (now) {
 			case PROTOSTAR -> mass >= DWARF_MASS && kelvin >= DWARF_KELVIN ? StarStage.YELLOW_DWARF : now;
 			case YELLOW_DWARF -> mass < DWARF_LEAST_MASS ? StarStage.PROTOSTAR : now;
+			case BLUE_GIANT -> mass < GIANT_LEAST_MASS || kelvin < GIANT_LEAST_KELVIN ? StarStage.YELLOW_DWARF : now;
+			case PULSAR -> mass < PULSAR_LEAST_MASS ? StarStage.YELLOW_DWARF : now;
 		};
 	}
 

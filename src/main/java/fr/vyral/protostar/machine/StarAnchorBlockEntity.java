@@ -10,19 +10,23 @@ import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.Collapse;
+import fr.vyral.protostar.star.Eruption;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.Pylons;
+import fr.vyral.protostar.star.Rhythm;
 import fr.vyral.protostar.star.RingBlueprint;
 import fr.vyral.protostar.star.StarAccident;
 import fr.vyral.protostar.star.StarAnchorBlock;
 import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarDropEntity;
 import fr.vyral.protostar.star.StarEater;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarSeed;
 import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import fr.vyral.protostar.star.StarTicket;
@@ -42,6 +46,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -108,6 +113,20 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final int ROOM_ABOVE = 12;
 	private static final double LEAST_DISTANCE = 64;
 	private static final int LENS_MEMORY = 40;
+	/** The most that one lens gathers, per tick. */
+	private static final double LENS = 160;
+	private static final double GIANT_LENS = 640;
+	/** What a whole eruption costs, and what each drop picked up gives back. */
+	private static final double ERUPTION_STABILITY = 0.3;
+	private static final double HARVEST_STABILITY = 0.02;
+	/** The noise comes first, then the drops. */
+	private static final int PENDING_DELAY = 30;
+	private static final int PENDING_INTERVAL = 5;
+	/** This many lenses together make music, and this many turns of it make a drop. */
+	private static final int CHORD_LENSES = 6;
+	private static final int CHORD_TURNS = 40;
+	/** A pulsar that loses less than this has nothing to complain about. */
+	private static final double GOOD_ENOUGH = 0.1;
 
 	private final StructureCheck check;
 	private boolean whole;
@@ -134,6 +153,19 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** The lenses that see the star, with the time of their last visit. */
 	private final Map<BlockPos, Long> lenses = new HashMap<>();
 	private long lastMeal = Long.MIN_VALUE / 2;
+	/** Only for a giant: whether somebody is there to catch what it throws. */
+	private boolean witness;
+	/** What something thrown in is about to throw out. */
+	private int pendingDrops;
+	private int pendingIn;
+	private int pendingWay;
+	/** Only for a pulsar, during this turn of its beam: the part of its light that was taken, and the lenses in rhythm. */
+	private double caught;
+	private int tuned;
+	/** The same for the turn before, then how many whole turns every lens has been in rhythm. */
+	private double missed;
+	private int outOfTune;
+	private int chord;
 
 	public StarAnchorBlockEntity(BlockPos pos, BlockState state) {
 		super(ModBlockEntities.STAR_ANCHOR, MachineKind.STAR_ANCHOR, pos, state);
@@ -231,13 +263,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			publish(level, !slept);
 			return;
 		}
-		energy.setCapacity(star != null && star.phase().alight() ? BURNING_CAPACITY : kind().capacity());
+		energy.setCapacity(star != null && star.phase() != StarPhase.IGNITING ? BURNING_CAPACITY : kind().capacity());
 		if (star == null) {
 			prepare(level);
 		} else {
 			switch (star.phase()) {
 				case IGNITING -> ignite(level, star);
 				case COLLAPSING -> collapse(level, star);
+				case TURNING -> turn(level, star);
 				default -> burn(level, star);
 			}
 		}
@@ -258,7 +291,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		StarView now = view(level, star);
-		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
+		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || !now.motion().equals(shown.motion()) || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
 			shown = now;
 			StarIndex.put(level, now);
 		}
@@ -269,7 +302,23 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		boolean same = star.phase() == StarPhase.BURNING && shown != null && shown.phase() == StarPhase.BURNING;
 		long since = same ? shown.since() : waiting >= 0 ? waiting : level.getGameTime() - star.age();
 		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), since, star.seed(),
-				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0, danger(StarFury.of(star.stage(), StarBalance.radius(star.mass()))));
+				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0, danger(StarFury.of(star.stage(), star.radius())), motion(level, star));
+	}
+
+	private StarView.Motion motion(ServerLevel level, StarState star) {
+		long time = level.getGameTime();
+		StarView.Motion before = shown == null ? StarView.Motion.NONE : shown.motion();
+		// The same beam, one turn later, is still the same beam: the players already know where it is.
+		long beat = star.stage() != StarStage.PULSAR ? 0 : time - star.turned();
+		if (star.spin() == before.spin() && Math.floorMod(beat - before.beat(), (long) Rhythm.period(star.spin())) == 0) {
+			beat = before.beat();
+		}
+		return new StarView.Motion(beat, star.spin(), star.eruptAge() < 0 ? -1 : time - star.eruptAge(), star.eruptAge() < 0 ? 0 : star.direction(), star.next());
+	}
+
+	/** Where the middle of its star is, or would be. */
+	public Vec3 middle() {
+		return star == null ? StarView.centre(worldPosition) : Vec3.atCenterOf(worldPosition).add(0, StarBalance.height(star.stage(), star.mass()), 0);
 	}
 
 	/** What the end of such a star would destroy around the anchor, in blocks: 0 when this world forbids it. */
@@ -441,15 +490,18 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			honour(level, "star_lit");
 		}
 		int standing = Integer.bitCount(standingPylons());
-		long wantedHydrogen = Math.round(StarBalance.hydrogenUse(valve) * MILLIBUCKET);
+		long wantedHydrogen = Math.round(StarBalance.hydrogenUse(star.stage(), valve) * MILLIBUCKET);
 		long hydrogen = tanks.get(HYDROGEN).consume(wantedHydrogen);
 		boolean heated = helium && burnHelium();
-		wantedField = StarBalance.fieldWanted(star.mass(), squeeze, star.shuddering()) * modifiers.energyUse() * ProtostarConfig.get().energyCost();
+		wantedField = StarBalance.fieldWanted(star.stage(), star.mass(), squeeze, star.shuddering()) * modifiers.energyUse() * ProtostarConfig.get().energyCost();
 		long asked = Math.max(1, (long) Math.ceil(wantedField));
 		used = (int) energy.consume(asked);
 		hold = StarBalance.hold(used, asked, standing, Pylons.COUNT);
 		var stage = star.stage();
-		star.live(new StarState.Supply((double) hydrogen / MILLIBUCKET, heated, squeeze, hold), level.getRandom());
+		star.live(new StarState.Supply((double) hydrogen / MILLIBUCKET, heated, squeeze, hold, hydrogen < wantedHydrogen ? 0 : valve, missed), level.getRandom());
+		if (star.stage() == StarStage.PULSAR && star.turned() == 0) {
+			endTurn(level, star);
+		}
 		markUnsaved();
 		if (star.stage() != stage) {
 			honour(level, "stage_" + star.stage().id());
@@ -460,6 +512,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			feedFromSlots(level);
 		}
 		StarEater.tick(level, this, star.phase());
+		erupt(level, star);
 		if (StarBalance.goesOut(star.mass(), star.kelvin())) {
 			goOut(level);
 			return;
@@ -471,10 +524,239 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			report(MachineStatus.PYLONS_LOST, Pylons.COUNT - standing);
 		} else if (used < asked) {
 			report(MachineStatus.WEAK_FIELD, (int) (asked - used));
-		} else if (hydrogen < wantedHydrogen || valve == 0) {
+		} else if (star.eruptAge() >= 0) {
+			report(star.eruptAge() < Eruption.WARNING ? MachineStatus.ERUPTION_SOON : MachineStatus.ERUPTING, seconds(Eruption.WARNING - star.eruptAge()));
+		} else if (star.stage() == StarStage.PULSAR && StarBalance.missedChange(missed, star.spin()) < 0 && missed > GOOD_ENOUGH) {
+			report(outOfTune > 0 ? MachineStatus.OUT_OF_TUNE : MachineStatus.BEAM_WASTED, outOfTune > 0 ? outOfTune : (int) Math.round(missed * 100));
+		} else if (hydrogen < wantedHydrogen || valve == 0 && star.stage() != StarStage.PULSAR) {
 			report(MachineStatus.STARVING, (int) Math.round(star.mass()));
 		} else {
 			report(MachineStatus.STAR_BURNING, (int) Math.round(star.stability() * 100));
+		}
+	}
+
+	// ---- Becoming something else
+
+	/**
+	 * A seed has fallen into the star.
+	 *
+	 * @return whether it has taken. Otherwise the star says why, and gives it back
+	 */
+	public boolean plant(ServerLevel level, StarSeed seed) {
+		Component refusal = star == null ? Component.translatable("message.protostar.seed_young") : refusal(level, star, seed);
+		if (refusal != null) {
+			tellAround(level, refusal);
+			sound(level, ModSounds.STAR_FAILED, 3, 1.3F);
+			return false;
+		}
+		star.turnInto(seed.stage());
+		pendingDrops = 0;
+		lenses.clear();
+		sound(level, ModSounds.STAR_TURNING, 8, 1);
+		reportNow(level, MachineStatus.TURNING, StarBalance.TURNING_TICKS / 20);
+		publish(level, true);
+		setChanged();
+		return true;
+	}
+
+	private @Nullable Component refusal(ServerLevel level, StarState star, StarSeed seed) {
+		if (star.stage() != StarStage.YELLOW_DWARF) {
+			return Component.translatable("message.protostar.seed_young");
+		}
+		if (star.mass() < seed.mass()) {
+			return Component.translatable("message.protostar.seed_light", (int) star.mass(), (int) seed.mass());
+		}
+		int kelvin = (int) Math.round(star.kelvin());
+		if (seed.hot() ? kelvin < seed.kelvin() : kelvin > seed.kelvin()) {
+			return Component.translatable(seed.hot() ? "message.protostar.seed_cold" : "message.protostar.seed_hot", kelvin, (int) seed.kelvin());
+		}
+		if (star.phase() != StarPhase.BURNING || star.stability() < seed.stability()) {
+			return Component.translatable("message.protostar.seed_nervous", (int) (star.stability() * 100), (int) (seed.stability() * 100));
+		}
+		return seed.stage() == StarStage.BLUE_GIANT ? noRoom(level) : null;
+	}
+
+	/** The whole sphere that the heaviest giant would fill. */
+	private @Nullable Component noRoom(ServerLevel level) {
+		BlockPos middle = worldPosition.above((int) StarBalance.height(StarStage.BLUE_GIANT, StarBalance.MOST_MASS));
+		int room = StarBalance.GIANT_ROOM;
+		if (middle.getY() + room > level.getMaxY()) {
+			return Component.translatable("message.protostar.seed_low", middle.getY() + room - level.getMaxY());
+		}
+		int blocked = 0;
+		BlockPos first = null;
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-room, -room, -room), middle.offset(room, room, room))) {
+			if (pos.distSqr(middle) <= room * room && Cluster.isPresent(level, pos) && !level.getBlockState(pos).isAir()) {
+				blocked++;
+				first = first == null ? pos.immutable() : first;
+			}
+		}
+		return first == null ? null : Component.translatable("message.protostar.seed_blocked", blocked, first.getX() + " " + first.getY() + " " + first.getZ());
+	}
+
+	/** Nothing can go wrong during these seconds: its stability waits, and the ring stays awake. */
+	private void turn(ServerLevel level, StarState star) {
+		star.setAge(star.age() + 1);
+		if (clock % StarTicket.RENEWAL == 0) {
+			StarTicket.renew(level, worldPosition);
+		}
+		markUnsaved();
+		report(MachineStatus.TURNING, seconds(StarBalance.TURNING_TICKS - star.age()));
+		if (star.age() < StarBalance.TURNING_TICKS) {
+			return;
+		}
+		StarStage stage = star.next();
+		star.become(stage);
+		star.enter(StarPhase.BURNING);
+		// It was lit long ago: only its age as something new is counted from here.
+		star.setAge(BIRTH_HONOURS);
+		missed = 0;
+		chord = 0;
+		sound(level, ModSounds.STAR_CHOIR, 6, stage == StarStage.PULSAR ? 1.4F : 0.6F);
+		tellAround(level, Component.translatable("message.protostar.new_stage", Component.translatable(stage.translationKey())));
+		honour(level, "stage_" + stage.id());
+		reportNow(level, MachineStatus.STAR_BURNING, (int) (star.stability() * 100));
+		publish(level, true);
+		setChanged();
+	}
+
+	// ---- Eruptions
+
+	/** Announced long before, always in one direction, and never when nobody is there to enjoy it. */
+	private void erupt(ServerLevel level, StarState star) {
+		if (star.phase() != StarPhase.BURNING || !ProtostarConfig.get().starEruptions()) {
+			if (star.eruptAge() >= 0) {
+				star.calmDown();
+			}
+			pendingDrops = 0;
+			return;
+		}
+		if (pendingDrops > 0 && --pendingIn <= 0) {
+			pendingIn = PENDING_INTERVAL;
+			pendingDrops--;
+			throwDrop(level, star, pendingWay, false);
+		}
+		if (star.stage() != StarStage.BLUE_GIANT) {
+			return;
+		}
+		if (clock % 20 == 0 || star.eruptAge() >= 0) {
+			witness = watched(level);
+		}
+		if (witness && star.waitForEruption(level.getRandom())) {
+			announce(level, star);
+			return;
+		}
+		int before = star.eruptAge();
+		star.erupt();
+		int age = star.eruptAge();
+		if (before < 0 || age < Eruption.WARNING) {
+			return;
+		}
+		if (age == Eruption.WARNING) {
+			tellAround(level, Component.translatable("message.protostar.eruption_now", Component.translatable("direction.protostar." + star.direction())));
+			sound(level, ModSounds.STAR_JET, 8, 1);
+		}
+		if ((age - Eruption.WARNING) % Eruption.DROP_INTERVAL == 0 && age < Eruption.END && witness) {
+			star.eat(new StarState.Meal(0, 0, -ERUPTION_STABILITY / Eruption.DROPS));
+			throwDrop(level, star, star.direction(), true);
+		}
+	}
+
+	private void announce(ServerLevel level, StarState star) {
+		tellAround(level, Component.translatable("message.protostar.eruption", Eruption.WARNING / 20, Component.translatable("direction.protostar." + star.direction())));
+		sound(level, ModSounds.STAR_RISING, 6, 1);
+		publish(level, true);
+	}
+
+	/** For the commands and the tests: the next one starts now. Returns false when this star never erupts. */
+	public boolean eruptNow(ServerLevel level) {
+		if (star == null || star.stage() != StarStage.BLUE_GIANT || star.phase() != StarPhase.BURNING) {
+			return false;
+		}
+		star.announce(level.getRandom());
+		announce(level, star);
+		return true;
+	}
+
+	/** Something has just gone off inside: it hiccups, and loses a few drops. */
+	public void provoke(ServerLevel level, int drops) {
+		if (star != null && ProtostarConfig.get().starEruptions() && star.phase() == StarPhase.BURNING && star.provoke()) {
+			pendingDrops = drops;
+			pendingIn = PENDING_DELAY;
+			pendingWay = level.getRandom().nextInt(Pylons.COUNT);
+			setChanged();
+		}
+	}
+
+	/** @param harvest whether the giant itself is happy to see it picked up */
+	private void throwDrop(ServerLevel level, StarState star, int way, boolean harvest) {
+		Vec3 out = Eruption.direction(way);
+		Vec3 from = middle().add(out.scale(star.radius() + 0.6)).add(0, star.radius() * 0.15, 0);
+		Vec3 landing = Eruption.landing(worldPosition, way, level.getRandom());
+		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(landing.x), (int) Math.floor(landing.z));
+		StarDropEntity drop = StarDropEntity.launch(level, from, Eruption.launch(from, new Vec3(landing.x, ground, landing.z), 0.18 + level.getRandom().nextDouble() * 0.2));
+		if (drop != null && harvest) {
+			drop.setGiant(worldPosition);
+		}
+	}
+
+	/** One of its drops was bottled in time: the giant breathes better. */
+	public void harvested() {
+		if (star != null && star.stage() == StarStage.BLUE_GIANT) {
+			star.eat(new StarState.Meal(0, 0, HARVEST_STABILITY));
+			setChanged();
+		}
+	}
+
+	// ---- The beam of a pulsar
+
+	/**
+	 * A lens waits for the beam: it counts among those that share it.
+	 *
+	 * @return the energy that a whole beam would hold for it, or below 0 when there is no beam to wait for
+	 */
+	public double waitForBeam(ServerLevel level, BlockPos lens) {
+		if (star == null || asleep || waiting >= 0 || !star.phase().alight() || star.stage() != StarStage.PULSAR) {
+			return -1;
+		}
+		remember(level, lens);
+		return Math.min(StarLensBlockEntity.PULSE, light() * Rhythm.period(star.spin()) / lenses.size());
+	}
+
+	/**
+	 * The beam has passed over a lens.
+	 *
+	 * @param energy what it took, before the distance made it weaker
+	 */
+	public void beamTaken(double energy, boolean inRhythm) {
+		if (star != null) {
+			caught += energy / Math.max(1, light() * Rhythm.period(star.spin()));
+			tuned += inRhythm ? 1 : 0;
+		}
+	}
+
+	/** The beam points north again: what was lost during the whole turn shakes the star during the next one. */
+	private void endTurn(ServerLevel level, StarState star) {
+		missed = Math.clamp(1 - caught, 0, 1);
+		outOfTune = Math.max(0, lenses.size() - tuned);
+		if (lenses.size() >= CHORD_LENSES && outOfTune == 0) {
+			chord++;
+			honour(level, "chord");
+			if (chord % CHORD_TURNS == 0 && ProtostarConfig.get().starEruptions()) {
+				throwDrop(level, star, level.getRandom().nextInt(Pylons.COUNT), false);
+			}
+		} else {
+			chord = 0;
+		}
+		caught = 0;
+		tuned = 0;
+	}
+
+	private void remember(ServerLevel level, BlockPos lens) {
+		long now = level.getGameTime();
+		lenses.put(lens.immutable(), now);
+		if (now % LENS_MEMORY == 0) {
+			lenses.values().removeIf(seen -> now - seen > LENS_MEMORY);
 		}
 	}
 
@@ -676,6 +958,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		star.eat(food.meal().times(count));
+		if (food.show() == StarFood.Show.BOOM) {
+			provoke(level, 1);
+		}
 		long now = level.getGameTime();
 		if (food.show() != StarFood.Show.PUFF || now - lastMeal > 4) {
 			lastMeal = now;
@@ -716,20 +1001,25 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	 * the share of the others.
 	 */
 	public double lightFor(ServerLevel level, BlockPos lens, double distance) {
-		if (star == null || asleep || waiting >= 0 || !star.phase().alight()) {
+		if (star == null || asleep || waiting >= 0 || !star.phase().alight() || star.stage() == StarStage.PULSAR) {
 			return 0;
 		}
-		long now = level.getGameTime();
-		lenses.put(lens.immutable(), now);
-		if (now % LENS_MEMORY == 0) {
-			lenses.values().removeIf(seen -> now - seen > LENS_MEMORY);
-		}
-		double reach = Math.clamp(1.25 - distance / 80, 0.45, 1);
-		return Math.min(160, light() / lenses.size()) * reach;
+		remember(level, lens);
+		return Math.min(star.stage() == StarStage.BLUE_GIANT ? GIANT_LENS : LENS, light() / lenses.size()) * reach(distance);
+	}
+
+	/** What the distance leaves of the light. */
+	public static double reach(double distance) {
+		return Math.clamp(1.25 - distance / 80, 0.45, 1);
+	}
+
+	/** Every second or so, for those that know nothing of it: what the last turn of the beam was worth. */
+	public double missed() {
+		return missed;
 	}
 
 	public double light() {
-		return star == null || !star.phase().alight() ? 0 : StarBalance.light(star.mass(), star.kelvin(), squeeze) * ProtostarConfig.get().generatorOutput();
+		return star == null || !star.phase().alight() ? 0 : StarBalance.light(star.stage(), star.mass(), star.kelvin(), squeeze, star.spin()) * ProtostarConfig.get().generatorOutput();
 	}
 
 	// ---- Controls
@@ -892,18 +1182,23 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		return star == null || !star.phase().alight() ? 0 : 1 + (int) (star.stability() * 14);
 	}
 
+	/** A pulsar only loses weight: nothing holds it but what it is fed. */
+	private int settledMass() {
+		return star != null && star.stage() == StarStage.PULSAR ? 0 : (int) StarBalance.settledMass(valve);
+	}
+
 	@Override
 	protected int[] dials() {
 		boolean lit = star != null;
 		return new int[] {lit ? star.phase().ordinal() + 1 : 0, lit ? star.age() / 10 * 10 : 0, lit ? (int) Math.round(star.mass() * 10) : 0, lit ? (int) Math.round(star.kelvin() / 10) * 10 : 0,
-				lit ? (int) Math.round(star.stability() * 1_000) : 0, valve, squeeze, helium ? 1 : 0, (int) StarBalance.settledMass(valve),
+				lit ? (int) Math.round(star.stability() * 1_000) : 0, valve, squeeze, helium ? 1 : 0, settledMass(),
 				lit ? (int) Math.round(StarBalance.settledKelvin(star.stage(), star.mass(), squeeze, helium && tanks.get(HELIUM).amount > 0) / 10) * 10 : 0,
 				lit ? (int) Math.ceil(wantedField) : 0, (int) light(), ampoules, lit ? star.stage().ordinal() : 0,
 				(int) Math.min(1_000, energy.amount() * 1_000 / IGNITION_ENERGY), (int) Math.min(1_000, tanks.get(HYDROGEN).amount * 1_000 / (IGNITION_HYDROGEN * FluidConstants.BUCKET)),
 				(int) Math.min(1_000, tanks.get(HELIUM).amount * 1_000 / (IGNITION_HELIUM * FluidConstants.BUCKET)),
 				worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
 				// Before the ignition, what the newborn star would do.
-				(int) Math.ceil(danger(lit ? StarFury.of(star.stage(), StarBalance.radius(star.mass())) : StarFury.of(StarStage.PROTOSTAR, StarBalance.radius(StarBalance.BIRTH_MASS))))};
+				(int) Math.ceil(danger(lit ? StarFury.of(star.stage(), star.radius()) : StarFury.of(StarStage.PROTOSTAR, StarBalance.radius(StarBalance.BIRTH_MASS))))};
 	}
 
 	/** The settings travel with the anchor. The star does not: it stays in the sky, or it goes. */

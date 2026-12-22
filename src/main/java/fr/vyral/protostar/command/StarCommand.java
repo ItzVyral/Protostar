@@ -1,7 +1,6 @@
 package fr.vyral.protostar.command;
-import com.mojang.brigadier.Command;
-import net.minecraft.commands.arguments.IntegerArgument;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -11,10 +10,13 @@ import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.RingBlueprint;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -41,8 +43,10 @@ final class StarCommand {
 				.then(Commands.literal("ignite").executes(StarCommand::ignite))
 				.then(Commands.literal("extinguish").executes(StarCommand::extinguish))
 				.then(Commands.literal("accident").executes(StarCommand::accident))
+				.then(Commands.literal("erupt").executes(StarCommand::erupt))
+				.then(stages())
 				.then(value("mass", 6, 100, (star, value) -> star.set(value, star.kelvin(), star.stability())))
-				.then(value("kelvin", 2_300, 12_000, (star, value) -> star.set(star.mass(), value, star.stability())))
+				.then(value("kelvin", 2_300, 600_000, (star, value) -> star.set(star.mass(), value, star.stability())))
 				.then(value("stability", 0, 100, (star, value) -> star.set(star.mass(), star.kelvin(), value / 100.0))));
 	}
 
@@ -54,6 +58,32 @@ final class StarCommand {
 			StarState star = anchor.star();
 			return done(context, Component.translatable("commands.protostar.star_set", Math.round(star.mass()), Math.round(star.kelvin()), Math.round(star.stability() * 100)));
 		}));
+	}
+
+	/** Straight to a stage, with values that hold there. */
+	private static LiteralArgumentBuilder<CommandSourceStack> stages() {
+		LiteralArgumentBuilder<CommandSourceStack> stages = Commands.literal("stage");
+		for (StarStage stage : StarStage.values()) {
+			stages.then(Commands.literal(stage.id()).executes(context -> {
+				StarAnchorBlockEntity anchor = lit(context);
+				anchor.star().set(Math.max(anchor.star().mass(), 80), anchor.star().kelvin(), 1);
+				anchor.star().become(stage);
+				if (stage == StarStage.PROTOSTAR) {
+					anchor.star().set(StarBalance.BIRTH_MASS, StarBalance.BIRTH_KELVIN, 1);
+				}
+				anchor.setChanged();
+				return done(context, Component.translatable("commands.protostar.star_stage", Component.translatable(stage.translationKey())));
+			}));
+		}
+		return stages;
+	}
+
+	private static int erupt(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		StarAnchorBlockEntity anchor = lit(context);
+		if (!anchor.eruptNow(context.getSource().getLevel())) {
+			throw NO_STAR.create();
+		}
+		return done(context, Component.translatable("commands.protostar.star_erupt"));
 	}
 
 	private static int done(CommandContext<CommandSourceStack> context, Component message) {
