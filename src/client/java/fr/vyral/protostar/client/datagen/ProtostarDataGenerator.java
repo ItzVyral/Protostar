@@ -1,7 +1,9 @@
 package fr.vyral.protostar.client.datagen;
 
+import fr.vyral.protostar.star.StarFoods;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.minecraft.core.RegistrySetBuilder;
 
 public final class ProtostarDataGenerator implements DataGeneratorEntrypoint {
 	@Override
@@ -15,5 +17,11 @@ public final class ProtostarDataGenerator implements DataGeneratorEntrypoint {
 		pack.addProvider(ModRecipeProvider::new);
 		pack.addProvider(ModAdvancementProvider::new);
 		pack.addProvider(ModObservatoryProvider::new);
+		pack.addProvider(ModStarFoodProvider::new);
+	}
+
+	@Override
+	public void buildRegistry(RegistrySetBuilder registries) {
+		registries.add(StarFoods.REGISTRY, ModStarFoodProvider::bootstrap);
 	}
 }

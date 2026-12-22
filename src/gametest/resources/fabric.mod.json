@@ -28,9 +28,10 @@
 			"fr.vyral.protostar.test.PlasmaGameTest",
 			"fr.vyral.protostar.gadget.LanceGameTest",
 			"fr.vyral.protostar.cable.RailBenchmarkGameTest",
-			"fr.vyral.protostar.rail.RailSearchGameTest"
+			"fr.vyral.protostar.rail.RailSearchGameTest",
+			"fr.vyral.protostar.star.StarModelGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.StarClientGameTest"]
 	},
 	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
