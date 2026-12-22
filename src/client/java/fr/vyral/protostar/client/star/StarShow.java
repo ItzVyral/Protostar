@@ -50,7 +50,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			// One white point, that hardly dares to shine.
 			float held = 1 - (age - Ignition.SILENCE) / (Ignition.BIRTH - Ignition.SILENCE);
 			float point = 0.13F + 0.05F * Mth.sin(age * 0.9F) * held;
-			return new StarShow(age < Ignition.BIRTH ? point : 0.02F, 1, 0, 1, 0.55F, 0.2F, beams, 0, dark);
+			return new StarShow(age < Ignition.BIRTH ? point : 0.02F, 1, 0, 1, 1, 0.2F, beams, 0, dark);
 		}
 		if (gathered <= 0) {
 			return new StarShow(0, 0, 0, 0, 0, 0, beams, 0, dark);
