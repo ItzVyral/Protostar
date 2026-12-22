@@ -215,7 +215,7 @@ public class RailBlock extends Block implements EntityBlock {
 		return along > 0.3 && state.getValue(SIDES.get(side)) != RailSide.NONE ? side : face;
 	}
 
-	/** Changes what a side does. Returns what it does now, or null when there is nothing there to set. */
+	/** Changes what a side does. Returns what it does now, or null when there is nothing there to set. The caller checks the rights of the player. */
 	public static @Nullable RailSide tune(ServerLevel level, BlockPos pos, Direction side) {
 		if (!(level.getBlockEntity(pos) instanceof RailBlockEntity rail)) {
 			return null;

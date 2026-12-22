@@ -25,10 +25,12 @@
 			"fr.vyral.protostar.test.RailGameTest",
 			"fr.vyral.protostar.test.RemoteGameTest",
 			"fr.vyral.protostar.gadget.GloveGameTest",
-			"fr.vyral.protostar.cable.RailBenchmarkGameTest"
+			"fr.vyral.protostar.cable.RailBenchmarkGameTest",
+			"fr.vyral.protostar.rail.RailSearchGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest"]
 	},
+	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
 		"protostar": "*"
 	}

@@ -41,9 +41,16 @@ public final class RailNetwork extends Cluster {
 	/** Ticks between two parcels leaving the same chest. */
 	static final int PULL_INTERVAL = 8;
 	/** Ticks before trying again when nothing could be done. */
-	private static final int IDLE_INTERVAL = 20;
-	/** Bounds of the work done in one tick: what does not fit waits for the next one. */
-	private static final int SEARCHES_PER_TICK = 512;
+	static final int IDLE_INTERVAL = 20;
+	/**
+	 * Bounds of the work done in one tick: what does not fit waits for the next one. A search that has begun always
+	 * looks at every port: stopping half way would send items to a worse place, or never find the good one.
+	 */
+	private static final int WORK_PER_TICK = 3072;
+	/** Looking at a port counts for one, and trying to put items in it for much more. */
+	private static final int TRY_COST = 7;
+	/** Kept for the parcels already on their way, then for what machines and hoppers push in, however busy the chests are. */
+	private static final int RESERVED_WORK = 768;
 	private static final int ROUTES_PER_TICK = 8;
 	private static final int MAX_EXPLORED = 4096;
 	private static final double EVENT_RANGE = 24;
@@ -59,15 +66,26 @@ public final class RailNetwork extends Cluster {
 	private final List<RailPort> deliveries = new ArrayList<>();
 	private final List<RailPort> pickups = new ArrayList<>();
 	private final Map<Object, Object2IntMap<ItemVariant>> ledgers = new HashMap<>();
-	/** For each destination rail, the way to go from every other rail. */
+	/** For each destination rail, the way to go from every other rail. Only the links between the rails matter for them. */
 	private final Long2ObjectMap<Long2ByteMap> routes = new Long2ObjectOpenHashMap<>();
+	/** For each rail, one bit for each side linked to another rail. */
+	private final Long2ByteMap links = new Long2ByteOpenHashMap();
 	private final Set<RailBlockEntity> busy = new LinkedHashSet<>();
 	/** Rails that arrived with parcels heading to the ports of a former network. */
 	private final List<RailBlockEntity> newcomers = new ArrayList<>();
 	private long clock;
 	private int rotation;
-	private int searchesLeft = SEARCHES_PER_TICK;
+	/** The first chest to be emptied on the next tick, so that each one has its turn. */
+	private int firstPickup;
+	/** The first rail to be looked at on the next tick, for the same reason. */
+	private int firstBusy;
+	/** Whether the last search was put off, instead of finding that nothing wants the items. */
+	private boolean postponed;
+	private int workLeft = WORK_PER_TICK;
 	private int routesLeft = ROUTES_PER_TICK;
+	/** Work done since the beginning, for the tests. */
+	private long searches;
+	private long explorations;
 
 	RailNetwork(ServerLevel level) {
 		super(level);
@@ -80,6 +98,19 @@ public final class RailNetwork extends Cluster {
 
 	public int busyRails() {
 		return busy.size();
+	}
+
+	/** Whether the last search was put off for lack of time. If not, nothing wants the items for now. */
+	boolean postponed() {
+		return postponed;
+	}
+
+	long searches() {
+		return searches;
+	}
+
+	long explorations() {
+		return explorations;
 	}
 
 	// ---- Shape
@@ -108,22 +139,23 @@ public final class RailNetwork extends Cluster {
 		return Stream.concat(deliveries.stream(), pickups.stream()).map(port -> port.pos).distinct().toList();
 	}
 
+	/** Something changed beside these rails. Most of the time it is only a furnace or a redstone lamp, and nothing is to be done. */
 	private void refresh() {
-		routes.clear();
+		boolean samePorts = true;
 		for (long member : takeDirtyMembers()) {
 			RailBlockEntity rail = rails.get(member);
-			List<RailPort> ports = new ArrayList<>(1);
+			byte linked = 0;
 			for (Direction side : Direction.values()) {
-				RailSide mode = rail.side(side);
-				if (mode == RailSide.DELIVER || mode == RailSide.TAKE) {
-					ports.add(new RailPort(level, this, rail, side, mode, ledgers));
-				}
+				linked |= (byte) (rail.side(side) == RailSide.LINK ? 1 << side.ordinal() : 0);
 			}
-			if (ports.isEmpty()) {
-				portsByMember.remove(member);
-			} else {
-				portsByMember.put(member, ports);
+			if (!links.containsKey(member) || links.get(member) != linked) {
+				links.put(member, linked);
+				routes.clear();
 			}
+			samePorts &= !refreshPorts(member, rail);
+		}
+		if (samePorts) {
+			return;
 		}
 		deliveries.clear();
 		pickups.clear();
@@ -132,6 +164,27 @@ public final class RailNetwork extends Cluster {
 				(port.mode == RailSide.DELIVER ? deliveries : pickups).add(port);
 			}
 		}
+	}
+
+	/** Returns whether the ports of a rail changed. Those that did not are kept, with their place in the search. */
+	private boolean refreshPorts(long member, RailBlockEntity rail) {
+		List<RailPort> before = portsByMember.getOrDefault(member, List.of());
+		List<RailPort> after = new ArrayList<>(1);
+		for (Direction side : Direction.values()) {
+			RailSide mode = rail.side(side);
+			if (mode == RailSide.DELIVER || mode == RailSide.TAKE) {
+				after.add(before.stream().filter(port -> port.isStill(rail, side, mode)).findAny().orElseGet(() -> new RailPort(level, this, rail, side, mode, ledgers)));
+			}
+		}
+		if (after.equals(before)) {
+			return false;
+		}
+		if (after.isEmpty()) {
+			portsByMember.remove(member);
+		} else {
+			portsByMember.put(member, after);
+		}
+		return true;
 	}
 
 	/** Parcels keep their destination and their way when the network around them is rebuilt. */
@@ -167,25 +220,38 @@ public final class RailNetwork extends Cluster {
 
 	// ---- Choosing a destination
 
-	/** The best ports first, then each one in turn, so that machines side by side share the work. */
+	/**
+	 * The best ports first, then each one in turn, so that machines side by side share the work. Null when nothing
+	 * wants the items, or when this tick is too busy to tell: {@link #postponed} makes the difference.
+	 */
 	@Nullable Destination choose(ItemVariant item, int wanted, RailBlockEntity from, @Nullable BlockPos origin, @Nullable TransactionContext transaction) {
+		postponed = workLeft <= 0;
+		if (postponed) {
+			return null;
+		}
 		Destination best = null;
 		int bestRank = Integer.MAX_VALUE;
 		int size = deliveries.size();
-		int start = size == 0 ? 0 : rotation++ % size;
+		int start = size == 0 ? 0 : rotation % size;
+		rotation = start + 1;
 		for (int index = 0; index < size && bestRank > 0; index++) {
 			RailPort port = deliveries.get((start + index) % size);
-			if (searchesLeft-- <= 0) {
-				break;
-			}
-			Storage<ItemVariant> storage = port.storage();
-			int rank = storage == null ? bestRank : port.rank();
-			if (rank >= bestRank || port.leadsInto(origin) || !port.rail.accepts(item, storage)) {
+			workLeft--;
+			searches++;
+			// The cheapest questions first: most ports are no better than the one already found, or belong to a sorter that wants something else.
+			int rank = port.rank();
+			if (rank >= bestRank || !port.rail.seemsToAccept(item, port, clock) || port.leadsInto(origin)) {
 				continue;
 			}
+			Storage<ItemVariant> storage = port.storage();
+			if (storage == null) {
+				continue;
+			}
+			workLeft -= TRY_COST;
 			int room = port.room(storage, item, wanted, transaction);
 			if (room > 0 && routesLeft <= 0 && !routes.containsKey(port.rail.getBlockPos().asLong())) {
 				// Better wait for the next tick than settle for a worse place.
+				postponed = true;
 				return null;
 			}
 			Direction[] route = room == 0 ? null : route(from, port);
@@ -205,6 +271,7 @@ public final class RailNetwork extends Cluster {
 				return null;
 			}
 			ways = explore(goal);
+			explorations++;
 			routes.put(goal, ways);
 		}
 		List<Direction> route = new ArrayList<>();
@@ -252,7 +319,7 @@ public final class RailNetwork extends Cluster {
 	@Override
 	public void tick() {
 		clock++;
-		searchesLeft = SEARCHES_PER_TICK;
+		workLeft = WORK_PER_TICK;
 		routesLeft = ROUTES_PER_TICK;
 		if (!dirtyMembers.isEmpty()) {
 			refresh();
@@ -260,53 +327,75 @@ public final class RailNetwork extends Cluster {
 		if (!newcomers.isEmpty()) {
 			welcome();
 		}
-		for (RailPort port : pickups) {
-			if (clock >= port.nextPull) {
-				pull(port);
+		int size = pickups.size();
+		for (int index = 0, start = firstPickup; index < size && workLeft > 0; index++) {
+			int number = (start + index) % size;
+			if (clock >= pickups.get(number).nextPull) {
+				pull(pickups.get(number));
+				// The one that used up the time of this tick goes on later, after all the others.
+				firstPickup = (number + 1) % size;
 			}
 		}
 		if (!busy.isEmpty()) {
-			for (RailBlockEntity rail : busy.toArray(RailBlockEntity[]::new)) {
-				if (rail.parcels().isEmpty()) {
-					busy.remove(rail);
-				} else if (isPresent(level, rail.getBlockPos())) {
-					for (Parcel parcel : rail.parcels().toArray(Parcel[]::new)) {
-						advance(rail, parcel);
-					}
+			workLeft = Math.max(workLeft, RESERVED_WORK);
+			RailBlockEntity[] moving = busy.toArray(RailBlockEntity[]::new);
+			int first = firstBusy % moving.length;
+			for (int index = 0; index < moving.length; index++) {
+				boolean before = workLeft > 0;
+				move(moving[(first + index) % moving.length]);
+				if (before && workLeft <= 0) {
+					firstBusy = (first + index + 1) % moving.length;
 				}
+			}
+		}
+		workLeft = Math.max(workLeft, RESERVED_WORK);
+	}
+
+	private void move(RailBlockEntity rail) {
+		if (rail.parcels().isEmpty()) {
+			busy.remove(rail);
+		} else if (isPresent(level, rail.getBlockPos())) {
+			for (Parcel parcel : rail.parcels().toArray(Parcel[]::new)) {
+				advance(rail, parcel);
 			}
 		}
 	}
 
 	/** After a failure: soon if this tick was only too busy, later if nothing wants the items. */
 	private long nextTry() {
-		return clock + (searchesLeft <= 0 || routesLeft <= 0 ? 1 : IDLE_INTERVAL);
+		return clock + (postponed ? 1 : IDLE_INTERVAL);
 	}
 
-	/** Takes one parcel out of a chest, but only when something wants it. */
+	/**
+	 * Takes one parcel out of a chest, but only when something wants it. Goes on where the last search stopped, all the
+	 * way around the chest, and only waits once everything in it has been refused.
+	 */
 	private void pull(RailPort port) {
 		port.nextPull = clock + IDLE_INTERVAL;
 		Storage<ItemVariant> storage = isPresent(level, port.rail.getBlockPos()) ? port.storage() : null;
 		if (storage == null || port.pushesByItself()) {
 			return;
 		}
+		List<StorageView<ItemVariant>> views = new ArrayList<>();
+		storage.nonEmptyViews().forEach(views::add);
+		int size = views.size();
+		if (port.unseen <= 0 || port.unseen > size) {
+			port.unseen = size;
+		}
 		Set<ItemVariant> tried = new HashSet<>();
-		int index = 0;
-		for (StorageView<ItemVariant> view : storage.nonEmptyViews()) {
-			if (index++ < port.cursor) {
-				continue;
-			}
+		for (; port.unseen > 0; port.unseen--, port.cursor++) {
+			port.cursor %= size;
+			StorageView<ItemVariant> view = views.get(port.cursor);
 			ItemVariant item = view.getResource();
 			if (!tried.add(item) || !port.rail.mayTake(item)) {
 				continue;
 			}
-			if (searchesLeft <= 0) {
-				port.cursor = index - 1;
+			int wanted = (int) Math.min(view.getAmount(), Math.min(PARCEL_SIZE, item.toStack().getMaxStackSize()));
+			Destination destination = choose(item, wanted, port.rail, port.pos, null);
+			if (postponed) {
 				port.nextPull = clock + 1;
 				return;
 			}
-			int wanted = (int) Math.min(view.getAmount(), Math.min(PARCEL_SIZE, item.toStack().getMaxStackSize()));
-			Destination destination = choose(item, wanted, port.rail, port.pos, null);
 			if (destination == null) {
 				continue;
 			}
@@ -320,13 +409,12 @@ public final class RailNetwork extends Cluster {
 				port.rail.hold(parcel);
 				send(parcel, destination);
 				announce(parcel, port.rail);
-				port.cursor = index;
+				port.cursor++;
+				port.unseen = 0;
 				port.nextPull = clock + PULL_INTERVAL;
 				return;
 			}
 		}
-		port.nextPull = port.cursor > 0 ? clock + 1 : nextTry();
-		port.cursor = 0;
 	}
 
 	/** Items pushed in by a machine, a hopper or another mod. They are on the rail from now on, whatever happens next. */
@@ -394,7 +482,7 @@ public final class RailNetwork extends Cluster {
 			Collection<ServerPlayer> knowing = PlayerLookup.tracking(level, from);
 			for (ServerPlayer player : PlayerLookup.tracking(level, to)) {
 				if (!knowing.contains(player)) {
-					ServerPlayNetworking.send(player, ParcelView.of(parcel, to));
+					ServerPlayNetworking.send(player, ParcelView.of(parcel, to, level.registryAccess()));
 				}
 			}
 		}
@@ -410,6 +498,8 @@ public final class RailNetwork extends Cluster {
 					inserted = (int) storage.insert(item, parcel.stack.getCount(), transaction);
 					transaction.commit();
 				}
+			} else {
+				rail.listenAgain(exit);
 			}
 		}
 		if (inserted > 0) {
@@ -451,7 +541,7 @@ public final class RailNetwork extends Cluster {
 	private void announce(Parcel parcel, RailBlockEntity rail) {
 		Collection<ServerPlayer> players = PlayerLookup.tracking(level, rail.getBlockPos());
 		if (!players.isEmpty()) {
-			ParcelView view = ParcelView.of(parcel, rail.getBlockPos());
+			ParcelView view = ParcelView.of(parcel, rail.getBlockPos(), level.registryAccess());
 			players.forEach(player -> ServerPlayNetworking.send(player, view));
 		}
 	}

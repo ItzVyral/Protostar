@@ -431,4 +431,67 @@ public class RailGameTest {
 			helper.succeed();
 		});
 	}
+
+	/** A rail outside a protected place must not change the machine inside. */
+	@GameTest
+	public void theWrenchRespectsProtectedNeighbours(GameTestHelper helper) {
+		var level = helper.getLevel();
+		rails(helper, 1, 1, 1);
+		helper.setBlock(new BlockPos(2, 1, 1), ModBlocks.ROLLER_MILL.defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH));
+		RollerMillBlockEntity mill = helper.getBlockEntity(new BlockPos(2, 1, 1), RollerMillBlockEntity.class);
+		Container chest = chest(helper, 0, 1, 1);
+		var player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.TUNING_WRENCH));
+		var zone = TestProtection.protect(helper.absolutePos(new BlockPos(2, 0, 0)), helper.absolutePos(new BlockPos(6, 4, 4)));
+		var before = mill.faces();
+		BlockPos rail = helper.absolutePos(new BlockPos(1, 1, 1));
+		Runnable click = () -> player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(rail).add(0.45, 0, 0), Direction.EAST, rail, false)));
+		click.run();
+		var guarded = mill.faces();
+		TestProtection.open(zone);
+		click.run();
+		var tuned = mill.faces();
+		level.getServer().getPlayerList().remove(player);
+		helper.assertTrue(before.equals(guarded), "the protected mill should not have changed");
+		helper.assertFalse(before.equals(tuned), "the same click works once the place is open");
+		helper.assertTrue(chest.isEmpty(), "nothing else happened");
+		helper.succeed();
+	}
+
+	/** Boxes full of books can weigh megabytes: the players around only receive what they see, and nothing is lost on the way. */
+	@GameTest(maxTicks = 200)
+	public void heavyParcelsStayLightForThePlayers(GameTestHelper helper) {
+		var page = net.minecraft.server.network.Filterable.<net.minecraft.network.chat.Component>passThrough(net.minecraft.network.chat.Component.literal("x".repeat(2000)));
+		ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+		book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(net.minecraft.server.network.Filterable.passThrough("Tome"), "Vyral", 0,
+				java.util.Collections.nCopies(50, page), true));
+		ItemStack box = new ItemStack(Items.SHULKER_BOX);
+		box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.Collections.nCopies(27, book)));
+		Container from = chest(helper, 0, 1, 0);
+		rails(helper, 1, 1, 0, 2, 1, 0, 3, 1, 0, 4, 1, 0);
+		Container to = chest(helper, 5, 1, 0);
+		SorterBlockEntity sorter = sorter(helper, 0, 1, 4);
+		sorter.setSample(0, box);
+		sorter.setSample(1, book);
+		from.setItem(0, box.copy());
+		takeFrom(helper, 1, 1, 0, Direction.WEST);
+		var registries = helper.getLevel().registryAccess();
+		helper.assertTrue(sorter.getUpdateTag(registries).sizeInBytes() < 2_000, "size of the examples: " + sorter.getUpdateTag(registries).sizeInBytes());
+		int[] seen = new int[1];
+		helper.onEachTick(() -> {
+			for (int x = 1; x <= 4; x++) {
+				RailBlockEntity rail = rail(helper, x, 1, 0);
+				if (!rail.parcels().isEmpty()) {
+					int size = rail.getUpdateTag(registries).sizeInBytes();
+					helper.assertTrue(size < 2_000, "size of a parcel for the players: " + size);
+					seen[0]++;
+				}
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(seen[0] > 0, "the box should be seen on the way");
+			helper.assertTrue(ItemStack.matches(box, to.getItem(0)), "the box should arrive with all its books");
+		});
+	}
 }
