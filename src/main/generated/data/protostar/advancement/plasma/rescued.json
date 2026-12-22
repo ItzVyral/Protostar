@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "plasma_rescued"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.rescued.description"
+    },
+    "icon": {
+      "id": "protostar:water_jacket"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.rescued"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

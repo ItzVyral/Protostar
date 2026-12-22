@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "c": "#c:ingots/copper",
+    "i": "#c:ingots/iron"
+  },
+  "pattern": [
+    "cic",
+    "cic",
+    "cic"
+  ],
+  "result": {
+    "count": 3,
+    "id": "protostar:radiator"
+  }
+}

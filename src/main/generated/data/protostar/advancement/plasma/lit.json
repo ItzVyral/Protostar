@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/formed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "plasma_lit"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.lit.description"
+    },
+    "icon": {
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.lit"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

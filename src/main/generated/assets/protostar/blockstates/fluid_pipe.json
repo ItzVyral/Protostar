@@ -395,6 +395,72 @@
         "content": "other",
         "down": "true"
       }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_core_helium"
+      },
+      "when": {
+        "content": "helium"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_helium"
+      },
+      "when": {
+        "content": "helium",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_helium"
+      },
+      "when": {
+        "content": "helium",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_helium",
+        "y": 90
+      },
+      "when": {
+        "content": "helium",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_helium",
+        "y": 90
+      },
+      "when": {
+        "content": "helium",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_helium",
+        "x": 270
+      },
+      "when": {
+        "content": "helium",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_helium",
+        "x": 270
+      },
+      "when": {
+        "content": "helium",
+        "down": "true"
+      }
     }
   ]
 }

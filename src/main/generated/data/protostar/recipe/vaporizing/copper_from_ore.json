@@ -1,0 +1,8 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "#c:ores/copper",
+  "result": {
+    "count": 14,
+    "id": "minecraft:copper_ingot"
+  }
+}

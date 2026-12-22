@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "V": "protostar:chamber_glass",
+    "a": "protostar:plasma_ampoule",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    " mV",
+    "oam",
+    "Mo "
+  ],
+  "result": {
+    "id": "protostar:plasma_lance"
+  }
+}

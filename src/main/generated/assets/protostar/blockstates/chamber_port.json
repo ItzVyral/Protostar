@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "facing=down,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked",
+      "x": 90
+    },
+    "facing=down,signal=off": {
+      "model": "protostar:block/chamber_port_off",
+      "x": 90
+    },
+    "facing=down,signal=on": {
+      "model": "protostar:block/chamber_port_on",
+      "x": 90
+    },
+    "facing=east,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked",
+      "y": 90
+    },
+    "facing=east,signal=off": {
+      "model": "protostar:block/chamber_port_off",
+      "y": 90
+    },
+    "facing=east,signal=on": {
+      "model": "protostar:block/chamber_port_on",
+      "y": 90
+    },
+    "facing=north,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked"
+    },
+    "facing=north,signal=off": {
+      "model": "protostar:block/chamber_port_off"
+    },
+    "facing=north,signal=on": {
+      "model": "protostar:block/chamber_port_on"
+    },
+    "facing=south,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked",
+      "y": 180
+    },
+    "facing=south,signal=off": {
+      "model": "protostar:block/chamber_port_off",
+      "y": 180
+    },
+    "facing=south,signal=on": {
+      "model": "protostar:block/chamber_port_on",
+      "y": 180
+    },
+    "facing=up,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked",
+      "x": 270
+    },
+    "facing=up,signal=off": {
+      "model": "protostar:block/chamber_port_off",
+      "x": 270
+    },
+    "facing=up,signal=on": {
+      "model": "protostar:block/chamber_port_on",
+      "x": 270
+    },
+    "facing=west,signal=blocked": {
+      "model": "protostar:block/chamber_port_blocked",
+      "y": 270
+    },
+    "facing=west,signal=off": {
+      "model": "protostar:block/chamber_port_off",
+      "y": 270
+    },
+    "facing=west,signal=on": {
+      "model": "protostar:block/chamber_port_on",
+      "y": 270
+    }
+  }
+}

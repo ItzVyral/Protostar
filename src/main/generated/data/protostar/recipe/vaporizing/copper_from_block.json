@@ -1,0 +1,9 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "minecraft:raw_copper_block",
+  "result": {
+    "count": 36,
+    "id": "minecraft:copper_ingot"
+  },
+  "time": 1440
+}

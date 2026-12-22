@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/glass",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:chamber_port"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.port.description"
+    },
+    "icon": {
+      "id": "protostar:chamber_port"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.port"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

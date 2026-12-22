@@ -1,0 +1,675 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            0.5,
+            15.5,
+            15.5
+          ]
+        },
+        "east": {
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            14.0,
+            15.5,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            14.0,
+            15.5,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            14.0,
+            15.5,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            0.5,
+            15.5,
+            15.5
+          ]
+        },
+        "west": {
+          "texture": "#copper_pipe",
+          "uv": [
+            0.5,
+            14.0,
+            15.5,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        0.5,
+        0.0,
+        0.5
+      ],
+      "to": [
+        15.5,
+        2.0,
+        15.5
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        1.75,
+        2.0,
+        1.75
+      ],
+      "to": [
+        4.75,
+        10.0,
+        4.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        1.75,
+        2.0,
+        6.5
+      ],
+      "to": [
+        4.75,
+        10.0,
+        9.5
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        1.75,
+        2.0,
+        11.25
+      ],
+      "to": [
+        4.75,
+        10.0,
+        14.25
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        6.5,
+        2.0,
+        1.75
+      ],
+      "to": [
+        9.5,
+        10.0,
+        4.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        6.5,
+        2.0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        10.0,
+        9.5
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        6.5,
+        2.0,
+        11.25
+      ],
+      "to": [
+        9.5,
+        10.0,
+        14.25
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        11.25,
+        2.0,
+        1.75
+      ],
+      "to": [
+        14.25,
+        10.0,
+        4.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            8.0,
+            0.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        11.25,
+        2.0,
+        6.5
+      ],
+      "to": [
+        14.25,
+        10.0,
+        9.5
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        11.25,
+        2.0,
+        11.25
+      ],
+      "to": [
+        14.25,
+        10.0,
+        14.25
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ]
+        },
+        "east": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            6.0
+          ]
+        },
+        "north": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            1.0,
+            15.0,
+            15.0
+          ]
+        },
+        "west": {
+          "texture": "#thermopile_glow",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        1.0,
+        10.0,
+        1.0
+      ],
+      "light_emission": 6,
+      "shade_direction_override": "up",
+      "to": [
+        15.0,
+        11.0,
+        15.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            0.5,
+            0.5,
+            15.5,
+            15.5
+          ]
+        },
+        "east": {
+          "texture": "#shell",
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            3.0
+          ]
+        },
+        "north": {
+          "texture": "#shell",
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#shell",
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            3.0
+          ]
+        },
+        "up": {
+          "texture": "#vent",
+          "uv": [
+            0.5,
+            0.5,
+            15.5,
+            15.5
+          ]
+        },
+        "west": {
+          "texture": "#shell",
+          "uv": [
+            0.5,
+            0.0,
+            15.5,
+            3.0
+          ]
+        }
+      },
+      "from": [
+        0.5,
+        11.0,
+        0.5
+      ],
+      "to": [
+        15.5,
+        14.0,
+        15.5
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "copper_pipe": "protostar:block/copper_pipe",
+    "lamps": "protostar:block/lamps",
+    "particle": "protostar:block/machine_casing",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel",
+    "thermopile": "protostar:block/thermopile",
+    "thermopile_glow": "protostar:block/thermopile_glow",
+    "vent": "protostar:block/vent"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "V": "protostar:chamber_glass",
+    "i": "#c:ingots/iron",
+    "m": "protostar:magnet"
+  },
+  "pattern": [
+    " V ",
+    "VmV",
+    " i "
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:empty_ampoule"
+  }
+}

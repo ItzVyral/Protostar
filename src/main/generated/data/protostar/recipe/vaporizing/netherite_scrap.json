@@ -1,0 +1,10 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "minecraft:ancient_debris",
+  "kelvin": 9000,
+  "result": {
+    "count": 2,
+    "id": "minecraft:netherite_scrap"
+  },
+  "time": 640
+}

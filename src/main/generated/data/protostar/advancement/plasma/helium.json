@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "first_helium"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.plasma.helium.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "protostar:plasma_core"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.helium"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

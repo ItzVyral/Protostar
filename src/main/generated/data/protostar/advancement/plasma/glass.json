@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:magnetism/creeper",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:chamber_glass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.glass.description"
+    },
+    "icon": {
+      "id": "protostar:chamber_glass"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.glass"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

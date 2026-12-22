@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/port",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:radiator"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.cooling.description"
+    },
+    "icon": {
+      "id": "protostar:radiator"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.cooling"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

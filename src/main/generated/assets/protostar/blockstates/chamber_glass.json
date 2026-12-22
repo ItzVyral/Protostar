@@ -1,0 +1,240 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_down"
+      },
+      "when": {
+        "down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_up"
+      },
+      "when": {
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_north"
+      },
+      "when": {
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_south"
+      },
+      "when": {
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_west"
+      },
+      "when": {
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_east"
+      },
+      "when": {
+        "east": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_down_north"
+      },
+      "when": {
+        "down": "false",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_down_south"
+      },
+      "when": {
+        "down": "false",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_up_north"
+      },
+      "when": {
+        "north": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_up_south"
+      },
+      "when": {
+        "south": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_west_down"
+      },
+      "when": {
+        "down": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_west_up"
+      },
+      "when": {
+        "up": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_west_north"
+      },
+      "when": {
+        "north": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_west_south"
+      },
+      "when": {
+        "south": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_east_down"
+      },
+      "when": {
+        "down": "false",
+        "east": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_east_up"
+      },
+      "when": {
+        "east": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_east_north"
+      },
+      "when": {
+        "east": "false",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_rim_east_south"
+      },
+      "when": {
+        "east": "false",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_west_down_north"
+      },
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_west_down_south"
+      },
+      "when": {
+        "down": "false",
+        "south": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_west_up_north"
+      },
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_west_up_south"
+      },
+      "when": {
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_east_down_north"
+      },
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_east_down_south"
+      },
+      "when": {
+        "down": "false",
+        "east": "false",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_east_up_north"
+      },
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_corner_east_up_south"
+      },
+      "when": {
+        "east": "false",
+        "south": "false",
+        "up": "false"
+      }
+    }
+  ]
+}

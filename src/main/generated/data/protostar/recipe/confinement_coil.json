@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "N": "minecraft:nether_bricks",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "oNo",
+    "mMm",
+    "oNo"
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:confinement_coil"
+  }
+}

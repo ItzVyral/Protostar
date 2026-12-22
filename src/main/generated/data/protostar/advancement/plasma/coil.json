@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/glass",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:confinement_coil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.coil.description"
+    },
+    "icon": {
+      "id": "protostar:confinement_coil"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.coil"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

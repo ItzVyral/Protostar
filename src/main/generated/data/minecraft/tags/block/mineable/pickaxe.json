@@ -12,6 +12,13 @@
     "protostar:electrolyzer",
     "protostar:centrifuge",
     "protostar:magnetic_rail",
-    "protostar:resonance_sorter"
+    "protostar:resonance_sorter",
+    "protostar:plasma_core",
+    "protostar:chamber_port",
+    "protostar:confinement_coil",
+    "protostar:chamber_glass",
+    "protostar:radiator",
+    "protostar:water_jacket",
+    "protostar:thermopile"
   ]
 }

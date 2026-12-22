@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/core",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "chamber_built"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.formed.description"
+    },
+    "icon": {
+      "id": "protostar:plasma_core"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.formed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

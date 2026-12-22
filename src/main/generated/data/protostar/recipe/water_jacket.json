@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "c": "#c:ingots/copper",
+    "g": "#c:glass_blocks",
+    "t": "protostar:fluid_pipe"
+  },
+  "pattern": [
+    "ctc",
+    "gMg",
+    "ctc"
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:water_jacket"
+  }
+}

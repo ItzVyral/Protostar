@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "protostar:energy_cable",
+    "M": "protostar:machine_casing",
+    "k": "protostar:magnetic_rail",
+    "t": "protostar:fluid_pipe"
+  },
+  "pattern": [
+    " C ",
+    "tMk",
+    " C "
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:chamber_port"
+  }
+}

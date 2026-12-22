@@ -1,0 +1,9 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "protostar:empty_ampoule",
+  "kelvin": 8500,
+  "result": {
+    "id": "protostar:plasma_ampoule"
+  },
+  "time": 400
+}

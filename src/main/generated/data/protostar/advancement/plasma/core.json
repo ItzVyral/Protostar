@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/coil",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:plasma_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.core.description"
+    },
+    "icon": {
+      "id": "protostar:plasma_core"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.core"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

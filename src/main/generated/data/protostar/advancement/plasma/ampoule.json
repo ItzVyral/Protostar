@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/lit",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:plasma_ampoule"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.ampoule.description"
+    },
+    "icon": {
+      "id": "protostar:plasma_ampoule"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.ampoule"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "ore_vaporized"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.quadrupled.description"
+    },
+    "icon": {
+      "id": "minecraft:iron_ingot"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.quadrupled"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

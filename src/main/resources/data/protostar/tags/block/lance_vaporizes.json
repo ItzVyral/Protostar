@@ -1,0 +1,10 @@
+{
+	"values": [
+		"#minecraft:base_stone_overworld",
+		"#minecraft:base_stone_nether",
+		"#c:end_stones",
+		"minecraft:calcite",
+		"minecraft:dripstone_block",
+		"minecraft:smooth_basalt"
+	]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "#c:raw_materials/gold",
+  "result": {
+    "count": 4,
+    "id": "minecraft:gold_ingot"
+  }
+}

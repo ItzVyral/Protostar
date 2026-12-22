@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:plasma/lance",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "cooked_kill"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.plasma.cooked.description"
+    },
+    "icon": {
+      "id": "minecraft:cooked_beef"
+    },
+    "title": {
+      "translate": "star.protostar.plasma.cooked"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

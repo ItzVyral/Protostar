@@ -1,0 +1,9 @@
+{
+  "type": "protostar:vaporizing",
+  "ingredient": "minecraft:raw_gold_block",
+  "result": {
+    "count": 36,
+    "id": "minecraft:gold_ingot"
+  },
+  "time": 1440
+}

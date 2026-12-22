@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "S": "minecraft:netherite_scrap",
+    "m": "protostar:magnet",
+    "z": "minecraft:blaze_rod"
+  },
+  "pattern": [
+    "mzm",
+    "SMS",
+    "mzm"
+  ],
+  "result": {
+    "id": "protostar:plasma_core"
+  }
+}

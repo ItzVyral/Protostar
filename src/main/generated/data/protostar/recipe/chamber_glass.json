@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "#c:glass_blocks",
+    "i": "#c:ingots/iron",
+    "q": "#c:gems/quartz"
+  },
+  "pattern": [
+    "qgq",
+    "gig",
+    "qgq"
+  ],
+  "result": {
+    "count": 4,
+    "id": "protostar:chamber_glass"
+  }
+}

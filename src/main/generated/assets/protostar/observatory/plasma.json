@@ -1,0 +1,302 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:chamber_glass",
+      "name": "glass",
+      "parents": [],
+      "recipe": {
+        "count": 4,
+        "result": "protostar:chamber_glass",
+        "rows": [
+          [
+            "minecraft:quartz",
+            "minecraft:glass",
+            "minecraft:quartz"
+          ],
+          [
+            "minecraft:glass",
+            "minecraft:iron_ingot",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:quartz",
+            "minecraft:glass",
+            "minecraft:quartz"
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 132
+    },
+    {
+      "goal": false,
+      "icon": "protostar:confinement_coil",
+      "name": "coil",
+      "parents": [
+        "glass"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:confinement_coil",
+        "rows": [
+          [
+            "protostar:copper_coil",
+            "minecraft:nether_bricks",
+            "protostar:copper_coil"
+          ],
+          [
+            "protostar:magnet",
+            "protostar:machine_casing",
+            "protostar:magnet"
+          ],
+          [
+            "protostar:copper_coil",
+            "minecraft:nether_bricks",
+            "protostar:copper_coil"
+          ]
+        ]
+      },
+      "x": 71,
+      "y": 116
+    },
+    {
+      "goal": false,
+      "icon": "protostar:plasma_core",
+      "name": "core",
+      "parents": [
+        "coil"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:plasma_core",
+        "rows": [
+          [
+            "protostar:magnet",
+            "minecraft:blaze_rod",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:netherite_scrap",
+            "protostar:machine_casing",
+            "minecraft:netherite_scrap"
+          ],
+          [
+            "protostar:magnet",
+            "minecraft:blaze_rod",
+            "protostar:magnet"
+          ]
+        ]
+      },
+      "x": 54,
+      "y": 75
+    },
+    {
+      "goal": false,
+      "icon": "protostar:chamber_port",
+      "name": "port",
+      "parents": [
+        "glass"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:chamber_port",
+        "rows": [
+          [
+            "",
+            "protostar:energy_cable",
+            ""
+          ],
+          [
+            "protostar:fluid_pipe",
+            "protostar:machine_casing",
+            "protostar:magnetic_rail"
+          ],
+          [
+            "",
+            "protostar:energy_cable",
+            ""
+          ]
+        ]
+      },
+      "x": 147,
+      "y": 116
+    },
+    {
+      "goal": false,
+      "icon": "protostar:radiator",
+      "name": "cooling",
+      "parents": [
+        "port"
+      ],
+      "recipe": {
+        "count": 3,
+        "result": "protostar:radiator",
+        "rows": [
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot",
+            "minecraft:copper_ingot"
+          ]
+        ]
+      },
+      "x": 164,
+      "y": 75
+    },
+    {
+      "goal": false,
+      "icon": "protostar:plasma_core",
+      "name": "formed",
+      "parents": [
+        "core",
+        "port"
+      ],
+      "x": 71,
+      "y": 34
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:blaze_powder",
+      "name": "lit",
+      "parents": [
+        "formed"
+      ],
+      "x": 109,
+      "y": 18
+    },
+    {
+      "goal": true,
+      "icon": "protostar:plasma_core",
+      "name": "helium",
+      "parents": [
+        "lit"
+      ],
+      "x": 109,
+      "y": 75
+    },
+    {
+      "goal": false,
+      "icon": "protostar:water_jacket",
+      "name": "rescued",
+      "parents": [
+        "lit",
+        "cooling"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:water_jacket",
+        "rows": [
+          [
+            "minecraft:copper_ingot",
+            "protostar:fluid_pipe",
+            "minecraft:copper_ingot"
+          ],
+          [
+            "minecraft:glass",
+            "protostar:machine_casing",
+            "minecraft:glass"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "protostar:fluid_pipe",
+            "minecraft:copper_ingot"
+          ]
+        ]
+      },
+      "x": 147,
+      "y": 34
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:iron_ingot",
+      "name": "quadrupled",
+      "parents": [
+        "lit"
+      ],
+      "x": 46,
+      "y": 14
+    },
+    {
+      "goal": false,
+      "icon": "protostar:plasma_ampoule",
+      "name": "ampoule",
+      "parents": [
+        "lit"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:empty_ampoule",
+        "rows": [
+          [
+            "",
+            "protostar:chamber_glass",
+            ""
+          ],
+          [
+            "protostar:chamber_glass",
+            "protostar:magnet",
+            "protostar:chamber_glass"
+          ],
+          [
+            "",
+            "minecraft:iron_ingot",
+            ""
+          ]
+        ]
+      },
+      "x": 172,
+      "y": 14
+    },
+    {
+      "goal": false,
+      "icon": "protostar:plasma_lance",
+      "name": "lance",
+      "parents": [
+        "ampoule"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:plasma_lance",
+        "rows": [
+          [
+            "",
+            "protostar:magnet",
+            "protostar:chamber_glass"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:plasma_ampoule",
+            "protostar:magnet"
+          ],
+          [
+            "protostar:machine_casing",
+            "protostar:copper_coil",
+            ""
+          ]
+        ]
+      },
+      "x": 196,
+      "y": 40
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:cooked_beef",
+      "name": "cooked",
+      "parents": [
+        "lance"
+      ],
+      "x": 192,
+      "y": 100
+    }
+  ]
+}
