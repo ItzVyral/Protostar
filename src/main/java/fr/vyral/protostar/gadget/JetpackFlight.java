@@ -50,7 +50,7 @@ public final class JetpackFlight {
 	}
 
 	private static Mode mode(Player player, ItemStack jetpack, boolean jump, boolean grounded) {
-		if (jetpack.isEmpty() || grounded ||player.getAbilities().flying || player.isFallFlying() || player.isPassenger() || player.isInWater() || player.isSpectator()) {
+		if (jetpack.isEmpty() || grounded || player.getAbilities().flying || player.isFallFlying() || player.isPassenger() || player.isInWater() || player.isSpectator()) {
 			return Mode.OFF;
 		}
 		JetpackState state = JetpackItem.state(jetpack);
