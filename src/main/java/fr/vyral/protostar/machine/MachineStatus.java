@@ -44,7 +44,33 @@ public enum MachineStatus {
 	DRY_JACKETS(Signal.BLOCKED),
 	/** The value is the time left, in seconds. */
 	OVERHEATING(Signal.BLOCKED),
-	RECOVERING(Signal.BLOCKED);
+	RECOVERING(Signal.BLOCKED),
+	/** Some chunks of the ring are not loaded: everything waits. */
+	STAR_ASLEEP(Signal.OFF),
+	/** The value is the time left, in seconds. */
+	STAR_ALARM(Signal.BLOCKED),
+	IGNITING(Signal.ON),
+	COLLAPSING(Signal.BLOCKED),
+	PYLONS_LOST(Signal.BLOCKED),
+	/** The value is the missing energy per tick. */
+	WEAK_FIELD(Signal.BLOCKED),
+	STARVING(Signal.ON),
+	/** The value is its stability, out of a hundred. */
+	STAR_BURNING(Signal.ON),
+	SKY_BLOCKED(Signal.BLOCKED),
+	SKY_TOO_LOW(Signal.BLOCKED),
+	STAR_TOO_CLOSE(Signal.BLOCKED),
+	TOO_MANY_STARS(Signal.BLOCKED),
+	ANCHOR_CHARGING(Signal.OFF),
+	/** The value is what is missing, in buckets. */
+	NEEDS_HYDROGEN(Signal.OFF),
+	NEEDS_HELIUM(Signal.OFF),
+	NEEDS_AMPOULES(Signal.OFF),
+	STAR_READY(Signal.ON),
+	NO_STAR_IN_SIGHT(Signal.OFF),
+	LINE_BLOCKED(Signal.BLOCKED),
+	/** The value is the light it gathers, per tick. */
+	GATHERING(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 

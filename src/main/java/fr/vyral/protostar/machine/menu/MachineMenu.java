@@ -12,6 +12,7 @@ import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.remote.MachineLink;
 import fr.vyral.protostar.remote.RemoteAccess;
 import fr.vyral.protostar.remote.TabletMenu;
+import fr.vyral.protostar.star.StarEater;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -112,6 +113,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 				case FUEL -> stack.has(DataComponents.COOKING_FUEL);
 				case INPUT -> kind == MachineKind.ROLLER_MILL ? ModRecipes.canMill(player.level(), stack)
 						: kind == MachineKind.CENTRIFUGE ? ModRecipes.canCentrifuge(player.level(), stack)
+						: kind == MachineKind.STAR_ANCHOR ? !StarEater.holdsSomething(stack)
 						: kind == MachineKind.PLASMA_CHAMBER ? ModRecipes.canVaporize(player.level(), stack)
 						: player.level().recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack);
 			};

@@ -60,11 +60,23 @@ public enum MachineKind {
 			List.of(FaceMode.values()),
 			EnumSet.allOf(UpgradeType.class),
 			List.of(new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(ModFluids.HYDROGEN)), new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(Fluids.WATER)),
-					new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true)));
+					new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true))),
+	/** The heart of the ring that holds a star. Its slots are the way up for those who do not like to throw. */
+	STAR_ANCHOR(4_000_000, 640, 0,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 151, 19), new SlotSpec(SlotSpec.Role.INPUT, 151, 37), new SlotSpec(SlotSpec.Role.INPUT, 151, 55)),
+			Modes.TAKES_ALL,
+			EnumSet.of(UpgradeType.EFFICIENCY, UpgradeType.SILENCE),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 64, fluid -> fluid.isOf(ModFluids.HYDROGEN)), new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(ModFluids.HELIUM)))),
+	/** Gathers the light of a star, and passes it on. */
+	STAR_LENS(4_000, 0, 320,
+			List.of(),
+			List.of(FaceMode.OPEN, FaceMode.ENERGY, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.CAPACITY, UpgradeType.SILENCE));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
 	private static final class Modes {
 		static final List<FaceMode> SOLID = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.ENERGY, FaceMode.CLOSED);
+		static final List<FaceMode> TAKES_ALL = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.ENERGY, FaceMode.FLUID, FaceMode.CLOSED);
 		static final List<FaceMode> FLUID = List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.ENERGY, FaceMode.FLUID, FaceMode.CLOSED);
 	}
 
