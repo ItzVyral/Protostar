@@ -115,6 +115,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private boolean skyKnown;
 	private int ampoules;
 	private int retry;
+	/** Since when an alarm waits for somebody to hear it, or below 0. */
+	private long waiting = -1;
 	private int heliumRest;
 	private boolean wasReady;
 
@@ -204,6 +206,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	protected void work(ServerLevel level) {
 		clock++;
 		used = 0;
+		waiting = star != null && star.phase() == StarPhase.ALARM ? waiting : -1;
 		retry = Math.max(0, retry - 1);
 		boolean awake = ringAwake(level);
 		if (awake && check.tick(level)) {
@@ -249,7 +252,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		StarView now = view(level, star);
-		if (shown == null || atOnce || now.phase() != shown.phase() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
+		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
 			shown = now;
 			StarIndex.put(level, now);
 		}
@@ -258,9 +261,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private StarView view(ServerLevel level, StarState star) {
 		// Nothing is counted from the start of a quiet life: it must not look new after every sleep.
 		boolean same = star.phase() == StarPhase.BURNING && shown != null && shown.phase() == StarPhase.BURNING;
-		long since = same ? shown.since() : level.getGameTime() - star.age();
+		long since = same ? shown.since() : waiting >= 0 ? waiting : level.getGameTime() - star.age();
 		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), since, star.seed(),
-				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep);
+				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0);
 	}
 
 	// ---- Before the star
@@ -494,9 +497,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			publish(level, true);
 			return false;
 		}
-		if (!watched(level)) {
-			// Nobody could answer: the whole countdown waits for the next witness.
+		if (watched(level)) {
+			waiting = -1;
+		} else {
+			// Nobody could answer: the whole countdown waits for the next witness, and gives nothing in the meantime.
 			star.setAge(0);
+			waiting = waiting < 0 ? level.getGameTime() : waiting;
 		}
 		if (star.age() >= StarBalance.ALARM_TICKS) {
 			star.enter(StarPhase.COLLAPSING);
@@ -684,7 +690,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	 * the share of the others.
 	 */
 	public double lightFor(ServerLevel level, BlockPos lens, double distance) {
-		if (star == null || asleep || !star.phase().alight()) {
+		if (star == null || asleep || waiting >= 0 || !star.phase().alight()) {
 			return 0;
 		}
 		long now = level.getGameTime();
