@@ -164,8 +164,7 @@ public final class StarAccident {
 
 	// ---- The burst
 
-	/** @param standing one bit for each pylon that was still whole */
-	public static void burst(ServerLevel level, BlockPos anchor, int standing) {
+	public static void burst(ServerLevel level, BlockPos anchor) {
 		Flight flight = FLIGHTS.get(GlobalPos.of(level.dimension(), anchor.immutable()));
 		if (flight != null) {
 			flight.landing = level.getGameTime() + RETURN_TICKS;

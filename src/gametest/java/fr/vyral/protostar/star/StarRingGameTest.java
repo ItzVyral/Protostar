@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The ring, the great moment, what a star eats, how it ends, and the light it gives. */
@@ -395,6 +396,35 @@ public class StarRingGameTest {
 			check(helper, StarIndex.of(level).at(arena.anchor()) == null, "the sky should be empty again");
 			frame.discard();
 			arena.leave(player);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
+	/** Real craters, for the servers that ask for them. Even then, what holds something comes out whole. */
+	@GameTest(maxTicks = 120)
+	public void realDamageSparesWhatHoldsSomething(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		ServerLevel level = arena.level();
+		arena.ground();
+		StarAnchorBlockEntity core = arena.ring();
+		core.fillUp();
+		BlockPos chestPos = arena.anchor().offset(3, 0, 3);
+		level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+		((ChestBlockEntity) level.getBlockEntity(chestPos)).setItem(4, new ItemStack(Items.EMERALD, 9));
+		StarArena.set("starTerrainDamage", true);
+		StarAccident.burst(level, arena.anchor());
+		StarArena.set("starTerrainDamage", false);
+		helper.runAfterDelay(90, () -> {
+			int holes = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-14, -1, -14), arena.anchor().offset(14, -1, 14))) {
+				holes += level.getBlockState(pos).isAir() ? 1 : 0;
+			}
+			check(helper, holes > 10, "the ground should be damaged: " + holes);
+			check(helper, level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest && chest.countItem(Items.EMERALD) == 9, "the chest should keep everything");
+			check(helper, arena.core() == core && core.energy().amount() == 4_000_000, "so should the anchor");
+			check(helper, level.getBlockState(arena.anchor().offset(16, 3, 0)).is(ModBlocks.PYLON_MAST), "and the pylons should stand");
+			level.getEntitiesOfClass(ItemEntity.class, new AABB(arena.anchor()).inflate(30)).forEach(Entity::discard);
 			arena.close();
 			helper.succeed();
 		});

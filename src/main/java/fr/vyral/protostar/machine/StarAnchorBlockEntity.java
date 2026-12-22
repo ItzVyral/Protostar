@@ -519,10 +519,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (star.age() < Collapse.TICKS) {
 			return;
 		}
-		int standing = standingPylons();
 		StarView last = view(level, star);
 		endStar(level);
-		StarAccident.burst(level, worldPosition, standing);
+		StarAccident.burst(level, worldPosition);
 		StarIndex.farewell(level, last, StarPhase.BURST);
 		honour(level, "star_burst");
 	}
