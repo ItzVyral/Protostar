@@ -2,6 +2,7 @@ package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.JetpackItem;
+import fr.vyral.protostar.item.MagnetItem;
 import fr.vyral.protostar.item.ModuleItem;
 import fr.vyral.protostar.item.StarChartItem;
 import fr.vyral.protostar.item.TuningWrenchItem;
@@ -20,6 +21,7 @@ public final class ModItems {
 	public static final Item STAR_CHART = register("star_chart", StarChartItem::new, new Item.Properties().stacksTo(1));
 	public static final Item TUNING_WRENCH = register("tuning_wrench", TuningWrenchItem::new, new Item.Properties().stacksTo(1));
 	public static final Item JETPACK = register("jetpack", JetpackItem::new, new Item.Properties().stacksTo(1).equippable(EquipmentSlot.CHEST));
+	public static final Item MAGNET = register("magnet", MagnetItem::new, new Item.Properties());
 	public static final Item COPPER_COIL = register("copper_coil", Item::new, new Item.Properties());
 	public static final Item IRON_DUST = register("iron_dust", Item::new, new Item.Properties());
 	public static final Item COPPER_DUST = register("copper_dust", Item::new, new Item.Properties());

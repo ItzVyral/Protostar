@@ -29,6 +29,7 @@ public final class ModCreativeTabs {
 						output.accept(ModItems.JETPACK);
 						output.accept(ModBlocks.MACHINE_CASING);
 						output.accept(ModItems.COPPER_COIL);
+						output.accept(ModItems.MAGNET);
 						ModItems.MODULES.values().forEach(output::accept);
 						output.accept(ModItems.IRON_DUST);
 						output.accept(ModItems.COPPER_DUST);
