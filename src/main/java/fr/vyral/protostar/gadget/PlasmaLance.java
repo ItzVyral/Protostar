@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -300,11 +301,16 @@ public final class PlasmaLance {
 		PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, null);
 	}
 
+	/** What ice leaves behind: nothing where water evaporates, as when the game melts it. */
+	static BlockState meltedIce(ServerLevel level, BlockPos pos) {
+		return (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) ? Blocks.AIR : Blocks.WATER).defaultBlockState();
+	}
+
 	/** Plain stone is gone. The rest drops what it always drops, but cooked. */
-	private static void melt(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, boolean vaporizes) {
+	static void melt(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, boolean vaporizes) {
 		List<ItemStack> drops = vaporizes ? List.of() : Block.getDrops(state, level, pos, null, player, ItemStack.EMPTY);
 		boolean ice = state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE);
-		level.setBlock(pos, ice ? Blocks.WATER.defaultBlockState() : state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+		level.setBlock(pos, ice ? meltedIce(level, pos) : state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
 		level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(player, state));
 		boolean cookedSomething = false;
 		for (ItemStack drop : drops) {

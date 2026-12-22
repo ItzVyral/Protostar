@@ -4,7 +4,8 @@
 		"#c:cobblestones",
 		"#c:sands",
 		"#c:obsidians",
-		"#minecraft:ice",
+		"minecraft:ice",
+		"minecraft:frosted_ice",
 		"#minecraft:snow",
 		"minecraft:clay"
 	]
