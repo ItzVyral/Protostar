@@ -26,6 +26,8 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.CENTRIFUGE);
 						output.accept(ModBlocks.FLUID_TANK);
 						output.accept(ModBlocks.FLUID_PIPE);
+						output.accept(ModBlocks.MAGNETIC_RAIL);
+						output.accept(ModBlocks.RESONANCE_SORTER);
 						output.accept(ModItems.JETPACK);
 						output.accept(ModBlocks.MACHINE_CASING);
 						output.accept(ModItems.COPPER_COIL);

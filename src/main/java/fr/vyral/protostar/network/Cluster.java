@@ -2,6 +2,7 @@ package fr.vyral.protostar.network;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.Collection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +46,9 @@ public abstract class Cluster {
 	public static boolean isPresent(ServerLevel level, BlockPos pos) {
 		return level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())) != null;
 	}
+
+	/** The machines and the chests that this network serves. */
+	public abstract Collection<BlockPos> touched();
 
 	public abstract void tick();
 }
