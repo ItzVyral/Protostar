@@ -7,7 +7,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.multiblock.Blueprint;
-import fr.vyral.protostar.plasma.ChamberBlueprint;
+import fr.vyral.protostar.multiblock.Blueprints;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -22,8 +22,6 @@ import org.jspecify.annotations.Nullable;
 
 /** The stars of one tier, read from assets/protostar/observatory. */
 record Constellation(String name, List<Star> stars) {
-	private static final Map<String, Blueprint> BLUEPRINTS = Map.of("plasma_chamber", ChamberBlueprint.PLAN);
-
 	record Star(String constellation, String name, int x, int y, ItemStack icon, boolean goal, List<String> parents, @Nullable Recipe recipe, @Nullable Blueprint blueprint) {
 		Identifier advancement() {
 			return Protostar.id(constellation + "/" + name);
@@ -51,7 +49,7 @@ record Constellation(String name, List<Star> stars) {
 				json.getAsJsonArray("parents").forEach(parent -> parents.add(parent.getAsString()));
 				stars.add(new Star(name, json.get("name").getAsString(), json.get("x").getAsInt(), json.get("y").getAsInt(), stack(json.get("icon").getAsString(), 1),
 						json.get("goal").getAsBoolean(), parents, json.has("recipe") ? recipe(json.getAsJsonObject("recipe")) : null,
-						json.has("blueprint") ? BLUEPRINTS.get(json.get("blueprint").getAsString()) : null));
+						json.has("blueprint") ? Blueprints.byId(json.get("blueprint").getAsString()) : null));
 			}
 		} catch (IOException | JsonParseException | IllegalStateException exception) {
 			Protostar.LOGGER.error("Cannot read the constellation {}", file, exception);

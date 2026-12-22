@@ -20,8 +20,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Puts the part held by a player where the plan wants it. It is placed like by hand, with the same rights. */
 public final class PartPlacer {
-	/** A little more than the reach of an arm: the far side of the plan must stay within range. */
-	private static final double RANGE = 9;
 	private static final int TRAIL = 0x9D86FF;
 
 	private PartPlacer() {
@@ -55,12 +53,12 @@ public final class PartPlacer {
 	/** The closest free cell of the lowest layer that wants this block. */
 	private static @Nullable BlockPos next(MultiblockCore core, Level level, Player player, Block block) {
 		return core.blueprint().cells().stream().filter(cell -> cell.part().accepts(block)).map(cell -> core.getBlockPos().offset(cell.offset()))
-				.filter(pos -> level.isLoaded(pos) && level.getBlockState(pos).canBeReplaced() && player.getEyePosition().closerThan(Vec3.atCenterOf(pos), RANGE))
+				.filter(pos -> level.isLoaded(pos) && level.getBlockState(pos).canBeReplaced() && player.getEyePosition().closerThan(Vec3.atCenterOf(pos), core.blueprint().placingRange()))
 				.min(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingDouble(pos -> player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)))).orElse(null);
 	}
 
 	private static void fly(ServerLevel level, Vec3 from, Vec3 to) {
-		int steps = Math.max(4, (int) (from.distanceTo(to) * 4));
+		int steps = Math.clamp((int) (from.distanceTo(to) * 4), 4, 48);
 		for (int step = 0; step <= steps; step++) {
 			Vec3 point = from.lerp(to, (double) step / steps);
 			level.sendParticles(new DustParticleOptions(TRAIL, 0.6F), point.x, point.y, point.z, 1, 0.02, 0.02, 0.02, 0);

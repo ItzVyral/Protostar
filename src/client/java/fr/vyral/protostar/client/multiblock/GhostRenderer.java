@@ -7,9 +7,8 @@ import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.multiblock.MultiblockCore;
+import fr.vyral.protostar.multiblock.MultiblockItem;
 import fr.vyral.protostar.multiblock.Part;
-import fr.vyral.protostar.plasma.ChamberBlueprint;
-import fr.vyral.protostar.plasma.PlasmaCoreItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
@@ -41,6 +40,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class GhostRenderer {
 	private static final int INTERVAL = 5;
+	/** From the edge of the plan. */
 	private static final double RANGE = 24;
 	private static final int MOST_MODELS = 64;
 	/** How long each choice of a socket is shown. */
@@ -51,7 +51,7 @@ public final class GhostRenderer {
 	private static final int OUTLINE = 0x9D86FF;
 	private static final int WRONG = 0xFF4B3A;
 
-	private record Ghost(BlockPos pos, Blueprint.Cell cell) {
+	private record Ghost(BlockPos pos, Blueprint plan, Blueprint.Cell cell) {
 	}
 
 	/** Drawn as translucent blocks, then as simple outlines, and what is in the way. */
@@ -91,7 +91,7 @@ public final class GhostRenderer {
 	private static void look(ClientLevel level, LocalPlayer player, HitResult aim) {
 		clear();
 		for (MultiblockCore core : CoreIndex.in(level)) {
-			if (player.position().closerThan(Vec3.atCenterOf(core.getBlockPos()), RANGE)) {
+			if (player.position().closerThan(Vec3.atCenterOf(core.getBlockPos()), core.blueprint().reach() + RANGE)) {
 				compare(level, core.blueprint(), core.getBlockPos());
 			}
 		}
@@ -100,10 +100,10 @@ public final class GhostRenderer {
 		}
 		for (InteractionHand hand : InteractionHand.values()) {
 			ItemStack stack = player.getItemInHand(hand);
-			if (stack.getItem() instanceof PlasmaCoreItem) {
+			if (stack.getItem() instanceof MultiblockItem item) {
 				BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hit);
 				if (context.canPlace()) {
-					compare(level, ChamberBlueprint.PLAN, PlasmaCoreItem.target(context));
+					compare(level, item.plan(), item.target(context));
 				}
 				return;
 			}
@@ -121,9 +121,9 @@ public final class GhostRenderer {
 				continue;
 			}
 			if (cell.part().empty() || !state.canBeReplaced()) {
-				OBSTACLES.add(new Ghost(pos, cell));
+				OBSTACLES.add(new Ghost(pos, plan, cell));
 			} else {
-				missing.add(new Ghost(pos, cell));
+				missing.add(new Ghost(pos, plan, cell));
 				lowest = Math.min(lowest, cell.offset().getY());
 			}
 		}
@@ -160,7 +160,7 @@ public final class GhostRenderer {
 					}
 					PoseStack.Pose place = matrix.copy();
 					place.translate((float) (ghost.pos.getX() - camera.x), (float) (ghost.pos.getY() - camera.y), (float) (ghost.pos.getZ() - camera.z));
-					model(place, buffer, PartLook.of(ghost.cell, clock / CHOICE_TICKS), color);
+					model(place, buffer, PartLook.of(ghost.plan, ghost.cell, clock / CHOICE_TICKS), color);
 				}
 			});
 		}

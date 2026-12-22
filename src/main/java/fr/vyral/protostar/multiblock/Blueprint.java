@@ -19,15 +19,27 @@ public final class Blueprint {
 	 * @param outward the side of the block that looks away from the core
 	 */
 	public record Cell(BlockPos offset, Part part, Direction outward) {
+		public Cell(BlockPos offset, Part part) {
+			this(offset, part, outwardOf(offset));
+		}
 	}
 
+	private final String id;
+	private final double placingRange;
 	private final List<Cell> cells;
 	private final Long2ObjectMap<Cell> byOffset = new Long2ObjectOpenHashMap<>();
 	private final int reach;
 	private final int bottom;
 	private final int top;
 
-	private Blueprint(List<Cell> cells) {
+	/**
+	 * @param id           for the pages of the Observatory
+	 * @param placingRange how far from the player a part flies to its place, in blocks
+	 * @param cells        from the lowest layer to the highest one
+	 */
+	public Blueprint(String id, double placingRange, List<Cell> cells) {
+		this.id = id;
+		this.placingRange = placingRange;
 		this.cells = List.copyOf(cells);
 		int farthest = 0;
 		int lowest = 0;
@@ -47,7 +59,7 @@ public final class Blueprint {
 	 * Reads the layers from the bottom to the top, each one as rows from north to south. A dot is a cell that does not
 	 * belong to the plan, and the letter of the core gives the origin.
 	 */
-	public static Blueprint of(char core, Map<Character, Part> parts, String[]... layers) {
+	public static Blueprint of(String id, double placingRange, char core, Map<Character, Part> parts, String[]... layers) {
 		BlockPos origin = find(core, layers);
 		List<Cell> cells = new ArrayList<>();
 		for (int y = 0; y < layers.length; y++) {
@@ -60,12 +72,12 @@ public final class Blueprint {
 						if (part == null) {
 							throw new IllegalArgumentException("No part for the letter " + letter);
 						}
-						cells.add(new Cell(offset, part, outward(offset)));
+						cells.add(new Cell(offset, part));
 					}
 				}
 			}
 		}
-		return new Blueprint(cells);
+		return new Blueprint(id, placingRange, cells);
 	}
 
 	private static BlockPos find(char core, String[][] layers) {
@@ -81,7 +93,7 @@ public final class Blueprint {
 	}
 
 	/** Up or down right above and below the core, otherwise the horizontal side that is the farthest from it. */
-	private static Direction outward(BlockPos offset) {
+	private static Direction outwardOf(BlockPos offset) {
 		if (offset.getX() == 0 && offset.getZ() == 0) {
 			return offset.getY() < 0 ? Direction.DOWN : Direction.UP;
 		}
@@ -89,6 +101,14 @@ public final class Blueprint {
 			return offset.getX() < 0 ? Direction.WEST : Direction.EAST;
 		}
 		return offset.getZ() < 0 ? Direction.NORTH : Direction.SOUTH;
+	}
+
+	public String id() {
+		return id;
+	}
+
+	public double placingRange() {
+		return placingRange;
 	}
 
 	/** From the lowest layer to the highest one, which is the order in which a player builds. */

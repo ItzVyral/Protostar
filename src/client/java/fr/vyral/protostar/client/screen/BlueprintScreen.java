@@ -3,7 +3,6 @@ package fr.vyral.protostar.client.screen;
 import fr.vyral.protostar.client.multiblock.PartLook;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.Part;
-import fr.vyral.protostar.plasma.ChamberBlueprint;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,7 +107,7 @@ public final class BlueprintScreen extends Screen {
 		}
 		List<Need> needs = new ArrayList<>();
 		wanted.forEach((part, count) -> {
-			boolean socket = part == ChamberBlueprint.SOCKET;
+			boolean socket = part.choice();
 			// Casing is allowed in the crown, but it is no cooler: it would only blur the count.
 			List<Block> blocks = socket ? part.options().subList(0, part.options().size() - 1) : part.options();
 			int owned = 0;

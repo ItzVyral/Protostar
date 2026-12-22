@@ -2,7 +2,6 @@ package fr.vyral.protostar.client.multiblock;
 
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.Part;
-import fr.vyral.protostar.plasma.ChamberBlueprint;
 import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
 import java.util.ArrayList;
@@ -29,29 +28,29 @@ public final class PartLook {
 	}
 
 	/** @param turn which of the accepted blocks to show, when there are several */
-	public static BlockState of(Blueprint.Cell cell, int turn) {
+	public static BlockState of(Blueprint plan, Blueprint.Cell cell, int turn) {
 		List<Block> options = cell.part().options();
 		// Neighbours do not change together: a crown of many colours shows better that the choice is free.
-		int choices = cell.part() == ChamberBlueprint.SOCKET ? options.size() - 1 : options.size();
+		int choices = cell.part().choice() ? options.size() - 1 : options.size();
 		int index = choices <= 1 ? 0 : Math.floorMod(turn + cell.offset().getX() * 5 + cell.offset().getZ() * 3, choices);
 		BlockState state = options.get(index).defaultBlockState();
 		if (state.hasProperty(ChamberPortBlock.FACING)) {
 			state = state.setValue(ChamberPortBlock.FACING, cell.outward());
 		}
-		if (cell.part() == ChamberBlueprint.GLASS) {
+		if (cell.part().joins()) {
 			for (Direction side : Direction.values()) {
-				Blueprint.Cell neighbour = ChamberBlueprint.PLAN.at(cell.offset().relative(side));
-				state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), neighbour != null && neighbour.part() == ChamberBlueprint.GLASS);
+				Blueprint.Cell neighbour = plan.at(cell.offset().relative(side));
+				state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), neighbour != null && neighbour.part().joins());
 			}
-			Blueprint.Cell below = ChamberBlueprint.PLAN.at(cell.offset().below());
-			state = state.setValue(ChamberGlassBlock.FLOOR, below != null && (below.part() == ChamberBlueprint.CASING || below.part() == ChamberBlueprint.PORT));
+			Blueprint.Cell below = plan.at(cell.offset().below());
+			state = state.setValue(ChamberGlassBlock.FLOOR, below != null && !below.part().empty() && !below.part().joins());
 		}
 		return state;
 	}
 
 	/** The name of a part, or of the family when the player may choose. */
 	public static Component name(Part part) {
-		return part == ChamberBlueprint.SOCKET ? Component.translatable("screen.protostar.blueprint.socket") : part.options().getFirst().getName();
+		return part.choice() ? Component.translatable("screen.protostar.blueprint.socket") : part.options().getFirst().getName();
 	}
 
 	/** Every face of a block, kept until the resource packs change. */

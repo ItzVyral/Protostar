@@ -64,7 +64,7 @@ public final class BlueprintPicture extends PictureInPictureRenderer<BlueprintPi
 				PoseStack.Pose place = matrix.copy();
 				place.translate(cell.offset().getX(), cell.offset().getY(), cell.offset().getZ());
 				QuadInstance instance = new QuadInstance();
-				for (BakedQuad quad : PartLook.quads(PartLook.of(cell, turn))) {
+				for (BakedQuad quad : PartLook.quads(PartLook.of(state.plan, cell, turn))) {
 					// The same shades as in the world, whatever the angle of the picture.
 					float shade = switch (quad.direction()) {
 						case UP -> 1;
