@@ -52,7 +52,15 @@ public enum MachineKind {
 					new SlotSpec(SlotSpec.Role.OUTPUT, 63, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 117, 56)),
 			List.of(FaceMode.values()),
 			EnumSet.allOf(UpgradeType.class),
-			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.OXYGEN))));
+			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.OXYGEN)))),
+	/** The core of a multiblock: its sides are the ports around it. */
+	PLASMA_CHAMBER(100_000, 320, 0,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 74, 19), new SlotSpec(SlotSpec.Role.INPUT, 92, 19), new SlotSpec(SlotSpec.Role.INPUT, 74, 37), new SlotSpec(SlotSpec.Role.INPUT, 92, 37),
+					new SlotSpec(SlotSpec.Role.OUTPUT, 132, 19), new SlotSpec(SlotSpec.Role.OUTPUT, 150, 19), new SlotSpec(SlotSpec.Role.OUTPUT, 132, 37), new SlotSpec(SlotSpec.Role.OUTPUT, 150, 37)),
+			List.of(FaceMode.values()),
+			EnumSet.allOf(UpgradeType.class),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(ModFluids.HYDROGEN)), new TankSpec(TankSpec.Role.INPUT, 8, fluid -> fluid.isOf(Fluids.WATER)),
+					new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true)));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
 	private static final class Modes {

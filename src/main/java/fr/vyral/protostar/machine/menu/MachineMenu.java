@@ -41,6 +41,8 @@ public final class MachineMenu extends AbstractContainerMenu {
 	public static final int RESET_BUTTON = SIDES * 2;
 	/** Goes back to the list of the tablet. */
 	public static final int BACK_BUTTON = RESET_BUTTON + 1;
+	/** From here on, the buttons that only one kind of machine has. */
+	public static final int OWN_BUTTONS = 32;
 
 	private final MachineKind kind;
 	private final Container items;
@@ -110,6 +112,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 				case FUEL -> stack.has(DataComponents.COOKING_FUEL);
 				case INPUT -> kind == MachineKind.ROLLER_MILL ? ModRecipes.canMill(player.level(), stack)
 						: kind == MachineKind.CENTRIFUGE ? ModRecipes.canCentrifuge(player.level(), stack)
+						: kind == MachineKind.PLASMA_CHAMBER ? ModRecipes.canVaporize(player.level(), stack)
 						: player.level().recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack);
 			};
 		}
@@ -195,6 +198,9 @@ public final class MachineMenu extends AbstractContainerMenu {
 		if (remote && button == BACK_BUTTON && clicker instanceof ServerPlayer serverPlayer) {
 			TabletMenu.open(serverPlayer);
 			return true;
+		}
+		if (machine != null && button >= OWN_BUTTONS && clicker instanceof ServerPlayer serverPlayer) {
+			return machine.pressButton(serverPlayer, button - OWN_BUTTONS);
 		}
 		if (machine == null || button < 0 || button > RESET_BUTTON) {
 			return false;

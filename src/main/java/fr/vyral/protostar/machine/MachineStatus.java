@@ -30,7 +30,21 @@ public enum MachineStatus {
 	WAITING_WATER(Signal.OFF),
 	WAITING_OXYGEN(Signal.BLOCKED),
 	/** Runs, but at a third of its speed. */
-	UNBALANCED(Signal.ON);
+	UNBALANCED(Signal.ON),
+	/** A multiblock with holes in it: the value is the number of missing blocks. */
+	INCOMPLETE(Signal.BLOCKED),
+	LEVER_DOWN(Signal.OFF),
+	REDSTONE_STOP(Signal.OFF),
+	WAITING_HYDROGEN(Signal.BLOCKED),
+	PREHEATING(Signal.ON),
+	/** The value is the least temperature for what is inside. */
+	TOO_COLD(Signal.BLOCKED),
+	PLASMA_READY(Signal.ON),
+	VAPORIZING(Signal.ON),
+	DRY_JACKETS(Signal.BLOCKED),
+	/** The value is the time left, in seconds. */
+	OVERHEATING(Signal.BLOCKED),
+	RECOVERING(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 

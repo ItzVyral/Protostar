@@ -4,6 +4,7 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.item.ModuleItem;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
+import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
@@ -45,6 +46,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -171,6 +173,26 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		return 0;
 	}
 
+	/** More numbers for the interface of this machine alone, in an order that it chooses. */
+	protected int[] dials() {
+		return new int[0];
+	}
+
+	/** A button that only this machine has, numbered from 0. Returns whether it did something. */
+	public boolean pressButton(ServerPlayer player, int button) {
+		return false;
+	}
+
+	/** The block whose side is a side of this machine: itself, or a part of its wall. Null when there is none. */
+	protected @Nullable BlockPos facePos(Direction side) {
+		return worldPosition;
+	}
+
+	/** Tells the cables, the pipes and the rails that what may cross the sides has changed. */
+	protected void sidesChanged(Level level) {
+		level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+	}
+
 	// ---- Tick
 
 	public final void serverTick(ServerLevel level) {
@@ -207,9 +229,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	private void ejectItems(ServerLevel level) {
 		for (Direction side : Direction.values()) {
-			if (kind != MachineKind.BATTERY && face(side) == FaceMode.OUTPUT && hasOutput()) {
+			BlockPos wall = facePos(side);
+			if (wall != null && kind != MachineKind.BATTERY && face(side) == FaceMode.OUTPUT && hasOutput()) {
 				Storage<ItemVariant> own = ItemStorage.SIDED.find(level, worldPosition, getBlockState(), this, side);
-				Storage<ItemVariant> target = ItemStorage.SIDED.find(level, worldPosition.relative(side), side.getOpposite());
+				Storage<ItemVariant> target = Cluster.isPresent(level, wall.relative(side)) ? ItemStorage.SIDED.find(level, wall.relative(side), side.getOpposite()) : null;
 				if (own != null && target != null) {
 					StorageUtil.move(own, target, variant -> true, 16, null);
 				}
@@ -257,8 +280,12 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		int signal = comparatorSignal();
 		if (signal != comparatorSignal) {
 			comparatorSignal = signal;
-			level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+			comparatorChanged(level);
 		}
+	}
+
+	protected void comparatorChanged(ServerLevel level) {
+		level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
 	}
 
 	public int comparatorSignal() {
@@ -323,7 +350,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			faces = adapted;
 			setChanged();
 			if (level != null) {
-				level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+				sidesChanged(level);
 			}
 		}
 	}
@@ -428,6 +455,24 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	}
 
 	// ---- Items
+
+	/** Shares a stack with the empty lanes, so that a hopper on one side is enough to feed them all. Lanes are the first slots. */
+	protected final void spreadInputs(int lanes) {
+		for (int empty = 0; empty < lanes; empty++) {
+			if (!getItem(empty).isEmpty()) {
+				continue;
+			}
+			int fullest = -1;
+			for (int slot = 0; slot < lanes; slot++) {
+				if (getItem(slot).getCount() > 1 && (fullest < 0 || getItem(slot).getCount() > getItem(fullest).getCount())) {
+					fullest = slot;
+				}
+			}
+			if (fullest >= 0) {
+				setItem(empty, getItem(fullest).split(getItem(fullest).getCount() / 2));
+			}
+		}
+	}
 
 	protected final boolean canFit(ItemStack result, int slot) {
 		ItemStack current = items.get(slot);
@@ -536,7 +581,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	// ---- Saving
 
 	/** Cheaper than setChanged: energy moves every tick and must not wake the neighbours. */
-	private void markUnsaved() {
+	protected final void markUnsaved() {
 		if (level != null) {
 			level.blockEntityChanged(worldPosition);
 		}
@@ -746,7 +791,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	public MachineView view() {
 		return new MachineView(energy.amount(), energy.capacity(), energyRate(), intensity(), secondaryGauge(), progress(), status, statusValue, faces,
-				tanks.stream().map(tank -> new MachineView.TankView(tank.variant, tank.amount, tank.getCapacity())).toList());
+				tanks.stream().map(tank -> new MachineView.TankView(tank.variant, tank.amount, tank.getCapacity())).toList(), dials());
 	}
 
 	public MachineKind kind() {

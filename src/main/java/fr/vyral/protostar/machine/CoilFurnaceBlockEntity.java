@@ -36,7 +36,7 @@ public final class CoilFurnaceBlockEntity extends PoweredMachineBlockEntity {
 
 	@Override
 	protected void work(ServerLevel level) {
-		spreadInputs();
+		spreadInputs(LANES);
 		int cooking = 0;
 		MachineStatus trouble = MachineStatus.WAITING_INPUT;
 		for (Lane lane : lanes) {
@@ -59,24 +59,6 @@ public final class CoilFurnaceBlockEntity extends PoweredMachineBlockEntity {
 			}
 		}
 		reportDriving();
-	}
-
-	/** Shares a stack with the empty lanes, so that a hopper on one side is enough to feed all three. */
-	private void spreadInputs() {
-		for (int empty = 0; empty < LANES; empty++) {
-			if (!getItem(empty).isEmpty()) {
-				continue;
-			}
-			int fullest = -1;
-			for (int slot = 0; slot < LANES; slot++) {
-				if (getItem(slot).getCount() > 1 && (fullest < 0 || getItem(slot).getCount() > getItem(fullest).getCount())) {
-					fullest = slot;
-				}
-			}
-			if (fullest >= 0) {
-				setItem(empty, getItem(fullest).split(getItem(fullest).getCount() / 2));
-			}
-		}
 	}
 
 	private final class Lane {

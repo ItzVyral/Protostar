@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Block;
 import team.reborn.energy.api.EnergyStorage;
 
 /** Says in one line what the machine is for, and what it kept when it was broken. */
-public final class MachineBlockItem extends BlockItem {
+public class MachineBlockItem extends BlockItem {
 	public MachineBlockItem(Block block, Properties properties) {
 		super(block, properties);
 	}

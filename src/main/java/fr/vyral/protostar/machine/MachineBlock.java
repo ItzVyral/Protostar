@@ -4,6 +4,7 @@ import fr.vyral.protostar.gadget.GloveCharging;
 import fr.vyral.protostar.gadget.JetpackItem;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.registry.ModTags;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.core.BlockPos;
@@ -38,7 +39,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /** The block of every machine. Its shape is given facing north, and turned with the block. */
-public final class MachineBlock extends BaseEntityBlock {
+public class MachineBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final EnumProperty<Signal> SIGNAL = EnumProperty.create("signal", Signal.class);
 
@@ -100,7 +101,7 @@ public final class MachineBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (stack.is(ModItems.GRAVITY_GLOVE) && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine.kind().maxExtract() > 0) {
+		if (stack.is(ModTags.CHARGEABLE) && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine.kind().maxExtract() > 0) {
 			if (player instanceof ServerPlayer serverPlayer) {
 				GloveCharging.charge(serverPlayer, hand, machine);
 			}

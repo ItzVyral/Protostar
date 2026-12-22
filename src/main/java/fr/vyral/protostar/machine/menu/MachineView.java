@@ -10,8 +10,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 /** A snapshot of a machine for the player who has its interface open. */
-public record MachineView(long energy, long capacity, int rate, float intensity, float secondary, float[] progress, MachineStatus status, int statusValue, FaceLayout faces, List<TankView> tanks) {
+public record MachineView(long energy, long capacity, int rate, float intensity, float secondary, float[] progress, MachineStatus status, int statusValue, FaceLayout faces, List<TankView> tanks, int[] dials) {
 	public record TankView(FluidVariant fluid, long amount, long capacity) {
+	}
+
+	/** One of the numbers that only this machine has, or 0. */
+	public int dial(int index) {
+		return index < dials.length ? dials[index] : 0;
 	}
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, MachineView> STREAM_CODEC = StreamCodec.of(MachineView::write, MachineView::read);
@@ -35,6 +40,7 @@ public record MachineView(long energy, long capacity, int rate, float intensity,
 			buffer.writeVarLong(tank.amount);
 			buffer.writeVarLong(tank.capacity);
 		}
+		buffer.writeVarIntArray(view.dials);
 	}
 
 	private static MachineView read(RegistryFriendlyByteBuf buffer) {
@@ -54,14 +60,14 @@ public record MachineView(long energy, long capacity, int rate, float intensity,
 		for (int left = buffer.readByte(); left > 0; left--) {
 			tanks.add(new TankView(FluidVariant.PACKET_CODEC.decode(buffer), buffer.readVarLong(), buffer.readVarLong()));
 		}
-		return new MachineView(energy, capacity, rate, intensity, secondary, progress, status, statusValue, faces, tanks);
+		return new MachineView(energy, capacity, rate, intensity, secondary, progress, status, statusValue, faces, tanks, buffer.readVarIntArray(32));
 	}
 
 	@Override
 	public boolean equals(Object other) {
 		return other instanceof MachineView that && energy == that.energy && capacity == that.capacity && rate == that.rate && intensity == that.intensity
 				&& secondary == that.secondary && Arrays.equals(progress, that.progress) && status == that.status && statusValue == that.statusValue
-				&& faces.equals(that.faces) && tanks.equals(that.tanks);
+				&& faces.equals(that.faces) && tanks.equals(that.tanks) && Arrays.equals(dials, that.dials);
 	}
 
 	@Override
