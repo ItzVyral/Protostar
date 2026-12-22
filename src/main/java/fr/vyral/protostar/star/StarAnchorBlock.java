@@ -3,6 +3,7 @@ package fr.vyral.protostar.star;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.MultiblockCore;
 import fr.vyral.protostar.multiblock.PartPlacer;
 import java.util.function.Supplier;
@@ -55,5 +56,6 @@ public final class StarAnchorBlock extends MachineBlock {
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
 		StarIndex.fade(level, pos);
+		StarAnchorBlockEntity.darkenHeads(level, pos);
 	}
 }

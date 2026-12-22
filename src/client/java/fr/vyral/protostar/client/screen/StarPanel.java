@@ -16,6 +16,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -98,7 +99,7 @@ final class StarPanel {
 			graphics.fill(middleX, middleY, middleX + 1, middleY + 1, 0xFFFFF7DC);
 			return;
 		}
-		ClientStar star = nearest();
+		ClientStar star = starOf(view);
 		if (star != null) {
 			var look = StarPicture.look(star.view());
 			float radius = 8 + 5.5F * dial(view, StarAnchorBlockEntity.DIAL_MASS) / 1_000F;
@@ -106,9 +107,9 @@ final class StarPanel {
 		}
 	}
 
-	private static ClientStar nearest() {
-		var player = Minecraft.getInstance().player;
-		return player == null ? null : ClientStars.nearest(player.position());
+	/** The star of this very anchor. */
+	private static ClientStar starOf(MachineView view) {
+		return ClientStars.at(new BlockPos(dial(view, StarAnchorBlockEntity.DIAL_PLACE), dial(view, StarAnchorBlockEntity.DIAL_PLACE + 1), dial(view, StarAnchorBlockEntity.DIAL_PLACE + 2)));
 	}
 
 	/** Pictures ignore the pose of the interface: they need real coordinates. */
@@ -276,7 +277,7 @@ final class StarPanel {
 	}
 
 	private static void explainStar(List<Component> lines, MachineView view) {
-		ClientStar star = nearest();
+		ClientStar star = starOf(view);
 		if (star != null && !star.view().name().isEmpty()) {
 			lines.add(Component.literal(star.view().name()).withStyle(ChatFormatting.GOLD));
 		}

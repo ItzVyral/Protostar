@@ -83,6 +83,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	public static final int DIAL_STAGE = 13;
 	/** Three more stocks for the ignition, each out of a thousand. */
 	public static final int DIAL_READY = 14;
+	/** Where it stands, on three dials: the interface looks for its star in the sky. */
+	public static final int DIAL_PLACE = 17;
 
 	private static final long MILLIBUCKET = FluidConstants.BUCKET / 1000;
 	private static final int PUBLISH_INTERVAL = 10;
@@ -252,7 +254,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	private StarView view(ServerLevel level, StarState star) {
-		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), level.getGameTime() - star.age(), star.seed(),
+		// Nothing is counted from the start of a quiet life: it must not look new after every sleep.
+		boolean same = star.phase() == StarPhase.BURNING && shown != null && shown.phase() == StarPhase.BURNING;
+		long since = same ? shown.since() : level.getGameTime() - star.age();
+		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), since, star.seed(),
 				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep);
 	}
 
@@ -574,8 +579,21 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 	}
 
+	/** Its anchor is gone: nothing holds anything any more. */
+	public static void darkenHeads(ServerLevel level, BlockPos anchor) {
+		for (int pylon = 0; pylon < Pylons.COUNT; pylon++) {
+			BlockPos head = Pylons.head(anchor, pylon);
+			if (Cluster.isPresent(level, head) && level.getBlockState(head).getBlock() instanceof PylonHeadBlock) {
+				setHead(level, head, level.getBlockState(head).getValue(PylonHeadBlock.PRIMED), false);
+			}
+		}
+	}
+
 	private void setHead(ServerLevel level, int pylon, boolean primed, boolean lit) {
-		BlockPos head = Pylons.head(worldPosition, pylon);
+		setHead(level, Pylons.head(worldPosition, pylon), primed, lit);
+	}
+
+	private static void setHead(ServerLevel level, BlockPos head, boolean primed, boolean lit) {
 		BlockState state = Cluster.isPresent(level, head) ? level.getBlockState(head) : null;
 		if (state == null || !(state.getBlock() instanceof PylonHeadBlock)) {
 			return;
@@ -841,7 +859,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				lit ? (int) Math.round(StarBalance.settledKelvin(star.stage(), star.mass(), squeeze, helium && tanks.get(HELIUM).amount > 0) / 10) * 10 : 0,
 				lit ? (int) Math.ceil(wantedField) : 0, (int) light(), ampoules, lit ? star.stage().ordinal() : 0,
 				(int) Math.min(1_000, energy.amount() * 1_000 / IGNITION_ENERGY), (int) Math.min(1_000, tanks.get(HYDROGEN).amount * 1_000 / (IGNITION_HYDROGEN * FluidConstants.BUCKET)),
-				(int) Math.min(1_000, tanks.get(HELIUM).amount * 1_000 / (IGNITION_HELIUM * FluidConstants.BUCKET))};
+				(int) Math.min(1_000, tanks.get(HELIUM).amount * 1_000 / (IGNITION_HELIUM * FluidConstants.BUCKET)),
+				worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()};
 	}
 
 	/** The settings travel with the anchor. The star does not: it stays in the sky, or it goes. */
