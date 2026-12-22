@@ -49,7 +49,7 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 
 	@Override
 	protected @Nullable Storage<FluidVariant> find(BlockPos pos, BlockState state, Direction side) {
-		return FluidStorage.SIDED.find(level, pos, state, null, side);
+		return state.hasBlockEntity() ? FluidStorage.SIDED.find(level, pos, state, null, side) : null;
 	}
 
 	@Override
