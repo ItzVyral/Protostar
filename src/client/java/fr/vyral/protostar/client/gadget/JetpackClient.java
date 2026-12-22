@@ -98,7 +98,7 @@ public final class JetpackClient {
 			player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), ModSounds.THRUST, SoundSource.PLAYERS, state.thrusting() ? 0.5F : 0.22F,
 					state.thrusting() ? 1 + random.nextFloat() * 0.1F : 0.75F, false);
 		}
-		if (!ProtostarConfig.get().animations() || !state.thrusting() && player.tickCount % 2 == 1) {
+		if (!ProtostarConfig.get().animations() || !state.thrusting() && player.tickCount % 4 != 0) {
 			return;
 		}
 		double yaw = Math.toRadians(player.yBodyRot);
