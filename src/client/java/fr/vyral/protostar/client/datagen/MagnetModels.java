@@ -51,19 +51,24 @@ final class MagnetModels {
 		model.box(out, in, z1, in, 16 - in, z2, box -> box.all("coil").without(Direction.UP, Direction.DOWN));
 		model.box(16 - in, in, z1, 16 - out, 16 - in, z2, box -> box.all("coil").without(Direction.UP, Direction.DOWN));
 		double middle = (z1 + z2) / 2;
-		light(model, 6, 16 - in - 0.4, middle - 0.75, 10, 16 - in, middle + 0.75);
-		light(model, 6, in, middle - 0.75, 10, in + 0.4, middle + 0.75);
-		light(model, in, 6, middle - 0.75, in + 0.4, 10, middle + 0.75);
-		light(model, 16 - in - 0.4, 6, middle - 0.75, 16 - in, 10, middle + 0.75);
+		railLight(model, 6, 16 - in - 0.4, middle - 0.75, 10, 16 - in, middle + 0.75);
+		railLight(model, 6, in, middle - 0.75, 10, in + 0.4, middle + 0.75);
+		railLight(model, in, 6, middle - 0.75, in + 0.4, 10, middle + 0.75);
+		railLight(model, 16 - in - 0.4, 6, middle - 0.75, 16 - in, 10, middle + 0.75);
 		// A thread of light also runs outside, so that a line of rails reads from afar.
-		light(model, 7, 16 - out, middle - 0.75, 9, 16 - out + 0.3, middle + 0.75);
-		light(model, 7, out - 0.3, middle - 0.75, 9, out, middle + 0.75);
-		light(model, out - 0.3, 7, middle - 0.75, out, 9, middle + 0.75);
-		light(model, 16 - out, 7, middle - 0.75, 16 - out + 0.3, 9, middle + 0.75);
+		railLight(model, 7, 16 - out, middle - 0.75, 9, 16 - out + 0.3, middle + 0.75);
+		railLight(model, 7, out - 0.3, middle - 0.75, 9, out, middle + 0.75);
+		railLight(model, out - 0.3, 7, middle - 0.75, out, 9, middle + 0.75);
+		railLight(model, 16 - out, 7, middle - 0.75, 16 - out + 0.3, 9, middle + 0.75);
 	}
 
 	private static void light(BoxModel model, double x1, double y1, double z1, double x2, double y2, double z2) {
 		model.box(x1, y1, z1, x2, y2, z2, box -> box.all("light").glowing(15));
+	}
+
+	/** Half asleep, so that the flash of what flies by stands out in the dark. */
+	private static void railLight(BoxModel model, double x1, double y1, double z1, double x2, double y2, double z2) {
+		model.box(x1, y1, z1, x2, y2, z2, box -> box.all("light").glowing(6));
 	}
 
 	// ---- Rails
@@ -112,7 +117,7 @@ final class MagnetModels {
 		model.box(4.5, 7.25, 3.25, 11.5, 8.75, 4.25, "rod");
 		model.box(7.25, 4.5, 3.25, 8.75, 11.5, 4.25, "rod");
 		model.box(5.75, 5.75, 2.75, 10.25, 10.25, 4.5, box -> box.all("coil").drawnAt(0, 0, 0));
-		light(model, 6.75, 6.75, 2.5, 9.25, 9.25, 4.75);
+		railLight(model, 6.75, 6.75, 2.5, 9.25, 9.25, 4.75);
 		return model;
 	}
 

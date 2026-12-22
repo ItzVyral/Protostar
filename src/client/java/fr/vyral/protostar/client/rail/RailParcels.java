@@ -28,6 +28,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,6 +42,8 @@ import org.jspecify.annotations.Nullable;
 public final class RailParcels {
 	private static final double VIEW_DISTANCE = 64;
 	private static final int SOUND_INTERVAL = 6;
+	/** Items on rails always give this much light, or nobody would see them at night. */
+	private static final int PARCEL_LIGHT = 12;
 	private static final Int2ObjectMap<Moving> PARCELS = new Int2ObjectLinkedOpenHashMap<>();
 	private static final List<Drawn> DRAWN = new ArrayList<>();
 	private static @Nullable ClientLevel level;
@@ -115,7 +118,7 @@ public final class RailParcels {
 		}
 	}
 
-	private record Drawn(ItemStackRenderState model, int copies, Vec3 position, float angle, int light, @Nullable BlockPos hoop, Direction.Axis axis, float glow) {
+	private record Drawn(ItemStackRenderState model, int copies, Vec3 position, float angle, float size, int light, @Nullable BlockPos hoop, Direction.Axis axis, float glow) {
 	}
 
 	private RailParcels() {
@@ -187,9 +190,17 @@ public final class RailParcels {
 			Direction exit = parcel.exit();
 			float passing = 1 - Math.abs((parcel.progress + partialTick) / Parcel.STEPS - 0.5F) * 2.4F;
 			boolean straight = exit != null && exit == parcel.entry.getOpposite() && context.level().getBlockState(parcel.pos).getBlock().getClass() == RailBlock.class;
-			DRAWN.add(new Drawn(parcel.model, parcel.stack.getCount() > 4 ? 3 : parcel.stack.getCount() > 1 ? 2 : 1, parcel.position(partialTick).add(parcel.slide), (time * 2.5F + parcel.seed * 47) % 360,
-					LightCoordsUtil.getLightCoords(context.level(), parcel.pos), straight && passing > 0 ? parcel.pos : null, parcel.entry.getAxis(), Math.max(0, passing)));
+			Vec3 position = parcel.position(partialTick).add(parcel.slide);
+			boolean solid = parcel.model.usesBlockLight();
+			int light = LightCoordsUtil.lightCoordsWithEmission(LightCoordsUtil.getLightCoords(context.level(), parcel.pos), PARCEL_LIGHT);
+			DRAWN.add(new Drawn(parcel.model, parcel.stack.getCount() > 4 ? 3 : parcel.stack.getCount() > 1 ? 2 : 1, position, solid ? (time * 2.5F + parcel.seed * 47) % 360 : facing(position, camera, time, parcel.seed),
+					solid ? 0.6F : 0.42F, light, straight && passing > 0 ? parcel.pos : null, parcel.entry.getAxis(), Math.max(0, passing)));
 		}
+	}
+
+	/** Flat items would vanish each time they turn edge-on: they face the camera, and only sway. */
+	private static float facing(Vec3 position, Vec3 camera, float time, int seed) {
+		return (float) Math.toDegrees(Math.atan2(camera.x - position.x, camera.z - position.z)) + 180 + 25 * Mth.sin(time * 0.1F + seed);
 	}
 
 	private static void submit(LevelSubmitContext context) {
@@ -203,7 +214,7 @@ public final class RailParcels {
 			pose.pushPose();
 			pose.translate(drawn.position.x - camera.x, drawn.position.y - camera.y, drawn.position.z - camera.z);
 			pose.rotateDegrees(Axis.YP, drawn.angle);
-			pose.scale(0.42F, 0.42F, 0.42F);
+			pose.scale(drawn.size, drawn.size, drawn.size);
 			for (int copy = 0; copy < drawn.copies; copy++) {
 				pose.pushPose();
 				pose.translate(copy * 0.16F - 0.08F * (drawn.copies - 1), copy % 2 * 0.1F, copy * 0.14F - 0.07F * (drawn.copies - 1));
