@@ -4,19 +4,22 @@ import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
 import fr.vyral.protostar.registry.ModBlocks;
+import java.util.HashMap;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -25,6 +28,8 @@ import team.reborn.energy.api.EnergyStorage;
 /** Cases that players will meet sooner or later: things on the walls, players who leave, parts placed in a strange order. */
 public class ChamberReviewGameTest {
 	private static final BlockPos CORE = new BlockPos(3, 2, 3);
+	/** How many arenas need each chunk: two of them may stand one above the other. */
+	private static final Map<ChunkPos, Integer> AWAKE = new HashMap<>();
 
 	/** A stone floor in the sky, far from the other tests, in chunks that stay awake. */
 	record Arena(ServerLevel level, BlockPos core) {
@@ -37,12 +42,17 @@ public class ChamberReviewGameTest {
 			return arena;
 		}
 
-		/** A test only moves the entities of its own chunk: whatever flies further would hang in the air. */
+		/**
+		 * A test only moves the entities of its own chunk: whatever flies further would hang in the air. This asks for more in
+		 * its own name. Chunks that are "forced" belong to the tests next door, which would never start without them.
+		 */
 		private void awake(boolean awake) {
-			for (int x = -1; x <= 1; x++) {
-				for (int z = -1; z <= 1; z++) {
-					level.setChunkForced(SectionPos.blockToSectionCoord(core.getX()) + x, SectionPos.blockToSectionCoord(core.getZ()) + z, awake);
-				}
+			ChunkPos chunk = ChunkPos.containing(core);
+			int users = AWAKE.merge(chunk, awake ? 1 : -1, Integer::sum);
+			if (awake && users == 1) {
+				level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, chunk, 3);
+			} else if (!awake && users == 0) {
+				level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, chunk, 3);
 			}
 		}
 
