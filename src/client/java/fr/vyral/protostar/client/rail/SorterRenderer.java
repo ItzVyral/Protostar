@@ -49,7 +49,9 @@ public final class SorterRenderer implements BlockEntityRenderer<SorterBlockEnti
 		BlockEntityRenderer.super.extractRenderState(sorter, state, partialTick, camera, breaking);
 		state.time = ProtostarConfig.get().animations() ? sorter.getLevel().getGameTime() % 72000 + partialTick : 0;
 		List<ItemStack> examples = sorter.samples().stream().filter(stack -> !stack.isEmpty()).toList();
-		ItemStack shown = examples.isEmpty() ? ItemStack.EMPTY : examples.get((int) (state.time / TURN) % examples.size());
+		// It floats above the sorter: a rail or a chest in that place would hide half of it.
+		boolean hidden = examples.isEmpty() || !sorter.getLevel().getBlockState(sorter.getBlockPos().above()).isAir();
+		ItemStack shown = hidden ? ItemStack.EMPTY : examples.get((int) (state.time / TURN) % examples.size());
 		itemModels.updateForTopItem(state.example, shown, ItemDisplayContext.GROUND, sorter.getLevel(), null, 0);
 	}
 
@@ -58,7 +60,7 @@ public final class SorterRenderer implements BlockEntityRenderer<SorterBlockEnti
 		TextureAtlasSprite light = Shapes3D.sprite("magnet_light");
 		TextureAtlasSprite crystal = Shapes3D.sprite("resonance_crystal");
 		for (int ring = 0; ring < 2; ring++) {
-			float half = ring == 0 ? 4.9F : 4;
+			float half = ring == 0 ? 3.9F : 3.1F;
 			pose.pushPose();
 			pose.translate(0.5F, 0.5F, 0.5F);
 			pose.rotateDegrees(ring == 0 ? Axis.YP : Axis.XP, state.time * (ring == 0 ? 2.2F : -1.7F));
