@@ -46,7 +46,11 @@ public final class JetpackFlight {
 
 	/** Shared by both sides, so that the client never flies on fuel the server does not see. */
 	public static Mode mode(Player player, ItemStack jetpack, boolean jump) {
-		if (jetpack.isEmpty() || player.onGround() || player.getAbilities().flying || player.isFallFlying() || player.isPassenger() || player.isInWater() || player.isSpectator()) {
+		return mode(player, jetpack, jump, player.onGround());
+	}
+
+	private static Mode mode(Player player, ItemStack jetpack, boolean jump, boolean grounded) {
+		if (jetpack.isEmpty() || grounded ||player.getAbilities().flying || player.isFallFlying() || player.isPassenger() || player.isInWater() || player.isSpectator()) {
 			return Mode.OFF;
 		}
 		JetpackState state = JetpackItem.state(jetpack);
@@ -66,10 +70,12 @@ public final class JetpackFlight {
 	static void tick(ServerPlayer player) {
 		ItemStack jetpack = JetpackItem.wornBy(player);
 		if (jetpack.isEmpty()) {
-			PENDING.remove(player);
+			// What is not written yet is kept, and paid by the next jetpack worn.
 			return;
 		}
-		Mode mode = mode(player, jetpack, player.getLastClientInput().jump());
+		// "On the ground" comes from the client: believed only with something within one block below, wide enough for any lag.
+		boolean grounded = player.onGround() && !player.level().noCollision(player, player.getBoundingBox().expandTowards(0, -1, 0));
+		Mode mode = mode(player, jetpack, player.getLastClientInput().jump(), grounded);
 		int burnt = PENDING.getOrDefault(player, 0) + (mode == Mode.THRUST ? THRUST_USE : mode == Mode.HOVER ? HOVER_USE : 0);
 		boolean thrusting = mode == Mode.THRUST;
 		JetpackState state = JetpackItem.state(jetpack);
