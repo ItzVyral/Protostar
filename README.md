@@ -4,7 +4,7 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 
 ![Une petite usine, la nuit](docs/images/factory.png)
 
-> Mod en cours de développement. Les quatre premiers paliers, **Étincelle**, **Pression**, **Magnétisme** et **Plasma**, sont jouables.
+> Mod en cours de développement. Les cinq premiers paliers, **Étincelle**, **Pression**, **Magnétisme**, **Plasma** et **Allumage**, sont jouables.
 
 ## Palier 1 : Étincelle
 
@@ -54,6 +54,17 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Lance à plasma** : un rayon qui fond la roche, cuit ce qu'elle abat, et surchauffe si on insiste.
 
 ![La lance à plasma perce un mur](docs/images/plasma_lance.png)
+
+## Palier 5 : Allumage
+
+![Une naine jaune au-dessus d'une base, la nuit](docs/images/star.png)
+
+- **L'anneau** : huit pylônes autour de ta base, et une ancre au milieu. Clique l'ancre avec les pièces, elles volent à leur place.
+- **L'allumage** : 28 secondes. Les pylônes s'éveillent, le ciel s'éteint, le silence tombe. Puis la lumière.
+- **Ton étoile est vivante** : nourris-la d'hydrogène, serre-la pour la chauffer, jette-lui ce que tu veux. Le charbon la nourrit, l'or la calme, le fer l'étouffe. Les creepers passent très bien.
+- **De la braise à la naine jaune** : sa couleur éclaire tout le paysage, et aucun monstre ne naît sous une étoile dorée.
+- **Les lentilles stellaires** changent sa lumière en énergie et l'envoient en rayon, sans câble.
+- **Et si elle s'échappe ?** 75 secondes d'alarme, trois façons de la rattraper. Sinon, seul l'anneau casse.
 
 ## Versions
 

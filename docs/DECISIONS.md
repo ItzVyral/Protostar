@@ -2,6 +2,53 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 5 : Allumage (22/12/2026)
+
+### Anneau et ancre
+
+- **Huit pylônes à 16 blocs, l'étoile 22 blocs au-dessus de l'ancre** : toute une base tient entre les deux. Les pylônes n'ont pas besoin de toucher le sol.
+- **Tout est dans l'ancre.** Tant qu'une étoile brûle, elle ne se mine pas et résiste aux explosions.
+- **Un anneau à moitié endormi fige tout** : masse, température, stabilité, compte à rebours. Un pylône dans un chunk endormi n'est jamais compté comme cassé.
+- **Aucun chunk gardé éveillé en permanence.** Seuls l'allumage et l'effondrement tiennent leurs chunks, quelques secondes.
+- **L'étoile ne passe pas par son chunk pour être vue** : `StarIndex` garde une image de chaque étoile par dimension, envoyée à tous les joueurs. L'ancre garde la vérité.
+
+### L'étoile (`StarBalance`)
+
+- **Trois équilibres, pas trois barres.** L'hydrogène décide de la masse où elle s'arrête, le réglage et la masse décident de sa température, le champ décide de sa stabilité. Des aiguilles montrent où tout cela va.
+- **La plus petite étoile rapporte déjà un peu plus qu'elle ne coûte.** Une naine jaune de masse 100 vaut environ 45 générateurs.
+- **La naine jaune se mérite** : masse 40 et 7 000 K, avec de l'hélium et une étreinte risquée, ou bien une masse de 69 sans hélium.
+- **Un repas se digère lentement**, même un coffre entier : aucun saut de valeur.
+- **Le format est versionné**, et un stade ou une phase inconnus se chargent quand même.
+
+### Allumage (`Ignition`, `StarCues`, `StarShow`)
+
+- **Le serveur ne dit que l'heure du début**, chaque joueur joue le spectacle seul. Celui qui arrive au milieu le rejoint où il en est.
+- **Tout est payé en un seul tick, à la naissance.** Avant, tout est revérifié à chaque tick : si une pièce manque, rien n'est perdu.
+
+### Ce qu'elle mange
+
+- **Des fichiers de données** (`star_food`), connus aussi des clients pour les infobulles. `/reload` ne les relit pas : il faut relancer le monde.
+- **Elle recrache ce qui appartient à quelqu'un** : boîtes et machines pleines, animaux apprivoisés, créatures nommées ou en laisse, villageois, trident, livres écrits, cartes. Les cadres et les tableaux ne sont jamais touchés.
+
+### Lumière
+
+- **La lentille partage, elle ne multiplie pas.** Ajouter des lentilles permet d'aller plus loin, pas de gagner plus. Un rayon perd un dixième à chaque relais.
+- **Une étoile qui éclaire son ancre se tient toute seule** : c'est voulu, et mérité.
+
+### Accident
+
+- **75 secondes d'alarme, toujours entières** : elles repartent de zéro si l'anneau dort, si personne n'est à moins de 96 blocs, ou après un rechargement. La soupape marche jusqu'au bout.
+- **Les blocs qui s'envolent n'ont jamais quitté le monde.** Seules les images des joueurs le montrent. Un arrêt en plein milieu n'a donc rien à réparer.
+- **Par défaut, seuls les 8 têtes et les 8 bobines du haut sautent.** L'ancre garde tout. Les vrais cratères sont une option (`starTerrainDamage`), qui épargne les blocs à contenu.
+
+### Rendu
+
+- **Un vrai volume, pas une image tournée vers le joueur** : une boule découpée en pixels carrés, dessinée par nos shaders (`star.fsh`). Sous la croûte, une couche plus profonde glisse quand on marche : c'est ce qui donne la profondeur.
+- **La lumière sur le paysage remplace la couleur du ciel** dans la table de lumière du jeu (`StarSky`), sans mixin et sans recalculer un seul chunk. Les grottes restent noires. Les monstres ne la voient pas, d'où `QuietNights`.
+- **Au-delà de la distance d'affichage, l'étoile est dessinée plus près et plus petite** : à l'œil, c'est la même chose.
+- **Mode simplifié** (`starQuality`) : aucun de nos shaders, choisi seul avec les graphismes rapides du jeu.
+- **Confort** : `flashes`, `flashStrength`, `shakes`, `starLight`, et l'option du jeu qui cache les éclairs.
+
 ## Phase 4 : Plasma (22/12/2026)
 
 ### Multiblocs (`multiblock/`)
