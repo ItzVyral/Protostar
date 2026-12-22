@@ -1,7 +1,10 @@
 package fr.vyral.protostar.test;
 
 import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
+import fr.vyral.protostar.machine.FaceLayout;
+import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.FluidTankBlockEntity;
+import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModFluids;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -33,10 +36,26 @@ public class TankFillingGameTest {
 
 	@GameTest(maxTicks = 300)
 	public void twoGasesFillTwoEmptyTanks(GameTestHelper helper) {
+		fillsBothTanks(helper, FaceLayout.OPEN);
+	}
+
+	/** Such a tank gives nothing back, yet it must not be mistaken for a machine that asks for a gas. */
+	@GameTest(maxTicks = 300)
+	public void twoGasesFillTwoTanksSetToInput(GameTestHelper helper) {
+		FaceLayout input = FaceLayout.OPEN;
+		for (RelativeSide side : RelativeSide.values()) {
+			input = input.with(side, FaceMode.INPUT);
+		}
+		fillsBothTanks(helper, input);
+	}
+
+	private static void fillsBothTanks(GameTestHelper helper, FaceLayout faces) {
 		helper.setBlock(1, 1, 1, ModBlocks.ELECTROLYZER);
 		pipes(helper, 2, 4);
 		FluidTankBlockEntity first = tank(helper, 5, 1, 1);
 		FluidTankBlockEntity second = tank(helper, 3, 1, 2);
+		first.setFaces(faces);
+		second.setFaces(faces);
 		ElectrolyzerBlockEntity machine = helper.getBlockEntity(new BlockPos(1, 1, 1), ElectrolyzerBlockEntity.class);
 		machine.energy().setAmount(machine.energy().capacity());
 		machine.tanks().get(ElectrolyzerBlockEntity.WATER).produce(FluidVariant.of(Fluids.WATER), BUCKET / 2);

@@ -1,5 +1,6 @@
 package fr.vyral.protostar.pipe;
 
+import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.network.BlockNetwork;
 import fr.vyral.protostar.network.Budget;
 import fr.vyral.protostar.network.FairShare;
@@ -122,7 +123,12 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 			} else if (gives) {
 				(holds(endpoint.storage(), fluid) ? tanks : producers).add(endpoint);
 			} else if (takes) {
-				(holds(endpoint.storage(), fluid) ? emptyTanks : consumers).add(endpoint);
+				// A tank of ours set to input gives nothing back, so its block is what tells it apart.
+				if (!(level.getBlockEntity(endpoint.pos()) instanceof FluidTankBlockEntity) && !holds(endpoint.storage(), fluid)) {
+					consumers.add(endpoint);
+				} else {
+					(endpoint.storage().nonEmptyViews().iterator().hasNext() ? tanks : emptyTanks).add(endpoint);
+				}
 			}
 		}
 		long before = budget.left;
