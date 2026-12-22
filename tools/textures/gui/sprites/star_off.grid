@@ -1,4 +1,6 @@
-// Stars of the Observatory, 13x13.
+// Stars of the Observatory, 13x13. Lighter than the crust of the sleeping star, which they often cross.
+color e #8FA3BD
+color d #5B7090
 grid
 _____________
 ______e______

@@ -213,7 +213,7 @@ public final class ObservatoryScreen extends Screen {
 		} else {
 			int shift = open ? (int) (Util.getMillis() / 120 % 6) : 0;
 			for (int step = shift - 6; step < length; step += 6) {
-				graphics.fill(Math.max(0, step), 0, Math.clamp(step + 3, 0, length), 1, open ? 0xFF2BA9D1 : 0xFF2A3553);
+				graphics.fill(Math.max(0, step), 0, Math.clamp(step + 3, 0, length), 1, open ? 0xFF2BA9D1 : 0xFF5B7090);
 			}
 		}
 		graphics.pose().popMatrix();
