@@ -14,6 +14,10 @@ import net.minecraft.server.level.ServerPlayer;
 /** The machines of the Pressure tier, and a real flight with the jetpack. */
 @SuppressWarnings("UnstableApiUsage")
 public class PressureClientGameTest implements FabricClientGameTest {
+	private static final String FLUIDS_VIEW = "-13.5 -57.6 11.2 0 28";
+	/** The mode OUTPUT on the six sides. */
+	private static final int ALL_OUTPUT = 74_898;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		ProtostarClientGameTest.useFrench(context);
@@ -32,9 +36,15 @@ public class PressureClientGameTest implements FabricClientGameTest {
 			ProtostarClientGameTest.picture(context, server, "p2-tanks", "-0.6 -60 2.6 38 14");
 			ProtostarClientGameTest.picture(context, server, "p2-pump", "6.6 -60 2.4 35 6");
 			ProtostarClientGameTest.picture(context, server, "p2-pipes", "2.5 -58.6 9.4 160 32");
+			closeUps(context, server);
 			server.runCommand("time set 18000");
 			context.waitTicks(20);
 			ProtostarClientGameTest.picture(context, server, "p2-night", "3.6 -60 0 22 8");
+			spectate(server, true);
+			refill(server);
+			ProtostarClientGameTest.picture(context, server, "p2-fluids-night", FLUIDS_VIEW);
+			ProtostarClientGameTest.picture(context, server, "p2-electrolyzer-night", "3.7 -60.3 2.6 28 12");
+			spectate(server, false);
 			server.runCommand("time set 2000");
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			for (String[] machine : new String[][] {{"gui-electrolyzer", "2"}, {"gui-centrifuge", "0"}, {"gui-tank", "-2"}, {"gui-pump", "5"}}) {
@@ -42,12 +52,40 @@ public class PressureClientGameTest implements FabricClientGameTest {
 			}
 			fly(context, server);
 			server.runCommand("execute as @a run protostar tier 1");
-			context.waitTicks(150);
+			context.waitTicks(40);
 			context.setScreen(ObservatoryScreen::new);
 			context.waitTicks(10);
+			quiet(context);
 			ProtostarClientGameTest.shot(context, "observatory-pressure");
 			context.setScreen(() -> null);
+			items(context, server);
 			context.waitTicks(2);
+		}
+	}
+
+	/** Pictures taken from the air, as close as needed. */
+	private static void closeUps(ClientGameTestContext context, TestServerContext server) {
+		spectate(server, true);
+		ProtostarClientGameTest.picture(context, server, "p2-pump-close", "6.3 -57.6 3.7 24 14");
+		ProtostarClientGameTest.picture(context, server, "p2-electrolyzer-close", "3.7 -60.3 2.6 28 12");
+		ProtostarClientGameTest.picture(context, server, "p2-centrifuge-close", "1.4 -59.8 3.4 24 38");
+		ProtostarClientGameTest.picture(context, server, "p2-unbalanced", "-6.6 -59.8 3.4 24 34");
+		refill(server);
+		ProtostarClientGameTest.picture(context, server, "p2-fluids", FLUIDS_VIEW);
+		ProtostarClientGameTest.picture(context, server, "p2-shaft", "19.4 -51.1 11.6 -48 45");
+		ProtostarClientGameTest.picture(context, server, "jetpack-side", "10.4 -60.4 9.4 -20 8");
+		spectate(server, false);
+	}
+
+	private static void spectate(TestServerContext server, boolean enabled) {
+		server.runCommand("gamemode " + (enabled ? "spectator" : "survival") + " @a");
+	}
+
+	/** Lava and oxygen really flow from a tank to the other, and would run out between two pictures. */
+	private static void refill(TestServerContext server) {
+		for (String[] line : new String[][] {{"-59 15", "minecraft:lava"}, {"-58 16", "protostar:oxygen"}}) {
+			server.runCommand("data merge block -12 " + line[0] + " {memory:{faces:" + ALL_OUTPUT + ",tanks:[{fluid:{fluid:\"" + line[1] + "\"},amount:1296000L}]}}");
+			server.runCommand("data merge block -16 " + line[0] + " {memory:{tanks:[{fluid:{fluid:\"" + line[1] + "\"},amount:300000L}]}}");
 		}
 	}
 
@@ -70,6 +108,27 @@ public class PressureClientGameTest implements FabricClientGameTest {
 		server.runCommand("data merge block 5 -57 5 {energy:10000L}");
 		server.runCommand("item replace block 0 -60 5 container.0 with minecraft:raw_iron 24");
 		server.runCommand("item replace block 0 -60 5 container.1 with minecraft:raw_iron 24");
+		// A centrifuge loaded on one side only.
+		server.runCommand("setblock -8 -60 5 protostar:centrifuge");
+		server.runCommand("data merge block -8 -60 5 {energy:20000L,memory:{work:[1.0f,0.2f],tanks:[{fluid:{fluid:\"protostar:oxygen\"},amount:200000L}]}}");
+		server.runCommand("item replace block -8 -60 5 container.0 with minecraft:raw_copper 24");
+		// Three lines of pipes like steps: empty, lava, oxygen.
+		server.runCommand("fill -13 -60 14 -15 -60 14 protostar:fluid_pipe");
+		for (String line : new String[] {"-59 15", "-58 16"}) {
+			server.runCommand("setblock -12 " + line + " protostar:fluid_tank");
+			server.runCommand("setblock -16 " + line + " protostar:fluid_tank");
+			server.runCommand("fill -13 " + line + " -15 " + line + " protostar:fluid_pipe");
+		}
+		// A closed shaft, lit at the top only.
+		server.runCommand("fill 18 -61 10 24 -46 16 minecraft:stone hollow");
+		server.runCommand("setblock 21 -61 13 minecraft:water");
+		server.runCommand("setblock 21 -48 13 protostar:hose_pump");
+		server.runCommand("setblock 21 -48 11 minecraft:lantern");
+		server.runCommand("data merge block 21 -48 13 {energy:10000L,memory:{work:[1.0f,0.2f,12.0f]}}");
+		// Two dummies wearing a jetpack, half full, the second one crouching.
+		String jetpack = "equipment:{chest:{id:\"protostar:jetpack\",count:1,components:{\"protostar:jetpack\":{fuel:324000L}}}}";
+		server.runCommand("summon minecraft:mannequin 10.5 -60 12.5 {Rotation:[-70f,0f]," + jetpack + "}");
+		server.runCommand("summon minecraft:mannequin 12.2 -60 12.5 {Rotation:[-70f,0f],pose:\"crouching\"," + jetpack + "}");
 	}
 
 	private static void gui(ClientGameTestContext context, TestServerContext server, String name, BlockPos pos) {
@@ -92,7 +151,18 @@ public class PressureClientGameTest implements FabricClientGameTest {
 		server.runCommand("execute as @a run tp @s 0.5 -60 -8 20 5");
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		context.waitTicks(10);
+		context.runOnClient(client -> client.options.fov().set(30));
+		quiet(context);
 		ProtostarClientGameTest.shot(context, "jetpack-worn");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(3);
+		ProtostarClientGameTest.shot(context, "jetpack-front");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.getInput().holdKey(options -> options.keyShift);
+		context.waitTicks(8);
+		ProtostarClientGameTest.shot(context, "jetpack-crouching");
+		context.getInput().releaseKey(options -> options.keyShift);
+		context.waitTicks(5);
 		double ground = height(context);
 		context.getInput().holdKeyFor(options -> options.keyJump, 45);
 		double top = height(context);
@@ -101,10 +171,13 @@ public class PressureClientGameTest implements FabricClientGameTest {
 		}
 		context.getInput().holdKey(options -> options.keyJump);
 		context.waitTicks(3);
+		quiet(context);
 		ProtostarClientGameTest.shot(context, "jetpack-flying");
 		context.getInput().releaseKey(options -> options.keyJump);
 		context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_H);
 		context.waitTicks(30);
+		quiet(context);
+		ProtostarClientGameTest.shot(context, "jetpack-hovering");
 		double start = height(context);
 		context.waitTicks(40);
 		if (Math.abs(height(context) - start) > 1.5) {
@@ -117,6 +190,24 @@ public class PressureClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the fall should have been cushioned, health is " + health);
 		}
 		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.runOnClient(client -> client.options.fov().set(50));
+	}
+
+	/** The models of the items must look like the machines. */
+	private static void items(ClientGameTestContext context, TestServerContext server) {
+		for (String item : new String[] {"hose_pump", "electrolyzer", "centrifuge", "fluid_tank", "fluid_pipe", "jetpack"}) {
+			server.runCommand("give @a protostar:" + item);
+		}
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(10);
+		ProtostarClientGameTest.shot(context, "inventory-pressure");
+		context.setScreen(() -> null);
+	}
+
+	/** Without the notifications, which hide what must be looked at. */
+	private static void quiet(ClientGameTestContext context) {
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTick();
 	}
 
 	private static double height(ClientGameTestContext context) {
