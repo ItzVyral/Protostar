@@ -205,7 +205,7 @@
 	"message.protostar.glove_not_yours": "Cet animal a déjà quelqu'un.",
 	"message.protostar.glove_protected": "Cet endroit est protégé.",
 	"message.protostar.glove_taken": "Quelqu'un le tient déjà.",
-	"hint.protostar.glove": "%1$s : lancer  -  Molette : distance  -  %2$s : tourner",
+	"hint.protostar.glove": "%1$s : lancer\nMolette : distance\n%2$s : tourner",
 
 	"remote.protostar.ok": "À portée",
 	"remote.protostar.other_dimension": "Dans une autre dimension",
