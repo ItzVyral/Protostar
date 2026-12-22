@@ -7,6 +7,7 @@ import fr.vyral.protostar.registry.ModSounds;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -61,6 +62,8 @@ public final class LiftedBlockEntity extends Entity {
 	/** What the block entity had saved, such as the items of a chest. */
 	private @Nullable CompoundTag content;
 	private @Nullable EntityReference<Player> owner;
+	/** Where it was lifted, to go back there if it falls out of the world. */
+	private @Nullable GlobalPos home;
 	/** Ticks since it was let go. */
 	private int flight;
 
@@ -80,6 +83,7 @@ public final class LiftedBlockEntity extends Entity {
 		entity.entityData.set(HELD, true);
 		entity.content = content;
 		entity.owner = EntityReference.of(owner);
+		entity.home = GlobalPos.of(level.dimension(), pos.immutable());
 		entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 		return entity;
 	}
@@ -149,6 +153,10 @@ public final class LiftedBlockEntity extends Entity {
 			animate();
 			return;
 		}
+		if (isRemoved()) {
+			// The void has just sent it home.
+			return;
+		}
 		applyGravity();
 		Vec3 before = getDeltaMovement();
 		move(MoverType.SELF, before);
@@ -170,7 +178,13 @@ public final class LiftedBlockEntity extends Entity {
 
 	/** Puts the block down, here or as close as possible. Only when there is no room at all does it fall as items. */
 	void settle(ServerLevel level) {
-		BlockPos wanted = BlockPos.containing(getX(), getY() + 0.5, getZ());
+		settle(level, BlockPos.containing(getX(), getY() + 0.5, getZ()));
+	}
+
+	private void settle(ServerLevel level, BlockPos wanted) {
+		if (isRemoved()) {
+			return;
+		}
 		Player player = holder(level);
 		for (BlockPos spot : BlockPos.withinManhattan(wanted, SEARCH_RADIUS)) {
 			if (fits(level, spot, player) && place(level, spot.immutable())) {
@@ -186,6 +200,35 @@ public final class LiftedBlockEntity extends Entity {
 	private @Nullable Player holder(ServerLevel level) {
 		Player player = EntityReference.getPlayer(owner, level);
 		return player != null || owner == null ? player : FakePlayer.get(level, new GameProfile(owner.getUUID(), "glove"));
+	}
+
+	/** Back to where it was lifted, even if nobody is there any more: a block must never be lost with all it holds. */
+	private void goHome(ServerLevel level) {
+		ServerLevel there = home == null ? null : level.getServer().getLevel(home.dimension());
+		if (there == null) {
+			there = level;
+		}
+		BlockPos spot = home != null && there.dimension() == home.dimension() ? home.pos() : BlockPos.containing(getX(), level.getMinY(), getZ());
+		// Wakes the place up for a moment. What changes there is saved when it falls asleep again.
+		there.getChunk(spot);
+		settle(there, spot);
+	}
+
+	@Override
+	protected void onBelowWorld() {
+		if (level() instanceof ServerLevel level) {
+			goHome(level);
+		}
+	}
+
+	/** Even a command cannot destroy what it holds. */
+	@Override
+	public void kill(ServerLevel level) {
+		if (level.isInWorldBounds(blockPosition())) {
+			settle(level);
+		} else {
+			goHome(level);
+		}
 	}
 
 	private boolean fits(ServerLevel level, BlockPos spot, @Nullable Player player) {
@@ -305,6 +348,7 @@ public final class LiftedBlockEntity extends Entity {
 		output.store("block", BlockState.CODEC, state());
 		output.storeNullable("content", CompoundTag.CODEC, content);
 		EntityReference.store(owner, output, "owner");
+		output.storeNullable("home", GlobalPos.CODEC, home);
 	}
 
 	@Override
@@ -312,5 +356,6 @@ public final class LiftedBlockEntity extends Entity {
 		entityData.set(STATE, input.read("block", BlockState.CODEC).orElse(Blocks.STONE.defaultBlockState()));
 		content = input.read("content", CompoundTag.CODEC).orElse(null);
 		owner = EntityReference.read(input, "owner");
+		home = input.read("home", GlobalPos.CODEC).orElse(null);
 	}
 }

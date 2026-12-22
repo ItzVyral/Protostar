@@ -520,4 +520,66 @@ public class GloveGameTest {
 			helper.succeed();
 		});
 	}
+
+	private static LiftedBlockEntity fullBarrel(GameTestHelper helper, ServerPlayer player, Item item, int count, BlockPos from) {
+		ServerLevel level = helper.getLevel();
+		chest(helper, item, count);
+		BlockPos chest = helper.absolutePos(TARGET);
+		CompoundTag content = level.getBlockEntity(chest).saveWithoutMetadata(level.registryAccess());
+		((Container) level.getBlockEntity(chest)).clearContent();
+		helper.setBlock(TARGET, Blocks.AIR);
+		LiftedBlockEntity lifted = LiftedBlockEntity.create(level, from, Blocks.BARREL.defaultBlockState(), content, player);
+		lifted.setHeld(false);
+		level.addFreshEntity(lifted);
+		return lifted;
+	}
+
+	@GameTest(maxTicks = 60)
+	public void theVoidGivesBlocksBack(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.PRISMARINE_SHARD, 23, helper.absolutePos(TARGET));
+		lifted.snapTo(lifted.getX(), helper.getLevel().getMinY() - 70, lifted.getZ());
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(lifted.isRemoved(), "the void should have been reached");
+			helper.assertValueEqual(23, total(helper, Items.PRISMARINE_SHARD), "shards after the fall");
+			helper.assertValueEqual(1, blocks(helper, Blocks.BARREL, -3, 12), "barrels after the fall");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Lifted far away, where nobody is any more: the place must be loaded for the block to come home. */
+	@GameTest(maxTicks = 60)
+	public void theVoidGivesBlocksBackToSleepingPlaces(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos home = helper.absolutePos(TARGET).offset(3000, 20, 3000);
+		helper.assertFalse(level.isLoaded(home), "nobody should be there");
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.PRISMARINE_CRYSTALS, 19, home);
+		BlockPos chest = helper.absolutePos(TARGET);
+		lifted.snapTo(chest.getX() + 0.5, level.getMinY() - 70, chest.getZ() + 0.5);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(lifted.isRemoved(), "the void should have been reached");
+			helper.assertTrue(level.getBlockEntity(home) instanceof Container barrel && barrel.countItem(Items.PRISMARINE_CRYSTALS) == 19, "the barrel should be back home with its content");
+			((Container) level.getBlockEntity(home)).clearContent();
+			level.setBlock(home, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void aKilledBlockIsSetDown(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.NAUTILUS_SHELL, 17, helper.absolutePos(TARGET));
+		lifted.kill(helper.getLevel());
+		helper.assertTrue(lifted.isRemoved(), "the command should have worked");
+		helper.assertValueEqual(17, total(helper, Items.NAUTILUS_SHELL), "shells after the command");
+		// Nothing may come out a second time.
+		lifted.kill(helper.getLevel());
+		lifted.settle(helper.getLevel());
+		helper.assertValueEqual(17, total(helper, Items.NAUTILUS_SHELL), "shells after a second command");
+		leave(helper, player);
+		helper.succeed();
+	}
 }
