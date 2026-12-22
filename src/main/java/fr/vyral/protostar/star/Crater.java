@@ -60,7 +60,6 @@ final class Crater {
 	private final BlockPos anchor;
 	private final StarFury fury;
 	private final int seed;
-	/** That of the star above its anchor. */
 	private final int height;
 	private final int size;
 	private final int[] floors;
@@ -72,12 +71,13 @@ final class Crater {
 	private int next;
 	private int flying;
 
-	Crater(ServerLevel level, StarView star, StarFury fury) {
+	/** @param height that of the star above its anchor */
+	Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height) {
 		this.level = level;
-		anchor = star.anchor().immutable();
+		this.anchor = anchor.immutable();
 		this.fury = fury;
-		seed = star.seed();
-		height = star.height();
+		this.seed = seed;
+		this.height = height;
 		size = fury.danger();
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
 		for (int x = -size; x <= size; x++) {

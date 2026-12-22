@@ -229,7 +229,7 @@ public final class StellarSuit {
 	}
 
 	private static void shield(ServerPlayer player, Wearer wearer) {
-		if (player.tickCount % SHIELD_INTERVAL == 0 && !chestplate(player).isEmpty() && player.tickCount - wearer.hurt > PEACE && player.getAbsorptionAmount() < SHIELD && spend(player, SHIELD_USE)) {
+		if (player.tickCount % SHIELD_INTERVAL == 0 && !chestplate(player).isEmpty() && player.tickCount - wearer.hurt > PEACE && player.getAbsorptionAmount() < Math.min(SHIELD, player.getMaxAbsorption()) && spend(player, SHIELD_USE)) {
 			player.setAbsorptionAmount(Math.min(SHIELD, player.getAbsorptionAmount() + 1));
 		}
 	}

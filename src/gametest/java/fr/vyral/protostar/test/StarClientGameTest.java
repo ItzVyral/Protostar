@@ -252,7 +252,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void onAnchor(TestServerContext server, Consumer<StarAnchorBlockEntity> action) {
+	static void onAnchor(TestServerContext server, Consumer<StarAnchorBlockEntity> action) {
 		server.runOnServer(running -> action.accept((StarAnchorBlockEntity) running.overworld().getBlockEntity(ANCHOR)));
 	}
 

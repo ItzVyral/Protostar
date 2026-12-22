@@ -22,7 +22,6 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -99,7 +98,7 @@ public final class StarAccident {
 			anchor = star.anchor().immutable();
 			this.star = star;
 			fury = StarFury.of(star);
-			crater = star.danger() > 0 ? new Crater(level, star, fury) : null;
+			crater = star.danger() > 0 ? new Crater(level, anchor, fury, star.seed(), star.height()) : null;
 		}
 
 		/** @return whether something is still to come */

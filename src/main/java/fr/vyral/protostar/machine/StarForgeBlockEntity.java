@@ -188,7 +188,8 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		if (recipe == null) {
 			return Plan.no(MachineStatus.FORGE_MISSING, 0);
 		}
-		StarView star = seen.star();
+		// The way is only looked at from time to time, but the mood of the star changes faster.
+		StarView star = seen.star() == null ? null : StarIndex.of(level).at(seen.star().anchor());
 		if (star == null) {
 			return Plan.no(seen.hidden() ? MachineStatus.LINE_BLOCKED : MachineStatus.NO_STAR_IN_SIGHT, 0);
 		}

@@ -23,6 +23,10 @@ public record StarFury(double power, int arms) {
 	/** The edge of a crater is uneven: it goes in by this part of its reach, never out. */
 	private static final double UNEVEN = 0.2;
 
+	public StarFury(double power) {
+		this(power, 0);
+	}
+
 	public static StarFury of(StarStage stage, double radius) {
 		return new StarFury(Math.pow(Math.max(0, radius), 1.8) * stage.temper(), armsOf(stage));
 	}

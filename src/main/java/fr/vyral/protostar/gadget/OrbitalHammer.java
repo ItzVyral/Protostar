@@ -322,26 +322,32 @@ public final class OrbitalHammer {
 
 	private static void release(Session session) {
 		ServerPlayer player = session.player;
+		String refusal = call(player, session.hammer, target(player, 1));
+		if (refusal != null) {
+			player.sendOverlayMessage(Component.translatable("message.protostar.hammer_" + refusal));
+			player.level().playSound(null, player.blockPosition(), ModSounds.GLOVE_FAIL, SoundSource.PLAYERS, 0.5F, 0.9F);
+		}
+	}
+
+	/** Calls the light, once everything has been asked again. Returns why it does not come, or null. */
+	static @Nullable String call(ServerPlayer player, ItemStack hammer, @Nullable Vec3 target) {
 		ServerLevel level = player.level();
-		StarLink link = StarLink.of(session.hammer);
-		Vec3 target = target(player, 1);
-		String refusal = refusal(player, session.hammer, link, target);
+		StarLink link = StarLink.of(hammer);
+		String refusal = refusal(player, hammer, link, target);
 		StarAnchorBlockEntity anchor = refusal == null ? awake(level, link.anchor().pos()) : null;
 		if (refusal == null && anchor == null) {
 			refusal = "waking";
 		}
-		if (refusal == null && !player.hasInfiniteMaterials() && OrbitalHammerItem.getStored(session.hammer) < USE) {
+		if (refusal == null && !player.hasInfiniteMaterials() && OrbitalHammerItem.getStored(hammer) < USE) {
 			refusal = "no_energy";
 		}
 		if (refusal != null) {
-			player.sendOverlayMessage(Component.translatable("message.protostar.hammer_" + refusal));
-			level.playSound(null, player.blockPosition(), ModSounds.GLOVE_FAIL, SoundSource.PLAYERS, 0.5F, 0.9F);
-			return;
+			return refusal;
 		}
 		if (!player.hasInfiniteMaterials()) {
-			session.hammer.set(EnergyStorage.ENERGY_COMPONENT, OrbitalHammerItem.getStored(session.hammer) - USE);
+			hammer.set(EnergyStorage.ENERGY_COMPONENT, OrbitalHammerItem.getStored(hammer) - USE);
 		}
-		player.getCooldowns().addCooldown(session.hammer, COOLDOWN);
+		player.getCooldowns().addCooldown(hammer, COOLDOWN);
 		anchor.star().eat(new StarState.Meal(-MASS, 0, -STABILITY));
 		anchor.setChanged();
 		StarView star = StarIndex.of(level).at(link.anchor().pos());
@@ -352,6 +358,7 @@ public final class OrbitalHammer {
 			send(viewer, payload);
 		}
 		level.playSound(null, BlockPos.containing(target), ModSounds.HAMMER_FALL, SoundSource.PLAYERS, 6, 1);
+		return null;
 	}
 
 	private static @Nullable StarAnchorBlockEntity awake(ServerLevel level, BlockPos pos) {

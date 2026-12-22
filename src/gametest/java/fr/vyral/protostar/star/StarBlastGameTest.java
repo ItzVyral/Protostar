@@ -4,7 +4,6 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.PartBlock;
-import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.test.TestProtection;
 import java.util.HashMap;
 import java.util.List;
@@ -219,7 +218,7 @@ public class StarBlastGameTest {
 		arena.land(14);
 		var zone = TestProtection.protect(anchor.offset(2, -40, -40), anchor.offset(40, 40, 40));
 		StarView star = arena.last(StarStage.YELLOW_DWARF, 50, true);
-		Crater crater = new Crater(level, anchor, StarFury.of(star), star.seed());
+		Crater crater = new Crater(level, anchor, StarFury.of(star), star.seed(), star.height());
 		for (int age = 0; age < 200 && crater.tick(age); age++) {
 			continue;
 		}
@@ -249,7 +248,7 @@ public class StarBlastGameTest {
 		clear(arena);
 		int stone = count(arena, 14, state -> state.is(Blocks.STONE));
 		StarView star = arena.last(StarStage.YELLOW_DWARF, 50, true);
-		Crater crater = new Crater(level, arena.anchor(), StarFury.of(star), star.seed());
+		Crater crater = new Crater(level, arena.anchor(), StarFury.of(star), star.seed(), star.height());
 		for (int age = 0; age < 30; age++) {
 			crater.tick(age);
 		}
@@ -314,7 +313,7 @@ public class StarBlastGameTest {
 		for (int round = 0; round < 3; round++) {
 			arena.land(18);
 			long start = System.nanoTime();
-			Crater crater = new Crater(level, anchor, fury, 77);
+			Crater crater = new Crater(level, anchor, fury, 77, StarView.HEIGHT);
 			long prepared = System.nanoTime() - start;
 			long longest = prepared;
 			long all = 0;
