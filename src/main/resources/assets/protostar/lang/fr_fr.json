@@ -440,6 +440,7 @@
 	"status.protostar.recovering": "Refroidit : %s s",
 	"status.protostar.recovering.hint": "Remets les vitres envolées. Rien d'autre n'est cassé.",
 
+	"container.protostar.plasma_chamber": "Chambre à plasma",
 	"gui.protostar.lever": "Puissance : %s / 4",
 	"gui.protostar.lever.hint": "Clique sur un cran, ou utilise la molette.",
 	"gui.protostar.kelvin": "Température : %s K",

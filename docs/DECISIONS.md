@@ -2,6 +2,47 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 4 : Plasma (22/12/2026)
+
+### Multiblocs (`multiblock/`)
+
+- **Un plan est une liste de cases, dessinée en lettres** (`Blueprint`, `ChamberBlueprint`). Seules les cases dessinées sont regardées : le grand anneau de l'étoile ne coûtera pas plus cher. Le plan est le même vu des quatre côtés, donc il n'y a pas de sens de construction.
+- **Tout le contenu est dans le cœur.** Les murs ne gardent rien. Casser un mur éteint le plasma, sans accident ni perte. Casser le cœur garde tout dans l'objet, comme pour les autres machines.
+- **Les pièces préviennent le cœur quand elles changent.** En plus, quatre cases par tick sont relues à tour de rôle : une pièce retirée sans prévenir (commande, autre mod) est vue en moins d'une seconde.
+- **Une moitié dans un chunk endormi : la chambre attend.** Un port refuse tout si son cœur dort.
+- **Les ports sont les faces de la machine**, portées sur ses murs. Clé, copie, tablette, rails et panneau des faces marchent sans rien de spécial (`MachineBlockEntity.facePos`, `MachineAccess`).
+- **Le fantôme ne demande aucun paquet** : le client compare lui-même le plan et le monde.
+- **Clic avec une pièce en main sur le cœur ou sur un mur de la chambre incomplète : la pièce va à sa place.** Accroupi, le clic garde son effet habituel.
+
+### Chaleur (`HeatBalance`)
+
+- **La chaleur est un équilibre, pas une barre.** Manette et fusion chauffent ; pertes, couronne et minerai refroidissent. Le minerai qui fond est donc un refroidisseur, et une chambre à court de minerai devient dangereuse.
+- **Le thermomètre montre où la chaleur va se stabiliser** : on voit le danger avant qu'il arrive.
+- **Au premier cran, la fusion chauffe moitié moins.** Sinon une chambre déjà très chaude continuait à monter à ce cran, qui doit rester toujours sûr.
+- **Manette à zéro : plus d'hydrogène, donc plus de fusion.** Baisser la manette refroidit toujours la chambre. Dans les dernières secondes de l'alarme, seule la purge est assez rapide.
+- **Une thermopile rend la moitié du prix de la chaleur qu'elle prend, jamais plus cher que le tarif normal.** Sans cette limite, chauffer avec des modules d'efficacité puis les échanger contre des modules de vitesse fabriquait de l'énergie.
+- **Le réglage `machineSpeed` ne change pas la chaleur** : l'équilibre reste le même sur tous les serveurs. Les modules de vitesse, eux, font absorber plus de chaleur au minerai.
+
+### Accident
+
+- **Jamais moins de 60 secondes entre la première alarme et la rupture**, même au plus chaud. Cinq façons de s'en sortir : manette, minerai, eau, redstone, purge.
+- **Quatre vitres s'envolent et retombent en blocs**, avec l'entité du gant. Rien d'autre n'est touché. L'onde de choc prend trois cœurs au plus, jamais le dernier.
+- **Sans joueur à moins de 48 blocs, la chambre se purge seule** : personne ne pourrait répondre à l'alarme.
+- **Réglages :** `chamberAccidents`, `accidentDamage`, et `flashes` côté joueur.
+
+### Lance à plasma
+
+- **Aucun paquet** : le serveur vise avec le regard du joueur, et chaque client redessine le même rayon.
+- **La roche ordinaire disparaît, le reste tombe fondu, sans jamais doubler** (tags `lance_vaporizes` et `lance_melts`) : la chambre garde son intérêt. Ce qui n'est dans aucun tag ne risque rien.
+- **Elle met le feu avant de blesser** : c'est le jeu qui donne alors la viande cuite. Elle ne pose jamais de feu et épargne les animaux apprivoisés.
+- **Ses dégâts ne comptent pas comme du feu** : un blaze les sent aussi.
+
+### Rendu
+
+- **Le verre n'a que des pixels pleins ou vides** : un verre translucide masquerait le plasma derrière lui.
+- **Tout ce qui est lumière est tourné vers la caméra** avant d'être dessiné : le jeu assombrit le dos des surfaces.
+- **La lumière du cœur suit sa température**, pas le voyant.
+
 ## Phase 3 : Magnétisme (22/12/2026)
 
 ### Rails

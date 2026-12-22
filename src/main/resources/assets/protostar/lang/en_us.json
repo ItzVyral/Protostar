@@ -440,6 +440,7 @@
 	"status.protostar.recovering": "Cooling down: %s s",
 	"status.protostar.recovering.hint": "Put back the panes that flew off. Nothing else is broken.",
 
+	"container.protostar.plasma_chamber": "Plasma Chamber",
 	"gui.protostar.lever": "Power: %s / 4",
 	"gui.protostar.lever.hint": "Click a notch, or use the mouse wheel.",
 	"gui.protostar.kelvin": "Temperature: %s K",

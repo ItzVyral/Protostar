@@ -142,6 +142,7 @@ public class LanceGameTest {
 	public void cooksWhatItKills(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 3));
+		player.setXRot(10);
 		press(player);
 		helper.succeedWhen(() -> {
 			helper.assertFalse(cow.isAlive(), "the cow should be dead");
@@ -194,6 +195,11 @@ public class LanceGameTest {
 	@GameTest(maxTicks = 300)
 	public void locksWhenItOverheats(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
+		// Nobody is behind this player: their pockets do not live by themselves.
+		helper.onEachTick(() -> {
+			player.tickCount++;
+			player.getInventory().tick();
+		});
 		press(player);
 		helper.runAfterDelay(135, () -> helper.assertTrue(PlasmaLance.heat(player) > 0.9F, "heat " + PlasmaLance.heat(player)));
 		helper.runAfterDelay(145, () -> {

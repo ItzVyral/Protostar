@@ -3,6 +3,8 @@ package fr.vyral.protostar.gadget;
 import fr.vyral.protostar.machine.BatteryBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.test.TestProtection;
+import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
+import fr.vyral.protostar.registry.ModBlocks;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -644,5 +646,40 @@ public class GloveGameTest {
 		helper.assertFalse(items.contains(Items.SUSPICIOUS_SAND), "suspicious sand cannot be collected");
 		helper.assertTrue(items.contains(Items.GLASS) && items.contains(Items.DIAMOND_ORE), "whole blocks come back whole, not " + items);
 		helper.succeed();
+	}
+
+	// ---- The heart of a multiblock
+
+	/** A core carries everything its chamber holds. Lifted and put down, it must keep it all. */
+	@GameTest(maxTicks = 160)
+	public void aPlasmaCoreKeepsItsContent(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.setBlock(TARGET, ModBlocks.PLASMA_CORE);
+		PlasmaChamberBlockEntity core = helper.getBlockEntity(TARGET, PlasmaChamberBlockEntity.class);
+		core.energy().setAmount(77_000);
+		core.setItem(2, new ItemStack(Items.RAW_COPPER, 21));
+		core.setLever(3);
+		core.tanks().getFirst().produce(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(fr.vyral.protostar.registry.ModFluids.HYDROGEN), 81_000);
+		press(player);
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) instanceof LiftedBlockEntity, "the core should be in the air");
+			helper.assertBlockPresent(Blocks.AIR, TARGET);
+			player.stopUsingItem();
+		});
+		helper.runAfterDelay(120, () -> {
+			PlasmaChamberBlockEntity again = null;
+			for (BlockPos pos : BlockPos.betweenClosed(-3, -2, -3, 11, 10, 11)) {
+				if (helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof PlasmaChamberBlockEntity found) {
+					again = found;
+				}
+			}
+			helper.assertTrue(again != null, "the core should be a block again");
+			helper.assertValueEqual(77_000L, again.energy().amount(), "energy");
+			helper.assertValueEqual(21, again.countItem(Items.RAW_COPPER), "raw copper");
+			helper.assertValueEqual(3, again.lever(), "lever");
+			helper.assertValueEqual(81_000L, again.tanks().getFirst().amount, "hydrogen");
+			leave(helper, player);
+			helper.succeed();
+		});
 	}
 }

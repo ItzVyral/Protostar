@@ -17,6 +17,7 @@ import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.List;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.core.BlockPos;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -185,6 +187,27 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 	@Override
 	protected @Nullable BlockPos facePos(Direction side) {
 		return whole ? worldPosition.offset(portOffset(side)) : null;
+	}
+
+	/** What may cross the sides changed: those who are plugged into the ports must know. */
+	@Override
+	protected void sidesChanged(Level level) {
+		super.sidesChanged(level);
+		forEachPort(level, (pos, port) -> level.updateNeighborsAt(pos, port));
+	}
+
+	@Override
+	protected void comparatorChanged(ServerLevel level) {
+		forEachPort(level, (pos, port) -> level.updateNeighbourForOutputSignal(pos, port));
+	}
+
+	private void forEachPort(Level level, BiConsumer<BlockPos, Block> action) {
+		for (Direction side : Direction.values()) {
+			BlockPos pos = worldPosition.offset(portOffset(side));
+			if (level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock port) {
+				action.accept(pos, port);
+			}
+		}
 	}
 
 	/** One of the ports has a new neighbour, or a new signal. */
@@ -630,6 +653,11 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 	}
 
 	// ---- What is shown and saved
+
+	@Override
+	public Component getDisplayName() {
+		return Component.translatable("container.protostar.plasma_chamber");
+	}
 
 	@Override
 	protected boolean accepts(int slot, ItemStack stack) {

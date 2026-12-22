@@ -154,6 +154,7 @@
       "y": 75
     },
     {
+      "blueprint": "plasma_chamber",
       "goal": false,
       "icon": "protostar:plasma_core",
       "name": "formed",

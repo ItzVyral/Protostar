@@ -308,6 +308,14 @@ public class PlasmaGameTest {
 				}
 				helper.assertTrue(EnergyStorage.SIDED.find(level, port, side.getOpposite()) == null, "a port only answers on its outer side");
 			}
+			// A cable beside a port reaches out for it, and lets go when its side closes.
+			BlockPos cable = portPos(helper, Direction.WEST).west();
+			chamber.setFaces(FaceLayout.OPEN);
+			level.setBlock(cable, ModBlocks.ENERGY_CABLE.defaultBlockState(), Block.UPDATE_ALL);
+			level.updateNeighborsAt(portPos(helper, Direction.WEST), ModBlocks.CHAMBER_PORT);
+			helper.assertTrue(level.getBlockState(cable).getValue(net.minecraft.world.level.block.PipeBlock.EAST), "the cable should be plugged in");
+			setFace(chamber, Direction.WEST, FaceMode.CLOSED);
+			helper.assertFalse(level.getBlockState(cable).getValue(net.minecraft.world.level.block.PipeBlock.EAST), "the cable should have let go");
 			chamber.setFaces(FaceLayout.OPEN);
 			EnergyStorage kept = EnergyStorage.SIDED.find(level, portPos(helper, Direction.WEST), Direction.WEST);
 			helper.assertTrue(kept.supportsInsertion(), "open port");
@@ -774,5 +782,20 @@ public class PlasmaGameTest {
 		}
 		helper.assertTrue(perTick < 1.5, "twenty chambers took " + perTick + " ms");
 		helper.succeed();
+	}
+
+	/** Fusion fills the third tank, and an ampoule takes a spark away. */
+	@GameTest(maxTicks = 900)
+	public void makesHeliumAndSparks(GameTestHelper helper) {
+		PlasmaChamberBlockEntity chamber = chamber(helper, ModBlocks.WATER_JACKET);
+		chamber.setItem(0, new ItemStack(ModItems.EMPTY_AMPOULE, 1));
+		chamber.setKelvin(9_400);
+		chamber.setLever(4);
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(1, chamber.countItem(ModItems.EMPTY_AMPOULE) + chamber.countItem(ModItems.PLASMA_AMPOULE), "ampoules, at every moment");
+			helper.assertValueEqual(1, chamber.countItem(ModItems.PLASMA_AMPOULE), "sparks");
+			var helium = chamber.tanks().get(PlasmaChamberBlockEntity.HELIUM);
+			helper.assertTrue(helium.variant.isOf(fr.vyral.protostar.registry.ModFluids.HELIUM) && helium.amount > 81_000 / 10, "helium: " + helium.amount);
+		});
 	}
 }
