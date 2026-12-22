@@ -52,6 +52,11 @@ public final class TuningWrenchItem extends Item {
 		if (!(context.getPlayer() instanceof ServerPlayer player)) {
 			return InteractionResult.SUCCESS;
 		}
+		if (!player.level().mayInteract(player, machine.getBlockPos())) {
+			// The wall may stand outside of a protected place, and its machine inside.
+			player.sendOverlayMessage(Component.translatable("message.protostar.glove_protected"));
+			return InteractionResult.SUCCESS;
+		}
 		ItemStack wrench = context.getItemInHand();
 		if (aimLens(player, wrench, context.getClickedPos(), machine)) {
 			return InteractionResult.SUCCESS;

@@ -3,6 +3,7 @@ package fr.vyral.protostar.multiblock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -55,7 +56,12 @@ public class PartBlock extends Block {
 			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer serverPlayer) {
-			serverPlayer.openMenu(machine);
+			// The wall may stand outside of a protected place, and its machine inside.
+			if (serverPlayer.level().mayInteract(serverPlayer, machine.getBlockPos())) {
+				serverPlayer.openMenu(machine);
+			} else {
+				serverPlayer.sendOverlayMessage(Component.translatable("message.protostar.glove_protected"));
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}
