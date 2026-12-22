@@ -1,0 +1,76 @@
+#ifndef PROTOSTAR_STAR_GLSL
+#define PROTOSTAR_STAR_GLSL
+
+const float TURN = 6.2831853;
+
+// The colour of heat, the same as HeatColor in the code: a test compares the two lists.
+const vec3 HEAT[8] = vec3[8](
+    vec3(0.2902, 0.1686, 0.1882),
+    vec3(0.5569, 0.1647, 0.1804),
+    vec3(0.7882, 0.2471, 0.2000),
+    vec3(1.0000, 0.4157, 0.2392),
+    vec3(1.0000, 0.6275, 0.2902),
+    vec3(1.0000, 0.8588, 0.4902),
+    vec3(1.0000, 0.9686, 0.8627),
+    vec3(0.8667, 0.9529, 1.0000)
+);
+
+vec3 heatColor(float heat) {
+    float position = clamp(heat, 0.0, 1.0) * 7.0;
+    int index = min(int(position), 6);
+    return mix(HEAT[index], HEAT[index + 1], position - float(index));
+}
+
+// A colour of the palette, in clear steps like the textures of the game.
+vec3 heatStep(float heat) {
+    return heatColor(floor(heat * 21.0 + 0.5) / 21.0);
+}
+
+vec3 hash3(vec3 cell) {
+    uvec3 q = uvec3(ivec3(cell) + 4096) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uvec3 n = (q.x ^ q.y ^ q.z) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    n ^= n >> 15;
+    return vec3(n & 0xFFFFu) / 65535.0;
+}
+
+float valueNoise(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float near = mix(mix(hash3(cell).x, hash3(cell + vec3(1, 0, 0)).x, f.x), mix(hash3(cell + vec3(0, 1, 0)).x, hash3(cell + vec3(1, 1, 0)).x, f.x), f.y);
+    float far = mix(mix(hash3(cell + vec3(0, 0, 1)).x, hash3(cell + vec3(1, 0, 1)).x, f.x), mix(hash3(cell + vec3(0, 1, 1)).x, hash3(cell + vec3(1, 1, 1)).x, f.x), f.y);
+    return mix(near, far, f.z);
+}
+
+// Between -1 and 1, mostly near 0.
+float clouds(vec3 p) {
+    return (valueNoise(p) * 0.57 + valueNoise(p * 2.07 + 7.3) * 0.28 + valueNoise(p * 4.1 + 3.1) * 0.15) * 2.0 - 1.0;
+}
+
+// Cells that push each other: x is the distance to the closest middle, y how close the border is, z a number for the cell.
+vec3 cells(vec3 p, float time) {
+    vec3 cell = floor(p);
+    float first = 9.0;
+    float second = 9.0;
+    float name = 0.0;
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            for (int z = -1; z <= 1; z++) {
+                vec3 other = cell + vec3(x, y, z);
+                vec3 random = hash3(other);
+                vec3 middle = other + 0.5 + 0.36 * sin(time * (0.6 + random.z) + TURN * random);
+                float away = distance(middle, p);
+                if (away < first) {
+                    second = first;
+                    first = away;
+                    name = random.y;
+                } else if (away < second) {
+                    second = away;
+                }
+            }
+        }
+    }
+    return vec3(first, second - first, name);
+}
+
+#endif
