@@ -39,7 +39,7 @@ public final class ObservatoryScreen extends Screen {
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = 7;
 
-	private static final String[] NAMES = {"spark", "pressure", "magnetism"};
+	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma"};
 
 	private final List<Constellation> constellations = Arrays.stream(NAMES).map(Constellation::load).toList();
 	private Constellation constellation = constellations.getFirst();

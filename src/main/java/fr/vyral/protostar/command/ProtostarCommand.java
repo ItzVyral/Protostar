@@ -21,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Shortcuts for testing, reserved to operators: fill a machine, or light and put out the stars of a tier. */
 public final class ProtostarCommand {
 	private static final SimpleCommandExceptionType NOT_A_MACHINE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_machine"));
-	private static final String[] TIERS = {"spark", "pressure", "magnetism"};
+	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma"};
 
 	private ProtostarCommand() {
 	}

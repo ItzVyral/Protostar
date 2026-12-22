@@ -59,9 +59,12 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
 	private float gearAngle;
 	private long lastFrame = Util.getMillis();
+	/** Only for the plasma chamber, which has a lever and a thermometer of its own. */
+	private final @Nullable PlasmaPanel plasma;
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
+		plasma = menu.kind() == MachineKind.PLASMA_CHAMBER ? new PlasmaPanel(this::press) : null;
 	}
 
 	@Override
@@ -102,6 +105,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case HOSE_PUMP -> drawSpinner(graphics, view, 74, 44);
 			case ELECTROLYZER -> graphics.text(font, "→", 80, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
 			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
+			case PLASMA_CHAMBER -> plasma.draw(graphics, font, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
 		drawStatus(graphics, view);
 		drawSides(graphics, view);
@@ -118,6 +122,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case HOSE_PUMP -> List.of(new Gauge(118, 18, 30, 54));
 			case ELECTROLYZER -> List.of(new Gauge(44, 18, 26, 54), new Gauge(98, 18, 26, 54), new Gauge(132, 18, 26, 54));
 			case CENTRIFUGE -> List.of(new Gauge(30, 18, 16, 54));
+			case PLASMA_CHAMBER -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54), new Gauge(53, 18, 12, 54));
 			default -> List.of();
 		};
 	}
@@ -406,6 +411,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 					lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[0])).withStyle(ChatFormatting.GRAY));
 				}
 			}
+			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case BATTERY, FLUID_TANK, ELECTROLYZER -> {
 			}
 		}
@@ -430,12 +436,20 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 					return true;
 				}
 			}
+			if (plasma != null && plasma.click(event.x() - leftPos, event.y() - topPos)) {
+				return true;
+			}
 			if (isHovering(RESET_X, RESET_Y, 9, 9, event.x(), event.y())) {
 				press(MachineMenu.RESET_BUTTON);
 				return true;
 			}
 		}
 		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		return plasma != null && plasma.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
 	}
 
 	private void press(int button) {
