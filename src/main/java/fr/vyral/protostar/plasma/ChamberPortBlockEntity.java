@@ -26,6 +26,7 @@ import team.reborn.energy.api.EnergyStorage;
  */
 public final class ChamberPortBlockEntity extends BlockEntity {
 	private @Nullable PlasmaChamberBlockEntity owner;
+	private long searchedAt = Long.MIN_VALUE;
 	private final EnergyStorage energy = new PortEnergy();
 	private final Storage<FluidVariant> fluids = new PortFluids();
 
@@ -33,12 +34,19 @@ public final class ChamberPortBlockEntity extends BlockEntity {
 		super(ModBlockEntities.CHAMBER_PORT, pos, state);
 	}
 
+	/** Said by the chamber as it closes, so that whoever is plugged in finds it in the same instant. */
+	public void belongTo(PlasmaChamberBlockEntity chamber) {
+		owner = chamber;
+	}
+
 	/** The chamber behind this port, or null when it is not whole, or when its core is in a chunk that sleeps. */
 	public @Nullable PlasmaChamberBlockEntity chamber() {
 		if (!(level instanceof ServerLevel serverLevel) || isRemoved()) {
 			return null;
 		}
-		if (owner == null || owner.isRemoved()) {
+		// A core that is not whole may only be a neighbour whose plan covers this port. Cables ask often: once per tick is enough.
+		if ((owner == null || owner.isRemoved() || !owner.isWhole()) && searchedAt != level.getGameTime()) {
+			searchedAt = level.getGameTime();
 			owner = CoreIndex.at(level, worldPosition) instanceof PlasmaChamberBlockEntity chamber ? chamber : null;
 		}
 		return owner != null && owner.isWhole() && Cluster.isPresent(serverLevel, owner.getBlockPos()) ? owner : null;

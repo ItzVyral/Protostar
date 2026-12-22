@@ -7,6 +7,7 @@ import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
+import fr.vyral.protostar.plasma.ChamberPortBlockEntity;
 import fr.vyral.protostar.plasma.HeatBalance;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.plasma.PlasmaCoreBlock;
@@ -159,6 +160,9 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 			if (cell.part() == ChamberBlueprint.PORT) {
 				BlockState state = level.getBlockState(pos).setValue(ChamberPortBlock.FACING, cell.outward()).setValue(ChamberPortBlock.SIGNAL, shownSignal);
 				level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+				if (level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port) {
+					port.belongTo(this);
+				}
 				level.updateNeighborsAt(pos, state.getBlock());
 			}
 		}
