@@ -220,6 +220,11 @@ public final class MachineMenu extends AbstractContainerMenu {
 		return true;
 	}
 
+	/** A star eats at once whatever comes in: a click made too fast must not cost a sword. By hand, everything goes. */
+	private boolean mayRushIn(ItemStack stack) {
+		return kind != MachineKind.STAR_ANCHOR || StarEater.isPlainFood(player.level().registryAccess(), stack);
+	}
+
 	@Override
 	public ItemStack quickMoveStack(Player mover, int index) {
 		Slot slot = slots.get(index);
@@ -234,7 +239,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, modulesEnd, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!moveItemStackTo(stack, 0, modulesEnd, false)) {
+		} else if (!moveItemStackTo(stack, machineEnd, modulesEnd, false) && !(mayRushIn(stack) && moveItemStackTo(stack, 0, machineEnd, false))) {
 			int hotbar = slots.size() - 9;
 			boolean moved = index < hotbar ? moveItemStackTo(stack, hotbar, slots.size(), false) : moveItemStackTo(stack, modulesEnd, hotbar, false);
 			if (!moved) {
