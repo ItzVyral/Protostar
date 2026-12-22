@@ -497,6 +497,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		honourYoung(level, star);
 		star.enter(StarPhase.ALARM);
+		StarAccident.prepare(level);
 		reportNow(level, MachineStatus.STAR_ALARM, StarBalance.ALARM_TICKS / 20);
 		publish(level, true);
 		return true;

@@ -24,7 +24,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Block;
@@ -47,7 +46,7 @@ import org.jspecify.annotations.Nullable;
 final class Crater {
 	private static final GameProfile NOBODY = new GameProfile(UUID.nameUUIDFromBytes("protostar:star".getBytes(StandardCharsets.UTF_8)), "star");
 	/** Of a tick, for the digging alone. The rest waits for the next one. */
-	private static final long BUDGET_NANOS = 6_000_000;
+	private static final long BUDGET_NANOS = 4_000_000;
 	/** The light needs this long to come down. */
 	private static final int FIRST_TICK = 3;
 	/** Blocks travelled for each block per tick of speed, before it lands. */
@@ -194,17 +193,22 @@ final class Crater {
 		burn(new BlockPos(x, floor, z), column);
 	}
 
+	/** Asks for the permissions of a star. The same rules as for a player who has none. */
+	static FakePlayer nobody(ServerLevel level) {
+		return FakePlayer.get(level, NOBODY);
+	}
+
 	/** Whether the land may be touched there: the protected spawn, and what the other mods say of it. */
 	private boolean allowed(BlockPos pos) {
 		return asked.computeIfAbsent(new BlockPos(pos.getX(), 0, pos.getZ()), column -> {
-			FakePlayer nobody = FakePlayer.get(level, NOBODY);
+			FakePlayer nobody = nobody(level);
 			BlockState state = level.getBlockState(pos);
 			return level.mayInteract(nobody, pos) && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, nobody, pos, state, level.getBlockEntity(pos));
 		});
 	}
 
 	private boolean mayGo(BlockPos pos, BlockState state) {
-		return !spared(state) && state.getDestroySpeed(level, pos) >= 0 && !supports.contains(pos) && level.mayInteract((Player) FakePlayer.get(level, NOBODY), pos);
+		return !spared(state) && state.getDestroySpeed(level, pos) >= 0 && !supports.contains(pos) && level.mayInteract(nobody(level), pos);
 	}
 
 	/** What holds something, and the pieces of a multiblock, come out of it whole. */

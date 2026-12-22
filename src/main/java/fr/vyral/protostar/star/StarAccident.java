@@ -86,6 +86,7 @@ public final class StarAccident {
 		private final ServerLevel level;
 		private final BlockPos anchor;
 		private final StarFury fury;
+		private final StarView star;
 		private final Set<UUID> hit = new HashSet<>();
 		private @Nullable Crater crater;
 		private int age;
@@ -93,12 +94,19 @@ public final class StarAccident {
 		private Burst(ServerLevel level, StarView star) {
 			this.level = level;
 			anchor = star.anchor().immutable();
+			this.star = star;
 			fury = StarFury.of(star);
 			crater = star.danger() > 0 ? new Crater(level, anchor, fury, star.seed()) : null;
 		}
 
 		/** @return whether something is still to come */
 		private boolean tick() {
+			// Two pylons at a time: the wave takes a moment to cross the ring, and the server breathes.
+			for (int pylon = age * 2; pylon < Math.min(Pylons.COUNT, age * 2 + 2); pylon++) {
+				Vec3i foot = Pylons.FEET.get(pylon);
+				boolean onTheEdge = star.danger() > 0 && StarFury.outward(star.seed(), fury.reach(), foot.getX(), foot.getZ()) < 1;
+				breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
+			}
 			if (crater != null) {
 				if (age % StarTicket.RENEWAL == 0) {
 					StarTicket.renew(level, anchor);
@@ -150,6 +158,13 @@ public final class StarAccident {
 		}
 		if (!BURSTS.isEmpty()) {
 			BURSTS.removeIf(burst -> burst.level == level && !burst.tick());
+		}
+	}
+
+	/** An alarm starts: whoever asks for permissions in the name of a star takes a moment to create, and later is too late. */
+	public static void prepare(ServerLevel level) {
+		if (ProtostarConfig.get().starTerrainDamage()) {
+			Crater.nobody(level);
 		}
 	}
 
@@ -211,12 +226,6 @@ public final class StarAccident {
 		Flight flight = FLIGHTS.get(GlobalPos.of(level.dimension(), anchor.immutable()));
 		if (flight != null) {
 			flight.landing = level.getGameTime() + RETURN_TICKS;
-		}
-		StarFury fury = StarFury.of(star);
-		for (int pylon = 0; pylon < Pylons.COUNT; pylon++) {
-			Vec3i foot = Pylons.FEET.get(pylon);
-			boolean onTheEdge = star.danger() > 0 && StarFury.outward(star.seed(), fury.reach(), foot.getX(), foot.getZ()) < 1;
-			breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
 		}
 		BURSTS.add(new Burst(level, star));
 	}
