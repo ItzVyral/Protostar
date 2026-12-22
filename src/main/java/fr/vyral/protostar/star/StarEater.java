@@ -1,20 +1,27 @@
 package fr.vyral.protostar.star;
 
 import fr.vyral.protostar.gadget.GravityGlove;
+import fr.vyral.protostar.gadget.JetpackState;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModTags;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
@@ -37,11 +44,25 @@ public final class StarEater {
 	private static final int SPAT_TICKS = 80;
 	/** Four hearts at most, and never the last one. */
 	private static final float WORST_BURN = 8;
+	private static final int FIRE_SECONDS = 5;
+	/** Written on what a player dropped by dying, and kept in the saves: no star may touch it, whoever is to blame. */
+	private static final String KEEPSAKE = "protostar.keepsake";
+	private static final double GRAVE = 4;
 
 	/** What has just been spat out, and until when it is left alone. */
 	private static final Map<Entity, Long> SPAT = new WeakHashMap<>();
 
 	private StarEater() {
+	}
+
+	public static void initialize() {
+		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
+			if (victim instanceof ServerPlayer player) {
+				for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(GRAVE), item -> item.tickCount == 0)) {
+					item.addTag(KEEPSAKE);
+				}
+			}
+		});
 	}
 
 	public static void tick(ServerLevel level, StarAnchorBlockEntity anchor, StarPhase phase) {
@@ -63,9 +84,12 @@ public final class StarEater {
 				}
 			} else if (SPAT.getOrDefault(entity, 0L) > level.getGameTime()) {
 				continue;
+			} else if (distance >= radius + MOUTH && entity.onGround() || entity instanceof ItemEntity item && GravityGlove.isOnShow(item)) {
+				// Asked last: the game only answers by writing the whole item down.
+				continue;
 			} else if (distance < radius + MOUTH) {
 				meet(level, anchor, entity, towards.scale(-1 / Math.max(0.01, distance)));
-			} else if (!entity.onGround()) {
+			} else {
 				pull(entity, towards.scale(1 / distance), (distance - radius) / PULL_REACH);
 			}
 		}
@@ -76,7 +100,7 @@ public final class StarEater {
 		if (entity.isRemoved() || entity.isSpectator() || entity.isPassenger() || entity.isVehicle() || GravityGlove.isHeld(entity)) {
 			return false;
 		}
-		return entity instanceof ItemEntity item ? !GravityGlove.isOnShow(item)
+		return entity instanceof ItemEntity ? !entity.entityTags().contains(KEEPSAKE)
 				: entity instanceof LivingEntity || entity instanceof PrimedTnt || entity instanceof Projectile || entity instanceof LiftedBlockEntity;
 	}
 
@@ -126,12 +150,28 @@ public final class StarEater {
 			return true;
 		}
 		// A creature that keeps something for a player, or that a player keeps.
-		return entity instanceof Mob mob && (mob.isPersistenceRequired() || mob.isLeashed());
+		return entity instanceof Mob mob && (mob.isPersistenceRequired() || mob.isLeashed() || !mob.getItemBySlot(EquipmentSlot.SADDLE).isEmpty() || !mob.getItemBySlot(EquipmentSlot.BODY).isEmpty())
+				|| entity instanceof AbstractChestedHorse horse && horse.hasChest();
+	}
+
+	/** Whether an item is worth a click made without thinking: on the menu or a fuel, and with nothing that makes it unique. */
+	public static boolean isPlainFood(RegistryAccess registries, ItemStack stack) {
+		StarFood food = StarFoods.listed(registries, stack);
+		if (food == null && !stack.has(DataComponents.COOKING_FUEL) || holdsSomething(stack)) {
+			return false;
+		}
+		return food != null && food.show() == StarFood.Show.NAMING || !stack.isDamageableItem() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME);
+	}
+
+	/** What the gadgets of the mod remember for their owner: fuel, links, settings. */
+	private static boolean remembers(ItemStack stack) {
+		return stack.getOrDefault(ModComponents.JETPACK, JetpackState.EMPTY).fuel() > 0 || !stack.getOrDefault(ModComponents.MACHINE_LINKS, List.of()).isEmpty()
+				|| stack.has(ModComponents.COPIED_FACES) || stack.has(ModComponents.AIMED_LENS);
 	}
 
 	/** Boxes, machines and batteries that are not empty must never vanish by mistake. */
 	public static boolean holdsSomething(ItemStack stack) {
-		return stack.is(ModTags.STAR_SPITS_ITEMS) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.ENTITY_DATA) || stack.has(ModComponents.MACHINE_MEMORY)
+		return remembers(stack) || stack.has(DataComponents.LODESTONE_TRACKER) || stack.has(DataComponents.BUCKET_ENTITY_DATA) || stack.is(ModTags.STAR_SPITS_ITEMS) || stack.has(DataComponents.BLOCK_ENTITY_DATA) || stack.has(DataComponents.ENTITY_DATA) || stack.has(ModComponents.MACHINE_MEMORY)
 				|| stack.getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L) > 0
 				|| !stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY)
 				|| !stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty();
@@ -153,10 +193,25 @@ public final class StarEater {
 		Vec3 out = towards.scale(-1).normalize().scale(1.1);
 		player.setDeltaMovement(out);
 		player.syncVelocity = true;
-		player.igniteForSeconds(5);
-		float burn = Math.min(WORST_BURN, player.getHealth() - 1);
-		if (burn > 0) {
-			player.hurtServer(level, PlasmaAccident.damage(level, null), burn);
+		Burn burn = burn(player.getHealth(), player.getRemainingFireTicks());
+		if (burn.fireSeconds > 0) {
+			player.igniteForSeconds(burn.fireSeconds);
 		}
+		if (burn.damage > 0) {
+			player.hurtServer(level, PlasmaAccident.damage(level, null), burn.damage);
+		}
+	}
+
+	/** @param fireSeconds how long the clothes burn afterwards, one half heart per second */
+	record Burn(float damage, int fireSeconds) {
+	}
+
+	/** What the star may take from somebody: the flames to come are counted first, so that they never take the last half heart. */
+	static Burn burn(float health, int fireTicks) {
+		int already = fireTicks <= 0 ? 0 : Math.ceilDiv(fireTicks, 20) + 1;
+		float left = health - 1 - already;
+		int more = Math.max(0, FIRE_SECONDS + 1 - already);
+		boolean catches = left >= more;
+		return new Burn(Math.clamp(left - (catches ? more : 0), 0, WORST_BURN), catches ? FIRE_SECONDS : 0);
 	}
 }
