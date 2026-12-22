@@ -5,9 +5,11 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** What the server says about the stars. The players never answer: they act through the anchor, or by throwing things. */
@@ -57,6 +59,28 @@ public final class StarPayloads {
 		}
 	}
 
+	/** One item leaves the anchor and climbs towards the star. It is already eaten: this is only for the eyes. */
+	public record Rising(BlockPos anchor, ItemStack stack) implements CustomPacketPayload {
+		public static final Type<Rising> TYPE = new Type<>(Protostar.id("star_rising"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Rising> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Rising::anchor, ItemStack.OPTIONAL_STREAM_CODEC, Rising::stack, Rising::new);
+
+		@Override
+		public Type<Rising> type() {
+			return TYPE;
+		}
+	}
+
+	/** The blocks that the collapse seems to tear away. They never leave the world: only the clients see them fly. */
+	public record Pulled(BlockPos anchor, List<BlockPos> blocks) implements CustomPacketPayload {
+		public static final Type<Pulled> TYPE = new Type<>(Protostar.id("star_pulled"));
+		public static final StreamCodec<ByteBuf, Pulled> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Pulled::anchor, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), Pulled::blocks, Pulled::new);
+
+		@Override
+		public Type<Pulled> type() {
+			return TYPE;
+		}
+	}
+
 	private StarPayloads() {
 	}
 
@@ -65,5 +89,7 @@ public final class StarPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Changed.TYPE, Changed.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Gone.TYPE, Gone.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ate.TYPE, Ate.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Rising.TYPE, Rising.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Pulled.TYPE, Pulled.CODEC);
 	}
 }

@@ -2,11 +2,14 @@ package fr.vyral.protostar.star;
 
 import com.mojang.serialization.Codec;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.network.Cluster;
+import fr.vyral.protostar.registry.ModBlocks;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -26,6 +29,8 @@ public final class StarIndex extends SavedData {
 	private static final Codec<StarIndex> CODEC = StarView.CODEC.listOf().optionalFieldOf("stars", List.of()).xmap(StarIndex::new, index -> List.copyOf(index.stars.values())).codec();
 	private static final SavedDataType<StarIndex> TYPE = new SavedDataType<>(Protostar.id("stars"), StarIndex::new, CODEC, null);
 
+	private static final int ORPHAN_INTERVAL = 40;
+
 	private final Map<BlockPos, StarView> stars = new LinkedHashMap<>();
 
 	public StarIndex() {
@@ -37,7 +42,11 @@ public final class StarIndex extends SavedData {
 	}
 
 	private static StarView asleep(StarView star) {
-		return new StarView(star.anchor(), star.name(), star.stage(), star.mass(), star.kelvin(), star.stability(), star.phase(), star.since(), star.seed(), star.pylons(), star.squeeze(), true);
+		return with(star, star.phase(), star.since(), true);
+	}
+
+	private static StarView with(StarView star, StarPhase phase, long since, boolean asleep) {
+		return new StarView(star.anchor(), star.name(), star.stage(), star.mass(), star.kelvin(), star.stability(), phase, since, star.seed(), star.pylons(), star.squeeze(), asleep);
 	}
 
 	public static StarIndex of(ServerLevel level) {
@@ -46,6 +55,7 @@ public final class StarIndex extends SavedData {
 
 	public static void initialize() {
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> greet(listener.player));
+		ServerTickEvents.END_LEVEL_TICK.register(StarIndex::tick);
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> greet(player));
 	}
 
@@ -77,6 +87,48 @@ public final class StarIndex extends SavedData {
 		if (index.stars.remove(anchor) != null) {
 			index.setDirty();
 			tell(level, new StarPayloads.Gone(anchor));
+		}
+	}
+
+	/** The last picture of a star that has just gone. It leaves the sky once its light is over. */
+	public static void farewell(ServerLevel level, StarView last, StarPhase phase) {
+		put(level, with(last, phase, level.getGameTime(), false));
+	}
+
+	/** Its anchor has vanished: nobody else will say goodbye. */
+	public static void fade(ServerLevel level, BlockPos anchor) {
+		StarView star = of(level).at(anchor);
+		if (star != null && star.phase() == StarPhase.IGNITING) {
+			remove(level, anchor);
+		} else if (star != null && !leaving(star)) {
+			farewell(level, star, StarPhase.FADING);
+		}
+	}
+
+	/** The anchor is there, and holds nothing: what this list remembers is wrong. */
+	public static void forget(ServerLevel level, BlockPos anchor) {
+		StarView star = of(level).at(anchor);
+		if (star != null && !leaving(star)) {
+			remove(level, anchor);
+		}
+	}
+
+	private static boolean leaving(StarView star) {
+		return star.phase() == StarPhase.FADING || star.phase() == StarPhase.BURST;
+	}
+
+	private static void tick(ServerLevel level) {
+		StarIndex index = level.getDataStorage().get(TYPE);
+		if (index == null || index.stars.isEmpty()) {
+			return;
+		}
+		for (StarView star : List.copyOf(index.stars.values())) {
+			long age = level.getGameTime() - star.since();
+			boolean over = leaving(star) && (age < 0 || age > (star.phase() == StarPhase.BURST ? Collapse.BURST_TICKS : Collapse.FADING_TICKS));
+			boolean orphan = !leaving(star) && level.getGameTime() % ORPHAN_INTERVAL == 0 && Cluster.isPresent(level, star.anchor()) && !level.getBlockState(star.anchor()).is(ModBlocks.STAR_ANCHOR);
+			if (over || orphan) {
+				remove(level, star.anchor());
+			}
 		}
 	}
 

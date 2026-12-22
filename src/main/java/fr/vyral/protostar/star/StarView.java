@@ -21,7 +21,7 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 	/** From the anchor to the middle of the star. */
 	public static final int HEIGHT = 22;
 	public static final int ALL_PYLONS = 0xFF;
-	private static final int LONGEST_NAME = 64;
+	public static final int LONGEST_NAME = 64;
 
 	public static final Codec<StarView> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 			BlockPos.CODEC.fieldOf("anchor").forGetter(StarView::anchor),
