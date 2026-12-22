@@ -2,6 +2,7 @@ package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.recipe.CentrifugingRecipe;
+import fr.vyral.protostar.recipe.ForgingRecipe;
 import fr.vyral.protostar.recipe.MillingRecipe;
 import fr.vyral.protostar.recipe.PlasmaRecipe;
 import java.util.Optional;
@@ -50,6 +51,16 @@ public final class ModRecipes {
 			new RecipeSerializer<>(PlasmaRecipe.CODEC, PlasmaRecipe.STREAM_CODEC));
 	public static final RecipeBookCategory VAPORIZING_CATEGORY = Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, Protostar.id("vaporizing"), new RecipeBookCategory());
 
+	public static final RecipeType<ForgingRecipe> FORGING = Registry.register(BuiltInRegistries.RECIPE_TYPE, Protostar.id("forging"), new RecipeType<ForgingRecipe>() {
+		@Override
+		public String toString() {
+			return "protostar:forging";
+		}
+	});
+	public static final RecipeSerializer<ForgingRecipe> FORGING_SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Protostar.id("forging"),
+			new RecipeSerializer<>(ForgingRecipe.CODEC, ForgingRecipe.STREAM_CODEC));
+	public static final RecipeBookCategory FORGING_CATEGORY = Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, Protostar.id("forging"), new RecipeBookCategory());
+
 	private static int generation;
 
 	private ModRecipes() {
@@ -60,6 +71,7 @@ public final class ModRecipes {
 		RecipeSynchronization.synchronizeRecipeSerializer(MILLING_SERIALIZER);
 		RecipeSynchronization.synchronizeRecipeSerializer(CENTRIFUGING_SERIALIZER);
 		RecipeSynchronization.synchronizeRecipeSerializer(VAPORIZING_SERIALIZER);
+		RecipeSynchronization.synchronizeRecipeSerializer(FORGING_SERIALIZER);
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> generation++);
 	}
 
@@ -78,6 +90,11 @@ public final class ModRecipes {
 
 	public static boolean canVaporize(Level level, ItemStack stack) {
 		return accepts(VAPORIZING, level, stack);
+	}
+
+	/** Every recipe of the stellar forge, on both sides. */
+	public static java.util.Collection<RecipeHolder<ForgingRecipe>> forging(Level level) {
+		return level instanceof ServerLevel serverLevel ? serverLevel.recipeAccess().getAllOfType(FORGING) : level.recipeAccess().getSynchronizedRecipes().getAllOfType(FORGING);
 	}
 
 	/** The least temperature at which a plasma vaporizes an item, or 0 when it does not. */
