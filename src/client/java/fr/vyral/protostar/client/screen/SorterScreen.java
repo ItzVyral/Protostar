@@ -126,7 +126,7 @@ public final class SorterScreen extends AbstractContainerScreen<SorterMenu> {
 				gray(lines, "gui.protostar.sorter.slot.hint");
 			} else {
 				lines.add(example.getHoverName());
-				ItemFamily family = menu.families() ? ItemFamily.of(example) : null;
+				ItemFamily family = menu.families() ? ItemFamily.of(example.getItem()) : null;
 				if (family != null) {
 					lines.add(Component.translatable("gui.protostar.sorter.family_of", family.title()).withColor(Theme.MAGNETISM & 0xFFFFFF));
 				} else if (menu.families()) {

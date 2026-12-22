@@ -82,6 +82,15 @@ public class RailBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	/** The same as {@link #accepts}, but quick: it may be a second late. */
+	boolean seemsToAccept(ItemVariant item, Direction side, Storage<ItemVariant> container, long clock) {
+		return true;
+	}
+
+	/** To be called when an item was refused in spite of {@link #seemsToAccept}. */
+	void listenAgain(Direction side) {
+	}
+
 	/** Whether this rail takes an item out of the container it touches. */
 	public boolean mayTake(ItemVariant item) {
 		return true;

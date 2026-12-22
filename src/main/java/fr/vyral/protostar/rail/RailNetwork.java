@@ -240,7 +240,7 @@ public final class RailNetwork extends Cluster {
 			searches++;
 			Storage<ItemVariant> storage = port.storage();
 			int rank = storage == null ? bestRank : port.rank();
-			if (rank >= bestRank || port.leadsInto(origin) || !port.rail.accepts(item, storage)) {
+			if (rank >= bestRank || port.leadsInto(origin) || !port.rail.seemsToAccept(item, port.side, storage, clock)) {
 				continue;
 			}
 			workLeft -= TRY_COST;
@@ -494,6 +494,8 @@ public final class RailNetwork extends Cluster {
 					inserted = (int) storage.insert(item, parcel.stack.getCount(), transaction);
 					transaction.commit();
 				}
+			} else {
+				rail.listenAgain(exit);
 			}
 		}
 		if (inserted > 0) {

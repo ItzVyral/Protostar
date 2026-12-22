@@ -1,6 +1,11 @@
 package fr.vyral.protostar.rail;
 
 import fr.vyral.protostar.registry.ModBlockEntities;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -25,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Like attracts like: without any setting, each chest around the sorter only receives what it already contains.
@@ -37,6 +43,17 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 	record Resonance(int containers, int kinds) {
 	}
 
+	/** How long the sorter trusts what it has heard in a chest, in ticks. Reading a big chest for each parcel would be slow. */
+	private static final int MEMORY = 20;
+
+	/** What a side attracts, until the sorter listens again. The same items come by all the time: each answer is found once. */
+	private record Taste(Set<Item> items, Set<ItemFamily> families, long until, Reference2BooleanMap<Item> answers) {
+		private boolean includes(Item item) {
+			return answers.computeIfAbsent(item, asked -> items.contains(asked) || !families.isEmpty() && families.contains(ItemFamily.of((Item) asked)));
+		}
+	}
+
+	private final Taste[] tastes = new Taste[6];
 	private final NonNullList<ItemStack> samples = NonNullList.withSize(SAMPLES, ItemStack.EMPTY);
 	private boolean families;
 
@@ -52,9 +69,14 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 		return families;
 	}
 
+	/** Only the kind of item counts, not what a box or a book holds: that could be too big to be sent to the players. */
+	private static ItemStack image(ItemStack stack) {
+		return stack.isEmpty() ? ItemStack.EMPTY : new ItemStack(stack.getItem());
+	}
+
 	/** An example is only an image: nothing is taken from the player. */
 	public void setSample(int slot, ItemStack stack) {
-		samples.set(slot, stack.copyWithCount(1));
+		samples.set(slot, image(stack));
 		changed();
 	}
 
@@ -64,6 +86,7 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 	}
 
 	private void changed() {
+		Arrays.fill(tastes, null);
 		setChanged();
 		if (level != null) {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -74,27 +97,72 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 		return samples.stream().anyMatch(stack -> !stack.isEmpty());
 	}
 
-	private boolean alike(ItemStack example, Item item) {
-		if (example.is(item)) {
-			return true;
-		}
-		ItemFamily family = families ? ItemFamily.of(example) : null;
-		return family != null && family == ItemFamily.of(new ItemStack(item));
+	/** The family that an item stands for, once and for all the comparisons that follow. */
+	private @Nullable ItemFamily familyOf(Item item) {
+		return families ? ItemFamily.of(item) : null;
+	}
+
+	private static boolean alike(Item example, Item item, @Nullable ItemFamily family) {
+		return example == item || family != null && family.isThatOf(example);
 	}
 
 	private boolean matchesSample(Item item) {
-		return samples.stream().anyMatch(sample -> !sample.isEmpty() && alike(sample, item));
+		ItemFamily family = familyOf(item);
+		for (ItemStack sample : samples) {
+			if (!sample.isEmpty() && alike(sample.getItem(), item, family)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** From memory, for the choice between many chests. {@link #accepts} has the last word when a parcel arrives. */
+	@Override
+	boolean seemsToAccept(ItemVariant variant, Direction side, Storage<ItemVariant> container, long clock) {
+		Taste taste = tastes[side.ordinal()];
+		if (taste == null || clock >= taste.until) {
+			tastes[side.ordinal()] = taste = listenTo(container, clock + MEMORY);
+		}
+		return taste.includes(variant.getItem());
+	}
+
+	private Taste listenTo(Storage<ItemVariant> container, long until) {
+		Set<Item> items = new ReferenceOpenHashSet<>();
+		Set<ItemFamily> known = EnumSet.noneOf(ItemFamily.class);
+		if (hasSamples()) {
+			samples.stream().filter(sample -> !sample.isEmpty()).forEach(sample -> items.add(sample.getItem()));
+		} else {
+			container.nonEmptyViews().forEach(view -> items.add(view.getResource().getItem()));
+		}
+		for (Item item : items) {
+			ItemFamily family = familyOf(item);
+			if (family != null) {
+				known.add(family);
+			}
+		}
+		return new Taste(items, known, until, new Reference2BooleanOpenHashMap<>());
+	}
+
+	/** A parcel was refused on arrival: what the sorter remembers of this side is out of date. */
+	@Override
+	void listenAgain(Direction side) {
+		tastes[side.ordinal()] = null;
 	}
 
 	@Override
-	public boolean accepts(ItemVariant item, Storage<ItemVariant> container) {
+	public boolean accepts(ItemVariant variant, Storage<ItemVariant> container) {
+		Item item = variant.getItem();
 		if (hasSamples()) {
-			return matchesSample(item.getItem());
+			return matchesSample(item);
 		}
+		ItemFamily family = familyOf(item);
+		Item last = null;
 		for (StorageView<ItemVariant> view : container.nonEmptyViews()) {
-			if (alike(view.getResource().toStack(), item.getItem())) {
+			Item known = view.getResource().getItem();
+			if (known != last && alike(known, item, family)) {
 				return true;
 			}
+			last = known;
 		}
 		return false;
 	}
@@ -162,10 +230,11 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 		samples.clear();
 		input.read("samples", ItemStack.OPTIONAL_CODEC.listOf()).ifPresent(saved -> {
 			for (int slot = 0; slot < Math.min(SAMPLES, saved.size()); slot++) {
-				samples.set(slot, saved.get(slot));
+				samples.set(slot, image(saved.get(slot)));
 			}
 		});
 		families = input.getBooleanOr("families", false);
+		Arrays.fill(tastes, null);
 	}
 
 	@Override
