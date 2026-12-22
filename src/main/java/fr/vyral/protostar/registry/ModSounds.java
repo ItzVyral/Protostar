@@ -19,6 +19,16 @@ public final class ModSounds {
 	public static final SoundEvent THRUST = register("item.jetpack");
 	public static final SoundEvent SLAM = register("item.jetpack.slam");
 	public static final SoundEvent REFUEL = register("item.jetpack.refuel");
+	/** Items getting on or off the rails. */
+	public static final SoundEvent RAIL = register("block.rail");
+	public static final SoundEvent TABLET = register("item.tablet");
+	public static final SoundEvent GLOVE_GRAB = register("item.glove.grab");
+	public static final SoundEvent GLOVE_HOLD = register("item.glove.hold");
+	public static final SoundEvent GLOVE_THROW = register("item.glove.throw");
+	public static final SoundEvent GLOVE_RELEASE = register("item.glove.release");
+	public static final SoundEvent GLOVE_FAIL = register("item.glove.fail");
+	public static final SoundEvent GLOVE_IMPACT = register("item.glove.impact");
+	public static final SoundEvent CHARGE = register("item.charge");
 	public static final SoundEvent WRENCH = register("item.wrench");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
