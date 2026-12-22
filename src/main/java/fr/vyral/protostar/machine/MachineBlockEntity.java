@@ -610,6 +610,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		var sent = input.read("visual", Visual.CODEC);
 		if (sent.isPresent()) {
 			receiveVisual(sent.get());
+			readMore(input);
 			return;
 		}
 		items.clear();
@@ -709,8 +710,16 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), Protostar.LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			output.store("visual", Visual.CODEC, currentVisual());
+			writeMore(output);
 			return output.buildResult();
 		}
+	}
+
+	/** One more thing for the clients around, for the few machines that need it. */
+	protected void writeMore(ValueOutput output) {
+	}
+
+	protected void readMore(ValueInput input) {
 	}
 
 	private void receiveVisual(Visual received) {

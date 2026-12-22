@@ -2,10 +2,12 @@ package fr.vyral.protostar.item;
 
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
-import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineAccess;
+import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
+import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailBlockEntity;
@@ -14,9 +16,11 @@ import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -49,6 +53,9 @@ public final class TuningWrenchItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		ItemStack wrench = context.getItemInHand();
+		if (aimLens(player, wrench, context.getClickedPos(), machine)) {
+			return InteractionResult.SUCCESS;
+		}
 		if (player.isShiftKeyDown()) {
 			FaceLayout copied = wrench.get(ModComponents.COPIED_FACES);
 			if (copied == null) {
@@ -68,6 +75,47 @@ public final class TuningWrenchItem extends Item {
 		}
 		level.playSound(null, context.getClickedPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		return InteractionResult.SUCCESS;
+	}
+
+	/** A click on a lens takes it in charge, and the next click says what it must shine on. The same lens again lets go of its target. */
+	private static boolean aimLens(ServerPlayer player, ItemStack wrench, BlockPos clicked, MachineBlockEntity machine) {
+		ServerLevel level = player.level();
+		BlockPos aimed = wrench.get(ModComponents.AIMED_LENS);
+		if (aimed == null) {
+			if (player.isShiftKeyDown() || !(machine instanceof StarLensBlockEntity)) {
+				return false;
+			}
+			wrench.set(ModComponents.AIMED_LENS, clicked.immutable());
+			player.sendOverlayMessage(Component.translatable("message.protostar.lens_chosen"));
+		} else {
+			wrench.remove(ModComponents.AIMED_LENS);
+			BlockPos target = machine instanceof StarLensBlockEntity || machine instanceof StarAnchorBlockEntity ? machine.getBlockPos() : clicked;
+			player.sendOverlayMessage(aim(level, player, aimed, target.immutable()));
+		}
+		level.playSound(null, clicked, ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 1.2F);
+		return true;
+	}
+
+	private static Component aim(ServerLevel level, ServerPlayer player, BlockPos aimed, BlockPos target) {
+		if (!aimed.closerThan(target, StarLensBlockEntity.BEAM_RANGE)) {
+			return Component.translatable("message.protostar.lens_far", (int) StarLensBlockEntity.BEAM_RANGE);
+		}
+		if (!level.isLoaded(aimed) || !(level.getBlockEntity(aimed) instanceof StarLensBlockEntity lens)) {
+			return Component.translatable("message.protostar.lens_gone");
+		}
+		if (!level.mayInteract(player, aimed) || !level.mayInteract(player, target)) {
+			return Component.translatable("message.protostar.glove_protected");
+		}
+		if (aimed.equals(target)) {
+			lens.aimAt(null);
+			return Component.translatable("message.protostar.lens_released");
+		}
+		if (!StarLensBlockEntity.canFeed(level, target)) {
+			return Component.translatable("message.protostar.lens_useless");
+		}
+		lens.aimAt(target);
+		ModCriteria.MACHINE_EVENT.trigger(player, "lens_aimed");
+		return Component.translatable(StarLensBlockEntity.sees(level, aimed, target) ? "message.protostar.lens_aimed" : "message.protostar.lens_hidden");
 	}
 
 	/** Points at one end of a rail to change what it does there. */
@@ -103,6 +151,13 @@ public final class TuningWrenchItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack wrench = player.getItemInHand(hand);
+		if (player.isShiftKeyDown() && wrench.has(ModComponents.AIMED_LENS)) {
+			wrench.remove(ModComponents.AIMED_LENS);
+			if (player instanceof ServerPlayer serverPlayer) {
+				serverPlayer.sendOverlayMessage(Component.translatable("message.protostar.lens_forgotten"));
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!player.isShiftKeyDown() || !wrench.has(ModComponents.COPIED_FACES)) {
 			return InteractionResult.PASS;
 		}
@@ -115,7 +170,7 @@ public final class TuningWrenchItem extends Item {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return stack.has(ModComponents.COPIED_FACES) || super.isFoil(stack);
+		return stack.has(ModComponents.COPIED_FACES) || stack.has(ModComponents.AIMED_LENS) || super.isFoil(stack);
 	}
 
 	@Override
