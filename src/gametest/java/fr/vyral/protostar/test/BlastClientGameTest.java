@@ -52,6 +52,8 @@ public class BlastClientGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			theEnd(context, server);
 			fromFar(context, server);
+			// The next test finds the interface as it was.
+			context.getInput().pressKey(options -> options.keyToggleGui);
 		}
 	}
 

@@ -66,6 +66,8 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Les lentilles stellaires** changent sa lumière en énergie et l'envoient en rayon, sans câble.
 - **Et si elle s'échappe ?** 75 secondes d'alarme, la zone de danger peinte en rouge au sol, et trois façons de la rattraper. Sinon : boule de feu, onde de choc et cratère, d'autant plus grands que l'étoile était lourde. Tes coffres, tes machines et toi, vous survivez. Le terrain peut aussi être épargné, avec l'option `starTerrainDamage`.
 
+![La même étoile, deux secondes après qu'on l'a oubliée](docs/images/star_burst.png)
+
 ## Versions
 
 Minecraft 26.4.1, Fabric Loader 0.20.1 ou plus, Fabric API, Java 25. Compatible avec les mods qui utilisent Team Reborn Energy.

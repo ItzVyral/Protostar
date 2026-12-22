@@ -61,7 +61,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **L'explosion suit seulement l'heure et l'étoile** (`StarBlast`) : aucune particule à retenir, et celui qui arrive au milieu voit la même chose. Le feu et la fumée sont des boules peintes sur des carrés, qui se cachent entre elles : pas de tri de transparence, et un seul dessin.
 - **Confort** : `flashes`, `flashStrength`, `shakes`, `starLight`, et l'option du jeu qui cache les éclairs. Sans flashs, le spectacle est le même, mais la lumière met toujours au moins deux secondes à monter ou à descendre (`StarComfort`).
 - **Les contours du fantôme ont leur version pour « Transparence améliorée »** : les lignes translucides du jeu n'en ont pas, et le jeu s'arrêtait en les dessinant.
-- **Mesure :** une étoile et 8 lentilles coûtent 0,03 à 0,05 ms par tick, donc moins de 0,5 ms pour 8 étoiles et 64 lentilles. 200 objets posés à côté d'une étoile : 0,06 ms (`StarRingGameTest`, `StarReviewGameTest`).
+- **Mesure :** une étoile et 8 lentilles coûtent 0,03 à 0,05 ms par tick, donc moins de 0,5 ms pour 8 étoiles et 64 lentilles. 200 objets posés à côté d'une étoile : 0,06 ms. Le plus grand cratère : 43 à 89 ms de travail en tout, répartis sur 4 secondes, 2 à 4 ms au pire dans un tick. En jeu, avec les débris et les objets, la première explosion d'une partie a eu des ticks de 32 ms au pire (Java chauffe), les suivantes restent sous 12 ms hors ramasse-miettes (`StarRingGameTest`, `StarReviewGameTest`, `StarBlastGameTest`, `BlastClientGameTest`).
 
 ## Phase 4 : Plasma (22/12/2026)
 
