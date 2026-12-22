@@ -97,15 +97,34 @@ final class Stars {
 		return new Star("plasma", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw the ring, and the star in its middle: the only goal that all the others look at. */
+	static final List<Star> IGNITION = List.of(
+			ignition("anchor", 109, 133, ModBlocks.STAR_ANCHOR, null, false, "star_anchor"),
+			ignition("mast", 70, 120, ModBlocks.PYLON_MAST, null, false, "pylon_mast", "anchor"),
+			ignition("head", 46, 94, ModBlocks.PYLON_HEAD, null, false, "pylon_head", "mast"),
+			ignition("ring", 42, 60, ModBlocks.STAR_ANCHOR, "ring_built", false, null, "head"),
+			ignition("ready", 64, 31, ModItems.PLASMA_AMPOULE, "anchor_ready", false, null, "ring"),
+			ignition("lit", 109, 75, Items.FIRE_CHARGE, "star_lit", true, null, "ready"),
+			ignition("fed", 109, 17, Items.COAL, "star_fed", false, null, "lit"),
+			ignition("creeper", 154, 31, Items.CREEPER_HEAD, "creeper_swallowed", false, null, "fed"),
+			ignition("lens", 176, 60, ModBlocks.STAR_LENS, null, false, "star_lens", "lit"),
+			ignition("aimed", 172, 94, ModItems.TUNING_WRENCH, "lens_aimed", false, null, "lens"),
+			ignition("rescued", 148, 120, ModItems.MAGNET, "star_rescued", false, null, "lit"),
+			ignition("dwarf", 196, 18, Items.GLOWSTONE_DUST, "stage_yellow_dwarf", false, null, "creeper"));
+
+	private static Star ignition(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("ignition", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM, PLASMA);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION);
 	}
 
 	/** The stars whose page shows the plan of a multiblock, and its name. */
-	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber");
+	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber", "ignition/ring", "confinement_ring");
 
 	private Stars() {
 	}

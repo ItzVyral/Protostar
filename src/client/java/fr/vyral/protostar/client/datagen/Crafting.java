@@ -55,7 +55,8 @@ final class Crafting {
 			entry('S', null, Items.NETHERITE_SCRAP),
 			entry('V', null, ModBlocks.CHAMBER_GLASS),
 			entry('a', null, ModItems.PLASMA_AMPOULE),
-			entry('C', null, ModBlocks.ENERGY_CABLE));
+			entry('C', null, ModBlocks.ENERGY_CABLE),
+			entry('X', null, Items.END_CRYSTAL));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
 
@@ -87,6 +88,10 @@ final class Crafting {
 		shaped("thermopile", ModBlocks.THERMOPILE, 2, "qzq", "oMo", "qdq");
 		shaped("empty_ampoule", ModItems.EMPTY_AMPOULE, 2, " V ", "VmV", " i ");
 		shaped("plasma_lance", ModItems.PLASMA_LANCE, 1, " mV", "oam", "Mo ");
+		shaped("pylon_mast", ModBlocks.PYLON_MAST, 4, "iCi", "imi", "iCi");
+		shaped("pylon_head", ModBlocks.PYLON_HEAD, 1, "VDV", "mMm", "AoA");
+		shaped("star_anchor", ModBlocks.STAR_ANCHOR, 1, "aXa", "SMS", "mom");
+		shaped("star_lens", ModBlocks.STAR_LENS, 2, "VAV", "dmd", "iMi");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

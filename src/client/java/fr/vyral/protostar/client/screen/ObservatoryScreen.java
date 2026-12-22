@@ -2,8 +2,15 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.ProtostarClient;
 import fr.vyral.protostar.client.screen.Constellation.Star;
+import fr.vyral.protostar.client.star.ClientStar;
+import fr.vyral.protostar.client.star.ClientStars;
+import fr.vyral.protostar.client.star.StarPicture;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarView;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +21,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -40,7 +48,7 @@ public final class ObservatoryScreen extends Screen {
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = 7;
 
-	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma"};
+	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma", "ignition"};
 
 	private final List<Constellation> constellations = Arrays.stream(NAMES).map(Constellation::load).toList();
 	private Constellation constellation = constellations.getFirst();
@@ -165,12 +173,37 @@ public final class ObservatoryScreen extends Screen {
 	private void drawSleepingStar(GuiGraphicsExtractor graphics) {
 		int x = starX() - STAR_SIZE / 2;
 		int y = starY() - STAR_SIZE / 2;
+		if (awake()) {
+			// The same star as in the sky, in the colour it has right now.
+			StarPicture.draw(graphics, StarPicture.look(livingStar()), STAR_SIZE * 0.36F, 0.95F, starX() - 74, starY() - 64, 148, 128);
+			return;
+		}
 		Theme.draw(graphics, SLEEPING_STAR, x, y, STAR_SIZE, STAR_SIZE);
 		float heartbeat = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 1100F);
 		float fire = (1 - (float) Math.pow(0.45, awakening())) * (0.8F + 0.2F * heartbeat);
 		if (fire > 0) {
 			graphics.blitSprite(GuiPipeline.TEXTURED, STAR_FIRE, x, y, STAR_SIZE, STAR_SIZE, fire);
 		}
+	}
+
+	/** Whether the player has already lit a star, even if it is out now. */
+	private boolean awake() {
+		return constellations.stream().filter(tier -> tier.name().equals("ignition")).flatMap(tier -> tier.stars().stream()).filter(Star::goal).anyMatch(this::lit);
+	}
+
+	/** The closest one, or the memory of a young one when none is in this world. */
+	private StarView livingStar() {
+		ClientStar nearest = minecraft.player == null ? null : ClientStars.nearest(minecraft.player.position());
+		return nearest != null && nearest.view().phase().alight() ? nearest.view()
+				: new StarView(BlockPos.ZERO, "", StarStage.PROTOSTAR, (float) StarBalance.BIRTH_MASS, (float) StarBalance.BIRTH_KELVIN, 1, StarPhase.BURNING, 0, 417, StarView.ALL_PYLONS, 0, false);
+	}
+
+	private List<Component> explainLivingStar() {
+		ClientStar nearest = minecraft.player == null ? null : ClientStars.nearest(minecraft.player.position());
+		if (nearest == null || !nearest.view().phase().alight()) {
+			return List.of(Component.translatable("screen.protostar.observatory.star.gone").withColor(Theme.TITLE & 0xFFFFFF), Component.translatable("screen.protostar.observatory.star.gone.hint").withColor(Theme.DIM & 0xFFFFFF));
+		}
+		return StarWords.describe(nearest.view());
 	}
 
 	private int starX() {
@@ -262,7 +295,7 @@ public final class ObservatoryScreen extends Screen {
 		if (hovered != null) {
 			graphics.setTooltipForNextFrame(hovered.title(), graphics.mouseX(), graphics.mouseY());
 		} else if (overSleepingStar(graphics.mouseX(), graphics.mouseY())) {
-			graphics.setTooltipForNextFrame(font, explainSleepingStar(), Optional.empty(), graphics.mouseX(), graphics.mouseY());
+			graphics.setTooltipForNextFrame(font, awake() ? explainLivingStar() : explainSleepingStar(), Optional.empty(), graphics.mouseX(), graphics.mouseY());
 		}
 	}
 
