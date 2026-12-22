@@ -26,6 +26,8 @@ final class MagnetLines {
 		Vec3 bend = new Vec3(end.x + outward.x * 2.5, Mth.lerp(0.78, tip.y, middle.y), end.z + outward.z * 2.5);
 		Vec3 over = middle.add(outward.scale(radius * 0.9)).add(0, radius * CAGE, 0);
 		Vec3 before = null;
+		float lastWidth = 0.03F;
+		int lastColor = tint(0.24F * strength, 0);
 		int steps = STEPS + 8;
 		for (int step = 0; step <= steps; step++) {
 			Vec3 point;
@@ -42,7 +44,11 @@ final class MagnetLines {
 				float along = (float) step / steps;
 				float alpha = strength * (step > STEPS ? 0.5F * (1 - (float) (step - STEPS) / 8) : 0.24F + 0.26F * along);
 				float spark = spark(along * 3 - seconds * 0.5F);
-				glow(pose, buffer, camera, before, point, 0.035F + 0.05F * spark, ARGB.color(Math.min(1, alpha + 0.5F * spark * strength), ARGB.linearLerp(spark, opaque(MAGNETISM), opaque(PALE))));
+				float width = 0.035F + 0.045F * spark;
+				int color = tint(alpha + 0.5F * spark * Math.min(1, alpha * 3), spark);
+				glow(pose, buffer, camera, before, point, lastWidth, width, lastColor, color);
+				lastWidth = width;
+				lastColor = color;
 			}
 			before = point;
 		}
@@ -51,15 +57,20 @@ final class MagnetLines {
 	/** Straight to the middle, while the star is being born. */
 	static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, Vec3 tip, Vec3 middle, float strength, float age, boolean flowing) {
 		float rush = Math.clamp((age - 200) / 240, 0F, 1F);
-		int steps = 28;
+		int steps = 40;
 		Vec3 before = tip;
+		float lastWidth = 0.02F;
+		int lastColor = tint(0.3F * strength, 0);
 		for (int step = 1; step <= steps; step++) {
 			float along = (float) step / steps;
 			Vec3 point = tip.lerp(middle, along);
 			float spark = flowing ? spark(along * 4 - age * (0.03F + 0.035F * rush)) : 0;
 			float width = 0.025F + 0.03F * rush + 0.11F * spark * (0.4F + 0.6F * rush);
-			glow(pose, buffer, camera, before, point, width, ARGB.color(Math.min(1, strength * (0.4F + 0.25F * rush + 0.5F * spark)), ARGB.linearLerp(Math.max(spark, rush * 0.5F), opaque(MAGNETISM), opaque(PALE))));
+			int color = tint(strength * (0.4F + 0.25F * rush + 0.5F * spark), Math.max(spark, rush * 0.5F));
+			glow(pose, buffer, camera, before, point, lastWidth, width, lastColor, color);
 			before = point;
+			lastWidth = width;
+			lastColor = color;
 		}
 	}
 
@@ -71,23 +82,31 @@ final class MagnetLines {
 		Vec3 half = from.lerp(to, 0.5);
 		Vec3 bend = half.add(half.subtract(centre).multiply(1, 0, 1).normalize().scale(1.9));
 		Vec3 before = from;
-		for (int step = 1; step <= 10; step++) {
-			float along = step / 10F;
+		float lastWidth = 0;
+		int lastColor = 0;
+		for (int step = 0; step <= 16; step++) {
+			float along = step / 16F;
 			Vec3 point = curve(from, bend, to, along);
 			float spark = spark(pylon + along - seconds * 0.6F);
-			glow(pose, buffer, camera, before, point, 0.03F + 0.04F * spark, ARGB.color(Math.min(1, strength * (0.3F + 0.6F * spark)), ARGB.linearLerp(spark, opaque(MAGNETISM), opaque(PALE))));
+			float width = 0.03F + 0.035F * spark;
+			int color = tint(strength * (0.3F + 0.6F * spark), spark);
+			if (step > 0) {
+				glow(pose, buffer, camera, before, point, lastWidth, width, lastColor, color);
+			}
 			before = point;
+			lastWidth = width;
+			lastColor = color;
 		}
 	}
 
-	private static int opaque(int color) {
-		return 0xFF000000 | color;
+	private static int tint(float alpha, float pale) {
+		return ARGB.color(Math.clamp(alpha, 0F, 1F), ARGB.linearLerp(pale, 0xFF000000 | MAGNETISM, 0xFF000000 | PALE));
 	}
 
-	/** One spark for each unit, with a short tail. */
+	/** One spark for each unit: a bright head, and a tail that fades behind it. */
 	private static float spark(float place) {
 		float t = place - (float) Math.floor(place);
-		return t > 0.8F ? (t - 0.8F) * 5 * (t > 0.96F ? (1 - t) * 25 : 1) : 0;
+		return t < 0.55F ? 0 : t < 0.93F ? Mth.square((t - 0.55F) / 0.38F) : (1 - t) / 0.07F;
 	}
 
 	private static Vec3 curve(Vec3 from, Vec3 bend, Vec3 to, float t) {
@@ -95,16 +114,20 @@ final class MagnetLines {
 	}
 
 	/** A line that is bright in the middle and soft on its sides, turned towards the camera. */
-	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, Vec3 from, Vec3 to, float width, int color) {
+	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, Vec3 from, Vec3 to, float widthFrom, float widthTo, int colorFrom, int colorTo) {
 		Vec3 a = from.subtract(camera);
 		Vec3 b = to.subtract(camera);
 		Vec3 side = b.subtract(a).cross(a).normalize();
-		Vec3 core = side.scale(width);
-		Vec3 soft = side.scale(width * 4.5);
-		int gone = ARGB.color(0, color);
-		int dim = ARGB.color(ARGB.alphaFloat(color) * 0.3F, color);
-		StarRenderer.quad(pose, buffer, a.subtract(core), color, a.add(core), color, b.add(core), color, b.subtract(core), color);
-		StarRenderer.quad(pose, buffer, a.add(core), dim, a.add(soft), gone, b.add(soft), gone, b.add(core), dim);
-		StarRenderer.quad(pose, buffer, a.subtract(core), dim, a.subtract(soft), gone, b.subtract(soft), gone, b.subtract(core), dim);
+		Vec3 coreA = side.scale(widthFrom);
+		Vec3 coreB = side.scale(widthTo);
+		Vec3 softA = side.scale(widthFrom * 4.5);
+		Vec3 softB = side.scale(widthTo * 4.5);
+		int goneA = ARGB.color(0, colorFrom);
+		int goneB = ARGB.color(0, colorTo);
+		int dimA = ARGB.color(ARGB.alphaFloat(colorFrom) * 0.3F, colorFrom);
+		int dimB = ARGB.color(ARGB.alphaFloat(colorTo) * 0.3F, colorTo);
+		StarRenderer.quad(pose, buffer, a.subtract(coreA), colorFrom, a.add(coreA), colorFrom, b.add(coreB), colorTo, b.subtract(coreB), colorTo);
+		StarRenderer.quad(pose, buffer, a.add(coreA), dimA, a.add(softA), goneA, b.add(softB), goneB, b.add(coreB), dimB);
+		StarRenderer.quad(pose, buffer, a.subtract(coreA), dimA, a.subtract(softA), goneA, b.subtract(softB), goneB, b.subtract(coreB), dimB);
 	}
 }

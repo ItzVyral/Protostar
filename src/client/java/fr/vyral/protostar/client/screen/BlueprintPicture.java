@@ -24,6 +24,8 @@ public final class BlueprintPicture extends PictureInPictureRenderer<BlueprintPi
 	/** Every layer at once. */
 	static final int ALL_LAYERS = Integer.MIN_VALUE;
 	private static final int CHOICE_MILLIS = 1_500;
+	/** Beyond this, a plan is a ring: it has no corners. */
+	private static final int WIDE = 8;
 
 	/** @param layer the height of the layer shown alone above the faded ones, or {@link #ALL_LAYERS} */
 	public record State(Blueprint plan, float yaw, float pitch, int layer, int x0, int y0, int x1, int y1, float scale, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds)
@@ -33,7 +35,8 @@ public final class BlueprintPicture extends PictureInPictureRenderer<BlueprintPi
 	/** Draws a plan in a rectangle of the screen. */
 	static void draw(GuiGraphicsExtractor graphics, Blueprint plan, float yaw, float pitch, int layer, int x, int y, int width, int height) {
 		// The widest view of the plan, corner to corner, must fit.
-		float size = Math.min(width, height) / (1.5F * (2 * plan.reach() + 1));
+		float widest = plan.reach() > WIDE ? 2.1F * (plan.reach() + 1) : 1.5F * (2 * plan.reach() + 1);
+		float size = Math.min(width, height) / widest;
 		graphics.guiRenderState.addPicturesInPictureState(new State(plan, yaw, pitch, layer, x, y, x + width, y + height, size, null, new ScreenRectangle(x, y, width, height)));
 	}
 

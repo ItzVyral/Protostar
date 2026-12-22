@@ -21,11 +21,11 @@ import net.minecraft.util.Util;
 
 /** The controls of a star: what is missing before it, then the star itself, its three values, and the hands that hold it. */
 final class StarPanel {
-	private static final int WINDOW_X = 54;
+	private static final int WINDOW_X = 53;
 	private static final int WINDOW_Y = 18;
-	private static final int WINDOW = 41;
-	private static final int BUTTON_Y = 61;
-	private static final int BUTTON_HEIGHT = 12;
+	private static final int WINDOW = 44;
+	private static final int BUTTON_Y = 62;
+	private static final int BUTTON_HEIGHT = 11;
 	private static final int GAUGE_X = 98;
 	private static final int GAUGE_WIDTH = 50;
 	private static final int GAUGE_HEIGHT = 9;

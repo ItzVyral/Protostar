@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 @SuppressWarnings("UnstableApiUsage")
 public class IgnitionClientGameTest implements FabricClientGameTest {
 	private static final BlockPos ANCHOR = new BlockPos(0, -60, 0);
-	private static final String NEAR = "0.5 -60 -21.5 0 -38";
+	private static final String NEAR = "8.5 -60 -20.5 22 -39";
 	private static final String AROUND = "-24.5 -54 -30.5 -38 -8";
 
 	@Override
@@ -96,7 +96,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		server.runCommand("protostar star 0 -60 0 build");
 		context.waitTicks(30);
 		shot(context, "p5-ring");
-		ProtostarClientGameTest.view(context, server, "13.2 -55.4 -4.2 -38 14");
+		ProtostarClientGameTest.view(context, server, "3.4 -50.2 -19.6 44 16");
 		context.waitTicks(10);
 		shot(context, "p5-ring-head");
 		ProtostarClientGameTest.view(context, server, "2.3 -60 -1.6 52 34");

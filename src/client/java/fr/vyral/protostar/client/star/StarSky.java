@@ -70,8 +70,7 @@ public final class StarSky {
 			StarShow show = StarShow.of(star, gameTime, partialTick);
 			playing |= show.dark() > 0 || show.light() != 1 || star.view().phase() != StarPhase.BURNING;
 			dark = Math.max(dark, show.dark() * near);
-			// A bigger star lights better.
-			float own = near * show.light() * Math.clamp(show.radius() / 3, 0F, 1.15F) * (star.view().asleep() ? 0.4F : 1);
+			float own = near * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
 				color.add(softened(show).mul(own));
 				weight += own;
@@ -109,7 +108,7 @@ public final class StarSky {
 		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() + 0.08F), 0xFFFFFFFF);
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
-		return color.lerp(new Vector3f(1, 1, 1), 0.22F);
+		return color.lerp(new Vector3f(1, 1, 1), 0.4F);
 	}
 
 	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
@@ -117,10 +116,11 @@ public final class StarSky {
 			return;
 		}
 		SkyRenderState sky = context.levelState().skyRenderState;
-		float dusk = 0.16F * shown * night();
+		float dusk = 0.2F * shown * night();
 		Vector3f glow = new Vector3f(color).mul(0.75F, 0.55F, 0.5F);
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
-			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.7F).mul(1 - dark);
+			// Deep above, warm at the horizon: the night stays a night.
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.3F).mul(1 - dark);
 			sky.starBrightness *= 1 - 0.55F * shown * (1 - dark);
 			sky.starBrightness = Math.max(sky.starBrightness, 0.5F * dark);
 		}

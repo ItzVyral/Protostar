@@ -42,7 +42,7 @@ public final class BlueprintScreen extends Screen {
 	}
 
 	BlueprintScreen(@Nullable Screen parent, Blueprint plan) {
-		super(Component.translatable("screen.protostar.blueprint"));
+		super(Component.translatable("screen.protostar.blueprint." + plan.id()));
 		this.parent = parent;
 		this.plan = plan;
 	}

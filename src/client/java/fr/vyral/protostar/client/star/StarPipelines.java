@@ -41,6 +41,8 @@ public final class StarPipelines {
 			.withFragmentShader(Protostar.id("core/star"))
 			.withVertexBinding(0, FORMAT)
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			// The interfaces are drawn upside down, where the front would look like the back.
+			.withCull(false)
 			.withColorTargetState(ColorTargetState.DEFAULT)
 			.withDepthStencilState(DepthStencilState.DEFAULT)
 			.build()).createRenderSetup());
@@ -68,6 +70,8 @@ public final class StarPipelines {
 			.withFragmentShader("core/position_color")
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			// The interfaces are drawn upside down, where the front would look like the back.
+			.withCull(false)
 			.withColorTargetState(ColorTargetState.DEFAULT)
 			.withDepthStencilState(DepthStencilState.DEFAULT)
 			.build()).createRenderSetup());

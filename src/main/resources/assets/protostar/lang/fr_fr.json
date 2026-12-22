@@ -470,7 +470,6 @@
 	"screen.protostar.observatory.plasma": "Constellation du Plasma",
 	"screen.protostar.observatory.complete.plasma": "Constellation complète. Tu fabriques de l'hélium, comme le Soleil !",
 	"screen.protostar.observatory.blueprint": "Clic : voir le plan en 3D",
-	"screen.protostar.blueprint": "Plan de la chambre à plasma",
 	"screen.protostar.blueprint.controls": "Glisse pour tourner. Flèches : un étage à la fois.",
 	"screen.protostar.blueprint.all": "Tous les étages",
 	"screen.protostar.blueprint.socket": "Refroidisseurs",
@@ -686,5 +685,8 @@
 	"star.protostar.ignition.rescued": "Rattrapée au vol",
 	"star.protostar.ignition.rescued.description": "Sauve une étoile en alarme : relâche l'étreinte, rends-lui son énergie, ou ouvre la soupape.",
 	"star.protostar.ignition.dwarf": "L'âge d'or",
-	"star.protostar.ignition.dwarf.description": "Une masse de 40 et 7 000 K en font une naine jaune. Aucun monstre ne naît sous sa lumière."
+	"star.protostar.ignition.dwarf.description": "Une masse de 40 et 7 000 K en font une naine jaune. Aucun monstre ne naît sous sa lumière.",
+
+	"screen.protostar.blueprint.plasma_chamber": "Plan de la chambre à plasma",
+	"screen.protostar.blueprint.confinement_ring": "Plan de l'anneau stellaire"
 }

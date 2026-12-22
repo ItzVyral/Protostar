@@ -470,7 +470,6 @@
 	"screen.protostar.observatory.plasma": "Constellation of Plasma",
 	"screen.protostar.observatory.complete.plasma": "Constellation complete. You are making helium, like the Sun!",
 	"screen.protostar.observatory.blueprint": "Click: see the plan in 3D",
-	"screen.protostar.blueprint": "Plan of the Plasma Chamber",
 	"screen.protostar.blueprint.controls": "Drag to turn. Arrows: one layer at a time.",
 	"screen.protostar.blueprint.all": "Every layer",
 	"screen.protostar.blueprint.socket": "Coolers",
@@ -686,5 +685,8 @@
 	"star.protostar.ignition.rescued": "Caught in time",
 	"star.protostar.ignition.rescued.description": "Save a star in alarm: loosen the squeeze, give its energy back, or open the relief valve.",
 	"star.protostar.ignition.dwarf": "The golden age",
-	"star.protostar.ignition.dwarf.description": "A mass of 40 and 7,000 K make it a yellow dwarf. No monster is born under its light."
+	"star.protostar.ignition.dwarf.description": "A mass of 40 and 7,000 K make it a yellow dwarf. No monster is born under its light.",
+
+	"screen.protostar.blueprint.plasma_chamber": "Plan of the Plasma Chamber",
+	"screen.protostar.blueprint.confinement_ring": "Plan of the Star Ring"
 }

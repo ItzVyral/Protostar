@@ -161,7 +161,7 @@ public final class StarDebris {
 		if (!context.levelState().cameraRenderState.cullFrustum.isVisible(new AABB(place, place).inflate(1))) {
 			return;
 		}
-		int light = Math.max(LightCoordsUtil.getLightCoords(level, BlockPos.containing(place)), LightCoordsUtil.pack(Math.round(15 * rise), 0));
+		int light = LightCoordsUtil.max(LightCoordsUtil.getLightCoords(level, BlockPos.containing(place)), LightCoordsUtil.pack(Math.round(9 + 6 * rise), 0));
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(place.x - camera.x, place.y - camera.y, place.z - camera.z);

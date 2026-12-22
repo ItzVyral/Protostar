@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * @param halo   how far and how bright its glow is. 1 for a quiet star
  * @param violet how much of the glow still belongs to the magnets, between 0 and 1
  * @param beams  the strength of the lines that hold it, between 0 and 1
- * @param light  what it sheds on the landscape. 1 for a quiet star
+ * @param light  what it sheds on the landscape. 1 for a quiet star of a good size
  * @param dark   how much of the light of the world it takes away, between 0 and 1
  */
 public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark) {
@@ -81,7 +81,6 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			radius *= 1 + 0.15F * Mth.sin(swallowed / 30 * Mth.PI) * (1 - swallowed / 60);
 		}
 		float born = star.sinceBirth(gameTime, partialTick);
-		float violet = 0;
 		if (born < Ignition.SETTLED) {
 			// It bursts out, too big, then falls back into the arms of the field.
 			float out = born < 26 ? 1.4F * easeOut(born / 26) : 1 + 0.4F * Mth.cos(Math.min(1, (born - 26) / 170) * Mth.HALF_PI) * (1 + 0.12F * Mth.sin(born * 0.22F));
@@ -90,16 +89,16 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			halo = 1 + 1.6F * (1 - smooth(born, 0, 130));
 			strain = Math.max(strain, 0.75F * (1 - smooth(born, 60, Ignition.SETTLED)));
 			light = 1 + 1.3F * (1 - smooth(born, 0, 160));
-			violet = 0;
 		}
-		return new StarShow(radius, heat, strain, glare, halo, violet, 1, light, 0);
+		// A bigger star lights better.
+		return new StarShow(radius, heat, strain, glare, halo, 0, 1, light * Math.clamp(radius / 3, 0F, 1.15F), 0);
 	}
 
 	private static StarShow collapsing(ClientStar star, float partialTick, float age) {
 		float done = Math.clamp(age / Collapse.TICKS, 0F, 1F);
 		float radius = (float) StarBalance.radius(star.mass(partialTick)) * (1 - 0.86F * done * done) * (1 + 0.05F * Mth.sin(age * 1.7F));
 		float heat = Mth.lerp(done, (float) (star.kelvin(partialTick) / StarBalance.HOTTEST), 1);
-		return new StarShow(radius, heat, 1, done * done, 1 + 0.5F * done, 0, Mth.sin(age * 1.3F) > done * 2 - 1 ? 1 - 0.5F * done : 0, 1 - done, 0.75F * done);
+		return new StarShow(radius, heat, 1, done * done, 1 + 0.5F * done, 0, Mth.sin(age * 1.3F) > done * 2 - 1 ? 1 - 0.5F * done : 0, 1 - 0.7F * done, 0.5F * done);
 	}
 
 	private static StarShow burst(float age) {
@@ -107,13 +106,13 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			return NOTHING;
 		}
 		float done = age / Collapse.BURST_TICKS;
-		return new StarShow(age < 6 ? 0.8F + age * 0.9F : 0, 1, 0, 1, 3 * (1 - done), 0, 0, 2 * (1 - done), 0);
+		return new StarShow(age < 6 ? 0.8F + age * 0.9F : 0, 1, 0, 1, 3 * (1 - done), 0, 0, 2.2F * (1 - done) * (1 - done), 0);
 	}
 
 	private static StarShow fading(ClientStar star, float partialTick, float age) {
 		float left = 1 - smooth(age, 0, Collapse.FADING_TICKS);
 		float heat = (float) (star.kelvin(partialTick) / StarBalance.HOTTEST);
-		return left <= 0 ? NOTHING : new StarShow((float) StarBalance.radius(star.mass(partialTick)) * (0.15F + 0.85F * left), heat * (0.35F + 0.65F * left), 0, 0, left, 0, left, left, 0);
+		return left <= 0 ? NOTHING : new StarShow((float) StarBalance.radius(star.mass(partialTick)) * (0.15F + 0.85F * left), heat * (0.35F + 0.65F * left), 0, 0, left, 0, left, left * 0.9F, 0);
 	}
 
 	/** From 0 to 1 between two moments, without a jolt. */

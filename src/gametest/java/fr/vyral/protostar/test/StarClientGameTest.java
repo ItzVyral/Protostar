@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage")
 public class StarClientGameTest implements FabricClientGameTest {
 	private static final BlockPos ANCHOR = new BlockPos(0, -60, 0);
-	private static final String NEAR = "0.5 -60 -21.5 0 -38";
+	private static final String NEAR = "8.5 -60 -20.5 22 -39";
 	private static final String AROUND = "-24.5 -56 -30.5 -38 -12";
 
 	@Override
@@ -40,6 +40,11 @@ public class StarClientGameTest implements FabricClientGameTest {
 			server.runCommand("time set 2000");
 			server.runCommand("gamemode spectator @a");
 			server.runOnServer(running -> landscape(running.overworld()));
+			// The mark of an anchor, without the anchor itself: it would say that it holds no star.
+			server.runOnServer(running -> {
+				running.overworld().setBlock(ANCHOR, fr.vyral.protostar.registry.ModBlocks.STAR_ANCHOR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				running.overworld().removeBlockEntity(ANCHOR);
+			});
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
 			context.runOnClient(client -> client.options.fov().set(70));

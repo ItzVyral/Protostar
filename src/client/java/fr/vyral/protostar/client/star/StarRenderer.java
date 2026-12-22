@@ -79,7 +79,8 @@ public final class StarRenderer {
 		if (distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
 			lines(view, show, star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
 		}
-		float born = star.sinceBirth(gameTime, partialTick);
+		// The first light of the star, or the last one.
+		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
 		if (born * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
 			sweep(view.centre(), born * SWEEP, show.heat(), camera.pos, pose, collector);
 		}
