@@ -26,6 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -230,7 +232,23 @@ public final class StarAccident {
 		public boolean shouldBlockExplode(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, float power) {
 			return !spared(level, pos, block) && super.shouldBlockExplode(explosion, level, pos, block, power);
 		}
+
+		@Override
+		public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
+			return mayBeHurt(entity) && super.shouldDamageEntity(explosion, entity);
+		}
+
+		/** For the game, whatever pushes a frame or a painting tears it off its wall. */
+		@Override
+		public float getKnockbackMultiplier(Entity entity) {
+			return entity instanceof BlockAttachedEntity ? 0 : super.getKnockbackMultiplier(entity);
+		}
 	};
+
+	/** Only the living, when the world allows it, and never the pets: the rest belongs to the players. */
+	private static boolean mayBeHurt(Entity entity) {
+		return entity instanceof LivingEntity && !(entity instanceof ArmorStand) && ProtostarConfig.get().accidentDamage() && !(entity instanceof OwnableEntity pet && pet.getOwnerReference() != null);
+	}
 
 	/** What holds something, and the pylons, must come out of it whole. */
 	private static boolean spared(BlockGetter level, BlockPos pos, BlockState block) {
