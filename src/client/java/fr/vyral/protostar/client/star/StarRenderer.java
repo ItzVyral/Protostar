@@ -90,7 +90,7 @@ public final class StarRenderer {
 		// The first light of the star, or the last one.
 		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
 		if (born * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
-			sweep(view.centre(), born * SWEEP, show.heat(), camera.pos, pose, collector);
+			sweep(view.centre(), born * SWEEP, show.heat(), StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength()), camera.pos, pose, collector);
 		}
 		if (show.radius() <= 0) {
 			if (show.halo() > 0) {
@@ -187,14 +187,14 @@ public final class StarRenderer {
 	}
 
 	/** The first light of the star runs over the ground, up to the horizon. */
-	private static void sweep(Vec3 middle, float reach, float heat, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void sweep(Vec3 middle, float reach, float heat, float strength, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || reach < 1) {
 			return;
 		}
 		int steps = 96;
 		float left = 1 - reach / SWEEP_REACH;
-		int color = ARGB.color(0.8F * left, HeatColor.of(Math.max(heat, 0.6F)));
+		int color = ARGB.color(strength * left, HeatColor.of(Math.max(heat, 0.6F)));
 		int gone = ARGB.color(0, color);
 		Vec3[] ground = new Vec3[steps + 1];
 		for (int step = 0; step <= steps; step++) {
