@@ -8,14 +8,17 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jspecify.annotations.Nullable;
@@ -54,20 +57,20 @@ public final class NetworkManager<N extends Cluster> {
 		}
 
 		public void listen() {
-			ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
-				long pos = blockEntity.getBlockPos().asLong();
-				if (memberType.isInstance(blockEntity)) {
-					of(level).added(pos, blockEntity);
-				} else {
-					of(level).machineAppearedOrLeft(pos);
+			ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> of(level).appeared(blockEntity, memberType.isInstance(blockEntity)));
+			ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> of(level).left(blockEntity, memberType.isInstance(blockEntity)));
+			// A chunk can stay in memory without being fully loaded. The game no longer saves what changes there, so it must be left alone.
+			ServerChunkEvents.FULL_CHUNK_STATUS_CHANGE.register((level, chunk, before, now) -> {
+				boolean awake = now.isOrAfter(FullChunkStatus.FULL);
+				if (chunk == null || awake == before.isOrAfter(FullChunkStatus.FULL)) {
+					return;
 				}
-			});
-			ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
-				long pos = blockEntity.getBlockPos().asLong();
-				if (memberType.isInstance(blockEntity)) {
-					of(level).removed(pos, blockEntity);
-				} else {
-					of(level).machineAppearedOrLeft(pos);
+				for (BlockEntity blockEntity : List.copyOf(chunk.getBlockEntities().values())) {
+					if (awake) {
+						of(level).appeared(blockEntity, memberType.isInstance(blockEntity));
+					} else {
+						of(level).left(blockEntity, memberType.isInstance(blockEntity));
+					}
 				}
 			});
 			ServerTickEvents.END_LEVEL_TICK.register(level -> {
@@ -80,13 +83,40 @@ public final class NetworkManager<N extends Cluster> {
 		}
 	}
 
-	private void added(long member) {
-		if (!networkByMember.containsKey(member)) {
-			orphans.add(member);
+	private void appeared(BlockEntity blockEntity, boolean isMember) {
+		long pos = blockEntity.getBlockPos().asLong();
+		if (isMember) {
+			added(pos, blockEntity);
+		} else {
+			machineAppearedOrLeft(pos);
 		}
 	}
 
-	private void removed(long member) {
+	private void left(BlockEntity blockEntity, boolean isMember) {
+		long pos = blockEntity.getBlockPos().asLong();
+		if (isMember) {
+			removed(pos, blockEntity);
+		} else {
+			machineAppearedOrLeft(pos);
+		}
+	}
+
+	private void added(long member, BlockEntity blockEntity) {
+		if (blockEntities.put(member, blockEntity) == blockEntity) {
+			return;
+		}
+		N network = networkByMember.get(member);
+		if (network == null) {
+			orphans.add(member);
+		} else {
+			network.add(member, blockEntity);
+		}
+	}
+
+	private void removed(long member, BlockEntity blockEntity) {
+		if (!blockEntities.remove(member, blockEntity)) {
+			return;
+		}
 		orphans.remove(member);
 		N network = networkByMember.remove(member);
 		if (network != null) {
