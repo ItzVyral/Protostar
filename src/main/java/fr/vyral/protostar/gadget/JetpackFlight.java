@@ -31,6 +31,8 @@ public final class JetpackFlight {
 	private static final int CUSHION_USE = 900;
 	private static final int WRITE_INTERVAL = 10;
 	private static final float SLAM_MIN_DAMAGE = 3;
+	/** Vertical speed, in blocks per tick, from which falling is over. Hover sinks more slowly than this. */
+	private static final double BRAKED_SPEED = -0.5;
 
 	/** Fuel burnt but not written yet: writing it every tick would send the item to everyone around every tick. */
 	private static final Map<ServerPlayer, Integer> PENDING = new WeakHashMap<>();
@@ -61,7 +63,7 @@ public final class JetpackFlight {
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHoverPayload.TYPE, (payload, context) -> toggleHover(context.player()));
 	}
 
-	private static void tick(ServerPlayer player) {
+	static void tick(ServerPlayer player) {
 		ItemStack jetpack = JetpackItem.wornBy(player);
 		if (jetpack.isEmpty()) {
 			PENDING.remove(player);
@@ -77,7 +79,10 @@ public final class JetpackFlight {
 		}
 		PENDING.put(player, burnt);
 		if (mode != Mode.OFF) {
-			player.resetFallDistance();
+			// A fall is only forgotten once really braked: a last-moment tap is left to the cushion, which costs fuel.
+			if (player.getKnownMovement().y > BRAKED_SPEED) {
+				player.resetFallDistance();
+			}
 			player.connection.resetFlyingTicks();
 			ModCriteria.MACHINE_EVENT.trigger(player, "first_flight");
 		}

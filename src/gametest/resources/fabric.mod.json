@@ -17,6 +17,7 @@
 			"fr.vyral.protostar.test.ChunkEdgeGameTest",
 			"fr.vyral.protostar.network.BlockNetworkGameTest",
 			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
+			"fr.vyral.protostar.gadget.JetpackGameTest",
 			"fr.vyral.protostar.test.CauldronGameTest",
 			"fr.vyral.protostar.test.TankFillingGameTest"
 		],
