@@ -57,7 +57,7 @@ final class PressureRenderers {
 
 		@Override
 		void draw(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector) {
-			fill(collector, pose, swirl, level(state, 0), state.lightCoords, 2, 2.5F, 2, 14, 13.5F, 14);
+			fill(collector, pose, swirl, level(state, 0), state.lightCoords, 2, 2.6F, 2, 14, 13.4F, 14);
 		}
 	}
 
@@ -126,9 +126,10 @@ final class PressureRenderers {
 		private void column(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector, Visual.Level water, Visual.Level gas, float x, int bubbles) {
 			float surface = 4.7F + (water.fill() > 0 ? 1 + 4.2F * water.fill() : 0);
 			if (water.fill() > 0) {
-				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), state.lightCoords, x, 4.7F, 3.4F, x + 4, surface, 7.4F);
+				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), state.lightCoords, x, 4.8F, 3.4F, x + 4, surface, 7.4F);
 			}
-			fill(collector, pose, swirl, gas, state.lightCoords, x, surface, 3.4F, x + 4, 11.8F, 7.4F);
+			// Never on the same plane as the water or the brass caps: both would flicker.
+			fill(collector, pose, swirl, gas, state.lightCoords, x, surface + 0.1F, 3.4F, x + 4, 11.7F, 7.4F);
 			if (state.signal != Signal.ON || state.intensity < 0.05F || water.fill() <= 0) {
 				return;
 			}
