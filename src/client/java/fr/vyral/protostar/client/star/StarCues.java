@@ -172,7 +172,8 @@ public final class StarCues {
 	}
 
 	private static void alarm(ClientStar star, int tick, double distance) {
-		if (distance > HEARD) {
+		// An alarm that nobody heard waits in silence, as if it slept.
+		if (distance > HEARD || star.view().asleep()) {
 			return;
 		}
 		if (tick % BREATH == 0) {

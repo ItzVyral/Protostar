@@ -75,7 +75,7 @@ public final class StarRenderer {
 
 	private static void draw(ClientStar star, long gameTime, float partialTick, CameraRenderState camera, LevelSubmitContext context) {
 		StarView view = star.view();
-		StarShow show = StarShow.of(star, gameTime, partialTick);
+		StarShow show = StarCues.flashesAllowed() ? StarShow.of(star, gameTime, partialTick) : StarComfort.calm(StarShow.of(star, gameTime, partialTick));
 		PoseStack pose = context.poseStack();
 		SubmitNodeCollector collector = context.submitNodeCollector();
 		Vec3 middle = view.centre().subtract(camera.pos);

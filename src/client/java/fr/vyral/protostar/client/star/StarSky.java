@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarPhase;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -34,6 +35,8 @@ public final class StarSky {
 	private static Vector3fc skyLight = LightmapRenderStateExtractor.WHITE;
 	private static Vector3fc ambient = LightmapRenderStateExtractor.WHITE;
 	private static boolean changed;
+	private static Vector3f lastColor = new Vector3f(1, 1, 1);
+	private static final StarComfort COMFORT = new StarComfort();
 
 	private StarSky() {
 	}
@@ -68,7 +71,7 @@ public final class StarSky {
 				continue;
 			}
 			StarShow show = StarShow.of(star, gameTime, partialTick);
-			playing |= show.dark() > 0 || show.light() != 1 || star.view().phase() != StarPhase.BURNING;
+			playing |= star.view().phase() != StarPhase.BURNING || star.sinceBirth(gameTime, partialTick) < Ignition.SETTLED;
 			dark = Math.max(dark, show.dark() * near);
 			float own = near * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
@@ -78,19 +81,25 @@ public final class StarSky {
 			StarShake.feel(star, show, gameTime, partialTick, camera);
 		}
 		StarShake.apply(camera, context.levelState().gameTime + partialTick);
-		weight *= ProtostarConfig.get().starLight();
+		if (weight > 0) {
+			color.div(weight);
+			lastColor = color;
+		}
+		COMFORT.follow(gameTime + partialTick, weight, dark, StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
+		boolean moving = weight != COMFORT.light() || dark != COMFORT.dark();
+		weight = COMFORT.light() * ProtostarConfig.get().starLight();
+		dark = COMFORT.dark();
+		// A light that fades keeps the colour it had.
+		color = new Vector3f(lastColor);
 		boolean touched = weight > 0.001F || dark > 0.001F;
 		if (!touched && !changed) {
 			return;
 		}
-		if (playing || changed && !touched) {
+		if (playing || moving || changed && !touched) {
 			// The game only looks at its light once per tick: a flash needs better.
 			lightmap.needsUpdate = true;
 		}
 		changed = touched;
-		if (weight > 0) {
-			color.div(weight / Math.max(1.0E-4F, ProtostarConfig.get().starLight()));
-		}
 		float shown = Math.min(1, weight) * Mth.lerp(night(), 0.2F, 1);
 		float over = Math.max(0, weight - 1) * 0.35F;
 		if (lightmap.needsUpdate) {
