@@ -154,7 +154,7 @@ public final class LanceClient {
 			double spread = Math.tan(Math.toRadians(client.options.fov().get()) / 2);
 			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.7 * spread)).add(player.getUpVector(partialTick).scale(-0.45 * spread));
 		}
-		return player.getEyePosition(partialTick).add(look.scale(1.2)).add(aside.scale(0.3)).add(0, -0.25, 0);
+		return player.getEyePosition(partialTick).add(look.scale(1.15)).add(aside.scale(0.02)).add(0, -0.4, 0);
 	}
 
 	private static void extract(LevelExtractionContext context) {
@@ -178,14 +178,14 @@ public final class LanceClient {
 			float heat = 0.45F + 0.55F * beam.heat;
 			float throb = 1 + 0.12F * Mth.sin(beam.time * 1.9F) + 0.3F * beam.heat;
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
-				halo(pose, buffer, beam, camera, 0.34F * throb, ARGB.color(0.42F, HeatColor.of(0.4F + 0.2F * beam.heat)));
+				halo(pose, buffer, beam, camera, 0.26F * throb, ARGB.color(0.42F, HeatColor.of(0.4F + 0.2F * beam.heat)));
 				if (beam.hits) {
 					scorch(pose, buffer, beam, camera, 0.75F * throb, HeatColor.of(0.42F + 0.2F * beam.heat));
 				}
 			});
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Shapes3D.glow(), (pose, buffer) -> {
-				line(pose, buffer, band, beam, camera, 0.1F * throb, ARGB.color(0.95F, HeatColor.of(heat)));
-				line(pose, buffer, thread, beam, camera, 0.06F * throb, ARGB.opaque(HeatColor.of(heat + 0.35F)));
+				line(pose, buffer, band, beam, camera, 0.1F * throb, ARGB.color(0.95F, HeatColor.of(0.52F + 0.25F * beam.heat)));
+				line(pose, buffer, thread, beam, camera, 0.06F * throb, ARGB.opaque(HeatColor.of(0.8F + 0.2F * beam.heat)));
 				for (int spiral = 0; spiral < SPIRALS; spiral++) {
 					spiral(pose, buffer, thread, beam, camera, spiral * Mth.PI, ARGB.color(0.95F, HeatColor.of(heat + 0.1F)));
 				}
@@ -199,18 +199,17 @@ public final class LanceClient {
 	/** The air that glows around the beam: light added to what is behind, fading to nothing on both sides. */
 	private static void halo(PoseStack.Pose pose, VertexConsumer buffer, Beam beam, Vec3 camera, float halfWidth, int color) {
 		Vec3 path = beam.to.subtract(beam.from);
-		int pieces = Math.max(1, (int) path.length());
+		int pieces = Math.max(3, (int) path.length());
 		int gone = ARGB.color(0, color);
 		for (int piece = 0; piece < pieces; piece++) {
 			Vec3 from = beam.from.add(path.scale((double) piece / pieces));
 			Vec3 to = beam.from.add(path.scale((double) (piece + 1) / pieces));
 			Vec3 fromSide = side(camera, from, path, halfWidth * swell(piece, pieces));
 			Vec3 toSide = side(camera, to, path, halfWidth * swell(piece + 1, pieces));
+			// Nothing at the muzzle: the light must not start with a wall.
+			int start = piece == 0 ? gone : color;
 			for (int half = -1; half <= 1; half += 2) {
-				glow(pose, buffer, from.subtract(camera), color);
-				glow(pose, buffer, from.add(fromSide.scale(half)).subtract(camera), gone);
-				glow(pose, buffer, to.add(toSide.scale(half)).subtract(camera), gone);
-				glow(pose, buffer, to.subtract(camera), color);
+				Shapes3D.lightQuad(pose, buffer, from.subtract(camera), start, from.add(fromSide.scale(half)).subtract(camera), gone, to.add(toSide.scale(half)).subtract(camera), gone, to.subtract(camera), color);
 			}
 		}
 	}
@@ -226,16 +225,13 @@ public final class LanceClient {
 		int gone = ARGB.color(0, color);
 		int parts = 12;
 		for (int part = 0; part < parts; part += 2) {
-			glow(pose, buffer, center, hot);
+			Vec3[] rim = new Vec3[3];
 			for (int step = 0; step < 3; step++) {
 				double angle = Math.PI * 2 * (part + step) / parts;
-				glow(pose, buffer, center.add(along.scale(Math.cos(angle) * radius)).add(across.scale(Math.sin(angle) * radius)), gone);
+				rim[step] = center.add(along.scale(Math.cos(angle) * radius)).add(across.scale(Math.sin(angle) * radius));
 			}
+			Shapes3D.lightQuad(pose, buffer, center, hot, rim[0], gone, rim[1], gone, rim[2], gone);
 		}
-	}
-
-	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Vec3 point, int color) {
-		buffer.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color);
 	}
 
 	/** A straight band that always faces the camera, narrow at the muzzle. */

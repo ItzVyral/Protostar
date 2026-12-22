@@ -297,8 +297,9 @@ final class PlasmaModels {
 		}
 		model.display("firstperson_righthand", new double[] {2, 8, 0}, new double[] {2.4, 2.4, -1.5}, 0.72);
 		model.display("firstperson_lefthand", new double[] {2, -8, 0}, new double[] {2.4, 2.4, -1.5}, 0.72);
-		model.display("thirdperson_righthand", new double[] {0, 0, 0}, new double[] {0, 0.5, -2}, 0.85);
-		model.display("thirdperson_lefthand", new double[] {0, 0, 0}, new double[] {0, 0.5, -2}, 0.85);
+		// The pose turns the arm inwards by 30 degrees: turned back, the barrel follows the eyes.
+		model.display("thirdperson_righthand", new double[] {0, -30, 0}, new double[] {0, 0.5, -1}, 0.85);
+		model.display("thirdperson_lefthand", new double[] {0, -30, 0}, new double[] {0, 0.5, -1}, 0.85);
 		return model;
 	}
 }

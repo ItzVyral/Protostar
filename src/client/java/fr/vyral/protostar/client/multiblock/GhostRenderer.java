@@ -32,6 +32,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Shows what a multiblock still needs, right where it goes. The client finds it out by itself, from the plan and from
@@ -57,6 +58,7 @@ public final class GhostRenderer {
 	private static final List<Ghost> LATER = new ArrayList<>();
 	private static final List<BlockPos> OBSTACLES = new ArrayList<>();
 	private static int clock;
+	private static @Nullable ClientLevel knownLevel;
 
 	private GhostRenderer() {
 	}
@@ -66,6 +68,10 @@ public final class GhostRenderer {
 		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(CoreIndex::left);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			clock++;
+			if (client.level != knownLevel) {
+				knownLevel = client.level;
+				CoreIndex.keepOnly(knownLevel);
+			}
 			if (client.level == null || client.player == null) {
 				clear();
 			} else if (clock % INTERVAL == 0) {

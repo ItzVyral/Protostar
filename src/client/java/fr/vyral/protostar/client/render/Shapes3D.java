@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.Protostar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -52,5 +53,21 @@ public final class Shapes3D {
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(LightCoordsUtil.FULL_BRIGHT)
 				.setNormal(pose, 0, 1, 0);
+	}
+
+	/** A patch of light that adds to what is behind it, seen from both sides. For {@link RenderTypes#lightning}, which has no texture. */
+	public static void lightQuad(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, int colorA, Vec3 b, int colorB, Vec3 c, int colorC, Vec3 d, int colorD) {
+		light(pose, buffer, a, colorA);
+		light(pose, buffer, b, colorB);
+		light(pose, buffer, c, colorC);
+		light(pose, buffer, d, colorD);
+		light(pose, buffer, d, colorD);
+		light(pose, buffer, c, colorC);
+		light(pose, buffer, b, colorB);
+		light(pose, buffer, a, colorA);
+	}
+
+	private static void light(PoseStack.Pose pose, VertexConsumer buffer, Vec3 point, int color) {
+		buffer.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color);
 	}
 }

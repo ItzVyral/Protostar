@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -116,10 +118,10 @@ public final class PlasmaLance {
 			if (!player.isShiftKeyDown() && level.getBlockState(hit.getBlockPos()).getBlock() instanceof MachineBlock machine && machine.kind().maxExtract() > 0) {
 				return InteractionResult.PASS;
 			}
-			return player.getItemInHand(hand).use(level, player, hand);
+			return fireInstead(player, level, hand);
 		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-				player.getItemInHand(hand).is(ModItems.PLASMA_LANCE) && !player.isSpectator() ? player.getItemInHand(hand).use(level, player, hand) : InteractionResult.PASS);
+				player.getItemInHand(hand).is(ModItems.PLASMA_LANCE) && !player.isSpectator() ? fireInstead(player, level, hand) : InteractionResult.PASS);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if (!SESSIONS.containsKey(player.getUUID()) && PlasmaLanceItem.isUsedBy(player) && !PlasmaLanceItem.state(player.getUseItem()).locked()) {
@@ -131,6 +133,12 @@ public final class PlasmaLance {
 		});
 		ServerPlayerEvents.LEAVE.register(PlasmaLance::end);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> List.copyOf(SESSIONS.values()).forEach(session -> end(session.player)));
+	}
+
+	/** Fires at a block or a creature instead of using it. A refusal must still reach the server, who explains it. */
+	private static InteractionResult fireInstead(Player player, Level level, InteractionHand hand) {
+		InteractionResult result = player.getItemInHand(hand).use(level, player, hand);
+		return level.isClientSide() ? InteractionResult.CONSUME : result;
 	}
 
 	/** How hot the lance of a player is right now, or 0 when it does not fire. */

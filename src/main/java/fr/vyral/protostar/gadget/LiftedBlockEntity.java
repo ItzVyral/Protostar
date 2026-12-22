@@ -2,6 +2,7 @@ package fr.vyral.protostar.gadget;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModSounds;
 import net.fabricmc.fabric.api.entity.FakePlayer;
@@ -82,7 +83,7 @@ public final class LiftedBlockEntity extends Entity {
 
 	public static LiftedBlockEntity create(ServerLevel level, BlockPos pos, BlockState state, @Nullable CompoundTag content, Player owner) {
 		LiftedBlockEntity entity = new LiftedBlockEntity(ModEntities.LIFTED_BLOCK, level);
-		entity.entityData.set(STATE, state);
+		entity.entityData.set(STATE, loose(state));
 		entity.entityData.set(HELD, true);
 		entity.content = content;
 		entity.owner = EntityReference.of(owner);
@@ -98,7 +99,7 @@ public final class LiftedBlockEntity extends Entity {
 			return false;
 		}
 		LiftedBlockEntity entity = new LiftedBlockEntity(ModEntities.LIFTED_BLOCK, level);
-		entity.entityData.set(STATE, state);
+		entity.entityData.set(STATE, loose(state));
 		entity.home = GlobalPos.of(level.dimension(), pos.immutable());
 		entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 		entity.setDeltaMovement(speed);
@@ -114,6 +115,11 @@ public final class LiftedBlockEntity extends Entity {
 		builder.define(STATE, Blocks.STONE.defaultBlockState());
 		builder.define(HELD, false);
 		builder.define(TURNS, 0);
+	}
+
+	/** Alone in the air, a pane has all its rims again. */
+	private static BlockState loose(BlockState state) {
+		return state.getBlock() instanceof ChamberGlassBlock ? state.getBlock().defaultBlockState() : state;
 	}
 
 	public BlockState state() {

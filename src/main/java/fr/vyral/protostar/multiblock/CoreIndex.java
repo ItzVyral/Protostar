@@ -43,6 +43,11 @@ public final class CoreIndex {
 		}
 	}
 
+	/** The client leaves its worlds without a word: only the one it is in still counts. */
+	public static void keepOnly(@Nullable Level current) {
+		CORES.keySet().removeIf(level -> level.isClientSide() && level != current);
+	}
+
 	public static List<MultiblockCore> in(Level level) {
 		return CORES.getOrDefault(level, List.of());
 	}

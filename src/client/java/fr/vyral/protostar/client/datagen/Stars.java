@@ -84,7 +84,7 @@ final class Stars {
 			plasma("core", 54, 75, ModBlocks.PLASMA_CORE, null, false, "plasma_core", "coil"),
 			plasma("port", 147, 116, ModBlocks.CHAMBER_PORT, null, false, "chamber_port", "glass"),
 			plasma("cooling", 164, 75, ModBlocks.RADIATOR, null, false, "radiator", "port"),
-			plasma("formed", 71, 34, ModBlocks.PLASMA_CORE, "chamber_built", false, null, "core", "port"),
+			plasma("formed", 71, 34, ModBlocks.PLASMA_CORE, "chamber_built", false, null, "core"),
 			plasma("lit", 109, 18, Items.BLAZE_POWDER, "plasma_lit", false, null, "formed"),
 			plasma("helium", 109, 75, ModBlocks.PLASMA_CORE, "first_helium", true, null, "lit"),
 			plasma("rescued", 147, 34, ModBlocks.WATER_JACKET, "plasma_rescued", false, "water_jacket", "lit", "cooling"),

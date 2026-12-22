@@ -209,17 +209,17 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 				for (int slice = 0; slice < SLICES; slice++) {
 					float from = 2F * slice / SLICES - 1;
 					float to = 2F * (slice + 1) / SLICES - 1;
-					light(pose, buffer, sin, cos, 1.45F * from, 0.36F * half, -2.01F, ARGB.color(alpha * (1 - from * from), color));
-					light(pose, buffer, sin, cos, 1.45F * to, 0.36F * half, -2.01F, ARGB.color(alpha * (1 - to * to), color));
-					light(pose, buffer, sin, cos, 2.2F * to, 1.05F * half, -3.7F, ARGB.color(0, color));
-					light(pose, buffer, sin, cos, 2.2F * from, 1.05F * half, -3.7F, ARGB.color(0, color));
+					int gone = ARGB.color(0, color);
+					Shapes3D.lightQuad(pose, buffer, beside(sin, cos, 1.45F * from, 0.36F * half, -2.01F), ARGB.color(alpha * (1 - from * from), color),
+							beside(sin, cos, 1.45F * to, 0.36F * half, -2.01F), ARGB.color(alpha * (1 - to * to), color),
+							beside(sin, cos, 2.2F * to, 1.05F * half, -3.7F), gone, beside(sin, cos, 2.2F * from, 1.05F * half, -3.7F), gone);
 				}
 			}
 		}
 	}
 
-	private static void light(PoseStack.Pose pose, VertexConsumer buffer, float sin, float cos, float x, float y, float z, int color) {
-		buffer.addVertex(pose, x * cos - z * sin, y, x * sin + z * cos).setColor(color);
+	private static Vec3 beside(float sin, float cos, float x, float y, float z) {
+		return new Vec3(x * cos - z * sin, y, x * sin + z * cos);
 	}
 
 	/** The ring of the shock wave, seen from both sides. */
@@ -232,12 +232,13 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 			float from = Mth.TWO_PI * step / steps;
 			float to = Mth.TWO_PI * (step + 1) / steps;
 			for (float inner : new float[] {radius - 1.1F, radius + 0.35F}) {
-				buffer.addVertex(pose, Mth.cos(from) * radius, 0, Mth.sin(from) * radius).setColor(color);
-				buffer.addVertex(pose, Mth.cos(to) * radius, 0, Mth.sin(to) * radius).setColor(color);
-				buffer.addVertex(pose, Mth.cos(to) * inner, 0, Mth.sin(to) * inner).setColor(gone);
-				buffer.addVertex(pose, Mth.cos(from) * inner, 0, Mth.sin(from) * inner).setColor(gone);
+				Shapes3D.lightQuad(pose, buffer, around(from, radius), color, around(to, radius), color, around(to, inner), gone, around(from, inner), gone);
 			}
 		}
+	}
+
+	private static Vec3 around(float angle, float radius) {
+		return new Vec3(Mth.cos(angle) * radius, 0, Mth.sin(angle) * radius);
 	}
 
 	/** The four ores roll around the ring, and shiver as they melt. */
