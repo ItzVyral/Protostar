@@ -17,6 +17,9 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Sensations du jetpack validées en jeu le 22/12/2026** : ne plus toucher à la poussée, à la vitesse ni à l'inertie sans demande.
 - **Plus d'atterrissage facile au jetpack** (décision de l'utilisateur, 22/12/2026) : la chute n'est oubliée qu'une fois vraiment freinée (moins de 0,5 bloc par tick). Un coup de moteur au dernier moment ne suffit plus, c'est le coussin payant qui rattrape. La façon de voler ne change pas.
 - **Vol stationnaire :** la vitesse lue en fin de tick a déjà subi la gravité et le frottement. Il faut les annuler avant de corriger, sinon le joueur dérive vers le haut.
+- **L'électrolyseur ne mesure que 13 px de haut, ses deux colonnes montent à 16** : de loin, c'est la seule machine avec un dôme rose et un dôme bleu.
+- **L'acier clair (`polished`) est réservé à ce qui tourne ou plonge dans un liquide**, pour se détacher de la coque sombre.
+- **L'eau garde une lumière de 10 dans les machines, les hublots des tuyaux de 8 (13 pour la lave)** : on lit une usine la nuit sans que les tuyaux deviennent des lampes.
 
 ## Phase 1 : Étincelle (22/12/2026)
 
