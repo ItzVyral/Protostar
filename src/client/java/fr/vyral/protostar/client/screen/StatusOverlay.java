@@ -3,6 +3,9 @@ package fr.vyral.protostar.client.screen;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
 import fr.vyral.protostar.client.multiblock.PartLook;
 import fr.vyral.protostar.client.rail.RailParcels;
+import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.client.star.ClientStar;
+import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.Signal;
@@ -11,11 +14,13 @@ import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
+import fr.vyral.protostar.star.StarView;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -23,11 +28,13 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Says why the machine under the crosshair runs or not, and what the end of a rail does, without opening anything. */
 public final class StatusOverlay {
 	private static final int MAX_WIDTH = 210;
+	private static final double STAR_READ = 128;
 
 	private record Line(Component text, int color, boolean alarming, @Nullable Component hint) {
 	}
@@ -37,12 +44,62 @@ public final class StatusOverlay {
 
 	public static void draw(GuiGraphicsExtractor graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
+		if (ProtostarConfig.get().statusOverlay() && minecraft.level != null && minecraft.player != null && minecraft.gui.screen() == null && (minecraft.hitResult == null || minecraft.hitResult.getType() == HitResult.Type.MISS)) {
+			StarView star = starInSight(minecraft.player);
+			if (star != null) {
+				describe(graphics, minecraft.font, star);
+				return;
+			}
+		}
 		if (!ProtostarConfig.get().statusOverlay() || minecraft.level == null || minecraft.gui.screen() != null || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
 			return;
 		}
 		Line line = describe(minecraft.level, hit);
 		if (line != null) {
 			draw(graphics, minecraft.font, line);
+		}
+	}
+
+	/** The star under the crosshair, close enough for its values to be worth reading. */
+	private static @Nullable StarView starInSight(LocalPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getViewVector(1);
+		for (ClientStar star : ClientStars.all()) {
+			Vec3 towards = star.view().centre().subtract(eye);
+			double distance = towards.length();
+			double along = towards.dot(look);
+			if (star.view().phase().alight() && distance < STAR_READ && along > 0 && Math.sqrt(Math.max(0, distance * distance - along * along)) < star.view().radius() * 1.1) {
+				return star.view();
+			}
+		}
+		return null;
+	}
+
+	/** Its name, then the same three gauges as in the interface of its anchor. */
+	private static void describe(GuiGraphicsExtractor graphics, Font font, StarView star) {
+		Component name = StarWords.name(star);
+		int width = Math.max(96, font.width(name));
+		int x = graphics.guiWidth() / 2 - width / 2;
+		int y = graphics.guiHeight() / 2 + 14;
+		graphics.fill(x - 5, y - 4, x + width + 5, y + 34, 0xC0141A2E);
+		graphics.fill(x - 5, y - 4, x + width + 5, y - 3, 0xFF3B4A66);
+		graphics.text(font, name, graphics.guiWidth() / 2 - font.width(name) / 2, y, Theme.TITLE, false);
+		int left = graphics.guiWidth() / 2 - 48;
+		gauge(graphics, left, y + 12, star.mass() / 100, place -> 0xFFC9D3E0);
+		gauge(graphics, left, y + 19, star.heat(), HeatColor::of);
+		boolean blink = star.stability() < 0.25F && net.minecraft.util.Util.getMillis() / 300 % 2 == 0;
+		gauge(graphics, left, y + 26, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
+	}
+
+	private interface Paint {
+		int at(float place);
+	}
+
+	private static void gauge(GuiGraphicsExtractor graphics, int x, int y, float filled, Paint paint) {
+		graphics.fill(x, y, x + 96, y + 5, 0xFF090C18);
+		int end = Math.round(94 * Math.clamp(filled, 0F, 1F));
+		for (int column = 0; column < end; column += 2) {
+			graphics.fill(x + 1 + column, y + 1, x + 1 + Math.min(column + 2, end), y + 4, paint.at(column / 94F));
 		}
 	}
 
