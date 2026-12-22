@@ -24,13 +24,14 @@ import org.jspecify.annotations.Nullable;
  * The networks of one kind in a dimension. Built from the loaded blocks only, and only touched when
  * a block appears or vanishes: a tick never walks through the cables or the pipes.
  */
-public final class NetworkManager<N extends BlockNetwork<?, ?>> {
+public final class NetworkManager<N extends Cluster> {
 	private final Function<ServerLevel, N> factory;
 	private final ServerLevel level;
 	private final Long2ObjectMap<N> networkByMember = new Long2ObjectOpenHashMap<>();
 	private final Set<N> networks = new LinkedHashSet<>();
 	/** Loaded blocks that do not belong to a network yet. */
 	private final LongSet orphans = new LongOpenHashSet();
+	private final Long2ObjectMap<BlockEntity> blockEntities = new Long2ObjectOpenHashMap<>();
 
 	private NetworkManager(ServerLevel level, Function<ServerLevel, N> factory) {
 		this.level = level;
@@ -38,7 +39,7 @@ public final class NetworkManager<N extends BlockNetwork<?, ?>> {
 	}
 
 	/** One kind of network, in every dimension. */
-	public static final class Kind<N extends BlockNetwork<?, ?>> {
+	public static final class Kind<N extends Cluster> {
 		private final Map<ServerLevel, NetworkManager<N>> byLevel = new IdentityHashMap<>();
 		private final Class<? extends BlockEntity> memberType;
 		private final Function<ServerLevel, N> factory;
@@ -56,7 +57,7 @@ public final class NetworkManager<N extends BlockNetwork<?, ?>> {
 			ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
 				long pos = blockEntity.getBlockPos().asLong();
 				if (memberType.isInstance(blockEntity)) {
-					of(level).added(pos);
+					of(level).added(pos, blockEntity);
 				} else {
 					of(level).machineAppearedOrLeft(pos);
 				}
@@ -64,7 +65,7 @@ public final class NetworkManager<N extends BlockNetwork<?, ?>> {
 			ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
 				long pos = blockEntity.getBlockPos().asLong();
 				if (memberType.isInstance(blockEntity)) {
-					of(level).removed(pos);
+					of(level).removed(pos, blockEntity);
 				} else {
 					of(level).machineAppearedOrLeft(pos);
 				}
@@ -171,7 +172,7 @@ public final class NetworkManager<N extends BlockNetwork<?, ?>> {
 			}
 			for (int index = 0; index < group.size(); index++) {
 				networkByMember.put(group.getLong(index), home);
-				home.add(group.getLong(index));
+				home.add(group.getLong(index), blockEntities.get(group.getLong(index)));
 			}
 		}
 	}

@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * @param <S> what the machines around offer: an energy storage, a fluid storage
  * @param <A> how the blocks of the network look
  */
-public abstract class BlockNetwork<S, A> {
+public abstract class BlockNetwork<S, A> extends Cluster {
 	/** The look must be steady for this long before it changes, so that nothing flickers. */
 	private static final int LOOK_DELAY = 15;
 
@@ -115,7 +115,7 @@ public abstract class BlockNetwork<S, A> {
 		BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
 		for (Direction side : Direction.values()) {
 			neighbour.set(member).move(side);
-			if (members.contains(neighbour.asLong()) || !level.isLoaded(neighbour)) {
+			if (members().contains(neighbour.asLong()) || !level.isLoaded(neighbour)) {
 				continue;
 			}
 			BlockState state = level.getBlockState(neighbour);
@@ -146,6 +146,7 @@ public abstract class BlockNetwork<S, A> {
 
 	// ---- Tick
 
+	@Override
 	public final void tick() {
 		if (!dirtyMembers.isEmpty()) {
 			refreshEndpoints();
@@ -165,16 +166,16 @@ public abstract class BlockNetwork<S, A> {
 
 	/** All the blocks, ordered from the sources outwards: the change visibly spreads from where it comes. */
 	private LongArrayFIFOQueue waveFromSources() {
-		LongArrayFIFOQueue queue = new LongArrayFIFOQueue(Math.max(16, members.size()));
-		LongSet reached = new LongOpenHashSet(members.size());
+		LongArrayFIFOQueue queue = new LongArrayFIFOQueue(Math.max(16, members().size()));
+		LongSet reached = new LongOpenHashSet(members().size());
 		LongArrayList frontier = new LongArrayList();
 		for (Endpoint<S> endpoint : endpoints) {
 			if (gives(endpoint.storage) && reached.add(endpoint.member)) {
 				frontier.add(endpoint.member);
 			}
 		}
-		if (frontier.isEmpty() && !members.isEmpty()) {
-			long first = members.iterator().nextLong();
+		if (frontier.isEmpty() && !members().isEmpty()) {
+			long first = members().iterator().nextLong();
 			reached.add(first);
 			frontier.add(first);
 		}
@@ -183,7 +184,7 @@ public abstract class BlockNetwork<S, A> {
 			queue.enqueue(member);
 			for (Direction side : Direction.values()) {
 				long next = BlockPos.offset(member, side);
-				if (members.contains(next) && reached.add(next)) {
+				if (members().contains(next) && reached.add(next)) {
 					frontier.add(next);
 				}
 			}
@@ -192,7 +193,7 @@ public abstract class BlockNetwork<S, A> {
 	}
 
 	private void advanceWave() {
-		int steps = 2 + members.size() / 40;
+		int steps = 2 + members().size() / 40;
 		while (steps-- > 0 && !wave.isEmpty()) {
 			BlockPos pos = BlockPos.of(wave.dequeueLong());
 			BlockState state = level.getBlockState(pos);
