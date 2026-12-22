@@ -9,6 +9,7 @@ import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
+import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarState;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.GraphicsPreset;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +42,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		ProtostarClientGameTest.useFrench(context);
 		context.getInput().resizeWindow(1280, 720);
+		TestWorldSave world;
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			TestServerContext server = game.getServer();
 			for (String rule : new String[] {"advance_time false", "send_command_feedback false", "spawn_mobs false", "advance_weather false"}) {
@@ -57,6 +60,21 @@ public class StarClientGameTest implements FabricClientGameTest {
 			ignition(context, server);
 			accident(context, server);
 			plainModes(context, server);
+			world = game.getWorldSave();
+		}
+		// The game was left in the middle of an ignition: it must go on by itself, and be seen at once.
+		try (TestSingleplayerContext game = world.open()) {
+			TestServerContext server = game.getServer();
+			game.getConnection().waitForChunksRender();
+			context.waitTicks(180);
+			onAnchor(server, anchor -> {
+				if (anchor.star() == null || anchor.star().phase() != StarPhase.BURNING) {
+					throw new AssertionError("the ignition should have gone on after the reload, the anchor says " + anchor.status());
+				}
+			});
+			quality("full");
+			context.waitTicks(20);
+			shot(context, "p5-after-reload", true);
 			fastGraphics(context, server);
 		}
 	}
