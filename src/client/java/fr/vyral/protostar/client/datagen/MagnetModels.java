@@ -116,8 +116,12 @@ final class MagnetModels {
 		return model;
 	}
 
-	/** The collar against a chest or a machine. Its arrows show which way the items go. */
-	static BoxModel railPort(boolean delivers) {
+	/**
+	 * The collar against a chest or a machine. Its arrows show which way the items go.
+	 *
+	 * @param reach how far from the side of the block the arrows lie: they must stay in front of the frame around them
+	 */
+	static BoxModel railPort(boolean delivers, double reach) {
 		BoxModel model = start().texture("port", MachineModels.block("rail_port")).texture("arrow", MachineModels.block(delivers ? "rail_arrow_in" : "rail_arrow_out"));
 		double depth = 4.5;
 		model.box(2, 11.5, 0, 14, 14, depth, "port");
@@ -127,8 +131,8 @@ final class MagnetModels {
 		// The arrow lies on the four outer sides, its point towards the north, or towards the rail.
 		double v1 = delivers ? 1 : 5;
 		double v2 = delivers ? 5 : 1;
-		model.box(4, 1.9, 0.25, 12, 14.1, 4.25, box -> box.face(Direction.UP, "arrow", 3, v1, 11, v2).face(Direction.DOWN, "arrow", 3, v1, 11, v2, 180).glowing(12));
-		model.box(1.9, 4, 0.25, 14.1, 12, 4.25, box -> box.face(Direction.WEST, "arrow", 3, v1, 11, v2, 270).face(Direction.EAST, "arrow", 3, v1, 11, v2, 90).glowing(12));
+		model.box(4, reach, 0.25, 12, 16 - reach, 4.25, box -> box.face(Direction.UP, "arrow", 3, v1, 11, v2).face(Direction.DOWN, "arrow", 3, v1, 11, v2, 180).glowing(12));
+		model.box(reach, 4, 0.25, 16 - reach, 12, 4.25, box -> box.face(Direction.WEST, "arrow", 3, v1, 11, v2, 270).face(Direction.EAST, "arrow", 3, v1, 11, v2, 90).glowing(12));
 		return model;
 	}
 

@@ -266,14 +266,14 @@
       },
       "from": [
         4.0,
-        1.9,
+        1.15,
         0.25
       ],
       "light_emission": 12,
       "shade_direction_override": "up",
       "to": [
         12.0,
-        14.1,
+        14.85,
         4.25
       ]
     },
@@ -301,14 +301,14 @@
         }
       },
       "from": [
-        1.9,
+        1.15,
         4.0,
         0.25
       ],
       "light_emission": 12,
       "shade_direction_override": "up",
       "to": [
-        14.1,
+        14.85,
         12.0,
         4.25
       ]

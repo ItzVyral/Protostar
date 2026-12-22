@@ -142,9 +142,9 @@ final class ModModelProvider extends FabricModelProvider {
 		return BlockModelGenerators.plainVariant(model);
 	}
 
-	private static void ports(MultiPartGenerator parts, BlockModelGenerators generators, Block block) {
-		MultiVariant deliver = part(generators, block, "deliver", MagnetModels.railPort(true));
-		MultiVariant take = part(generators, block, "take", MagnetModels.railPort(false));
+	private static void ports(MultiPartGenerator parts, BlockModelGenerators generators, Block block, double reach) {
+		MultiVariant deliver = part(generators, block, "deliver", MagnetModels.railPort(true, reach));
+		MultiVariant take = part(generators, block, "take", MagnetModels.railPort(false, reach));
 		for (Direction side : Direction.values()) {
 			parts.with(BlockModelGenerators.condition(RailBlock.SIDES.get(side), RailSide.DELIVER), deliver.with(towards(side)));
 			parts.with(BlockModelGenerators.condition(RailBlock.SIDES.get(side), RailSide.TAKE), take.with(towards(side)));
@@ -165,7 +165,7 @@ final class ModModelProvider extends FabricModelProvider {
 			parts.with(MagnetModels.connected(side), arm.with(towards(side)));
 			parts.with(MagnetModels.closedSideOfNode(side), pad.with(towards(side)));
 		}
-		ports(parts, generators, block);
+		ports(parts, generators, block, 1.9);
 		generators.blockStateOutput.accept(parts);
 		part(generators, block, "item", MagnetModels.railItem());
 		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
@@ -179,7 +179,8 @@ final class ModModelProvider extends FabricModelProvider {
 		for (Direction side : Direction.values()) {
 			parts.with(MagnetModels.connected(side), arm.with(towards(side)));
 		}
-		ports(parts, generators, block);
+		// In front of the thick edges of the cube.
+		ports(parts, generators, block, 1.15);
 		generators.blockStateOutput.accept(parts);
 		part(generators, block, "item", MagnetModels.sorter(true));
 		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
