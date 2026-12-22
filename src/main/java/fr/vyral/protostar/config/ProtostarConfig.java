@@ -23,6 +23,12 @@ public final class ProtostarConfig {
 	/** Without them, a chamber that overheats purges itself. */
 	private boolean chamberAccidents = true;
 	private boolean accidentDamage = true;
+	/** Without them, a star that nobody holds goes out quietly. */
+	private boolean starAccidents = true;
+	/** Real craters. Off by default: the accident only destroys what holds the star. */
+	private boolean starTerrainDamage = false;
+	/** The most stars in one dimension. */
+	private int starLimit = 8;
 
 	/** Comfort of the player: only the values of the client count. */
 	private float machineVolume = 1;
@@ -30,6 +36,14 @@ public final class ProtostarConfig {
 	private boolean animations = true;
 	/** The bright flash of an accident. */
 	private boolean flashes = true;
+	/** How bright a flash is, between 0 and 1. */
+	private float flashStrength = 1;
+	/** How much the picture trembles, between 0 and 1. */
+	private float shakes = 1;
+	/** "auto", "full" or "simple". Auto is simple when the game is set to its fast graphics. */
+	private String starQuality = "auto";
+	/** How much the stars light up the landscape, between 0 and 1. */
+	private float starLight = 1;
 
 	public static ProtostarConfig get() {
 		return instance;
@@ -55,6 +69,34 @@ public final class ProtostarConfig {
 		return accidentDamage;
 	}
 
+	public boolean starAccidents() {
+		return starAccidents;
+	}
+
+	public boolean starTerrainDamage() {
+		return starTerrainDamage;
+	}
+
+	public int starLimit() {
+		return Math.max(0, Math.min(64, starLimit));
+	}
+
+	public float flashStrength() {
+		return portion(flashStrength);
+	}
+
+	public float shakes() {
+		return portion(shakes);
+	}
+
+	public String starQuality() {
+		return starQuality == null ? "auto" : starQuality;
+	}
+
+	public float starLight() {
+		return portion(starLight);
+	}
+
 	public boolean flashes() {
 		return flashes;
 	}
@@ -69,6 +111,10 @@ public final class ProtostarConfig {
 
 	public boolean animations() {
 		return animations;
+	}
+
+	private static float portion(float value) {
+		return Float.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
 	}
 
 	private static float clamp(float value) {
