@@ -143,6 +143,8 @@ public class StarClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void accident(ClientGameTestContext context, TestServerContext server) {
+		// A world that keeps its land: the other test shows the crater.
+		setting("starTerrainDamage", false);
 		// Somebody who is really there: the countdown waits for a witness.
 		server.runCommand("gamemode creative @a");
 		ProtostarClientGameTest.view(context, server, "-24.5 -60 -30.5 -38 -16");
@@ -156,10 +158,12 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(68);
 		shot(context, "p5-collapse-130", true);
 		context.waitTicks(24);
-		shot(context, "p5-collapse-156", true);
-		context.waitTicks(8);
+		shot(context, "p5-collapse-156", false);
+		context.waitTicks(16);
 		shot(context, "p5-burst", false);
 		context.waitTicks(90);
+		shot(context, "p5-burst-gentle", false);
+		setting("starTerrainDamage", true);
 		server.runCommand("protostar star 0 -60 0 build");
 		server.runCommand("gamemode spectator @a");
 		context.waitTicks(25);

@@ -297,7 +297,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		shot(context, "p5-real-after");
 		boolean whole = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(0, -56, 25)).is(Blocks.MOSSY_COBBLESTONE));
 		if (!whole) {
-			throw new AssertionError("the landscape should be as before");
+			throw new AssertionError("beyond the red line, nothing should have changed");
 		}
 	}
 
