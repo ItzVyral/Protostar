@@ -59,6 +59,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 			looks(context, server);
 			ignition(context, server);
 			accident(context, server);
+			withoutFlashes(context, server);
 			plainModes(context, server);
 			world = game.getWorldSave();
 		}
@@ -161,6 +162,23 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(25);
 	}
 
+	/** The birth for somebody who refuses flashes: as beautiful, only slower to light the land. */
+	private static void withoutFlashes(ClientGameTestContext context, TestServerContext server) {
+		setting("flashes", false);
+		ProtostarClientGameTest.view(context, server, AROUND);
+		server.runCommand("protostar star 0 -60 0 ignite");
+		onAnchor(server, anchor -> anchor.star().setAge(500));
+		context.waitTicks(58);
+		shot(context, "p5-calm-557", true);
+		context.waitTicks(6);
+		shot(context, "p5-calm-564", true);
+		context.waitTicks(20);
+		shot(context, "p5-calm-585", true);
+		context.waitTicks(40);
+		shot(context, "p5-calm-626", true);
+		setting("flashes", true);
+	}
+
 	private static void plainModes(ClientGameTestContext context, TestServerContext server) {
 		ProtostarClientGameTest.view(context, server, NEAR);
 		quality("simple");
@@ -210,10 +228,14 @@ public class StarClientGameTest implements FabricClientGameTest {
 	}
 
 	static void quality(String quality) {
+		setting("starQuality", quality);
+	}
+
+	private static void setting(String name, Object value) {
 		try {
-			Field field = ProtostarConfig.class.getDeclaredField("starQuality");
+			Field field = ProtostarConfig.class.getDeclaredField(name);
 			field.setAccessible(true);
-			field.set(ProtostarConfig.get(), quality);
+			field.set(ProtostarConfig.get(), value);
 		} catch (ReflectiveOperationException exception) {
 			throw new AssertionError(exception);
 		}
