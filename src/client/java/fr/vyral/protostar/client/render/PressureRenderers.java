@@ -202,11 +202,16 @@ final class PressureRenderers {
 			for (int arm = 0; arm < Math.min(2, state.items.size()); arm++) {
 				if (!state.items.get(arm).isEmpty()) {
 					pose.pushPose();
-					// The ore lies in its bucket and sticks out a little.
-					pose.translate((arm == 0 ? 12.8F : 3.2F) / 16, 14.4F / 16, 0.5F);
-					pose.rotateDegrees(Axis.XP, 60);
-					pose.scale(0.19F, 0.19F, 0.19F);
-					item(state.items.get(arm), pose, collector, state.lightCoords);
+					// Two pieces of ore make a small heap, which is never seen edge-on.
+					pose.translate((arm == 0 ? 12.8F : 3.2F) / 16, 14.3F / 16, 0.5F);
+					for (int piece = 0; piece < 2; piece++) {
+						pose.pushPose();
+						pose.rotateDegrees(Axis.YP, piece * 90);
+						pose.rotateDegrees(Axis.XP, 66);
+						pose.scale(0.19F, 0.19F, 0.19F);
+						item(state.items.get(arm), pose, collector, state.lightCoords);
+						pose.popPose();
+					}
 					pose.popPose();
 				}
 			}
