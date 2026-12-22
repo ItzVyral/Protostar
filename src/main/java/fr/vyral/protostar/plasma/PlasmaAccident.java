@@ -16,6 +16,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,7 +59,8 @@ public final class PlasmaAccident {
 	private static void push(ServerLevel level, Vec3 center) {
 		for (Entity entity : level.getEntities((Entity) null, new AABB(center, center).inflate(WAVE_RANGE))) {
 			double distance = entity.position().distanceTo(center);
-			if (distance > WAVE_RANGE || entity.isSpectator() || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {
+			// For the game, whatever pushes a frame or a painting tears it off its wall.
+			if (distance > WAVE_RANGE || entity instanceof BlockAttachedEntity || entity.isSpectator() || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {
 				continue;
 			}
 			double strength = 1 - distance / WAVE_RANGE;
