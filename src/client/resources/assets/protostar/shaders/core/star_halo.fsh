@@ -43,7 +43,9 @@ void main() {
     float close = exp(-out01 * (15.0 - 6.0 * rays - 3.0 * waves));
     float wide = pow(1.0 - out01, 2.4) * (0.1 + 0.3 * rays + 0.12 * waves) * (1.0 + 0.4 * strain) * mealColor.r;
     float light = close * 0.8 + wide;
-    light = floor(light * 18.0 + 0.5) / 18.0;
+    // More steps where it is faint: otherwise they draw lines, like those of a map.
+    light = floor(sqrt(light) * 22.0 + 0.5) / 22.0;
+    light *= light;
 
     // White at the edge, then golden, then red: a pale light would only look grey against the night.
     vec3 tint = mix(heatColor(heat + 0.06), heatColor(min(heat - 0.1, 0.5)), smoothstep(0.0, 0.16, out01));

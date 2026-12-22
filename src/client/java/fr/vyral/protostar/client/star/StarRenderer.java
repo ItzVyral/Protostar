@@ -134,7 +134,7 @@ public final class StarRenderer {
 		// From very far, a dot that keeps shining: never smaller than three pixels.
 		float size = Math.max(radius, radius * 3 / Math.max(pixels, 0.2F));
 		float strength = Mth.lerp(night, 0.8F, 0.95F) * faded * (view.asleep() ? 0.5F : 1);
-		halo(show, star, gameTime, partialTick, seconds, middle, size, strength, Mth.lerp(night, 0.35F, 1), simple, pose, collector);
+		halo(show, star, gameTime, partialTick, seconds, middle, size, strength, Mth.lerp(night, 0.1F, 1), simple, pose, collector);
 		int flames = simple || !view.phase().alight() ? 0 : pixels >= 120 ? 5 : pixels >= 30 ? 3 : 0;
 		if (flames > 0) {
 			collector.submitCustomGeometry(pose, StarPipelines.FLAMES, (matrix, buffer) -> StarMesh.flames(matrix, buffer, look, place, ball, flames));
