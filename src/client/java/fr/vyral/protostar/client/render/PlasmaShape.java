@@ -15,6 +15,8 @@ public final class PlasmaShape {
 	/** The ring leans a little, and the side that leans turns slowly. Seen from a window, its far side shows above the near one. */
 	private static final float LEAN = 0.085F;
 	private static final float TURN = Mth.TWO_PI;
+	/** Mixing two colours well is slow, and a tube has hundreds of corners: they share this many shades. */
+	private static final int SHADES = 32;
 
 	/** Receives the corners four by four. Texture coordinates go from 0 to 16. */
 	public interface Sink {
@@ -35,9 +37,9 @@ public final class PlasmaShape {
 			return (0.12F + 0.88F * born) * pinched;
 		}
 
-		/** The colour of the outer layers: cooler than the middle. Close to the limit only half as much, so that the edges stay gold around a white middle. */
+		/** The colour of the outer layers: cooler than the middle. A little less close to the limit, where the edges must stay gold around a white middle. */
 		private float rim(float cooler) {
-			return heat - cooler * (1 - 0.5F * Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
+			return heat - cooler * (1 - 0.2F * Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
 		}
 
 		public boolean visible() {
@@ -95,17 +97,28 @@ public final class PlasmaShape {
 		int along = look.along();
 		int around = look.around();
 		float drift = look.time * speed;
-		float[][] points = new float[(along + 1) * (around + 1)][];
-		int[] colors = new int[points.length];
+		int[] shades = new int[SHADES + 1];
+		for (int shade = 0; shade <= SHADES; shade++) {
+			shades[shade] = ARGB.linearLerp((float) shade / SHADES, dark, bright);
+		}
+		int[] colors = new int[(along + 1) * (around + 1)];
+		float[] points = new float[colors.length * 3];
 		for (int i = 0; i <= along; i++) {
 			float angle = TURN * i / along + drift;
+			float cos = Mth.cos(angle);
+			float sin = Mth.sin(angle);
+			float middle = look.radius(angle);
+			float height = look.lift(angle);
 			for (int j = 0; j <= around; j++) {
 				float side = TURN * (j % around) / around + turns * (TURN * i / along + look.time * 0.03F);
 				float wave = Mth.sin(3 * angle + side * 2 - look.time * 0.11F) + 0.6F * Mth.sin(5 * angle - side + look.time * 0.07F);
 				float radius = TUBE * thickness * (1 + swell * wave);
-				float out = look.radius(angle) + radius * Mth.cos(side);
-				points[i * (around + 1) + j] = new float[] {Mth.cos(angle) * out, look.lift(angle) + radius * Mth.sin(side), Mth.sin(angle) * out};
-				colors[i * (around + 1) + j] = ARGB.linearLerp(Math.clamp(0.5F + wave * 0.35F, 0F, 1F), dark, bright);
+				float out = middle + radius * Mth.cos(side);
+				int at = i * (around + 1) + j;
+				points[at * 3] = cos * out;
+				points[at * 3 + 1] = height + radius * Mth.sin(side);
+				points[at * 3 + 2] = sin * out;
+				colors[at] = shades[Math.clamp(Math.round((0.5F + wave * 0.35F) * SHADES), 0, SHADES)];
 			}
 		}
 		// Eight tiles along the ring and two around it, so that the texture never stretches: its columns follow the ring.
@@ -116,16 +129,16 @@ public final class PlasmaShape {
 				float u = j * 32F / around % 16;
 				float width = 32F / around;
 				int a = i * (around + 1) + j;
-				corner(sink, points[a], u, v, colors[a]);
-				corner(sink, points[a + 1], u + width, v, colors[a + 1]);
-				corner(sink, points[a + around + 2], u + width, v + step, colors[a + around + 2]);
-				corner(sink, points[a + around + 1], u, v + step, colors[a + around + 1]);
+				corner(sink, points, a, u, v, colors[a]);
+				corner(sink, points, a + 1, u + width, v, colors[a + 1]);
+				corner(sink, points, a + around + 2, u + width, v + step, colors[a + around + 2]);
+				corner(sink, points, a + around + 1, u, v + step, colors[a + around + 1]);
 			}
 		}
 	}
 
-	private static void corner(Sink sink, float[] point, float u, float v, int color) {
-		sink.corner(point[0], point[1], point[2], Math.min(u, 16), Math.min(v, 16), color);
+	private static void corner(Sink sink, float[] points, int at, float u, float v, int color) {
+		sink.corner(points[at * 3], points[at * 3 + 1], points[at * 3 + 2], Math.min(u, 16), Math.min(v, 16), color);
 	}
 
 	/** Two bright lines wound around the ring, as the magnetic field would draw them. */

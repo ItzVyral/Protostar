@@ -70,7 +70,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Au premier cran, la fusion chauffe moitié moins.** Sinon une chambre déjà très chaude continuait à monter à ce cran, qui doit rester toujours sûr.
 - **Manette à zéro : plus d'hydrogène, donc plus de fusion.** Baisser la manette refroidit toujours la chambre. Dans les dernières secondes de l'alarme, seule la purge est assez rapide.
 - **Une thermopile rend la moitié du prix de la chaleur qu'elle prend, jamais plus cher que le tarif normal.** Sans cette limite, chauffer avec des modules d'efficacité puis les échanger contre des modules de vitesse fabriquait de l'énergie.
-- **Mesure :** 20 chambres en plein travail coûtent 0,15 ms par tick (`PlasmaGameTest`).
+- **Mesure :** 20 chambres en plein travail coûtent 0,15 ms par tick (`PlasmaGameTest`, processeur à pleine vitesse).
 - **Le réglage `machineSpeed` ne change pas la chaleur** : l'équilibre reste le même sur tous les serveurs. Les modules de vitesse, eux, font absorber plus de chaleur au minerai.
 
 ### Accident

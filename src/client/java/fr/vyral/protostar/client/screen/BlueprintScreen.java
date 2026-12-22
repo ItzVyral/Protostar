@@ -24,9 +24,9 @@ public final class BlueprintScreen extends Screen {
 	private static final int HEIGHT = 178;
 	private static final int PICTURE_X = 8;
 	private static final int PICTURE_Y = 20;
-	private static final int PICTURE_WIDTH = 160;
+	private static final int PICTURE_WIDTH = 155;
 	private static final int PICTURE_HEIGHT = 138;
-	private static final int LIST_X = 175;
+	private static final int LIST_X = 170;
 	private static final int ROW = 19;
 
 	private final @Nullable Screen parent;
