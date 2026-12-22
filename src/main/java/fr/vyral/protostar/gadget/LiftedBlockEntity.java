@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -28,6 +29,8 @@ import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -264,7 +267,7 @@ public final class LiftedBlockEntity extends Entity {
 		}
 	}
 
-	/** The same as breaking it: its item, and what it holds. */
+	/** The same as breaking it with care: the whole block, and what it holds. What nobody can collect is lost, as always. */
 	private void spill(ServerLevel level, BlockPos pos) {
 		BlockState state = state();
 		BlockEntity blockEntity = null;
@@ -273,11 +276,11 @@ public final class LiftedBlockEntity extends Entity {
 			blockEntity.setLevel(level);
 			load(level, blockEntity);
 		}
-		var drops = Block.getDrops(state, level, pos, blockEntity, null, ItemStack.EMPTY);
-		if (drops.isEmpty()) {
-			Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(state.getBlock()));
+		ItemStack careful = new ItemStack(Items.NETHERITE_PICKAXE);
+		careful.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+		for (ItemStack stack : Block.getDrops(state, level, pos, blockEntity, null, careful)) {
+			Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
 		}
-		drops.forEach(stack -> Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack));
 		if (blockEntity != null) {
 			blockEntity.preRemoveSideEffects(pos, state);
 		}

@@ -617,4 +617,32 @@ public class GloveGameTest {
 			helper.succeed();
 		});
 	}
+
+	/** Without any room, a block gives back what silk touch would: itself, but never what cannot be collected. */
+	@GameTest
+	public void brokenBlocksFollowTheRulesOfTheGame(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos center = helper.absolutePos(new BlockPos(4, 80, 4));
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		ServerPlayer player = player(helper);
+		for (var state : List.of(Blocks.CAKE.defaultBlockState().setValue(net.minecraft.world.level.block.CakeBlock.BITES, 5), Blocks.SUSPICIOUS_SAND.defaultBlockState(), Blocks.GLASS.defaultBlockState(),
+				Blocks.DIAMOND_ORE.defaultBlockState())) {
+			LiftedBlockEntity lifted = LiftedBlockEntity.create(level, center, state, null, player);
+			level.addFreshEntity(lifted);
+			lifted.settle(level);
+		}
+		List<ItemEntity> fallen = level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(4));
+		List<Item> items = fallen.stream().map(entity -> entity.getItem().getItem()).toList();
+		fallen.forEach(Entity::discard);
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		leave(helper, player);
+		helper.assertFalse(items.contains(Items.CAKE), "an eaten cake is not a new one");
+		helper.assertFalse(items.contains(Items.SUSPICIOUS_SAND), "suspicious sand cannot be collected");
+		helper.assertTrue(items.contains(Items.GLASS) && items.contains(Items.DIAMOND_ORE), "whole blocks come back whole, not " + items);
+		helper.succeed();
+	}
 }
