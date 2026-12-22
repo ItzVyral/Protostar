@@ -23,6 +23,12 @@ import net.minecraft.world.entity.monster.Creeper;
 @SuppressWarnings("UnstableApiUsage")
 public class MagnetismClientGameTest implements FabricClientGameTest {
 	private static final BlockPos SORTER = new BlockPos(-3, -58, 6);
+	/** The heights of the two lines of parcels. */
+	private static final int[] LINES = {-60, -58};
+	private static final java.util.List<net.minecraft.world.item.Item> BLOCKS = java.util.List.of(net.minecraft.world.item.Items.OAK_LOG, net.minecraft.world.item.Items.IRON_BLOCK, net.minecraft.world.item.Items.COBBLESTONE,
+			net.minecraft.world.item.Items.CRAFTING_TABLE);
+	private static final java.util.List<net.minecraft.world.item.Item> FLAT = java.util.List.of(net.minecraft.world.item.Items.IRON_INGOT, fr.vyral.protostar.registry.ModItems.GOLD_DUST, net.minecraft.world.item.Items.DIAMOND,
+			net.minecraft.world.item.Items.APPLE);
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -46,12 +52,22 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 			server.runCommand("time set 18000");
 			context.waitTicks(20);
 			ProtostarClientGameTest.picture(context, server, "p3-night", "1.5 -59.2 0.2 8 6");
+			load(server);
+			context.waitTicks(45);
+			ProtostarClientGameTest.picture(context, server, "p3-parcels-night", "27.5 -60.2 2.4 0 0");
 			server.runCommand("time set 2000");
+			load(server);
+			context.waitTicks(45);
+			ProtostarClientGameTest.picture(context, server, "p3-parcels", "27.5 -60.2 2.4 0 0");
+			ProtostarClientGameTest.picture(context, server, "p3-parcels-near", "29.6 -59.4 4.2 35 20");
+			ProtostarClientGameTest.picture(context, server, "p3-sorter-ends", "39.5 -59.6 1.6 0 14");
+			ProtostarClientGameTest.picture(context, server, "p3-sorter-arrows", "38.6 -59.6 3.6 32 28");
 			server.runCommand("gamemode creative @a");
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			ProtostarClientGameTest.picture(context, server, "p3-overlay", "3.12 -60 3.6 0 22");
 			interfaces(context, server);
 			glove(context, server);
+			gloveOfAnother(context, server);
 			server.runCommand("execute as @a run protostar tier 3");
 			context.waitTicks(260);
 			context.setScreen(ObservatoryScreen::new);
@@ -96,6 +112,19 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 		server.runCommand("setblock 1 -60 7 protostar:energy_cable");
 		server.runCommand("setblock 2 -60 7 protostar:energy_cable");
 		server.runCommand("setblock 5 -60 3 protostar:coil_furnace[facing=west]");
+		// Two short lines, one above the other: blocks below, flat items above.
+		for (int y : LINES) {
+			server.runCommand("setblock 31 " + y + " 6 minecraft:barrel");
+			server.runCommand("setblock 24 " + y + " 6 minecraft:barrel");
+			server.runCommand("fill 30 " + y + " 6 25 " + y + " 6 protostar:magnetic_rail");
+		}
+		// Two sorters with a blue and an orange end, one of them below a rail.
+		for (int x : new int[] {37, 41}) {
+			server.runCommand("setblock " + x + " -60 6 protostar:resonance_sorter");
+			server.runCommand("setblock " + (x - 1) + " -60 6 minecraft:chest");
+			server.runCommand("setblock " + (x + 1) + " -60 6 minecraft:chest");
+		}
+		server.runCommand("fill 41 -59 6 41 -58 6 protostar:magnetic_rail");
 		server.runCommand("protostar energy 0 -60 6 70");
 		server.runCommand("item replace block 5 -60 6 container.0 with minecraft:raw_iron 64");
 		server.runCommand("item replace block 5 -60 6 container.1 with minecraft:raw_gold 64");
@@ -106,11 +135,32 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = running.getPlayerList().getPlayers().getFirst();
 			var level = player.level();
 			fr.vyral.protostar.rail.RailBlock.tune(level, new BlockPos(4, -60, 6), net.minecraft.core.Direction.EAST);
+			for (int y : LINES) {
+				fr.vyral.protostar.rail.RailBlock.tune(level, new BlockPos(30, y, 6), net.minecraft.core.Direction.EAST);
+			}
+			for (int x : new int[] {37, 41}) {
+				fr.vyral.protostar.rail.RailBlock.tune(level, new BlockPos(x, -60, 6), net.minecraft.core.Direction.EAST);
+				SorterBlockEntity sorter = (SorterBlockEntity) level.getBlockEntity(new BlockPos(x, -60, 6));
+				sorter.setSample(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));
+			}
 			// A steady show: iron and gold dust climb over the wall.
 			var mill = (fr.vyral.protostar.machine.MachineBlockEntity) level.getBlockEntity(new BlockPos(2, -60, 6));
 			mill.setFaces(mill.faces().with(fr.vyral.protostar.machine.RelativeSide.of(net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.WEST), fr.vyral.protostar.machine.FaceMode.OUTPUT));
 			mill.setItem(1, new net.minecraft.world.item.ItemStack(fr.vyral.protostar.registry.ModItems.IRON_DUST, 64));
 			mill.setItem(2, new net.minecraft.world.item.ItemStack(fr.vyral.protostar.registry.ModItems.GOLD_DUST, 64));
+		});
+	}
+
+	/** Parcels of one, four or eight items, each different from the one before. */
+	private static void load(TestServerContext server) {
+		server.runOnServer(running -> {
+			for (int y : LINES) {
+				var barrel = (net.minecraft.world.Container) running.overworld().getBlockEntity(new BlockPos(31, y, 6));
+				var items = y == LINES[0] ? BLOCKS : FLAT;
+				for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
+					barrel.setItem(slot, new net.minecraft.world.item.ItemStack(items.get(slot % items.size()), slot % 3 == 0 ? 1 : slot % 3 * 4));
+				}
+			}
 		});
 	}
 
@@ -230,6 +280,49 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 		context.waitTicks(60);
 		shot(context, "glove-chest-landed");
 		server.runCommand("gamemode creative @a");
+	}
+
+	/** What the others see of a player with a glove: the arm along the body, then reaching out, from all around. */
+	private static void gloveOfAnother(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode spectator @a");
+		context.getInput().pressKey(options -> options.keyToggleGui);
+		server.runCommand("summon minecraft:creeper -10 -60 -10 {NoAI:1b}");
+		server.runOnServer(running -> {
+			// The number chooses a skin with wide arms: the test player has thin ones.
+			var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(new java.util.UUID(0, 15), "Voisin"), false);
+			ServerPlayer neighbour = new ServerPlayer(running, running.overworld(), cookie.gameProfile(), cookie.clientInformation());
+			neighbour.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, GravityGloveItem.charged());
+			var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+			new io.netty.channel.embedded.EmbeddedChannel(connection);
+			running.getPlayerList().placeNewPlayer(connection, neighbour, cookie);
+			neighbour.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			neighbour.snapTo(-5.5, -60, -10, 90, 0);
+			neighbour.setYHeadRot(90);
+		});
+		look(context, server, "glove-neighbour-idle", -7, -60.4, -7.6, -148, 8);
+		server.runOnServer(running -> neighbour(running).startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND));
+		context.waitTicks(25);
+		look(context, server, "glove-neighbour-side", -7.4, -60.3, -5.8, 180, 5);
+		look(context, server, "glove-neighbour-front", -8.2, -60.2, -8.2, -122, 6);
+		look(context, server, "glove-neighbour-back", -3.4, -59.6, -8.4, 118, 14);
+		server.runOnServer(running -> {
+			ServerPlayer neighbour = neighbour(running);
+			fr.vyral.protostar.gadget.GravityGlove.end(neighbour);
+			running.getPlayerList().remove(neighbour);
+		});
+		server.runCommand("kill @e[type=minecraft:creeper]");
+		context.getInput().pressKey(options -> options.keyToggleGui);
+	}
+
+	private static ServerPlayer neighbour(net.minecraft.server.MinecraftServer running) {
+		return running.getPlayerList().getPlayers().getLast();
+	}
+
+	/** Moves the player of the test only, without its neighbour. */
+	private static void look(ClientGameTestContext context, TestServerContext server, String name, double x, double y, double z, float yaw, float pitch) {
+		server.runOnServer(running -> running.getPlayerList().getPlayers().getFirst().connection.teleport(x, y, z, yaw, pitch));
+		context.waitTicks(12);
+		shot(context, name);
 	}
 
 	/** The announcements of the stars would hide the corner of every picture. */
