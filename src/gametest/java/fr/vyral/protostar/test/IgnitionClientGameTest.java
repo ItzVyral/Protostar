@@ -5,6 +5,7 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
+import fr.vyral.protostar.client.star.StarComfort;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -37,6 +38,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		shaderColours(context);
+		withoutFlashes();
 		ProtostarClientGameTest.useFrench(context);
 		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
@@ -53,6 +55,32 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 			life(context, server);
 			guide(context, server);
 			end(context, server);
+		}
+	}
+
+	/** The whole ignition, then the end, as the landscape gets them: without flashes, never a jolt. */
+	private static void withoutFlashes() {
+		StarComfort comfort = new StarComfort();
+		float light = 0;
+		float dark = 0;
+		comfort.follow(0, 0, 0, false, 1);
+		for (int tick = 1; tick < 1_000; tick++) {
+			// Dark for a long time, then the birth, then the pulse of an alarm.
+			boolean born = tick > 300;
+			float wanted = tick > 600 ? 0.55F + 0.75F * (tick / 20 % 2) : born ? 2.3F : 0;
+			comfort.follow(tick, wanted, born ? 0 : 0.94F, false, 1);
+			if (Math.abs(comfort.light() - light) > StarComfort.GENTLE + 1.0E-4F || Math.abs(comfort.dark() - dark) > StarComfort.GENTLE + 1.0E-4F || comfort.light() > 1) {
+				throw new AssertionError("without flashes, the light jumps at tick " + tick);
+			}
+			light = comfort.light();
+			dark = comfort.dark();
+			if (tick == 299 && dark < 0.9F || tick == 400 && (light < 0.99F || dark > 0.01F)) {
+				throw new AssertionError("without flashes, the show should still be there at tick " + tick);
+			}
+		}
+		comfort.follow(1_000, 2, 0, true, 0.5F);
+		if (Math.abs(comfort.light() - 1.5F) > 1.0E-4F) {
+			throw new AssertionError("a flash at half strength should be half as bright, not " + comfort.light());
 		}
 	}
 
