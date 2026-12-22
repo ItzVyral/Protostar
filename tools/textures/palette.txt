@@ -39,3 +39,8 @@ t #63392F
 5 #6F7486
 6 #A3A9B8
 7 #D9DDE6
+// Magnetism, from deep violet to almost white
+u #2B2158
+U #5B45C4
+V #9D86FF
+Y #DCD2FF

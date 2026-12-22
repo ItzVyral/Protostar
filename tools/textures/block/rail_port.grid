@@ -1,0 +1,18 @@
+// The collar that touches a chest or a machine, seen from the front.
+grid
+cccccccccccccccc
+cccccccccccccccc
+ccgGgggffffffecc
+ccGgffeeeeeeedcc
+ccgfeddddddddccc
+ccgfdaaaaaaadccc
+ccgeaaaaaaaadccc
+ccfeaaaaaaaadccc
+ccfeaaaaaaaadccc
+ccfeaaaaaaaadccc
+ccfeaaaaaaaadccc
+ccfedaaaaaaadccc
+ccfedddddddddccc
+ccfeedddddddcbcc
+ccedcccccccccbcc
+cccccccccccccccc
