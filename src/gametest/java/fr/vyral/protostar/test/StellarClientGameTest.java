@@ -83,6 +83,9 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			if (only.isEmpty() || only.contains("hammer")) {
 				hammer(context, server);
 			}
+			if (only.isEmpty() || only.contains("modes")) {
+				modes(context, server);
+			}
 			if (only.isEmpty() || only.contains("panel")) {
 				panels(context, server);
 			}
@@ -464,6 +467,54 @@ public class StellarClientGameTest implements FabricClientGameTest {
 		StarClientGameTest.shot(context, "p6-end-" + name + "-after", false);
 	}
 
+	/** Everything see-through at once, in the modes of the game that draw it in another way. */
+	private static void modes(ClientGameTestContext context, TestServerContext server) {
+		star(server, StarStage.YELLOW_DWARF, 60);
+		StarClientGameTest.onAnchor(server, anchor -> anchor.star().set(60, 7_600, 1));
+		server.runCommand("time set 18000");
+		server.runCommand("gamemode creative @a");
+		server.runOnServer(running -> {
+			ArmorStand stand = EntityTypes.ARMOR_STAND.create(running.overworld(), EntitySpawnReason.EVENT);
+			stand.snapTo(-20.5, -60, -26.5, 180, 0);
+			stand.setYBodyRot(180);
+			stand.setYHeadRot(180);
+			dress(stand, StarTint.GIANT, 62, true, true);
+			running.overworld().addFreshEntity(stand);
+			ServerPlayer player = running.getPlayerList().getPlayers().getFirst();
+			player.getInventory().clearContent();
+			dress(player, StarTint.HEAT, 62, false, false);
+		});
+		for (int mode = 0; mode < 3; mode++) {
+			int now = mode;
+			context.runOnClient(client -> {
+				if (now == 2) {
+					client.options.graphicsPreset().set(net.minecraft.client.GraphicsPreset.FAST);
+				} else {
+					client.options.improvedTransparency().set(now == 1);
+				}
+			});
+			StarClientGameTest.quality(now == 2 ? "auto" : "full");
+			ProtostarClientGameTest.view(context, server, "-20.5 -60 -31.5 -8 4");
+			context.waitTicks(40);
+			server.runOnServer(running -> {
+				ServerLevel level = running.overworld();
+				for (int drop = 0; drop < 3; drop++) {
+					StarDropEntity.launch(level, new Vec3(-22.3 + drop * 1.9, -58.6 + drop * 0.4, -27.5 + drop), new Vec3(0, 0.02, 0)).setNoGravity(true);
+				}
+				fr.vyral.protostar.gadget.HammerPayloads.Strike strike = new fr.vyral.protostar.gadget.HammerPayloads.Strike(ANCHOR, new Vec3(-12, -60, 2), level.getGameTime() - OrbitalHammer.FALL + 8, OrbitalHammer.Style.COLUMN, 0x9AD0FF, 0);
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(running.getPlayerList().getPlayers().getFirst(), strike);
+			});
+			context.waitTicks(14);
+			StarClientGameTest.shot(context, "p6-mode-" + new String[] {"normal", "fabulous", "fast"}[now], false);
+			server.runCommand("kill @e[type=protostar:star_drop]");
+			context.waitTicks(60);
+		}
+		context.runOnClient(client -> client.options.graphicsPreset().set(net.minecraft.client.GraphicsPreset.FANCY));
+		StarClientGameTest.quality("full");
+		context.waitTicks(40);
+		server.runCommand("kill @e[type=minecraft:armor_stand]");
+	}
+
 	private static void panels(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode creative @a");
 		context.getInput().pressKey(options -> options.keyToggleGui);
@@ -491,6 +542,12 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			dress(player, StarTint.GIANT, 62, true, true);
 			player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 		});
+		// The helmet knows the giant over there, that is about to burst out.
+		star(server, StarStage.BLUE_GIANT, 80);
+		context.waitTicks(15);
+		server.runOnServer(running -> running.getPlayerList().getPlayers().getFirst().getItemBySlot(EquipmentSlot.HEAD).set(ModComponents.STAR_LINK,
+				StarLink.to(running.overworld(), StarIndex.of(running.overworld()).at(ANCHOR))));
+		StarClientGameTest.onAnchor(server, anchor -> anchor.eruptNow((ServerLevel) anchor.getLevel()));
 		context.waitTicks(10);
 		context.runOnClient(client -> client.gui.toastManager().clear());
 		context.waitTicks(1);

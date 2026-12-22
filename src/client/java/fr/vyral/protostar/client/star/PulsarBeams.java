@@ -77,7 +77,7 @@ public final class PulsarBeams {
 		double length = toGround(level, middle, low);
 		Vec3 end = middle.add(low.scale(length));
 		Vec3 top = middle.subtract(low.scale(SKY_LENGTH));
-		float strength = (star.view().asleep() ? 0.35F : 1) * (calm ? 0.45F : 0.85F) * Math.min(1, show.beams());
+		float strength = (star.view().asleep() ? 0.35F : 1) * (calm ? 0.45F : 0.85F) * (star.view().phase() == StarPhase.COLLAPSING ? 1 : Math.min(1, show.beams()));
 		int violet = StarTint.of(StarTint.PULSAR, 0.55F);
 		if (frustum.isVisible(new AABB(middle, end).inflate(3))) {
 			// The spot only lies on the ground that the beam really reaches.

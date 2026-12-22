@@ -505,14 +505,17 @@ public class StellarGameTest {
 			arena.level().setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
 			Crater crater = new Crater(arena.level(), anchor, fury, seed, (int) StarBalance.height(stage, 100));
 			long longest = 0;
+			long all = 0;
 			int ticks = 0;
 			boolean busy = true;
 			// As an alarm does, long before: the one who asks for permissions takes a moment to create.
-			StarAccident.prepare(arena.level());
+			Crater.nobody(arena.level());
 			while (busy && ticks < 400) {
 				long from = System.nanoTime();
 				busy = crater.tick(ticks++);
-				longest = Math.max(longest, System.nanoTime() - from);
+				long spent = System.nanoTime() - from;
+				longest = Math.max(longest, spent);
+				all += spent;
 			}
 			int furthest = 0;
 			int deepest = 0;
@@ -526,7 +529,8 @@ public class StellarGameTest {
 				}
 			}
 			helper.assertTrue(arena.level().getBlockState(chest).is(Blocks.CHEST) && arena.level().getBlockState(chest.below()).is(Blocks.STONE), "a chest stays on its pillar");
-			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms for the longest one", stage.id(), furthest, deepest, ticks,
+			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms on average, {} ms for the longest one", stage.id(), furthest, deepest, ticks,
+					String.format(java.util.Locale.ROOT, "%.2f", all / 1.0E6 / ticks),
 					String.format(java.util.Locale.ROOT, "%.2f", longest / 1.0E6));
 			helper.assertTrue(stage == StarStage.PULSAR ? furthest > 20 && deepest < 12 : furthest > 30 && deepest > 15, "a " + stage.id() + " dug " + furthest + " wide and " + deepest + " deep");
 			arena.level().removeBlock(chest, false);

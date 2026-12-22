@@ -399,7 +399,8 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			}
 			free = free < 0 && getItem(slot).isEmpty() ? slot : free;
 		}
-		return free;
+		// Never beside pieces that have no use for it: it would spoil their recipe.
+		return free >= 0 && mayLay(level, this, free, full) ? free : -1;
 	}
 
 	private void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) {
@@ -481,7 +482,8 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		if (slot == FLASKS) {
 			return stack.is(ModItems.EMPTY_AMPOULE);
 		}
-		if (slot >= ForgingRecipe.SLOTS) {
+		if (slot >= ForgingRecipe.SLOTS || forge.getItem(slot).isEmpty() && forge instanceof StarForgeBlockEntity own && own.flying()) {
+			// Once the pieces have left, nothing new may join them: only more of the same, for the next time.
 			return false;
 		}
 		List<ItemStack> pieces = new ArrayList<>();

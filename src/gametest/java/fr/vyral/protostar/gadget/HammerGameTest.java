@@ -39,6 +39,12 @@ public class HammerGameTest {
 			star = new StellarBridge(helper, stage);
 			level = star.level();
 			top = star.pos().offset(36, 0, 0);
+			// The world of the tests is kept: what an explosion threw here in another run would look like a village.
+			for (BlockPos pos : BlockPos.betweenClosed(top.offset(-14, -10, -14), top.offset(14, 14, 14))) {
+				if (!level.getBlockState(pos).isAir()) {
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+			}
 			fill(Blocks.STONE.defaultBlockState());
 			player = helper.makeMockServerPlayerInLevel();
 			player.setGameMode(GameType.SURVIVAL);
