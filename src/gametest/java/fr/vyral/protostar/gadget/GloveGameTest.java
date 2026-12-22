@@ -582,4 +582,39 @@ public class GloveGameTest {
 		leave(helper, player);
 		helper.succeed();
 	}
+
+	// ---- What must not be taken
+
+	private static ItemEntity floating(GameTestHelper helper, ServerPlayer player, Item item, int delay) {
+		var entity = new ItemEntity(helper.getLevel(), player.getX() + 3, player.getEyeY() - 0.1, player.getZ(), new ItemStack(item), 0, 0, 0);
+		entity.setNoGravity(true);
+		entity.setPickUpDelay(delay);
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	/** Shops and maps show items that nobody can pick up: the glove must not free them. */
+	@GameTest(maxTicks = 60)
+	public void itemsOnDisplayStayThere(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemEntity shown = floating(helper, player, Items.DIAMOND, 32767);
+		press(player);
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) == null, "an item on display cannot be caught");
+			helper.assertValueEqual(GravityGlove.Refusal.UNMOVABLE, GravityGlove.refuse(player, shown), "answer for an item on display");
+			player.releaseUsingItem();
+			shown.discard();
+		});
+		// Just dropped by someone: still a toy.
+		helper.runAfterDelay(12, () -> {
+			floating(helper, player, Items.EGG, 40);
+			press(player);
+		});
+		helper.runAfterDelay(20, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) instanceof ItemEntity, "a dropped item should be caught");
+			GravityGlove.heldBy(player).discard();
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
 }

@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -69,6 +71,8 @@ public final class GravityGlove {
 	private static final double MAX_VOLUME = 12;
 	private static final float MAX_HARDNESS = 50;
 	private static final int WRITE_INTERVAL = 10;
+	/** The delay that the game gives to the items that nobody may ever pick up. */
+	private static final int NEVER = 32_767;
 
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 	private static final List<ThrownThing> FLYING = new ArrayList<>();
@@ -97,6 +101,8 @@ public final class GravityGlove {
 		/** After a throw, the glove waits for the button to be pressed again. */
 		private boolean spent;
 		private int energyDebt;
+		/** When an item could have been picked up without the glove. */
+		private long untouchableUntil;
 
 		private Session(ServerPlayer player) {
 			this.player = player;
@@ -261,7 +267,8 @@ public final class GravityGlove {
 			creeper.setSwellDir(-1);
 		}
 		if (held instanceof ItemEntity item) {
-			item.setPickUpDelay(10);
+			// Out of reach of the inventories while it is held, and never sooner than without the glove.
+			item.setPickUpDelay((int) Math.max(10, session.untouchableUntil - player.level().getGameTime()));
 		}
 	}
 
@@ -321,10 +328,21 @@ public final class GravityGlove {
 		if (entity instanceof OwnableEntity pet && pet.getOwnerReference() != null && !pet.getOwnerReference().getUUID().equals(player.getUUID())) {
 			return Refusal.NOT_YOURS;
 		}
+		if (entity instanceof ItemEntity item && pickUpDelay(item) == NEVER) {
+			// On display in a shop or a map. An item that was only just dropped is still a toy.
+			return Refusal.UNMOVABLE;
+		}
 		if (entity.getBbWidth() * entity.getBbWidth() * entity.getBbHeight() > MAX_VOLUME) {
 			return Refusal.TOO_BIG;
 		}
 		return player.level().mayInteract(player, entity.blockPosition()) ? null : Refusal.PROTECTED;
+	}
+
+	/** The game does not tell how long is left, but it writes it down. */
+	private static int pickUpDelay(ItemEntity item) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, item.registryAccess());
+		item.saveWithoutId(output);
+		return output.buildResult().getShortOr("PickupDelay", (short) 0);
 	}
 
 	/** Why a player may not lift this block, or null. */
@@ -375,6 +393,9 @@ public final class GravityGlove {
 		if (entity instanceof LiftedBlockEntity block) {
 			block.setHeld(true);
 			block.setOwner(player);
+		}
+		if (entity instanceof ItemEntity item) {
+			session.untouchableUntil = player.level().getGameTime() + pickUpDelay(item);
 		}
 		FLYING.removeIf(thing -> thing.is(entity));
 		tell(player, entity.getId());
