@@ -11,7 +11,9 @@ public final class PlasmaShape {
 	/** From the middle of the core to the middle of the ring. */
 	public static final float RADIUS = 1;
 	/** Half the thickness of a well fed ring. */
-	private static final float TUBE = 0.38F;
+	private static final float TUBE = 0.29F;
+	/** The ring leans a little, and the side that leans turns slowly. Seen from a window, its far side shows above the near one. */
+	private static final float LEAN = 0.085F;
 	private static final float TURN = Mth.TWO_PI;
 
 	/** Receives the corners four by four. Texture coordinates go from 0 to 16. */
@@ -33,9 +35,9 @@ public final class PlasmaShape {
 			return (0.12F + 0.88F * born) * pinched;
 		}
 
-		/** The colour of the outer layers: cooler than the middle, except when everything turns white. */
+		/** The colour of the outer layers: cooler than the middle. Close to the limit only half as much, so that the edges stay gold around a white middle. */
 		private float rim(float cooler) {
-			return heat - cooler * (1 - Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
+			return heat - cooler * (1 - 0.5F * Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
 		}
 
 		public boolean visible() {
@@ -47,12 +49,12 @@ public final class PlasmaShape {
 		}
 
 		private int around() {
-			return fine ? 8 : 4;
+			return fine ? 12 : 6;
 		}
 
 		/** The middle of the ring at an angle. It dances when the magnets lose their grip. */
 		private float lift(float angle) {
-			float calm = 0.02F * Mth.sin(angle * 2 + time * 0.05F);
+			float calm = 0.02F * Mth.sin(angle * 2 + time * 0.05F) + LEAN * Mth.sin(angle - time * 0.017F);
 			return calm + strain * 0.1F * Mth.sin(angle * 3 - time * 0.55F) * Mth.sin(time * 0.21F);
 		}
 
@@ -67,25 +69,29 @@ public final class PlasmaShape {
 	/** The white-hot middle, opaque. */
 	public static void thread(Look look, Sink sink) {
 		int color = ARGB.opaque(HeatColor.of(look.heat + 0.2F));
-		tube(look, sink, 0.55F * look.thickness(), 0.12F, 0.045F, ARGB.opaque(HeatColor.of(look.heat + 0.08F)), color);
+		tube(look, sink, 0.42F * look.thickness(), 0.2F, 0.045F, 2, ARGB.opaque(HeatColor.of(look.heat - 0.04F)), color);
 	}
 
 	/** The body of the ring, a little transparent. */
 	public static void body(Look look, Sink sink) {
-		int dark = ARGB.color(0.5F, HeatColor.of(look.rim(0.2F)));
-		int bright = ARGB.color(0.62F, HeatColor.of(look.rim(0.04F)));
-		tube(look, sink, look.thickness(), 0.1F, 0.045F, dark, bright);
+		int dark = ARGB.color(0.3F, HeatColor.of(look.rim(0.3F)));
+		int bright = ARGB.color(0.5F, HeatColor.of(look.rim(0.1F)));
+		tube(look, sink, look.thickness(), 0.12F, 0.045F, 3, dark, bright);
 	}
 
 	/** Loose flames around it, turning the other way. */
 	public static void veil(Look look, Sink sink) {
 		float alpha = 0.6F * Math.clamp(look.heat * 2.5F, 0F, 1F);
-		int color = ARGB.color(alpha, HeatColor.of(look.rim(0.12F)));
-		tube(look, sink, look.thickness() * 1.22F, 0.12F, -0.03F, color, ARGB.color(alpha * 0.5F, HeatColor.of(look.rim(0.28F))));
+		int color = ARGB.color(alpha, HeatColor.of(look.rim(0.22F)));
+		tube(look, sink, look.thickness() * 1.22F, 0.12F, -0.03F, -2, color, ARGB.color(alpha * 0.5F, HeatColor.of(look.rim(0.4F))));
 	}
 
-	/** A tube bent into a ring. Its surface swells here and there, and its colour with it. */
-	private static void tube(Look look, Sink sink, float thickness, float swell, float speed, int dark, int bright) {
+	/**
+	 * A tube bent into a ring. Its surface swells here and there, and its colour with it.
+	 *
+	 * @param turns how many times it is wound around itself, like a rope: the texture follows. A whole number, so that the ends meet
+	 */
+	private static void tube(Look look, Sink sink, float thickness, float swell, float speed, int turns, int dark, int bright) {
 		int along = look.along();
 		int around = look.around();
 		float drift = look.time * speed;
@@ -94,7 +100,7 @@ public final class PlasmaShape {
 		for (int i = 0; i <= along; i++) {
 			float angle = TURN * i / along + drift;
 			for (int j = 0; j <= around; j++) {
-				float side = TURN * (j % around) / around;
+				float side = TURN * (j % around) / around + turns * (TURN * i / along + look.time * 0.03F);
 				float wave = Mth.sin(3 * angle + side * 2 - look.time * 0.11F) + 0.6F * Mth.sin(5 * angle - side + look.time * 0.07F);
 				float radius = TUBE * thickness * (1 + swell * wave);
 				float out = look.radius(angle) + radius * Mth.cos(side);
