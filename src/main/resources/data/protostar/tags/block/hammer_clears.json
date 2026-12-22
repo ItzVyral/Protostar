@@ -1,0 +1,19 @@
+{
+	"values": [
+		"#minecraft:dirt",
+		"#minecraft:substrate_overworld",
+		"#minecraft:mud",
+		"#minecraft:nylium",
+		"#minecraft:flowers",
+		"#minecraft:leaves",
+		"minecraft:gravel",
+		"minecraft:short_grass",
+		"minecraft:tall_grass",
+		"minecraft:fern",
+		"minecraft:large_fern",
+		"minecraft:dead_bush",
+		"minecraft:soul_sand",
+		"minecraft:soul_soil",
+		"minecraft:magma_block"
+	]
+}

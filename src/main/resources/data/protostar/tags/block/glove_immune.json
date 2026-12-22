@@ -10,6 +10,7 @@
 		"minecraft:piston_head",
 		"minecraft:moving_piston",
 		"minecraft:dragon_egg",
-		"protostar:star_anchor"
+		"protostar:star_anchor",
+		"protostar:star_forge"
 	]
 }

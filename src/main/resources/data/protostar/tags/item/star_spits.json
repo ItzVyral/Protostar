@@ -2,6 +2,11 @@
 	"values": [
 		"minecraft:written_book",
 		"minecraft:writable_book",
-		"minecraft:filled_map"
+		"minecraft:filled_map",
+		"#protostar:stellar",
+		"protostar:sail_module",
+		"protostar:gaze_module",
+		"protostar:trail_module",
+		"protostar:impact_module"
 	]
 }
