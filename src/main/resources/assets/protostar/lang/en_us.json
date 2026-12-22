@@ -271,7 +271,7 @@
 	"screen.protostar.observatory.pressure": "Constellation of Pressure",
 	"screen.protostar.observatory.magnetism": "Constellation of Magnetism",
 	"screen.protostar.observatory.next": "Next star",
-	"screen.protostar.observatory.lit": "Star lit",
+	"screen.protostar.observatory.lit": "Goal reached",
 	"screen.protostar.observatory.far": "Light first: %s",
 	"screen.protostar.observatory.progress": "%s / %s",
 	"screen.protostar.observatory.complete.spark": "Constellation complete. Your factory doubles ores!",
