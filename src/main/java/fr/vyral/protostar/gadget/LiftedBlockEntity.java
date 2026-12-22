@@ -55,10 +55,14 @@ public final class LiftedBlockEntity extends Entity {
 	private static final EntityDataAccessor<Integer> TURNS = SynchedEntityData.defineId(LiftedBlockEntity.class, EntityDataSerializers.INT);
 	private static final double GRAVITY = 0.05;
 	private static final int SEARCH_RADIUS = 4;
+	/** A block that never finds the ground is set down where it is, after this many ticks in the air. */
+	private static final int LONGEST_FLIGHT = 1200;
 
 	/** What the block entity had saved, such as the items of a chest. */
 	private @Nullable CompoundTag content;
 	private @Nullable EntityReference<Player> owner;
+	/** Ticks since it was let go. */
+	private int flight;
 
 	/** Only used by the client, to turn and lean smoothly. */
 	private float shownTurn;
@@ -97,6 +101,7 @@ public final class LiftedBlockEntity extends Entity {
 
 	void setHeld(boolean held) {
 		entityData.set(HELD, held);
+		flight = 0;
 	}
 
 	/** Whoever holds it last answers for where it lands. */
@@ -156,7 +161,7 @@ public final class LiftedBlockEntity extends Entity {
 		double z = horizontalCollision && Math.abs(after.z) < Math.abs(before.z) * 0.5 ? before.z * -0.35 : after.z;
 		double friction = onGround() ? 0.55 : 0.98;
 		setDeltaMovement(x * friction, onGround() ? 0 : after.y * 0.98, z * friction);
-		if (onGround() && getDeltaMovement().horizontalDistanceSqr() < 0.01 || tickCount > 1200) {
+		if (onGround() && getDeltaMovement().horizontalDistanceSqr() < 0.01 || ++flight > LONGEST_FLIGHT) {
 			settle((ServerLevel) level());
 		}
 	}

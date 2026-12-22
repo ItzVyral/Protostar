@@ -492,4 +492,32 @@ public class GloveGameTest {
 			helper.succeed();
 		});
 	}
+
+	// ---- Time and void
+
+	/** Only the flight counts: a block carried around for a minute must still fly once thrown. */
+	@GameTest(maxTicks = 1400)
+	public void aBlockHeldForLongStillFlies(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.setBlock(TARGET, Blocks.DEEPSLATE);
+		press(player);
+		Entity[] held = new Entity[1];
+		double[] start = new double[1];
+		helper.runAfterDelay(1210, () -> {
+			held[0] = GravityGlove.heldBy(player);
+			helper.assertTrue(held[0] instanceof LiftedBlockEntity, "the block should still be held");
+			player.setXRot(-90);
+			start[0] = held[0].getY();
+			GravityGlove.act(player, new GloveActionPayload(GloveActionPayload.Action.THROW, 0));
+		});
+		helper.runAfterDelay(1216, () -> {
+			helper.assertFalse(held[0].isRemoved(), "the block should be in the air, not set in it");
+			helper.assertTrue(held[0].getY() > start[0] + 2, "the block only rose by " + (held[0].getY() - start[0]));
+		});
+		helper.runAfterDelay(1380, () -> {
+			helper.assertTrue(held[0].isRemoved(), "the block should have landed");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
 }
