@@ -17,7 +17,8 @@
 			"fr.vyral.protostar.test.ChunkEdgeGameTest",
 			"fr.vyral.protostar.network.BlockNetworkGameTest",
 			"fr.vyral.protostar.test.RailGameTest",
-			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest"
+			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
+			"fr.vyral.protostar.cable.RailBenchmarkGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest"]
 	},
