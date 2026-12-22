@@ -19,9 +19,17 @@ public final class ModBlockItemIds {
 	public static final BlockItemId CENTRIFUGE = create("centrifuge");
 	public static final BlockItemId MAGNETIC_RAIL = create("magnetic_rail");
 	public static final BlockItemId RESONANCE_SORTER = create("resonance_sorter");
+	public static final BlockItemId PLASMA_CORE = create("plasma_core");
+	public static final BlockItemId CHAMBER_PORT = create("chamber_port");
+	public static final BlockItemId CONFINEMENT_COIL = create("confinement_coil");
+	public static final BlockItemId CHAMBER_GLASS = create("chamber_glass");
+	public static final BlockItemId RADIATOR = create("radiator");
+	public static final BlockItemId WATER_JACKET = create("water_jacket");
+	public static final BlockItemId THERMOPILE = create("thermopile");
 
 	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE, FLUID_TANK, FLUID_PIPE,
-			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, MAGNETIC_RAIL, RESONANCE_SORTER);
+			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, MAGNETIC_RAIL, RESONANCE_SORTER,
+			PLASMA_CORE, CHAMBER_PORT, CONFINEMENT_COIL, CHAMBER_GLASS, RADIATOR, WATER_JACKET, THERMOPILE);
 
 	private ModBlockItemIds() {
 	}

@@ -20,11 +20,16 @@ public final class ProtostarConfig {
 	private float machineSpeed = 1;
 	private float energyCost = 1;
 	private float generatorOutput = 1;
+	/** Without them, a chamber that overheats purges itself. */
+	private boolean chamberAccidents = true;
+	private boolean accidentDamage = true;
 
 	/** Comfort of the player: only the values of the client count. */
 	private float machineVolume = 1;
 	private boolean statusOverlay = true;
 	private boolean animations = true;
+	/** The bright flash of an accident. */
+	private boolean flashes = true;
 
 	public static ProtostarConfig get() {
 		return instance;
@@ -40,6 +45,18 @@ public final class ProtostarConfig {
 
 	public float generatorOutput() {
 		return clamp(generatorOutput);
+	}
+
+	public boolean chamberAccidents() {
+		return chamberAccidents;
+	}
+
+	public boolean accidentDamage() {
+		return accidentDamage;
+	}
+
+	public boolean flashes() {
+		return flashes;
 	}
 
 	public float machineVolume() {

@@ -5,6 +5,8 @@ import fr.vyral.protostar.command.ProtostarCommand;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.gadget.GravityGlove;
 import fr.vyral.protostar.gadget.JetpackFlight;
+import fr.vyral.protostar.gadget.PlasmaLance;
+import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.rail.RailNetworks;
@@ -41,11 +43,13 @@ public final class Protostar implements ModInitializer {
 		ModMenus.initialize();
 		ModCreativeTabs.initialize();
 		ModCriteria.initialize();
+		CoreIndex.initialize();
 		CableNetworks.initialize();
 		PipeNetworks.initialize();
 		RailNetworks.initialize();
 		JetpackFlight.initialize();
 		GravityGlove.initialize();
+		PlasmaLance.initialize();
 		ProtostarCommand.register();
 	}
 

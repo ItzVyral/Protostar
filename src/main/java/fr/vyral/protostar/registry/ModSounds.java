@@ -30,6 +30,20 @@ public final class ModSounds {
 	public static final SoundEvent GLOVE_IMPACT = register("item.glove.impact");
 	public static final SoundEvent CHARGE = register("item.charge");
 	public static final SoundEvent WRENCH = register("item.wrench");
+	public static final SoundEvent PLASMA = register("machine.plasma");
+	public static final SoundEvent CHAMBER_CLOSED = register("block.chamber.closed");
+	public static final SoundEvent PART_PLACED = register("block.chamber.part");
+	public static final SoundEvent LEVER = register("block.chamber.lever");
+	public static final SoundEvent KLAXON = register("block.chamber.klaxon");
+	/** The silence before the accident. */
+	public static final SoundEvent HUSH = register("block.chamber.hush");
+	public static final SoundEvent BURST = register("block.chamber.burst");
+	public static final SoundEvent PURGE = register("block.chamber.purge");
+	public static final SoundEvent LANCE = register("item.lance");
+	public static final SoundEvent LANCE_START = register("item.lance.start");
+	public static final SoundEvent LANCE_OVERHEAT = register("item.lance.overheat");
+	public static final SoundEvent LANCE_READY = register("item.lance.ready");
+	public static final SoundEvent LANCE_MELT = register("item.lance.melt");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
 

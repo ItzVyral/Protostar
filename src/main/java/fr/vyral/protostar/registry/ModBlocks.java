@@ -6,7 +6,12 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
+import fr.vyral.protostar.plasma.ChamberGlassBlock;
+import fr.vyral.protostar.plasma.ChamberPortBlock;
+import fr.vyral.protostar.plasma.PlasmaCoreBlock;
+import fr.vyral.protostar.plasma.PlasmaCoreItem;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.SorterBlock;
 import java.util.function.BiFunction;
@@ -26,7 +31,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ModBlocks {
-	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, Block::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
+	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, PartBlock::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
 
 	public static final MachineBlock FIREBOX_GENERATOR = machine(ModBlockItemIds.FIREBOX_GENERATOR, MachineKind.FIREBOX_GENERATOR,
 			() -> ModBlockEntities.FIREBOX_GENERATOR, 13, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));
@@ -51,6 +56,19 @@ public final class ModBlocks {
 
 	public static final Block MAGNETIC_RAIL = register(ModBlockItemIds.MAGNETIC_RAIL, properties -> new RailBlock(5, properties), rail(), MachineBlockItem::new);
 	public static final Block RESONANCE_SORTER = register(ModBlockItemIds.RESONANCE_SORTER, SorterBlock::new, rail().lightLevel(state -> 5), MachineBlockItem::new);
+
+	// The plasma chamber
+	public static final PlasmaCoreBlock PLASMA_CORE = register(ModBlockItemIds.PLASMA_CORE, properties -> new PlasmaCoreBlock(MachineKind.PLASMA_CHAMBER, () -> ModBlockEntities.PLASMA_CORE, Block.box(3.5, 0, 3.5, 12.5, 16, 12.5), properties),
+			metal().lightLevel(state -> state.getValue(PlasmaCoreBlock.GLOW) * 5), PlasmaCoreItem::new);
+	public static final Block CHAMBER_PORT = register(ModBlockItemIds.CHAMBER_PORT, ChamberPortBlock::new, metal(), MachineBlockItem::new);
+	public static final Block CONFINEMENT_COIL = register(ModBlockItemIds.CONFINEMENT_COIL, PartBlock::new, metal(), MachineBlockItem::new);
+	public static final Block CHAMBER_GLASS = register(ModBlockItemIds.CHAMBER_GLASS, ChamberGlassBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.5F, 6).sound(BlockSoundSets.GLASS).noOcclusion()
+					.isValidSpawn((state, level, pos, creature) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false),
+			MachineBlockItem::new);
+	public static final Block RADIATOR = register(ModBlockItemIds.RADIATOR, PartBlock::new, metal(), MachineBlockItem::new);
+	public static final Block WATER_JACKET = register(ModBlockItemIds.WATER_JACKET, PartBlock::new, metal(), MachineBlockItem::new);
+	public static final Block THERMOPILE = register(ModBlockItemIds.THERMOPILE, PartBlock::new, metal(), MachineBlockItem::new);
 
 	private ModBlocks() {
 	}

@@ -14,6 +14,12 @@ public final class ModTags {
 	public static final TagKey<Block> GLOVE_IMMUNE_BLOCKS = TagKey.create(Registries.BLOCK, Protostar.id("glove_immune"));
 	/** Creatures too strong for the gravity glove, starting with the bosses. */
 	public static final TagKey<EntityType<?>> GLOVE_IMMUNE_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Protostar.id("glove_immune"));
+	/** What a click on a battery fills. */
+	public static final TagKey<Item> CHARGEABLE = TagKey.create(Registries.ITEM, Protostar.id("chargeable"));
+	/** Plain stone: the plasma lance makes it vanish. */
+	public static final TagKey<Block> LANCE_VAPORIZES = TagKey.create(Registries.BLOCK, Protostar.id("lance_vaporizes"));
+	/** What the plasma lance melts and cooks. It only blackens the rest. */
+	public static final TagKey<Block> LANCE_MELTS = TagKey.create(Registries.BLOCK, Protostar.id("lance_melts"));
 
 	private ModTags() {
 	}

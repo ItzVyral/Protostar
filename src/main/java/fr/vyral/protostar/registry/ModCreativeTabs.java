@@ -2,6 +2,7 @@ package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.GravityGloveItem;
+import fr.vyral.protostar.gadget.PlasmaLanceItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,7 +34,18 @@ public final class ModCreativeTabs {
 						output.accept(ModItems.JETPACK);
 						output.accept(ModItems.GRAVITY_GLOVE);
 						output.accept(GravityGloveItem.charged());
+						output.accept(ModItems.PLASMA_LANCE);
+						output.accept(PlasmaLanceItem.charged());
 						output.accept(ModBlocks.MACHINE_CASING);
+						output.accept(ModBlocks.PLASMA_CORE);
+						output.accept(ModBlocks.CHAMBER_PORT);
+						output.accept(ModBlocks.CONFINEMENT_COIL);
+						output.accept(ModBlocks.CHAMBER_GLASS);
+						output.accept(ModBlocks.RADIATOR);
+						output.accept(ModBlocks.WATER_JACKET);
+						output.accept(ModBlocks.THERMOPILE);
+						output.accept(ModItems.EMPTY_AMPOULE);
+						output.accept(ModItems.PLASMA_AMPOULE);
 						output.accept(ModItems.COPPER_COIL);
 						output.accept(ModItems.MAGNET);
 						ModItems.MODULES.values().forEach(output::accept);

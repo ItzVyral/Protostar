@@ -3,6 +3,7 @@ package fr.vyral.protostar.registry;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.recipe.CentrifugingRecipe;
 import fr.vyral.protostar.recipe.MillingRecipe;
+import fr.vyral.protostar.recipe.PlasmaRecipe;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.core.Registry;
@@ -37,6 +38,16 @@ public final class ModRecipes {
 			new RecipeSerializer<>(CentrifugingRecipe.CODEC, CentrifugingRecipe.STREAM_CODEC));
 	public static final RecipeBookCategory CENTRIFUGING_CATEGORY = Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, Protostar.id("centrifuging"), new RecipeBookCategory());
 
+	public static final RecipeType<PlasmaRecipe> VAPORIZING = Registry.register(BuiltInRegistries.RECIPE_TYPE, Protostar.id("vaporizing"), new RecipeType<PlasmaRecipe>() {
+		@Override
+		public String toString() {
+			return "protostar:vaporizing";
+		}
+	});
+	public static final RecipeSerializer<PlasmaRecipe> VAPORIZING_SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Protostar.id("vaporizing"),
+			new RecipeSerializer<>(PlasmaRecipe.CODEC, PlasmaRecipe.STREAM_CODEC));
+	public static final RecipeBookCategory VAPORIZING_CATEGORY = Registry.register(BuiltInRegistries.RECIPE_BOOK_CATEGORY, Protostar.id("vaporizing"), new RecipeBookCategory());
+
 	private static int generation;
 
 	private ModRecipes() {
@@ -46,6 +57,7 @@ public final class ModRecipes {
 		// The interface must know on the client which items can be crushed.
 		RecipeSynchronization.synchronizeRecipeSerializer(MILLING_SERIALIZER);
 		RecipeSynchronization.synchronizeRecipeSerializer(CENTRIFUGING_SERIALIZER);
+		RecipeSynchronization.synchronizeRecipeSerializer(VAPORIZING_SERIALIZER);
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> generation++);
 	}
 
@@ -60,6 +72,10 @@ public final class ModRecipes {
 
 	public static boolean canCentrifuge(Level level, ItemStack stack) {
 		return accepts(CENTRIFUGING, level, stack);
+	}
+
+	public static boolean canVaporize(Level level, ItemStack stack) {
+		return accepts(VAPORIZING, level, stack);
 	}
 
 	private static <T extends Recipe<SingleRecipeInput>> boolean accepts(RecipeType<T> type, Level level, ItemStack stack) {

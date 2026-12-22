@@ -10,8 +10,10 @@ import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
 import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
 import fr.vyral.protostar.pipe.FluidPipeBlockEntity;
+import fr.vyral.protostar.plasma.ChamberPortBlockEntity;
 import fr.vyral.protostar.rail.RailBlockEntity;
 import fr.vyral.protostar.rail.SorterBlockEntity;
 import java.util.List;
@@ -38,6 +40,8 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<CentrifugeBlockEntity> CENTRIFUGE = register("centrifuge", CentrifugeBlockEntity::new, ModBlocks.CENTRIFUGE);
 	public static final BlockEntityType<RailBlockEntity> MAGNETIC_RAIL = register("magnetic_rail", RailBlockEntity::new, ModBlocks.MAGNETIC_RAIL);
 	public static final BlockEntityType<SorterBlockEntity> RESONANCE_SORTER = register("resonance_sorter", SorterBlockEntity::new, ModBlocks.RESONANCE_SORTER);
+	public static final BlockEntityType<PlasmaChamberBlockEntity> PLASMA_CORE = register("plasma_core", PlasmaChamberBlockEntity::new, ModBlocks.PLASMA_CORE);
+	public static final BlockEntityType<ChamberPortBlockEntity> CHAMBER_PORT = register("chamber_port", ChamberPortBlockEntity::new, ModBlocks.CHAMBER_PORT);
 
 	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE);
 
@@ -53,6 +57,10 @@ public final class ModBlockEntities {
 		FluidStorage.SIDED.registerForBlockEntity((pipe, side) -> pipe.entrance(), FLUID_PIPE);
 		ItemStorage.SIDED.registerForBlockEntity(RailBlockEntity::entrance, MAGNETIC_RAIL);
 		ItemStorage.SIDED.registerForBlockEntity(RailBlockEntity::entrance, RESONANCE_SORTER);
+		// Everything enters a chamber through its ports: the core itself only answers to them.
+		EnergyStorage.SIDED.registerForBlockEntity(ChamberPortBlockEntity::energyFrom, CHAMBER_PORT);
+		FluidStorage.SIDED.registerForBlockEntity(ChamberPortBlockEntity::fluidsFrom, CHAMBER_PORT);
+		ItemStorage.SIDED.registerForBlockEntity(ChamberPortBlockEntity::itemsFrom, CHAMBER_PORT);
 	}
 
 	private static <T extends BlockEntity> BlockEntityType<T> register(String name, BlockEntityType.BlockEntitySupplier<T> factory, Block block) {

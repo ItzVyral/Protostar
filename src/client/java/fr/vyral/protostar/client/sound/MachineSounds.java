@@ -75,6 +75,7 @@ public final class MachineSounds {
 			case HOSE_PUMP -> ModSounds.PUMP;
 			case ELECTROLYZER -> ModSounds.BUBBLES;
 			case CENTRIFUGE -> ModSounds.CENTRIFUGE;
+			case PLASMA_CHAMBER -> ModSounds.PLASMA;
 		};
 	}
 

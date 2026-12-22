@@ -14,6 +14,8 @@ public final class ModFluids {
 	/** What the star will be fed with. */
 	public static final Fluid HYDROGEN = gas("hydrogen");
 	public static final Fluid OXYGEN = gas("oxygen");
+	/** What the hydrogen becomes in a plasma. */
+	public static final Fluid HELIUM = gas("helium");
 
 	private ModFluids() {
 	}

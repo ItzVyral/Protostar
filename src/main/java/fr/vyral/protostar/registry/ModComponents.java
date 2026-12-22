@@ -3,6 +3,7 @@ package fr.vyral.protostar.registry;
 import com.mojang.serialization.Codec;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.JetpackState;
+import fr.vyral.protostar.gadget.LanceState;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.MachineMemory;
 import fr.vyral.protostar.remote.MachineLink;
@@ -21,6 +22,8 @@ public final class ModComponents {
 	public static final DataComponentType<JetpackState> JETPACK = register("jetpack", JetpackState.CODEC);
 	/** The machines that a tablet watches. */
 	public static final DataComponentType<List<MachineLink>> MACHINE_LINKS = register("machine_links", MachineLink.LIST_CODEC);
+	/** How hot a plasma lance is. */
+	public static final DataComponentType<LanceState> LANCE = register("lance", LanceState.CODEC);
 
 	private ModComponents() {
 	}
