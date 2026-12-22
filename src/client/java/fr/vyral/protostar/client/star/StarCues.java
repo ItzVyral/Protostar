@@ -8,7 +8,9 @@ import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarView;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,11 +25,15 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** The sounds, the words and the flashes that go with a star. Each one is played once, when its time comes. */
@@ -40,6 +46,11 @@ public final class StarCues {
 	/** Whoever arrives late does not get everything at once. */
 	private static final int LATE = 10;
 	private static final int FLASH_TICKS = 14;
+	/** Closer than this, the ears ring for a moment. */
+	private static final double DEAFENED = 40;
+	private static final double DUST_SEEN = 36;
+	/** Once the dust has settled. */
+	private static final int LAST_WORD = 640;
 	private static final int BREATH = 40;
 	private static final int EMBER_TICKS = 90;
 	/** The notes of the eight pylons: a scale that ends where it started, higher. */
@@ -176,6 +187,9 @@ public final class StarCues {
 		if (distance > HEARD || star.view().asleep()) {
 			return;
 		}
+		if (tick == 0 && star.view().danger() > 0) {
+			title(Component.translatable("title.protostar.star_alarm").withStyle(ChatFormatting.RED), Component.translatable("title.protostar.star_alarm.hint"), 5, 90, 20);
+		}
 		if (tick % BREATH == 0) {
 			play(ModSounds.KLAXON, star.view().centre(), 7, 0.8F);
 		}
@@ -189,14 +203,81 @@ public final class StarCues {
 		if (tick == 0) {
 			play(ModSounds.STAR_COLLAPSE, star.view().centre(), 9, 0.7F);
 		}
-		if (tick == Collapse.TICKS - 20) {
+		if (tick == Collapse.TICKS - 30) {
 			play(ModSounds.HUSH, star.view().centre(), 9, 0.6F);
+		}
+		if (tick == Collapse.TICKS - Collapse.HELD) {
+			// Not one sound is left in the world.
+			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {
+				Minecraft.getInstance().getSoundManager().stop(null, source);
+			}
 		}
 	}
 
+	/** A crack with the light, then the blow, later for those who are far. A bigger star is louder, deeper and longer. */
 	private static void burst(ClientStar star, int tick, double distance) {
-		if (tick == Math.round(distance / SOUND_SPEED)) {
-			play(ModSounds.STAR_BURST, star.view().centre(), 12, 0.6F);
+		Vec3 middle = star.view().centre();
+		StarFury fury = StarFury.of(star.view());
+		float loud = (float) Math.clamp(fury.wave() / 10, 7, 24);
+		float deep = (float) Math.clamp(0.95 - 0.2 * fury.scale(), 0.5, 0.9);
+		int late = (int) Math.round(distance / SOUND_SPEED);
+		if (tick == 0) {
+			if (Minecraft.getInstance().level != null) {
+				StarDebris.heave(Minecraft.getInstance().level, star.view());
+			}
+			play(ModSounds.STAR_CRACK, middle, loud, 1);
+		}
+		if (tick == late + 2) {
+			play(ModSounds.STAR_BURST, middle, loud, deep);
+			play(ModSounds.STAR_BOOM, middle, loud, deep);
+		}
+		if (tick == late + 9) {
+			play(ModSounds.STAR_BURST, middle, loud, deep * 0.8F);
+		}
+		if (tick == late + 26 || tick == late + 74) {
+			play(ModSounds.STAR_ECHO, middle, loud * (tick == late + 26 ? 1 : 0.7F), tick == late + 26 ? 0.9F : 0.7F);
+		}
+		if (tick == late + 34 || tick == late + 60 && fury.scale() > 0.8) {
+			play(ModSounds.STAR_RUBBLE, middle.add(0, -StarView.HEIGHT, 0), 5, 1);
+		}
+		if (tick == late + 12 && distance < DEAFENED) {
+			play(ModSounds.STAR_RINGING, middle, 4, 1);
+		}
+		if (tick * StarRenderer.SWEEP < fury.wave() && ProtostarConfig.get().animations()) {
+			dust(star, tick * StarRenderer.SWEEP);
+		}
+		if (tick == LAST_WORD && distance < HEARD) {
+			Minecraft.getInstance().gui.hud.setOverlayMessage(Component.translatable(star.view().danger() > 0 ? "message.protostar.star_burst" : "message.protostar.star_burst.gentle").withStyle(ChatFormatting.GOLD), false);
+		}
+	}
+
+	/** The first wave tears dust from the ground and leaves from the trees, around the player only. */
+	private static void dust(ClientStar star, float reach) {
+		ClientLevel level = Minecraft.getInstance().level;
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (level == null || player == null) {
+			return;
+		}
+		Vec3 ground = Vec3.atBottomCenterOf(star.view().anchor());
+		Vec3 towards = player.position().subtract(ground).multiply(1, 0, 1);
+		double away = towards.length();
+		if (Math.abs(away - reach) > DUST_SEEN || reach < 2) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		double facing = Math.atan2(towards.z, towards.x);
+		double spread = Math.min(Math.PI, DUST_SEEN / reach);
+		for (int grain = 0; grain < 34; grain++) {
+			double angle = facing + (random.nextDouble() * 2 - 1) * spread;
+			double out = reach + random.nextDouble() * StarRenderer.SWEEP;
+			BlockPos column = BlockPos.containing(ground.x + Math.cos(angle) * out, ground.y, ground.z + Math.sin(angle) * out);
+			BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below();
+			BlockState state = level.getBlockState(top);
+			if (!state.isAir() && state.getFluidState().isEmpty()) {
+				double speed = 0.3 + 0.5 * random.nextDouble();
+				level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, true, column.getX() + random.nextDouble(), top.getY() + 1.1, column.getZ() + random.nextDouble(),
+						Math.cos(angle) * speed, 0.15 + 0.4 * random.nextDouble(), Math.sin(angle) * speed);
+			}
 		}
 	}
 

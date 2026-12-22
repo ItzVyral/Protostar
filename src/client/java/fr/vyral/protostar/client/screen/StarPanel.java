@@ -54,6 +54,7 @@ final class StarPanel {
 	private static final int[] STOCKS = {Theme.ENERGY, HYDROGEN, HELIUM, 0xFFFF6A3D};
 	private static final Identifier HYDROGEN_ICON = Theme.sprite("icon_hydrogen");
 	private static final Identifier HELIUM_ICON = Theme.sprite("icon_helium");
+	private static final Identifier DANGER_ICON = Theme.sprite("icon_danger");
 	private static final Identifier SQUEEZE_ICON = Theme.sprite("icon_squeeze");
 	private static final Identifier[] STOCK_ICONS = {Theme.sprite("icon_energy"), HYDROGEN_ICON, HELIUM_ICON, Theme.sprite("icon_ampoule")};
 	private static final Identifier[] GAUGE_ICONS = {Theme.MASS_ICON, Theme.HEAT_ICON, Theme.STABILITY_ICON};
@@ -101,6 +102,7 @@ final class StarPanel {
 		MachineView view = menu.view();
 		Theme.draw(graphics, Theme.WELL, WINDOW_X, WINDOW_Y, WINDOW, WINDOW);
 		drawStar(graphics, view);
+		drawDanger(graphics, view, font);
 		drawButton(graphics, view, font, over(mouseX, mouseY, WINDOW_X, BUTTON_Y, WINDOW, BUTTON_HEIGHT));
 		if (alight(view)) {
 			drawGauges(graphics, view);
@@ -130,6 +132,23 @@ final class StarPanel {
 			var look = StarPicture.look(star.view());
 			float radius = 8 + 5.5F * dial(view, StarAnchorBlockEntity.DIAL_MASS) / 1_000F;
 			StarPicture.draw(graphics, look, radius, 0.9F, absoluteX(graphics, WINDOW_X + 2), absoluteY(graphics, WINDOW_Y + 2), WINDOW - 4, WINDOW - 4);
+		}
+	}
+
+	/** How far everything would be destroyed: never a surprise, before the ignition as well as after. */
+	private static void drawDanger(GuiGraphicsExtractor graphics, MachineView view, Font font) {
+		int danger = dial(view, StarAnchorBlockEntity.DIAL_DANGER);
+		if (danger > 0) {
+			icon(graphics, DANGER_ICON, WINDOW_X + 2, WINDOW_Y + WINDOW - 9);
+			graphics.text(font, Integer.toString(danger), WINDOW_X + 11, WINDOW_Y + WINDOW - 9, 0xFFFFA04A, true);
+		}
+	}
+
+	private static void explainDanger(List<Component> lines, MachineView view) {
+		int danger = dial(view, StarAnchorBlockEntity.DIAL_DANGER);
+		if (danger > 0) {
+			lines.add(Component.translatable("gui.protostar.danger", danger).withColor(0xFFA04A));
+			hint(lines, Component.translatable("gui.protostar.danger.hint"));
 		}
 	}
 
@@ -282,13 +301,22 @@ final class StarPanel {
 	}
 
 	void explain(List<Component> lines, MachineView view, double mouseX, double mouseY) {
-		if (over(mouseX, mouseY, WINDOW_X, WINDOW_Y, WINDOW, WINDOW) && phase(view) != null) {
-			explainStar(lines, view);
+		if (over(mouseX, mouseY, WINDOW_X, WINDOW_Y, WINDOW, WINDOW)) {
+			if (phase(view) != null) {
+				explainStar(lines, view);
+			}
+			explainDanger(lines, view);
 		} else if (over(mouseX, mouseY, WINDOW_X, BUTTON_Y, WINDOW, BUTTON_HEIGHT)) {
 			StarPhase phase = phase(view);
 			String key = phase == null ? "gui.protostar.ignite.hint" : phase == StarPhase.IGNITING ? "gui.protostar.ignite.stop.hint" : "gui.protostar.vent.hint";
 			lines.add(buttonText(view).copy().withStyle(ChatFormatting.GOLD));
 			hint(lines, Component.translatable(key));
+			int danger = dial(view, StarAnchorBlockEntity.DIAL_DANGER);
+			if (phase == null && danger > 0) {
+				for (String line : Theme.wrap(Minecraft.getInstance().font, Component.translatable("gui.protostar.ignite.danger", danger).getString(), 190)) {
+					lines.add(Component.literal(line).withColor(0xFFA04A));
+				}
+			}
 		} else if (overRow(mouseX, mouseY, VALVE_Y, SLIDER_WIDTH, SLIDER_HEIGHT)) {
 			int valve = dial(view, StarAnchorBlockEntity.DIAL_VALVE);
 			lines.add(Component.translatable("gui.protostar.valve", valve, Math.round(StarBalance.hydrogenUse(valve))));

@@ -6,6 +6,7 @@ import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -51,6 +52,10 @@ public final class StarRenderer {
 		LevelRenderEvents.COLLECT_SUBMITS.register(StarRenderer::submit);
 	}
 
+	private static ClientLevel level() {
+		return Minecraft.getInstance().level;
+	}
+
 	/** Whether the player, or a fast machine, wants the plain look. */
 	static boolean simplified() {
 		return switch (ProtostarConfig.get().starQuality()) {
@@ -88,15 +93,25 @@ public final class StarRenderer {
 		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
 			lines(view, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
 		}
+		if (DangerZone.shown(view) && distance < LINES_SEEN) {
+			star.zone.draw(level(), view, star.age(gameTime, partialTick), StarCues.flashesAllowed(), camera.pos, pose, collector);
+		}
 		// The first light of the star, or the last one.
 		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
-		if (born * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
-			sweep(view.centre(), born * SWEEP, show.heat(), StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength()), camera.pos, pose, collector);
+		boolean over = view.phase() == StarPhase.BURST;
+		float far = over ? (float) StarFury.of(view).wave() : SWEEP_REACH;
+		if (born * SWEEP < far && distance < Math.max(LINES_SEEN, far)) {
+			float strength = StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
+			sweep(view.centre(), born * SWEEP, far, show.heat(), over ? strength * 1.5F : strength, over ? 7 : 3, camera.pos, pose, collector);
+		}
+		if (view.phase() == StarPhase.COLLAPSING) {
+			StarBlast.swallow(view, star.age(gameTime, partialTick), camera.pos, pose, collector);
+		} else if (over) {
+			StarBlast.draw(star, born, camera, level(), pose, collector);
 		}
 		if (show.radius() <= 0) {
 			if (show.halo() > 0) {
-				// What is left of it closes on itself, like an ember.
-				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(0.15F, 2 - 0.11F * born), 1, 1, simplified(), pose, collector);
+				halo(show, star, gameTime, partialTick, seconds, middle, 2, 1, 1, simplified(), pose, collector);
 			}
 			return;
 		}
@@ -196,13 +211,13 @@ public final class StarRenderer {
 	}
 
 	/** The first light of the star runs over the ground, up to the horizon. */
-	private static void sweep(Vec3 middle, float reach, float heat, float strength, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void sweep(Vec3 middle, float reach, float far, float heat, float strength, float high, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || reach < 1) {
 			return;
 		}
 		int steps = 96;
-		float left = 1 - reach / SWEEP_REACH;
+		float left = 1 - reach / far;
 		int color = ARGB.color(strength * left, HeatColor.of(Math.max(heat, 0.6F)));
 		int gone = ARGB.color(0, color);
 		int[] heights = new int[steps];
@@ -229,7 +244,7 @@ public final class StarRenderer {
 				// A curtain that leans back towards the star.
 				Vec3 backA = middle.subtract(camera).subtract(a).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
 				Vec3 backB = middle.subtract(camera).subtract(b).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
-				quad(matrix, buffer, a, color, b, color, b.add(0, 3, 0).add(backB.scale(0.4)), gone, a.add(0, 3, 0).add(backA.scale(0.4)), gone);
+				quad(matrix, buffer, a, color, b, color, b.add(0, high, 0).add(backB.scale(0.4)), gone, a.add(0, high, 0).add(backA.scale(0.4)), gone);
 				quad(matrix, buffer, a, color, b, color, b.add(backB), gone, a.add(backA), gone);
 				// Its front is soft too: a light has no lip.
 				quad(matrix, buffer, a, color, b, color, b.subtract(backB.normalize().scale(2.5)), gone, a.subtract(backA.normalize().scale(2.5)), gone);

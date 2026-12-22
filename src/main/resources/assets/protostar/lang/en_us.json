@@ -692,5 +692,17 @@
 	"message.protostar.star_alarm.ring": "mend the ring",
 	"message.protostar.star_alarm.hold": "hold on, it works",
 	"message.protostar.star_alarm.purge": "vent it!",
-	"gui.protostar.star_alarm": "%s s: %s"
+	"gui.protostar.star_alarm": "%s s: %s",
+
+	"gui.protostar.danger": "Danger zone: %s blocks",
+	"gui.protostar.danger.hint": "If it escapes, everything is destroyed up to there, except what holds something. The heavier it is, the wider it gets.",
+	"gui.protostar.ignite.danger": "If it ever escapes, it will dig a crater, up to %s blocks from the anchor.",
+	"title.protostar.star_alarm": "It is escaping!",
+	"title.protostar.star_alarm.hint": "In the red zone, the ground will be destroyed",
+	"message.protostar.star_burst": "Summary: one star less, one hole more. The pylons have landed around it.",
+	"message.protostar.star_burst.gentle": "Summary: one star less. The anchor is fine, thanks for asking.",
+	"subtitles.protostar.star.crack": "The sky tears open",
+	"subtitles.protostar.star.echo": "The echo rolls away",
+	"subtitles.protostar.star.rubble": "Rubble rains down",
+	"subtitles.protostar.star.ringing": "Your ears are ringing"
 }

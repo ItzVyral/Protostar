@@ -3,6 +3,8 @@ package fr.vyral.protostar.client.star;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.multiblock.PartBlock;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
@@ -24,10 +26,12 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -42,6 +46,8 @@ public final class StarDebris {
 	/** Nothing flies from under the feet of a player, even one who walks there later. */
 	private static final double FEET = 3;
 	private static final int DELAY = 1;
+	private static final int MOST_HEAVED = 300;
+	private static final double HEAVE_SEEN = 128;
 	private static final int FLIGHT_TICKS = 32;
 	private static final int RETURN_TICKS = 33;
 
@@ -59,15 +65,24 @@ public final class StarDebris {
 		private final BlockPos anchor;
 		private final BlockPos pos;
 		private final int delay;
+		/** How long it stays in the air, or below 0 when the server says when it comes back. */
+		private final int hop;
+		private final float height;
 		private final BlockModelRenderState model = new BlockModelRenderState();
 		private BlockState state = Blocks.AIR.defaultBlockState();
 		private boolean gone;
 		private int age;
 
 		private Flyer(BlockPos anchor, BlockPos pos, int delay) {
+			this(anchor, pos, delay, -1, 0);
+		}
+
+		private Flyer(BlockPos anchor, BlockPos pos, int delay, int hop, float height) {
 			this.anchor = anchor;
 			this.pos = pos;
 			this.delay = delay;
+			this.hop = hop;
+			this.height = height;
 		}
 
 		/** @return whether it still flies, or will */
@@ -75,10 +90,11 @@ public final class StarDebris {
 			age++;
 			boolean close = player != null && !player.isSpectator() && player.position().closerThan(Vec3.atCenterOf(pos), FEET);
 			if (gone) {
-				if (close && level.getBlockState(pos).isAir()) {
+				boolean home = close || hop > 0 && age >= delay + hop;
+				if (home && level.getBlockState(pos).isAir()) {
 					level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 				}
-				return !close;
+				return !home;
 			}
 			if (age < delay) {
 				return true;
@@ -103,7 +119,7 @@ public final class StarDebris {
 	public static void initialize() {
 		ClientPlayNetworking.registerGlobalReceiver(StarPayloads.Rising.TYPE, (payload, context) -> climb(payload));
 		ClientPlayNetworking.registerGlobalReceiver(StarPayloads.Pulled.TYPE, (payload, context) -> {
-			FLYERS.removeIf(flyer -> flyer.anchor.equals(payload.anchor()));
+			FLYERS.removeIf(flyer -> flyer.hop < 0 && flyer.anchor.equals(payload.anchor()));
 			int delay = 0;
 			for (BlockPos pos : payload.blocks()) {
 				FLYERS.add(new Flyer(payload.anchor(), pos, delay += DELAY));
@@ -117,6 +133,34 @@ public final class StarDebris {
 	static void clear() {
 		CLIMBERS.clear();
 		FLYERS.clear();
+	}
+
+	/** The land around the hole jumps as the shock passes under it, and falls back in place. */
+	static void heave(ClientLevel level, StarView star) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || !ProtostarConfig.get().animations() || star.centre().distanceTo(player.position()) > HEAVE_SEEN) {
+			return;
+		}
+		double inside = star.danger();
+		double size = inside + 6 + 8 * StarFury.of(star).scale();
+		RandomSource random = level.getRandom();
+		double kept = Math.min(1, MOST_HEAVED / (Math.PI * (size * size - inside * inside)));
+		for (int x = (int) -size; x <= size; x++) {
+			for (int z = (int) -size; z <= size; z++) {
+				double away = Math.sqrt(x * x + z * z);
+				if (away > size || away < 2 || random.nextDouble() > kept || inside > 0 && StarFury.outward(star.seed(), inside, x, z) < 1.02) {
+					continue;
+				}
+				BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, star.anchor().offset(x, 0, z)).below();
+				BlockState state = level.getBlockState(pos);
+				if (state.hasBlockEntity() || state.getBlock() instanceof PartBlock || !state.getFluidState().isEmpty() || !state.isCollisionShapeFullBlock(level, pos)) {
+					continue;
+				}
+				float strong = (float) (1 - (away - inside) / (size - inside + 1));
+				int hop = 10 + Math.round(10 * strong) + random.nextInt(5);
+				FLYERS.add(new Flyer(star.anchor(), pos.immutable(), 2 + (int) (away / 2), hop, (0.5F + 2.8F * random.nextFloat()) * strong));
+			}
+		}
 	}
 
 	private static void climb(StarPayloads.Rising payload) {
@@ -165,7 +209,15 @@ public final class StarDebris {
 		if (!flyer.gone || star == null) {
 			return;
 		}
+		if (flyer.hop > 0) {
+			hop(level, flyer, partialTick, camera, context);
+			return;
+		}
 		boolean back = star.view().phase() == StarPhase.BURST;
+		if (back && StarFury.outward(star.view().seed(), Math.max(0.1, star.view().danger()), flyer.pos.getX() - flyer.anchor.getX(), flyer.pos.getZ() - flyer.anchor.getZ()) < 1) {
+			// Its place is a hole now: it went with the fire.
+			return;
+		}
 		float t = back ? 1 - Math.min(1, star.age(level.getGameTime(), partialTick) / RETURN_TICKS) : Math.min(1, (flyer.age - flyer.delay + partialTick) / FLIGHT_TICKS);
 		if (!back && t >= 1) {
 			return;
@@ -182,14 +234,22 @@ public final class StarDebris {
 		if (!context.levelState().cameraRenderState.cullFrustum.isVisible(new AABB(place, place).inflate(1))) {
 			return;
 		}
-		int light = LightCoordsUtil.max(LightCoordsUtil.getLightCoords(level, BlockPos.containing(place)), LightCoordsUtil.pack(Math.round(9 + 6 * rise), 0));
+		submit(level, flyer, place, rise * 540, 1 - 0.75F * rise, Math.round(9 + 6 * rise), camera, context);
+	}
+
+	private static void hop(ClientLevel level, Flyer flyer, float partialTick, Vec3 camera, LevelSubmitContext context) {
+		float t = Math.clamp((flyer.age - flyer.delay + partialTick) / flyer.hop, 0F, 1F);
+		float high = 4 * t * (1 - t) * flyer.height;
+		submit(level, flyer, Vec3.atCenterOf(flyer.pos).add(0, high, 0), (flyer.pos.getX() * 7 + flyer.pos.getZ() * 13) % 40 * high * 0.4F, 1, 4, camera, context);
+	}
+
+	private static void submit(ClientLevel level, Flyer flyer, Vec3 place, float spin, float size, int glow, Vec3 camera, LevelSubmitContext context) {
+		int light = LightCoordsUtil.max(LightCoordsUtil.getLightCoords(level, BlockPos.containing(place).above()), LightCoordsUtil.pack(glow, 0));
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		pose.translate(place.x - camera.x, place.y - camera.y, place.z - camera.z);
-		float spin = rise * 540;
 		pose.rotateDegrees(Axis.YP, spin);
 		pose.rotateDegrees(Axis.XP, spin * 0.6F);
-		float size = 1 - 0.75F * rise;
 		pose.scale(size, size, size);
 		pose.translate(-0.5F, -0.5F, -0.5F);
 		flyer.model.submit(pose, context.submitNodeCollector(), light, OverlayTexture.NO_OVERLAY, 0);

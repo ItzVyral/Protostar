@@ -50,7 +50,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 			}
 			server.runCommand("time set 2000");
 			server.runCommand("gamemode spectator @a");
-			server.runOnServer(running -> landscape(running.overworld()));
+			server.runOnServer(running -> landscape(running.overworld(), -60));
 			server.runCommand("protostar star 0 -60 0 build");
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
@@ -238,7 +238,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 		setting("starQuality", quality);
 	}
 
-	private static void setting(String name, Object value) {
+	static void setting(String name, Object value) {
 		try {
 			Field field = ProtostarConfig.class.getDeclaredField(name);
 			field.setAccessible(true);
@@ -270,19 +270,19 @@ public class StarClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Grass, a wood, a pond and a small house, so that the light has something to fall on. */
-	private static void landscape(ServerLevel level) {
+	static void landscape(ServerLevel level, int floor) {
 		for (int x = 6; x <= 11; x++) {
 			for (int z = 3; z <= 8; z++) {
 				boolean wall = x == 6 || x == 11 || z == 3 || z == 8;
 				for (int y = 0; y < 4 && wall; y++) {
-					set(level, new BlockPos(x, -60 + y, z), y == 1 && (x + z) % 2 == 0 ? Blocks.GLASS.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState());
+					set(level, new BlockPos(x, floor + y, z), y == 1 && (x + z) % 2 == 0 ? Blocks.GLASS.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState());
 				}
-				set(level, new BlockPos(x, -56, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+				set(level, new BlockPos(x, floor + 4, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
 			}
 		}
 		for (int x = -12; x <= -5; x++) {
 			for (int z = 2; z <= 9; z++) {
-				set(level, new BlockPos(x, -61, z), Blocks.WATER.defaultBlockState());
+				set(level, new BlockPos(x, floor - 1, z), Blocks.WATER.defaultBlockState());
 			}
 		}
 		for (int tree = 0; tree < 26; tree++) {
@@ -290,13 +290,13 @@ public class StarClientGameTest implements FabricClientGameTest {
 			int z = 24 + tree * 53 % 50;
 			int height = 4 + tree % 3;
 			for (int y = 0; y < height; y++) {
-				set(level, new BlockPos(x, -60 + y, z), Blocks.OAK_LOG.defaultBlockState());
+				set(level, new BlockPos(x, floor + y, z), Blocks.OAK_LOG.defaultBlockState());
 			}
 			for (int dx = -2; dx <= 2; dx++) {
 				for (int dz = -2; dz <= 2; dz++) {
 					for (int dy = 0; dy < 3; dy++) {
 						if (Math.abs(dx) + Math.abs(dz) + dy < 5 && (dx != 0 || dz != 0 || dy > 0)) {
-							set(level, new BlockPos(x + dx, -61 + height + dy, z + dz), Blocks.OAK_LEAVES.defaultBlockState());
+							set(level, new BlockPos(x + dx, floor - 1 + height + dy, z + dz), Blocks.OAK_LEAVES.defaultBlockState());
 						}
 					}
 				}

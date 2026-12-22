@@ -57,7 +57,13 @@ public final class ModSounds {
 	public static final SoundEvent STAR_CHIME = register("star.chime");
 	public static final SoundEvent STAR_GULP = register("star.gulp");
 	public static final SoundEvent STAR_COLLAPSE = register("star.collapse");
+	/** The end, in order: a crack, the blow, its echo, what falls back, and ears that whistle. */
+	public static final SoundEvent STAR_CRACK = register("star.crack");
 	public static final SoundEvent STAR_BURST = register("star.burst");
+	public static final SoundEvent STAR_BOOM = register("star.boom");
+	public static final SoundEvent STAR_ECHO = register("star.echo");
+	public static final SoundEvent STAR_RUBBLE = register("star.rubble");
+	public static final SoundEvent STAR_RINGING = register("star.ringing");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
 

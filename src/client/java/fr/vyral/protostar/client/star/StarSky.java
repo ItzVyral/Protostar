@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -28,7 +29,9 @@ public final class StarSky {
 	private static final float STAR_LIGHT = 0.88F;
 	/** How dark the world is just before a birth, and just before an end. */
 	private static final float BIRTH_DARK = 0.94F;
-	private static final float LAST_DARK = 0.5F;
+	private static final float LAST_DARK = 0.97F;
+	/** The sky of an explosion, once the white has gone. */
+	private static final Vector3fc BLOOD = new Vector3f(0.6F, 0.17F, 0.06F);
 	/** An alarm is seen on the grass, before it is heard. */
 	private static final Vector3fc DANGER = new Vector3f(1, 0.3F, 0.18F);
 	/** Even white hot, a star gives a warm light. */
@@ -74,9 +77,14 @@ public final class StarSky {
 		float heat = 0;
 		Vector3f color = new Vector3f();
 		boolean playing = false;
+		float white = 0;
+		float blood = 0;
 		for (ClientStar star : ClientStars.all()) {
 			double distance = star.view().centre().distanceTo(camera.pos);
-			float near = 1 - StarShow.smooth((float) distance, (float) WHOLE, (float) REACH);
+			boolean over = star.view().phase() == StarPhase.BURST;
+			// The end of a big star is seen from the whole country.
+			float reach = over ? (float) Math.max(REACH, 1.6 * StarFury.of(star.view()).wave()) : (float) REACH;
+			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE, reach);
 			if (near <= 0) {
 				continue;
 			}
@@ -90,6 +98,12 @@ public final class StarSky {
 				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
 				heat += show.heat() * own;
 				weight += own;
+			}
+			if (over) {
+				float age = star.age(gameTime, partialTick);
+				boolean flashes = StarCues.flashesAllowed();
+				white = Math.max(white, flashes ? near * ProtostarConfig.get().flashStrength() * StarShow.smooth(age, 0, 3) * (float) Math.exp(-age / 11) : 0);
+				blood = Math.max(blood, near * StarShow.smooth(age, 3, flashes ? 24 : 70) * (1 - StarShow.smooth(age, 150, 270)));
 			}
 			StarShake.feel(star, show, gameTime, partialTick, camera);
 		}
@@ -105,7 +119,7 @@ public final class StarSky {
 		dark = COMFORT.dark();
 		// A light that fades keeps the colour it had.
 		color = new Vector3f(lastColor);
-		boolean touched = weight > 0.001F || dark > 0.001F;
+		boolean touched = weight > 0.001F || dark > 0.001F || white > 0.001F || blood > 0.001F;
 		if (!touched && !changed) {
 			return;
 		}
@@ -124,6 +138,9 @@ public final class StarSky {
 			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
 		}
 		sky(context, camera, color, shown, dark);
+		if (white > 0.001F || blood > 0.001F) {
+			burning(context, camera, white, blood);
+		}
 	}
 
 	/**
@@ -145,6 +162,21 @@ public final class StarSky {
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
 		return color.lerp(new Vector3f(1, 1, 1), 0.12F);
+	}
+
+	/** The whole sky goes white, then the colour of blood, before the night comes back. */
+	private static void burning(LevelExtractionContext context, CameraRenderState camera, float white, float blood) {
+		if (camera.fogType != FogType.NONE) {
+			return;
+		}
+		SkyRenderState sky = context.levelState().skyRenderState;
+		Vector3f pale = new Vector3f(1, 0.95F, 0.84F);
+		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(BLOOD, 0.62F * blood).lerp(pale, white);
+			sky.starBrightness *= (1 - 0.9F * blood) * (1 - white);
+		}
+		Vector4f fog = camera.fogData.color;
+		camera.fogData.color = new Vector4f(new Vector3f(fog.x, fog.y, fog.z).lerp(BLOOD, 0.8F * blood).lerp(pale, white), fog.w);
 	}
 
 	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
