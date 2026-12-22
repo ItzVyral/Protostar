@@ -36,14 +36,17 @@ public record StarLook(float time, float heat, float strain, int seed, float gla
 		return Math.floorMod(seed, 1_000);
 	}
 
-	/** From a place on the surface to its direction in the world, now. */
-	public Vec3 toWorld(Vec3 surface) {
-		double c = Math.cos(spin());
-		double s = Math.sin(spin());
-		double x = c * surface.x + s * surface.z;
-		double z = c * surface.z - s * surface.x;
-		double tc = Math.cos(tilt());
-		double ts = Math.sin(tilt());
-		return new Vec3(tc * x + ts * surface.y, tc * surface.y - ts * x, z);
+	/** How the surface is turned right now. Worked out once for all the corners of a picture. */
+	public record Turn(double cos, double sin, double tiltCos, double tiltSin) {
+		/** From a place on the surface to its direction in the world. */
+		public Vec3 toWorld(Vec3 surface) {
+			double x = cos * surface.x + sin * surface.z;
+			double z = cos * surface.z - sin * surface.x;
+			return new Vec3(tiltCos * x + tiltSin * surface.y, tiltCos * surface.y - tiltSin * x, z);
+		}
+	}
+
+	public Turn turn() {
+		return new Turn(Math.cos(spin()), Math.sin(spin()), Math.cos(tilt()), Math.sin(tilt()));
 	}
 }

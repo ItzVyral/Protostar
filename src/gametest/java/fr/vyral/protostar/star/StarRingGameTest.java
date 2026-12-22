@@ -392,9 +392,6 @@ public class StarRingGameTest {
 			check(helper, player.isAlive(), "nobody dies of it");
 			check(helper, StarIndex.of(level).at(arena.anchor()) == null, "the sky should be empty again");
 			frame.discard();
-			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-20, -1, -20), arena.anchor().offset(20, 12, 20))) {
-				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-			}
 			arena.leave(player);
 			arena.close();
 			helper.succeed();
@@ -485,7 +482,7 @@ public class StarRingGameTest {
 		helper.runAfterDelay(15, () -> {
 			check(helper, star.stage() == StarStage.YELLOW_DWARF, "it should be golden");
 			check(helper, QuietNights.isLit(arena.level(), arena.anchor().offset(3, 12, 3)), "under it, no monster is born");
-			check(helper, !QuietNights.isLit(arena.level(), arena.anchor().offset(200, 0, 0)), "far away, the night is the night");
+			check(helper, !QuietNights.isLit(arena.level(), arena.anchor().offset(120, 0, 0)), "far away, the night is the night");
 			arena.close();
 			helper.succeed();
 		});

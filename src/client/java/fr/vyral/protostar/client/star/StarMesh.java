@@ -16,8 +16,8 @@ public final class StarMesh {
 	private static final int MOST_PIXELS = 72;
 	/** The glow reaches this many times the radius. */
 	public static final float HALO = 3.4F;
-	private static final int FLAME_STEPS = 24;
-	private static final int FLAME_ROWS = 4;
+	private static final int FLAME_STEPS = 18;
+	private static final int FLAME_ROWS = 3;
 	private static final int SHEETS = 3;
 	/** In seconds: how long a flame lives, from its birth to its last thread. */
 	private static final float FLAME_LIFE = 26;
@@ -131,6 +131,7 @@ public final class StarMesh {
 		float spread = 0.2F + 0.34F * noise(seed, 6);
 		float height = ((0.26F + 0.42F * noise(seed, 7)) * grown + 0.16F * torn) * (1 - 0.13F * leaf);
 		float lean = (noise(seed, 8) - 0.5F) * 1.1F + (leaf - 1) * 0.42F;
+		StarLook.Turn now = look.turn();
 		StarLook torch = new StarLook(look.time(), look.heat(), look.strain(), seed + leaf * 137, torn, look.meal(), look.mealSide());
 		// One curved sheet for all the arches, one inside the other: the shader draws their threads.
 		Vec3[][] sheet = new Vec3[FLAME_ROWS + 1][FLAME_STEPS + 1];
@@ -141,7 +142,7 @@ public final class StarMesh {
 				float arch = (float) Math.pow(Mth.sin(t * Mth.PI), 0.65) * out;
 				float angle = (t * 2 - 1) * spread * (0.25F + 0.75F * out + 0.25F * arch);
 				Vec3 direction = base.scale(Math.cos(angle)).add(along.scale(Math.sin(angle))).add(sideways.scale(lean * arch * height + (leaf - 1) * 0.03)).normalize();
-				sheet[row][step] = middle.add(look.toWorld(direction).scale(radius * (0.97 + height * arch)));
+				sheet[row][step] = middle.add(now.toWorld(direction).scale(radius * (0.97 + height * arch)));
 			}
 		}
 		float pixel = radius * 1.3F / pixels(radius);

@@ -33,7 +33,7 @@
 			"fr.vyral.protostar.star.StarModelGameTest",
 			"fr.vyral.protostar.star.StarRingGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.StarClientGameTest"]
 	},
 	"mixins": ["protostar-test.mixins.json"],
 	"depends": {

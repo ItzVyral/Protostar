@@ -20,14 +20,15 @@ final class SimpleStar {
 
 	static void surface(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius) {
 		float[] ball = StarMesh.ball(TILES);
+		StarLook.Turn turn = look.turn();
 		Vec3 eye = middle.normalize().scale(-1);
 		float ember = 1 - StarShow.smooth(look.heat(), 0.34F, 0.54F);
 		for (int at = 0; at < ball.length; at += 12) {
 			Vec3 own = new Vec3(ball[at] + ball[at + 6], ball[at + 1] + ball[at + 7], ball[at + 2] + ball[at + 8]).normalize();
-			Vec3 facing = look.toWorld(own);
+			Vec3 facing = turn.toWorld(own);
 			int color = ARGB.opaque(color(look, own, (float) Math.max(0, facing.dot(eye)), ember));
 			for (int corner = 0; corner < 4; corner++) {
-				Vec3 place = look.toWorld(new Vec3(ball[at + corner * 3], ball[at + corner * 3 + 1], ball[at + corner * 3 + 2]))
+				Vec3 place = turn.toWorld(new Vec3(ball[at + corner * 3], ball[at + corner * 3 + 1], ball[at + corner * 3 + 2]))
 						.scale(radius * StarMesh.swell(look, ball[at + corner * 3], ball[at + corner * 3 + 1], ball[at + corner * 3 + 2])).add(middle);
 				buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(color);
 			}

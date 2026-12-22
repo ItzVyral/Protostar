@@ -3,7 +3,6 @@ package fr.vyral.protostar.star;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.Blueprint;
-import fr.vyral.protostar.registry.ModBlocks;
 import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
@@ -37,11 +36,22 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 					level.getChunk(SectionPos.blockToSectionCoord(anchor.getX()) + x, SectionPos.blockToSectionCoord(anchor.getZ()) + z);
 				}
 			}
+			sweep(level, anchor);
 		} else {
 			level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, chunk, 0);
 			level.getChunk(anchor);
 		}
 		return new StarArena(level, anchor);
+	}
+
+	/** The world of the tests is kept from one run to the next: nothing may be left of the last star. */
+	private static void sweep(ServerLevel level, BlockPos anchor) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-24, -4, -24), anchor.offset(24, StarView.HEIGHT + 12, 24))) {
+			if (!level.getBlockState(pos).isAir()) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+		}
+		StarIndex.remove(level, anchor);
 	}
 
 	static void set(String setting, Object value) {
@@ -89,12 +99,12 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 		StarIndex.remove(level, anchor);
 		level.setBlock(anchor, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		StarIndex.remove(level, anchor);
+		if (level.hasChunkAt(anchor.offset(20, 0, 20))) {
+			sweep(level, anchor);
+		}
 		ChunkPos chunk = ChunkPos.containing(anchor);
 		level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, chunk, RADIUS);
 		level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, chunk, 0);
 	}
 
-	boolean isRingBlock(BlockState state) {
-		return state.is(ModBlocks.CONFINEMENT_COIL) || state.is(ModBlocks.PYLON_HEAD);
-	}
 }

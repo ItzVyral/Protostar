@@ -27,10 +27,10 @@ public final class StarState {
 			always(Codec.DOUBLE, "mass", StarBalance.BIRTH_MASS).forGetter(star -> star.mass),
 			always(Codec.DOUBLE, "kelvin", StarBalance.BIRTH_KELVIN).forGetter(star -> star.kelvin),
 			always(Codec.DOUBLE, "stability", StarBalance.BIRTH_STABILITY).forGetter(star -> star.stability),
-			Meal.CODEC.optionalFieldOf("owed", Meal.NONE).forGetter(star -> star.owed),
+			Meal.CODEC.lenientOptionalFieldOf("owed", Meal.NONE).forGetter(star -> star.owed),
 			always(Codec.INT, "shudder_in", StarBalance.SHUDDER_LEAST_WAIT).forGetter(star -> star.shudderIn),
-			Codec.INT.optionalFieldOf("seed", 0).forGetter(star -> star.seed),
-			Codec.STRING.optionalFieldOf("name", "").forGetter(star -> star.name)
+			Codec.INT.lenientOptionalFieldOf("seed", 0).forGetter(star -> star.seed),
+			Codec.STRING.lenientOptionalFieldOf("name", "").forGetter(star -> star.name)
 	).apply(fields, StarState::new));
 
 	/** What has been eaten and is not digested yet. */

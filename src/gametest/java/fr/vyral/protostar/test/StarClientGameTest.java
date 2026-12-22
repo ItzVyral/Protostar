@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.GraphicsPreset;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -56,7 +57,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 			ignition(context, server);
 			accident(context, server);
 			plainModes(context, server);
-			quality("auto");
+			fastGraphics(context, server);
 		}
 	}
 
@@ -177,6 +178,17 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.improvedTransparency().set(false));
 		context.waitTicks(6);
 		shot(context, "p5-simple-ignition", true);
+	}
+
+	/** The preset of the slow machines: the simplified star, by itself. Last, because it changes many options at once. */
+	private static void fastGraphics(ClientGameTestContext context, TestServerContext server) {
+		quality("auto");
+		context.runOnClient(client -> client.options.graphicsPreset().set(GraphicsPreset.FAST));
+		server.runCommand("protostar star 0 -60 0 extinguish");
+		context.waitTicks(Collapse.FADING_TICKS + 10);
+		show(server, 55, 7_600, 1);
+		context.waitTicks(60);
+		shot(context, "p5-fast", true);
 	}
 
 	static void quality(String quality) {
