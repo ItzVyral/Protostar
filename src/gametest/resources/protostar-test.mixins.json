@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "fr.vyral.protostar.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["SpawnProtectionMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

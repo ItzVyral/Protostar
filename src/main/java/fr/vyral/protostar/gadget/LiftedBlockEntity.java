@@ -1,8 +1,10 @@
 package fr.vyral.protostar.gadget;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModSounds;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -15,6 +17,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Containers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
@@ -96,6 +99,11 @@ public final class LiftedBlockEntity extends Entity {
 		entityData.set(HELD, held);
 	}
 
+	/** Whoever holds it last answers for where it lands. */
+	void setOwner(Player player) {
+		owner = EntityReference.of(player);
+	}
+
 	/** A quarter turn, flat or towards the player. */
 	void turn(boolean tilt, Direction facing) {
 		BlockState turned = tilt ? tilted(state(), facing.getClockWise().getAxis()) : state().rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
@@ -158,7 +166,7 @@ public final class LiftedBlockEntity extends Entity {
 	/** Puts the block down, here or as close as possible. Only when there is no room at all does it fall as items. */
 	void settle(ServerLevel level) {
 		BlockPos wanted = BlockPos.containing(getX(), getY() + 0.5, getZ());
-		Player player = EntityReference.getPlayer(owner, level);
+		Player player = holder(level);
 		for (BlockPos spot : BlockPos.withinManhattan(wanted, SEARCH_RADIUS)) {
 			if (fits(level, spot, player) && place(level, spot.immutable())) {
 				discard();
@@ -167,6 +175,12 @@ public final class LiftedBlockEntity extends Entity {
 		}
 		spill(level, wanted);
 		discard();
+	}
+
+	/** The last player who held it. When they have left the game, someone with the same rights answers for them. */
+	private @Nullable Player holder(ServerLevel level) {
+		Player player = EntityReference.getPlayer(owner, level);
+		return player != null || owner == null ? player : FakePlayer.get(level, new GameProfile(owner.getUUID(), "glove"));
 	}
 
 	private boolean fits(ServerLevel level, BlockPos spot, @Nullable Player player) {
@@ -213,9 +227,9 @@ public final class LiftedBlockEntity extends Entity {
 		}
 		var drops = Block.getDrops(state, level, pos, blockEntity, null, ItemStack.EMPTY);
 		if (drops.isEmpty()) {
-			spawnAtLocation(level, new ItemStack(state.getBlock()));
+			Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(state.getBlock()));
 		}
-		drops.forEach(stack -> spawnAtLocation(level, stack));
+		drops.forEach(stack -> Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack));
 		if (blockEntity != null) {
 			blockEntity.preRemoveSideEffects(pos, state);
 		}

@@ -374,6 +374,7 @@ public final class GravityGlove {
 		session.distance = Math.clamp(player.getEyePosition().distanceTo(entity.getBoundingBox().getCenter()) - entity.getBbWidth() / 2, 2.5, 5);
 		if (entity instanceof LiftedBlockEntity block) {
 			block.setHeld(true);
+			block.setOwner(player);
 		}
 		FLYING.removeIf(thing -> thing.is(entity));
 		tell(player, entity.getId());

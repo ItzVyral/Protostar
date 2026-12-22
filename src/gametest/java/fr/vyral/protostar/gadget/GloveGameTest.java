@@ -2,6 +2,7 @@ package fr.vyral.protostar.gadget;
 
 import fr.vyral.protostar.machine.BatteryBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.test.TestProtection;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -427,5 +429,67 @@ public class GloveGameTest {
 		helper.assertValueEqual(200_000 - (GravityGloveItem.CAPACITY - 25_000), battery.energy().amount(), "energy left in the full battery");
 		leave(helper, player);
 		helper.succeed();
+	}
+
+	// ---- Protected places
+
+	private static int blocks(GameTestHelper helper, Block block, int fromX, int toX) {
+		int sum = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(fromX, -2, -3, toX, 10, 9)) {
+			sum += helper.getLevel().getBlockState(helper.absolutePos(pos)).is(block) ? 1 : 0;
+		}
+		return sum;
+	}
+
+	/** Leaving the game with a chest above a protected place must not put it there. */
+	@GameTest(maxTicks = 120)
+	public void leavingDoesNotOpenProtectedPlaces(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		chest(helper, Items.EMERALD, 37);
+		press(player);
+		BoundingBox[] zone = new BoundingBox[1];
+		helper.runAfterDelay(15, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) instanceof LiftedBlockEntity, "the barrel should be held");
+			zone[0] = TestProtection.protect(helper.absolutePos(new BlockPos(3, -3, -3)), helper.absolutePos(new BlockPos(12, 10, 9)));
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		});
+		helper.runAfterDelay(80, () -> {
+			TestProtection.open(zone[0]);
+			helper.assertValueEqual(0, blocks(helper, Blocks.BARREL, 3, 12), "barrels in the protected place");
+			helper.assertValueEqual(37, total(helper, Items.EMERALD), "emeralds");
+			helper.succeed();
+		});
+	}
+
+	/** The rights are those of the last player who held the block, not of the one who lifted it. */
+	@GameTest(maxTicks = 160)
+	public void aCaughtBlockFollowsTheRightsOfItsNewHolder(GameTestHelper helper) {
+		ServerPlayer thief = player(helper);
+		ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		owner.snapTo(thief.getX() - 3, thief.getY(), thief.getZ(), 90, 0);
+		BoundingBox zone = TestProtection.protect(helper.absolutePos(new BlockPos(5, -3, -3)), helper.absolutePos(new BlockPos(14, 10, 9)), owner.getUUID());
+		ServerLevel level = helper.getLevel();
+		LiftedBlockEntity lifted = LiftedBlockEntity.create(level, helper.absolutePos(new BlockPos(3, 2, 3)), Blocks.GOLD_BLOCK.defaultBlockState(), null, owner);
+		level.addFreshEntity(lifted);
+		press(thief);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(GravityGlove.heldBy(thief) == lifted, "the block should have changed hands");
+			for (int index = 0; index < 3; index++) {
+				GravityGlove.act(thief, new GloveActionPayload(GloveActionPayload.Action.REACH, 3));
+			}
+		});
+		helper.runAfterDelay(40, () -> {
+			helper.assertTrue(lifted.getX() > helper.absolutePos(new BlockPos(6, 0, 0)).getX(), "the block should hang above the protected place");
+			thief.releaseUsingItem();
+		});
+		helper.runAfterDelay(120, () -> {
+			TestProtection.open(zone);
+			helper.assertTrue(lifted.isRemoved(), "the block should have landed");
+			helper.assertValueEqual(0, blocks(helper, Blocks.GOLD_BLOCK, 5, 14), "gold blocks in the protected place");
+			helper.assertValueEqual(1, blocks(helper, Blocks.GOLD_BLOCK, -3, 4) + total(helper, Items.GOLD_BLOCK), "gold blocks anywhere else");
+			level.getServer().getPlayerList().remove(owner);
+			leave(helper, thief);
+			helper.succeed();
+		});
 	}
 }

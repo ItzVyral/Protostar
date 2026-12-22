@@ -24,6 +24,7 @@
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest"]
 	},
+	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
 		"protostar": "*"
 	}
