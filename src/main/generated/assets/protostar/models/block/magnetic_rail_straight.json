@@ -508,7 +508,7 @@
         11.85,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         10.0,
@@ -578,7 +578,7 @@
         3.75,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         10.0,
@@ -648,7 +648,7 @@
         6.0,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         4.15,
@@ -718,7 +718,7 @@
         6.0,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         12.25,
@@ -788,7 +788,7 @@
         13.75,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         9.0,
@@ -858,7 +858,7 @@
         1.95,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         9.0,
@@ -928,7 +928,7 @@
         7.0,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         2.25,
@@ -998,7 +998,7 @@
         7.0,
         7.25
       ],
-      "light_emission": 15,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         14.05,

@@ -85,6 +85,10 @@ public final class TabletScreen extends AbstractContainerScreen<TabletMenu> {
 		}
 		if (order.isEmpty()) {
 			drawHelp(graphics);
+		} else if (order.size() < VISIBLE) {
+			// In the place of the last line, as long as it is free.
+			Component controls = Component.translatable("gui.protostar.tablet.controls");
+			graphics.text(font, controls, WIDTH / 2 - font.width(controls) / 2, LIST_Y + (VISIBLE - 1) * ROW + 9, Theme.DIM, false);
 		}
 		if (lastScroll() > 0) {
 			int track = VISIBLE * ROW - 1;

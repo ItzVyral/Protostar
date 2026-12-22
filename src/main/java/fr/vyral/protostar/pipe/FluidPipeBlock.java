@@ -31,7 +31,8 @@ public final class FluidPipeBlock extends ConduitBlock {
 
 	@Override
 	protected boolean serves(Level level, BlockPos machine, Direction side) {
-		return FluidStorage.SIDED.find(level, machine, side) != null;
+		// Cauldrons have no block entity: nothing tells the network when they unload.
+		return level.getBlockState(machine).hasBlockEntity() && FluidStorage.SIDED.find(level, machine, side) != null;
 	}
 
 	@Override

@@ -52,10 +52,15 @@ final class BoxModel implements ModelInstance {
 
 	/** How an item is held or shown in one situation: rotation in degrees, translation in pixels, and size. */
 	BoxModel display(String situation, double[] rotation, double[] translation, double scale) {
+		return display(situation, rotation, translation, new double[] {scale, scale, scale});
+	}
+
+	/** The same, stretched differently along each axis. */
+	BoxModel display(String situation, double[] rotation, double[] translation, double[] scale) {
 		JsonObject transform = new JsonObject();
 		transform.add("rotation", Box.array(rotation));
 		transform.add("translation", Box.array(translation));
-		transform.add("scale", Box.array(scale, scale, scale));
+		transform.add("scale", Box.array(scale));
 		displays.add(situation, transform);
 		return this;
 	}

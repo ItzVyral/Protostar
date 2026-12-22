@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -47,11 +48,20 @@ public final class Parcel {
 	long movedAt;
 	/** When to look for a destination again, while there is none. */
 	long retryAt;
+	private @Nullable ItemStack image;
 
 	Parcel(ItemStack stack, @Nullable BlockPos origin, Direction entry) {
 		this.stack = stack;
 		this.origin = origin;
 		this.entry = entry;
+	}
+
+	/** What the players see. Weighed once and for all. */
+	ItemStack image(RegistryAccess registries) {
+		if (image == null) {
+			image = ParcelView.image(stack, registries);
+		}
+		return image.copyWithCount(stack.getCount());
 	}
 
 	static Parcel load(Saved saved) {

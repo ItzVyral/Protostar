@@ -80,12 +80,17 @@ public final class JetpackClient {
 		return Mth.lerp(0.3 * spool, Mth.lerp(spool, current, beforeGravity), wanted);
 	}
 
-	/** Flames under the two nozzles, for everyone around. */
+	/** How strong the flames look, from 0 to 1. Hovering only needs small ones. */
+	public static float flames(Player player, JetpackState state) {
+		boolean hovering = state.hovering() && !player.onGround() && state.fuel() > 0 && !player.isInWater() && !player.getAbilities().flying;
+		return state.thrusting() ? 1 : hovering ? 0.5F : 0;
+	}
+
+	/** Sparks and noise under the two nozzles, for everyone around. */
 	private static void trail(Player player) {
 		ItemStack jetpack = JetpackItem.wornBy(player);
 		JetpackState state = JetpackItem.state(jetpack);
-		boolean hovering = state.hovering() && !player.onGround() && state.fuel() > 0 && !player.isInWater() && !player.getAbilities().flying;
-		if (jetpack.isEmpty() || !state.thrusting() && !hovering) {
+		if (jetpack.isEmpty() || flames(player, state) == 0) {
 			return;
 		}
 		var random = player.getRandom();
@@ -93,15 +98,15 @@ public final class JetpackClient {
 			player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), ModSounds.THRUST, SoundSource.PLAYERS, state.thrusting() ? 0.5F : 0.22F,
 					state.thrusting() ? 1 + random.nextFloat() * 0.1F : 0.75F, false);
 		}
-		if (!ProtostarConfig.get().animations()) {
+		if (!ProtostarConfig.get().animations() || !state.thrusting() && player.tickCount % 4 != 0) {
 			return;
 		}
 		double yaw = Math.toRadians(player.yBodyRot);
 		for (int side = -1; side <= 1; side += 2) {
-			double x = player.getX() + Math.sin(yaw) * 0.3 + Math.cos(yaw) * 0.16 * side;
-			double z = player.getZ() - Math.cos(yaw) * 0.3 + Math.sin(yaw) * 0.16 * side;
+			double x = player.getX() + Math.sin(yaw) * 0.23 + Math.cos(yaw) * 0.16 * side;
+			double z = player.getZ() - Math.cos(yaw) * 0.23 + Math.sin(yaw) * 0.16 * side;
 			double y = player.getY() + (player.isCrouching() ? 0.5 : 0.7);
-			player.level().addParticle(state.thrusting() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME, x, y, z,
+			player.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y, z,
 					(random.nextDouble() - 0.5) * 0.04, state.thrusting() ? -0.35 : -0.14, (random.nextDouble() - 0.5) * 0.04);
 			if (state.thrusting() && random.nextInt(3) == 0) {
 				player.level().addParticle(ParticleTypes.CLOUD, x, y - 0.3, z, 0, -0.2, 0);

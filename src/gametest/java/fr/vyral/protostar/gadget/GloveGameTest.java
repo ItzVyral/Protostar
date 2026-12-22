@@ -2,6 +2,7 @@ package fr.vyral.protostar.gadget;
 
 import fr.vyral.protostar.machine.BatteryBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.test.TestProtection;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -426,6 +428,221 @@ public class GloveGameTest {
 		helper.assertValueEqual(GravityGloveItem.CAPACITY, energy(player), "energy of the glove, full");
 		helper.assertValueEqual(200_000 - (GravityGloveItem.CAPACITY - 25_000), battery.energy().amount(), "energy left in the full battery");
 		leave(helper, player);
+		helper.succeed();
+	}
+
+	// ---- Protected places
+
+	private static int blocks(GameTestHelper helper, Block block, int fromX, int toX) {
+		int sum = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(fromX, -2, -3, toX, 10, 9)) {
+			sum += helper.getLevel().getBlockState(helper.absolutePos(pos)).is(block) ? 1 : 0;
+		}
+		return sum;
+	}
+
+	/** Leaving the game with a chest above a protected place must not put it there. */
+	@GameTest(maxTicks = 120)
+	public void leavingDoesNotOpenProtectedPlaces(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		chest(helper, Items.EMERALD, 37);
+		press(player);
+		BoundingBox[] zone = new BoundingBox[1];
+		helper.runAfterDelay(15, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) instanceof LiftedBlockEntity, "the barrel should be held");
+			zone[0] = TestProtection.protect(helper.absolutePos(new BlockPos(3, -3, -3)), helper.absolutePos(new BlockPos(12, 10, 9)));
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		});
+		helper.runAfterDelay(80, () -> {
+			TestProtection.open(zone[0]);
+			helper.assertValueEqual(0, blocks(helper, Blocks.BARREL, 3, 12), "barrels in the protected place");
+			helper.assertValueEqual(37, total(helper, Items.EMERALD), "emeralds");
+			helper.succeed();
+		});
+	}
+
+	/** The rights are those of the last player who held the block, not of the one who lifted it. */
+	@GameTest(maxTicks = 160)
+	public void aCaughtBlockFollowsTheRightsOfItsNewHolder(GameTestHelper helper) {
+		ServerPlayer thief = player(helper);
+		ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		owner.snapTo(thief.getX() - 3, thief.getY(), thief.getZ(), 90, 0);
+		BoundingBox zone = TestProtection.protect(helper.absolutePos(new BlockPos(5, -3, -3)), helper.absolutePos(new BlockPos(14, 10, 9)), owner.getUUID());
+		ServerLevel level = helper.getLevel();
+		LiftedBlockEntity lifted = LiftedBlockEntity.create(level, helper.absolutePos(new BlockPos(3, 2, 3)), Blocks.GOLD_BLOCK.defaultBlockState(), null, owner);
+		level.addFreshEntity(lifted);
+		press(thief);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(GravityGlove.heldBy(thief) == lifted, "the block should have changed hands");
+			for (int index = 0; index < 3; index++) {
+				GravityGlove.act(thief, new GloveActionPayload(GloveActionPayload.Action.REACH, 3));
+			}
+		});
+		helper.runAfterDelay(40, () -> {
+			helper.assertTrue(lifted.getX() > helper.absolutePos(new BlockPos(6, 0, 0)).getX(), "the block should hang above the protected place");
+			thief.releaseUsingItem();
+		});
+		helper.runAfterDelay(120, () -> {
+			TestProtection.open(zone);
+			helper.assertTrue(lifted.isRemoved(), "the block should have landed");
+			helper.assertValueEqual(0, blocks(helper, Blocks.GOLD_BLOCK, 5, 14), "gold blocks in the protected place");
+			helper.assertValueEqual(1, blocks(helper, Blocks.GOLD_BLOCK, -3, 4) + total(helper, Items.GOLD_BLOCK), "gold blocks anywhere else");
+			level.getServer().getPlayerList().remove(owner);
+			leave(helper, thief);
+			helper.succeed();
+		});
+	}
+
+	// ---- Time and void
+
+	/** Only the flight counts: a block carried around for a minute must still fly once thrown. */
+	@GameTest(maxTicks = 1400)
+	public void aBlockHeldForLongStillFlies(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.setBlock(TARGET, Blocks.DEEPSLATE);
+		press(player);
+		Entity[] held = new Entity[1];
+		double[] start = new double[1];
+		helper.runAfterDelay(1210, () -> {
+			held[0] = GravityGlove.heldBy(player);
+			helper.assertTrue(held[0] instanceof LiftedBlockEntity, "the block should still be held");
+			player.setXRot(-90);
+			start[0] = held[0].getY();
+			GravityGlove.act(player, new GloveActionPayload(GloveActionPayload.Action.THROW, 0));
+		});
+		helper.runAfterDelay(1216, () -> {
+			helper.assertFalse(held[0].isRemoved(), "the block should be in the air, not set in it");
+			helper.assertTrue(held[0].getY() > start[0] + 2, "the block only rose by " + (held[0].getY() - start[0]));
+		});
+		helper.runAfterDelay(1380, () -> {
+			helper.assertTrue(held[0].isRemoved(), "the block should have landed");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	private static LiftedBlockEntity fullBarrel(GameTestHelper helper, ServerPlayer player, Item item, int count, BlockPos from) {
+		ServerLevel level = helper.getLevel();
+		chest(helper, item, count);
+		BlockPos chest = helper.absolutePos(TARGET);
+		CompoundTag content = level.getBlockEntity(chest).saveWithoutMetadata(level.registryAccess());
+		((Container) level.getBlockEntity(chest)).clearContent();
+		helper.setBlock(TARGET, Blocks.AIR);
+		LiftedBlockEntity lifted = LiftedBlockEntity.create(level, from, Blocks.BARREL.defaultBlockState(), content, player);
+		lifted.setHeld(false);
+		level.addFreshEntity(lifted);
+		return lifted;
+	}
+
+	@GameTest(maxTicks = 60)
+	public void theVoidGivesBlocksBack(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.PRISMARINE_SHARD, 23, helper.absolutePos(TARGET));
+		lifted.snapTo(lifted.getX(), helper.getLevel().getMinY() - 70, lifted.getZ());
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(lifted.isRemoved(), "the void should have been reached");
+			helper.assertValueEqual(23, total(helper, Items.PRISMARINE_SHARD), "shards after the fall");
+			helper.assertValueEqual(1, blocks(helper, Blocks.BARREL, -3, 12), "barrels after the fall");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Lifted far away, where nobody is any more: the place must be loaded for the block to come home. */
+	@GameTest(maxTicks = 60)
+	public void theVoidGivesBlocksBackToSleepingPlaces(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos home = helper.absolutePos(TARGET).offset(3000, 20, 3000);
+		helper.assertFalse(level.isLoaded(home), "nobody should be there");
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.PRISMARINE_CRYSTALS, 19, home);
+		BlockPos chest = helper.absolutePos(TARGET);
+		lifted.snapTo(chest.getX() + 0.5, level.getMinY() - 70, chest.getZ() + 0.5);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(lifted.isRemoved(), "the void should have been reached");
+			helper.assertTrue(level.getBlockEntity(home) instanceof Container barrel && barrel.countItem(Items.PRISMARINE_CRYSTALS) == 19, "the barrel should be back home with its content");
+			((Container) level.getBlockEntity(home)).clearContent();
+			level.setBlock(home, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void aKilledBlockIsSetDown(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		LiftedBlockEntity lifted = fullBarrel(helper, player, Items.NAUTILUS_SHELL, 17, helper.absolutePos(TARGET));
+		lifted.kill(helper.getLevel());
+		helper.assertTrue(lifted.isRemoved(), "the command should have worked");
+		helper.assertValueEqual(17, total(helper, Items.NAUTILUS_SHELL), "shells after the command");
+		// Nothing may come out a second time.
+		lifted.kill(helper.getLevel());
+		lifted.settle(helper.getLevel());
+		helper.assertValueEqual(17, total(helper, Items.NAUTILUS_SHELL), "shells after a second command");
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	// ---- What must not be taken
+
+	private static ItemEntity floating(GameTestHelper helper, ServerPlayer player, Item item, int delay) {
+		var entity = new ItemEntity(helper.getLevel(), player.getX() + 3, player.getEyeY() - 0.1, player.getZ(), new ItemStack(item), 0, 0, 0);
+		entity.setNoGravity(true);
+		entity.setPickUpDelay(delay);
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	/** Shops and maps show items that nobody can pick up: the glove must not free them. */
+	@GameTest(maxTicks = 60)
+	public void itemsOnDisplayStayThere(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemEntity shown = floating(helper, player, Items.DIAMOND, 32767);
+		press(player);
+		helper.runAfterDelay(10, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) == null, "an item on display cannot be caught");
+			helper.assertValueEqual(GravityGlove.Refusal.UNMOVABLE, GravityGlove.refuse(player, shown), "answer for an item on display");
+			player.releaseUsingItem();
+			shown.discard();
+		});
+		// Just dropped by someone: still a toy.
+		helper.runAfterDelay(12, () -> {
+			floating(helper, player, Items.EGG, 40);
+			press(player);
+		});
+		helper.runAfterDelay(20, () -> {
+			helper.assertTrue(GravityGlove.heldBy(player) instanceof ItemEntity, "a dropped item should be caught");
+			GravityGlove.heldBy(player).discard();
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Without any room, a block gives back what silk touch would: itself, but never what cannot be collected. */
+	@GameTest
+	public void brokenBlocksFollowTheRulesOfTheGame(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos center = helper.absolutePos(new BlockPos(4, 80, 4));
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		ServerPlayer player = player(helper);
+		for (var state : List.of(Blocks.CAKE.defaultBlockState().setValue(net.minecraft.world.level.block.CakeBlock.BITES, 5), Blocks.SUSPICIOUS_SAND.defaultBlockState(), Blocks.GLASS.defaultBlockState(),
+				Blocks.DIAMOND_ORE.defaultBlockState())) {
+			LiftedBlockEntity lifted = LiftedBlockEntity.create(level, center, state, null, player);
+			level.addFreshEntity(lifted);
+			lifted.settle(level);
+		}
+		List<ItemEntity> fallen = level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(4));
+		List<Item> items = fallen.stream().map(entity -> entity.getItem().getItem()).toList();
+		fallen.forEach(Entity::discard);
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		leave(helper, player);
+		helper.assertFalse(items.contains(Items.CAKE), "an eaten cake is not a new one");
+		helper.assertFalse(items.contains(Items.SUSPICIOUS_SAND), "suspicious sand cannot be collected");
+		helper.assertTrue(items.contains(Items.GLASS) && items.contains(Items.DIAMOND_ORE), "whole blocks come back whole, not " + items);
 		helper.succeed();
 	}
 }

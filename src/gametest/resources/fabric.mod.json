@@ -16,15 +16,23 @@
 			"fr.vyral.protostar.test.PressureGameTest",
 			"fr.vyral.protostar.test.ChunkEdgeGameTest",
 			"fr.vyral.protostar.network.BlockNetworkGameTest",
+			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
+			"fr.vyral.protostar.gadget.JetpackFuelGameTest",
+			"fr.vyral.protostar.test.ReplacedMachineGameTest",
+			"fr.vyral.protostar.gadget.JetpackGameTest",
+			"fr.vyral.protostar.test.CauldronGameTest",
+			"fr.vyral.protostar.test.TankFillingGameTest",
 			"fr.vyral.protostar.test.RailGameTest",
 			"fr.vyral.protostar.test.RemoteGameTest",
 			"fr.vyral.protostar.gadget.GloveGameTest",
 			"fr.vyral.protostar.test.PlasmaGameTest",
-			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
-			"fr.vyral.protostar.cable.RailBenchmarkGameTest"
+			"fr.vyral.protostar.gadget.LanceGameTest",
+			"fr.vyral.protostar.cable.RailBenchmarkGameTest",
+			"fr.vyral.protostar.rail.RailSearchGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest"]
 	},
+	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
 		"protostar": "*"
 	}

@@ -2476,6 +2476,7 @@
   "textures": {
     "brass": "protostar:block/brass",
     "hose": "protostar:block/hose",
+    "hose_coil": "protostar:block/hose_coil",
     "lamps": "protostar:block/lamps",
     "particle": "protostar:block/machine_casing",
     "seal": "protostar:block/seal",

@@ -2,11 +2,11 @@ package fr.vyral.protostar.rail;
 
 import java.util.Locale;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemInstance;
 import org.jspecify.annotations.Nullable;
 
 /** Groups of items that a sorter can recognise from a single example. Made of common tags, so the items of other mods fit in. */
@@ -44,13 +44,22 @@ public enum ItemFamily {
 	}
 
 	/** The first family of an item, or null when it stands alone. */
-	public static @Nullable ItemFamily of(ItemInstance item) {
+	public static @Nullable ItemFamily of(Item item) {
+		return of(item.builtInRegistryHolder());
+	}
+
+	public static @Nullable ItemFamily of(Holder<Item> item) {
 		for (ItemFamily family : VALUES) {
 			if (item.is(family.tag)) {
 				return family;
 			}
 		}
 		return null;
+	}
+
+	/** Cheaper than finding the family of an item, since most of them are not even in the tag. */
+	boolean isThatOf(Item item) {
+		return item.builtInRegistryHolder().is(tag) && of(item) == this;
 	}
 
 	public Component title() {

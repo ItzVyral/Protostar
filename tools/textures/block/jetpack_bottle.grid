@@ -1,0 +1,19 @@
+// A ribbed hydrogen bottle of the jetpack, 3 pixels wide and 8 tall, lit from the left like a cylinder.
+// Columns 1-4: left side. 5-7, rows 1-4: top. 8-10: back, with the empty gauge in the middle. 11-14: right side.
+grid
+eeeeeeeeeeeeeeee
+eeeeefeeeeeeeeee
+eeeeefedeeeeeeee
+eeeeefedeeeeeeee
+eeeeeeddeeeeeeee
+effgggggGgfeeedd
+eefeedddfadbbccd
+eedddcccfadbbbcc
+eefeedddfadbbccd
+eedddcccfadbbbcc
+eefeedddfadbbccd
+eedddcccfecbbbcc
+eedccbbbedcbbbbb
+dddccccccccccccc
+dddccccccccccccc
+dddccccccccccccc

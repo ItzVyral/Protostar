@@ -102,8 +102,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case COIL_FURNACE -> drawFurnace(graphics, view);
 			case BATTERY -> drawBattery(graphics, view);
 			case FLUID_TANK -> drawTankContent(graphics, view);
-			case HOSE_PUMP -> drawSpinner(graphics, view, 74, 44);
-			case ELECTROLYZER -> graphics.text(font, "→", 80, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
+			case HOSE_PUMP -> drawSpinner(graphics, view, 81, 44);
+			case ELECTROLYZER -> graphics.text(font, "→", 85, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
 			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
 			case PLASMA_CHAMBER -> plasma.draw(graphics, font, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
@@ -118,9 +118,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
 	private List<Gauge> gauges() {
 		return switch (menu.kind()) {
-			case FLUID_TANK -> List.of(new Gauge(12, 18, 60, 54));
-			case HOSE_PUMP -> List.of(new Gauge(118, 18, 30, 54));
-			case ELECTROLYZER -> List.of(new Gauge(44, 18, 26, 54), new Gauge(98, 18, 26, 54), new Gauge(132, 18, 26, 54));
+			case FLUID_TANK -> List.of(new Gauge(8, 18, 64, 54));
+			case HOSE_PUMP -> List.of(new Gauge(138, 18, 30, 54));
+			case ELECTROLYZER -> List.of(new Gauge(40, 18, 26, 54), new Gauge(110, 18, 26, 54), new Gauge(142, 18, 26, 54));
 			case CENTRIFUGE -> List.of(new Gauge(30, 18, 16, 54));
 			case PLASMA_CHAMBER -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54), new Gauge(53, 18, 12, 54));
 			default -> List.of();
@@ -405,7 +405,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 				}
 			}
 			case HOSE_PUMP, CENTRIFUGE -> {
-				int x = menu.kind() == MachineKind.HOSE_PUMP ? 74 : 98;
+				int x = menu.kind() == MachineKind.HOSE_PUMP ? 81 : 98;
 				if (over(graphics, x - 16, 26, 32, 40)) {
 					lines.add(Component.translatable("gui.protostar.speed", Theme.percent(view.intensity())));
 					lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[0])).withStyle(ChatFormatting.GRAY));

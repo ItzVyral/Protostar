@@ -645,6 +645,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		components.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
 		remember(components.getOrDefault(ModComponents.MACHINE_MEMORY, MachineMemory.EMPTY));
 		energy.setAmount(components.getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L));
+		// The cables and pipes around looked at this machine before it got its sides back.
+		if (level != null) {
+			level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+		}
 	}
 
 	@Override

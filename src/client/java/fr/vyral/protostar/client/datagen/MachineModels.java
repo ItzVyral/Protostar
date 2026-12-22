@@ -336,7 +336,7 @@ final class MachineModels {
 
 	/** Open at the front on a drum of hose, which unwinds as the pump looks for liquid. */
 	static BoxModel hosePump(Signal signal, boolean item) {
-		BoxModel model = start("hose");
+		BoxModel model = start("hose", "hose_coil");
 		openFront(model, "seal");
 		for (double x : new double[] {2, 12.6}) {
 			model.box(x, 4, 6.5, x + 1.4, 11, 9.5, "steel");
@@ -345,26 +345,48 @@ final class MachineModels {
 		model.box(6, 0, 6, 10, 0.6, 10, "brass");
 		model.box(5.5, 4, 5.5, 10.5, 4.6, 10.5, "brass");
 		if (item) {
-			model.box(3.4, 5.2, 4.9, 12.6, 11.4, 11.1, "hose");
+			// Three crossed boxes stand for the octagon that the renderer can turn.
+			octagon(model, "hose_coil", 4, 12, 3.2);
+			octagon(model, "brass", 3.4, 4.2, 3.7);
+			octagon(model, "brass", 11.8, 12.6, 3.7);
+			model.box(7, 4, 7, 9, 8, 9, "hose");
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
 	}
 
-	/** Two bubbling columns: hydrogen on the left, oxygen on the right. */
+	private static void octagon(BoxModel model, String texture, double x1, double x2, double radius) {
+		for (double[] half : new double[][] {{1, 0.414}, {0.72, 0.72}, {0.414, 1}}) {
+			model.box(x1, 8.3 - radius * half[0], 8 - radius * half[1], x2, 8.3 + radius * half[0], 8 + radius * half[1], texture);
+		}
+	}
+
+	/** Two bubbling columns: hydrogen on the left, oxygen on the right. They rise through the lid, so the gases are seen from afar. */
 	static BoxModel electrolyzer(Signal signal, boolean item) {
-		BoxModel model = start("tank_glass");
-		openFront(model, "seal");
+		BoxModel model = start("column_glass", "polished");
+		openFront(model, "seal", 13);
 		for (double x : new double[] {2.6, 8.6}) {
-			model.box(x, 4, 3, x + 4.8, 12.5, 7.8, MachineModels::window);
+			model.box(x, 4, 3, x + 4.8, 15.5, 7.8, box -> {
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					box.face(side, "column_glass", 0, 0, 4.8, 11.5);
+				}
+			});
 			model.box(x - 0.2, 3.9, 2.8, x + 5, 4.7, 8, "brass");
-			model.box(x - 0.2, 11.8, 2.8, x + 5, 12.6, 8, "brass");
-			model.box(x + 2, 4.7, 5, x + 2.8, 8.6, 5.8, "steel");
+			// A ring where the column goes through the lid. Hollow, or the brass would be seen through the gas.
+			model.box(x - 0.4, 11.5, 2.6, x + 5.2, 12.2, 3, "brass");
+			model.box(x - 0.4, 11.5, 7.8, x + 5.2, 12.2, 8.2, "brass");
+			model.box(x - 0.4, 11.5, 3, x, 12.2, 7.8, "brass");
+			model.box(x + 4.8, 11.5, 3, x + 5.2, 12.2, 7.8, "brass");
+			model.box(x - 0.2, 15.3, 2.8, x + 5, 16, 8, "brass");
+			// The electrode, between the glass and the water that would hide it.
+			model.box(x + 2.1, 4.7, 3.05, x + 2.7, 7.6, 3.35, "polished");
 		}
 		if (item) {
-			model.texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
-			model.box(9, 4.7, 3.4, 13, 11.8, 7.4, box -> box.all("hydrogen").glowing(12));
-			model.box(3, 4.7, 3.4, 7, 11.8, 7.4, box -> box.all("oxygen").glowing(12));
+			model.texture("water", block("pipe_flow_water")).texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
+			for (double x : new double[] {3, 9}) {
+				model.box(x, 4.8, 3.4, x + 4, 8.6, 7.4, box -> box.all("water").glowing(8));
+				model.box(x, 8.7, 3.4, x + 4, 15.2, 7.4, box -> box.all(x == 9 ? "hydrogen" : "oxygen").glowing(12));
+			}
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
@@ -372,17 +394,24 @@ final class MachineModels {
 
 	/** A cabinet hollow at the front, between a base and a lid. */
 	private static void openFront(BoxModel model, String inside) {
+		openFront(model, inside, 16);
+	}
+
+	private static void openFront(BoxModel model, String inside, double height) {
 		model.texture(inside, block(inside));
-		frame(model, 16, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
+		frame(model, height, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
 				&& (sides[0] == Direction.NORTH || sides[1] == Direction.NORTH)));
 		for (double x : new double[] {0.5, 14}) {
-			model.box(x, 3, 0.5, x + 1.5, 13, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+			model.box(x, 3, 0.5, x + 1.5, height - 3, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
 		}
-		model.box(1.5, 1.5, 12, 14.5, 14.5, 14.5, box -> box.all("shell").face(Direction.NORTH, inside));
-		model.box(1.5, 1.5, 1.5, 2, 14.5, 12, box -> box.all("shell").face(Direction.EAST, inside));
-		model.box(14, 1.5, 1.5, 14.5, 14.5, 12, box -> box.all("shell").face(Direction.WEST, inside));
+		// A lower cabinet keeps the emblem in the middle of its panels.
+		double lift = (16 - height) / 2;
+		double lid = height - 1.5;
+		model.box(1.5, 1.5, 12, 14.5, lid, 14.5, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.NORTH, inside));
+		model.box(1.5, 1.5, 1.5, 2, lid, 12, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.EAST, inside));
+		model.box(14, 1.5, 1.5, 14.5, lid, 12, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.WEST, inside));
 		model.box(2, 1.5, 1.5, 14, 4, 12, box -> box.all("shell").face(Direction.UP, "steel").face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
-		model.box(2, 12.5, 1.5, 14, 14.5, 12, box -> box.all("shell").face(Direction.DOWN, inside).face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
+		model.box(2, lid - 2, 1.5, 14, lid, 12, box -> box.all("shell").face(Direction.DOWN, inside).face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
 	}
 
 	/** A low drum, with the arms spinning above its rim. */
@@ -393,19 +422,45 @@ final class MachineModels {
 		model.box(5.5, 10.5, 5.5, 10.5, 11.6, 10.5, "steel");
 		model.box(6, 11.6, 6, 10, 12.2, 10, "brass");
 		if (item) {
-			model.box(7, 12.2, 7, 9, 15.6, 9, "brass");
-			model.box(1.4, 14, 7.2, 14.6, 15, 8.8, "steel");
-			for (double x : new double[] {1.2, 11.4}) {
-				model.box(x, 12.2, 6.3, x + 3.4, 14.4, 9.7, "steel");
-			}
+			model.texture("polished", block("polished"));
+			model.box(7, 12, 7, 9, 15.6, 9, "brass");
+			model.box(5.4, 13.4, 7.2, 10.6, 14.4, 8.8, "polished");
+			bucket(model, 1);
+			bucket(model, 10.6);
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
 	}
 
+	/** The same open bucket as the one drawn by the renderer. */
+	private static void bucket(BoxModel model, double x) {
+		model.box(x, 12.6, 5.8, x + 4.4, 13.2, 10.2, "polished");
+		for (boolean rim : new boolean[] {false, true}) {
+			String texture = rim ? "brass" : "polished";
+			double bottom = rim ? 14 : 13.2;
+			double top = rim ? 14.8 : 14;
+			model.box(x, bottom, 5.8, x + 0.6, top, 10.2, texture);
+			model.box(x + 3.8, bottom, 5.8, x + 4.4, top, 10.2, texture);
+			model.box(x + 0.6, bottom, 5.8, x + 3.8, top, 6.4, texture);
+			model.box(x + 0.6, bottom, 9.6, x + 3.8, top, 10.2, texture);
+		}
+	}
+
+	/** What flows in a pipe can be read at night, and lava is as bright as anywhere else. */
+	private static int glow(PipeContent content) {
+		return content == PipeContent.LAVA ? 13 : 8;
+	}
+
 	static BoxModel pipeCore(PipeContent content) {
 		String core = content == PipeContent.NONE ? "pipe_core" : "pipe_core_" + content.getSerializedName();
-		return start(core).box(4, 4, 4, 12, 12, 12, core);
+		BoxModel model = start(core).box(4, 4, 4, 12, 12, 12, core);
+		if (content != PipeContent.NONE) {
+			// The same drawing again, a hair in front of each window: only the fluid glows, not the steel around it.
+			model.box(6, 6, 3.95, 10, 10, 12.05, box -> box.face(Direction.NORTH, core).face(Direction.SOUTH, core).glowing(glow(content)));
+			model.box(3.95, 6, 6, 12.05, 10, 10, box -> box.face(Direction.WEST, core).face(Direction.EAST, core).glowing(glow(content)));
+			model.box(6, 3.95, 6, 10, 12.05, 10, box -> box.face(Direction.UP, core).face(Direction.DOWN, core).glowing(glow(content)));
+		}
+		return model;
 	}
 
 	/** Like the arms of a cable, but wider, and with a window on the real fluid. */
@@ -426,19 +481,20 @@ final class MachineModels {
 			model.texture("flow", block("pipe_flow_" + content.getSerializedName()));
 			model.box(7, 3.95, z1, 9, 12.05, z2, box -> {
 				alongRows(box, "flow", 0, 2, z1, z2);
-				box.without(Direction.WEST, Direction.EAST).glowing(10);
+				box.without(Direction.WEST, Direction.EAST).glowing(glow(content));
 			});
 			model.box(3.95, 7, z1, 12.05, 9, z2, box -> {
 				alongRows(box, "flow", 0, 2, z1, z2);
-				box.without(Direction.UP, Direction.DOWN).glowing(10);
+				box.without(Direction.UP, Direction.DOWN).glowing(glow(content));
 			});
 		}
-		double ring = south ? 14.8 : 0;
-		model.box(3.6, 3.6, ring, 12.4, 12.4, ring + 1.2, "brass");
+		// Thin collars: the window is what must be seen.
+		double ring = south ? 15.5 : 0;
+		model.box(3.6, 3.6, ring, 12.4, 12.4, ring + 0.5, "brass");
 	}
 
 	static BoxModel pipeItem() {
-		BoxModel model = start("pipe_arm", "pipe_core_hydrogen").box(4, 4, 4, 12, 12, 12, "pipe_core_hydrogen");
+		BoxModel model = pipeCore(PipeContent.HYDROGEN).texture("pipe_arm", block("pipe_arm"));
 		pipeArm(model, PipeContent.HYDROGEN, false);
 		pipeArm(model, PipeContent.HYDROGEN, true);
 		return model;

@@ -1,0 +1,22 @@
+// The narrow window of the electrolyzer's columns, drawn in the top left corner: 5 pixels wide, 12 tall.
+// Fainter than the glass of a tank, because the bubbles behind it are small.
+color x #C9D3E068
+color z #8FA3BD50
+color v #FFFFFFA0
+grid
+xxxxx___________
+xv__z___________
+x___z___________
+x___z___________
+x___z___________
+x___z___________
+xv__z___________
+xv__z___________
+x___z___________
+x___z___________
+x___z___________
+zzzzz___________
+________________
+________________
+________________
+________________

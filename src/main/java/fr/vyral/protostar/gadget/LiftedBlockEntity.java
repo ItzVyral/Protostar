@@ -1,12 +1,16 @@
 package fr.vyral.protostar.gadget;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModSounds;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -15,6 +19,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Containers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
@@ -24,6 +29,8 @@ import net.minecraft.world.entity.LinearInterpolationHandler;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -52,10 +59,16 @@ public final class LiftedBlockEntity extends Entity {
 	private static final EntityDataAccessor<Integer> TURNS = SynchedEntityData.defineId(LiftedBlockEntity.class, EntityDataSerializers.INT);
 	private static final double GRAVITY = 0.05;
 	private static final int SEARCH_RADIUS = 4;
+	/** A block that never finds the ground is set down where it is, after this many ticks in the air. */
+	private static final int LONGEST_FLIGHT = 1200;
 
 	/** What the block entity had saved, such as the items of a chest. */
 	private @Nullable CompoundTag content;
 	private @Nullable EntityReference<Player> owner;
+	/** Where it was lifted, to go back there if it falls out of the world. */
+	private @Nullable GlobalPos home;
+	/** Ticks since it was let go. */
+	private int flight;
 
 	/** Only used by the client, to turn and lean smoothly. */
 	private float shownTurn;
@@ -73,6 +86,7 @@ public final class LiftedBlockEntity extends Entity {
 		entity.entityData.set(HELD, true);
 		entity.content = content;
 		entity.owner = EntityReference.of(owner);
+		entity.home = GlobalPos.of(level.dimension(), pos.immutable());
 		entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 		return entity;
 	}
@@ -94,6 +108,12 @@ public final class LiftedBlockEntity extends Entity {
 
 	void setHeld(boolean held) {
 		entityData.set(HELD, held);
+		flight = 0;
+	}
+
+	/** Whoever holds it last answers for where it lands. */
+	void setOwner(Player player) {
+		owner = EntityReference.of(player);
 	}
 
 	/** A quarter turn, flat or towards the player. */
@@ -136,6 +156,10 @@ public final class LiftedBlockEntity extends Entity {
 			animate();
 			return;
 		}
+		if (isRemoved()) {
+			// The void has just sent it home.
+			return;
+		}
 		applyGravity();
 		Vec3 before = getDeltaMovement();
 		move(MoverType.SELF, before);
@@ -148,7 +172,7 @@ public final class LiftedBlockEntity extends Entity {
 		double z = horizontalCollision && Math.abs(after.z) < Math.abs(before.z) * 0.5 ? before.z * -0.35 : after.z;
 		double friction = onGround() ? 0.55 : 0.98;
 		setDeltaMovement(x * friction, onGround() ? 0 : after.y * 0.98, z * friction);
-		if (onGround() && getDeltaMovement().horizontalDistanceSqr() < 0.01 || tickCount > 1200) {
+		if (onGround() && getDeltaMovement().horizontalDistanceSqr() < 0.01 || ++flight > LONGEST_FLIGHT) {
 			settle((ServerLevel) level());
 		}
 	}
@@ -157,8 +181,14 @@ public final class LiftedBlockEntity extends Entity {
 
 	/** Puts the block down, here or as close as possible. Only when there is no room at all does it fall as items. */
 	void settle(ServerLevel level) {
-		BlockPos wanted = BlockPos.containing(getX(), getY() + 0.5, getZ());
-		Player player = EntityReference.getPlayer(owner, level);
+		settle(level, BlockPos.containing(getX(), getY() + 0.5, getZ()));
+	}
+
+	private void settle(ServerLevel level, BlockPos wanted) {
+		if (isRemoved()) {
+			return;
+		}
+		Player player = holder(level);
 		for (BlockPos spot : BlockPos.withinManhattan(wanted, SEARCH_RADIUS)) {
 			if (fits(level, spot, player) && place(level, spot.immutable())) {
 				discard();
@@ -167,6 +197,41 @@ public final class LiftedBlockEntity extends Entity {
 		}
 		spill(level, wanted);
 		discard();
+	}
+
+	/** The last player who held it. When they have left the game, someone with the same rights answers for them. */
+	private @Nullable Player holder(ServerLevel level) {
+		Player player = EntityReference.getPlayer(owner, level);
+		return player != null || owner == null ? player : FakePlayer.get(level, new GameProfile(owner.getUUID(), "glove"));
+	}
+
+	/** Back to where it was lifted, even if nobody is there any more: a block must never be lost with all it holds. */
+	private void goHome(ServerLevel level) {
+		ServerLevel there = home == null ? null : level.getServer().getLevel(home.dimension());
+		if (there == null) {
+			there = level;
+		}
+		BlockPos spot = home != null && there.dimension() == home.dimension() ? home.pos() : BlockPos.containing(getX(), level.getMinY(), getZ());
+		// Wakes the place up for a moment. What changes there is saved when it falls asleep again.
+		there.getChunk(spot);
+		settle(there, spot);
+	}
+
+	@Override
+	protected void onBelowWorld() {
+		if (level() instanceof ServerLevel level) {
+			goHome(level);
+		}
+	}
+
+	/** Even a command cannot destroy what it holds. */
+	@Override
+	public void kill(ServerLevel level) {
+		if (level.isInWorldBounds(blockPosition())) {
+			settle(level);
+		} else {
+			goHome(level);
+		}
 	}
 
 	private boolean fits(ServerLevel level, BlockPos spot, @Nullable Player player) {
@@ -202,7 +267,7 @@ public final class LiftedBlockEntity extends Entity {
 		}
 	}
 
-	/** The same as breaking it: its item, and what it holds. */
+	/** The same as breaking it with care: the whole block, and what it holds. What nobody can collect is lost, as always. */
 	private void spill(ServerLevel level, BlockPos pos) {
 		BlockState state = state();
 		BlockEntity blockEntity = null;
@@ -211,11 +276,11 @@ public final class LiftedBlockEntity extends Entity {
 			blockEntity.setLevel(level);
 			load(level, blockEntity);
 		}
-		var drops = Block.getDrops(state, level, pos, blockEntity, null, ItemStack.EMPTY);
-		if (drops.isEmpty()) {
-			spawnAtLocation(level, new ItemStack(state.getBlock()));
+		ItemStack careful = new ItemStack(Items.NETHERITE_PICKAXE);
+		careful.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+		for (ItemStack stack : Block.getDrops(state, level, pos, blockEntity, null, careful)) {
+			Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
 		}
-		drops.forEach(stack -> spawnAtLocation(level, stack));
 		if (blockEntity != null) {
 			blockEntity.preRemoveSideEffects(pos, state);
 		}
@@ -286,6 +351,7 @@ public final class LiftedBlockEntity extends Entity {
 		output.store("block", BlockState.CODEC, state());
 		output.storeNullable("content", CompoundTag.CODEC, content);
 		EntityReference.store(owner, output, "owner");
+		output.storeNullable("home", GlobalPos.CODEC, home);
 	}
 
 	@Override
@@ -293,5 +359,6 @@ public final class LiftedBlockEntity extends Entity {
 		entityData.set(STATE, input.read("block", BlockState.CODEC).orElse(Blocks.STONE.defaultBlockState()));
 		content = input.read("content", CompoundTag.CODEC).orElse(null);
 		owner = EntityReference.read(input, "owner");
+		home = input.read("home", GlobalPos.CODEC).orElse(null);
 	}
 }

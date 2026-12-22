@@ -74,6 +74,11 @@ public final class TuningWrenchItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		Direction side = RailBlock.pointedSide(rail.getBlockState(), rail.getBlockPos(), context.getClickLocation(), context.getClickedFace());
+		if (!player.level().mayInteract(player, rail.getBlockPos().relative(side))) {
+			// What is behind this side may belong to someone, even when the rail does not.
+			player.sendOverlayMessage(Component.translatable("message.protostar.glove_protected"));
+			return InteractionResult.SUCCESS;
+		}
 		RailSide now = RailBlock.tune(player.level(), rail.getBlockPos(), side);
 		if (now == null) {
 			player.sendOverlayMessage(Component.translatable("message.protostar.rail_nothing"));

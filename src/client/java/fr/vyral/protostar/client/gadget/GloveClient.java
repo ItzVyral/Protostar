@@ -39,6 +39,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -52,6 +53,8 @@ public final class GloveClient {
 	private static final int SEGMENTS = 14;
 	private static final int STRANDS = 3;
 	private static final int HINT_TICKS = 80;
+	private static final int HINT_WIDTH = 200;
+	private static final int HINT_LINE = 10;
 	private static final Int2IntMap HOLDING = new Int2IntOpenHashMap();
 	private static final Set<Integer> HUMMING = new HashSet<>();
 	private static final List<Beam> BEAMS = new ArrayList<>();
@@ -184,7 +187,8 @@ public final class GloveClient {
 			double spread = Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get()) / 2);
 			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.63 * spread)).add(player.getUpVector(partialTick).scale(-0.37 * spread));
 		}
-		return player.getEyePosition(partialTick).add(look.scale(0.85)).add(aside.scale(0.3)).add(0, -0.25, 0);
+		// The arm leans inwards while it reaches out: the fingers end almost in front of the chin, a little lower.
+		return player.getEyePosition(partialTick).add(look.scale(0.66)).add(aside.scale(-0.09)).add(0, -0.4, 0);
 	}
 
 	private static void submit(LevelSubmitContext context) {
@@ -237,12 +241,18 @@ public final class GloveClient {
 			return;
 		}
 		int alpha = Math.clamp((HINT_TICKS - heldFor) * 16, 8, 255);
-		Component line = Component.translatable("hint.protostar.glove", Component.keybind("key.attack"), Component.keybind("key.protostar.glove_turn"));
-		int x = graphics.guiWidth() / 2 - client.font.width(line) / 2;
-		int y = graphics.guiHeight() - 76;
-		graphics.fill(x - 5, y - 4, x + client.font.width(line) + 5, y + 11, alpha * 3 / 4 << 24 | 0x141A2E);
-		graphics.fill(x - 5, y - 4, x + client.font.width(line) + 5, y - 3, alpha << 24 | MAGNETISM);
-		graphics.text(client.font, line, x, y, alpha << 24 | 0xDCD2FF, false);
+		List<FormattedCharSequence> lines = client.font.split(Component.translatable("hint.protostar.glove", Component.keybind("key.attack"), Component.keybind("key.protostar.glove_turn")), HINT_WIDTH);
+		int half = lines.stream().mapToInt(client.font::width).max().orElse(0) / 2 + 5;
+		int middle = graphics.guiWidth() / 2;
+		// Narrow and right above the name of the item: the glove and its beam stay in sight.
+		int bottom = graphics.guiHeight() - 65;
+		int top = bottom - 5 - lines.size() * HINT_LINE;
+		graphics.fill(middle - half, top, middle + half, bottom, alpha * 3 / 4 << 24 | 0x141A2E);
+		graphics.fill(middle - half, top, middle + half, top + 1, alpha << 24 | MAGNETISM);
+		for (int index = 0; index < lines.size(); index++) {
+			FormattedCharSequence line = lines.get(index);
+			graphics.text(client.font, line, middle - client.font.width(line) / 2, top + 4 + index * HINT_LINE, alpha << 24 | 0xDCD2FF, false);
+		}
 	}
 
 	/** Hums for as long as a player holds something, higher when the thing moves fast. */
