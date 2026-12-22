@@ -205,8 +205,10 @@ final class MagnetModels {
 		model.box(11.4, 6.4, 5, 12.4, 8.4, 8.6, "coil");
 		model.display("firstperson_righthand", new double[] {12, 13, 0}, new double[] {2.6, 1.8, -2.6}, 0.68);
 		model.display("firstperson_lefthand", new double[] {12, -13, 0}, new double[] {2.6, 1.8, -2.6}, 0.68);
-		model.display("thirdperson_righthand", new double[] {90, 0, 0}, new double[] {0, 0.5, 1}, 0.62);
-		model.display("thirdperson_lefthand", new double[] {90, 0, 0}, new double[] {0, 0.5, 1}, 0.62);
+		// Worn over the forearm like a sleeve, and shorter than in first person: the fingers end just past the hand.
+		for (String hand : new String[] {"thirdperson_righthand", "thirdperson_lefthand"}) {
+			model.display(hand, new double[] {0, 0, 0}, new double[] {0, -2.1, 1.8}, new double[] {0.9, 0.9, 0.6});
+		}
 		return model;
 	}
 
