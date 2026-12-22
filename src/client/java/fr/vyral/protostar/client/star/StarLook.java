@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.star.StarTint;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -12,9 +13,15 @@ import net.minecraft.world.phys.Vec3;
  * @param seed     so that no two stars look the same
  * @param glare    how white everything turns, between 0 and 1
  * @param meal     the colour left by what it ate last. Its alpha is what remains of the trace
- * @param mealSide where that came in, from the middle
+ * @param mealSide where that came in, from the middle. For a pulsar without any trace, the way of its lower beam
+ * @param kind     which list of colours, and which surface: see {@link StarTint}
  */
-public record StarLook(float time, float heat, float strain, int seed, float glare, int meal, Vec3 mealSide) {
+public record StarLook(float time, float heat, float strain, int seed, float glare, int meal, Vec3 mealSide, int kind) {
+	/** Of an ember, or of a golden star. */
+	public StarLook(float time, float heat, float strain, int seed, float glare, int meal, Vec3 mealSide) {
+		this(time, heat, strain, seed, glare, meal, mealSide, StarTint.HEAT);
+	}
+
 	/** In seconds. */
 	public static final float LOOP = 3_600;
 	private static final float SPIN_TURN = 200;

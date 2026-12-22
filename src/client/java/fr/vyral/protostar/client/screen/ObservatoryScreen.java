@@ -52,7 +52,7 @@ public final class ObservatoryScreen extends Screen {
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = 7;
 
-	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma", "ignition"};
+	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma", "ignition", "stellar"};
 
 	private final List<Constellation> constellations = Arrays.stream(NAMES).map(Constellation::load).toList();
 	private Constellation constellation = constellations.getFirst();
@@ -374,6 +374,9 @@ public final class ObservatoryScreen extends Screen {
 	}
 
 	private void drawRecipe(GuiGraphicsExtractor graphics, Constellation.Recipe recipe, int x, int y) {
+		if (recipe.laps() > 0) {
+			graphics.text(font, Component.translatable("screen.protostar.observatory.forge", recipe.laps()), x, y - 11, Theme.MAGNETISM, false);
+		}
 		List<List<ItemStack>> rows = recipe.rows();
 		for (int row = 0; row < rows.size(); row++) {
 			for (int column = 0; column < rows.get(row).size(); column++) {
@@ -381,6 +384,9 @@ public final class ObservatoryScreen extends Screen {
 				int cellY = y + row * 17;
 				graphics.fill(cellX, cellY, cellX + 16, cellY + 16, 0xFF1D2540);
 				ingredient(graphics, rows.get(row).get(column), cellX, cellY);
+				if (rows.get(row).get(column).getCount() > 1) {
+					graphics.itemDecorations(font, rows.get(row).get(column), cellX, cellY);
+				}
 			}
 		}
 		int resultX = x + DETAIL_WIDTH - 20;

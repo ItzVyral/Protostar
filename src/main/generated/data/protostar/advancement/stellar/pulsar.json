@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/pulsar_seed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "stage_pulsar"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.pulsar.description"
+    },
+    "icon": {
+      "id": "minecraft:end_rod"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.pulsar"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

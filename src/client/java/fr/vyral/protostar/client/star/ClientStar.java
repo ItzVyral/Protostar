@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
@@ -23,6 +24,11 @@ public final class ClientStar {
 	private float massBefore;
 	private float kelvinBefore;
 	private float stabilityBefore;
+	/** Its size, and how high above its anchor it hangs, in blocks: when it becomes something else, it takes its time. */
+	private float radius;
+	private float radiusBefore;
+	private float height;
+	private float heightBefore;
 	/** When it was lit, if this player saw it. */
 	private long birth = Long.MIN_VALUE / 2;
 	/** The time of its surface. It stops while the ring sleeps. */
@@ -40,6 +46,7 @@ public final class ClientStar {
 		mass = massBefore = view.mass();
 		kelvin = kelvinBefore = view.kelvin();
 		stability = stabilityBefore = view.stability();
+		settle(view);
 		life = Math.floorMod(view.seed(), 60_000);
 	}
 
@@ -49,8 +56,20 @@ public final class ClientStar {
 			mass = massBefore = next.mass();
 			kelvin = kelvinBefore = next.kelvin();
 			stability = stabilityBefore = next.stability();
+			settle(next);
+		}
+		if (view.phase() == StarPhase.TURNING && next.phase() != StarPhase.TURNING) {
+			// The show has just ended on what the star is now.
+			mass = massBefore = next.mass();
+			kelvin = kelvinBefore = next.kelvin();
+			settle(next);
 		}
 		view = next;
+	}
+
+	private void settle(StarView view) {
+		radius = radiusBefore = view.radius();
+		height = heightBefore = (float) StarBalance.height(view.stage(), view.mass());
 	}
 
 	void tick(Level level) {
@@ -62,6 +81,10 @@ public final class ClientStar {
 		mass += (view.mass() - mass) * SMOOTHING;
 		kelvin += (view.kelvin() - kelvin) * SMOOTHING;
 		stability += (view.stability() - stability) * SMOOTHING;
+		radiusBefore = radius;
+		heightBefore = height;
+		radius += (view.radius() - radius) * SMOOTHING;
+		height += ((float) StarBalance.height(view.stage(), view.mass()) - height) * SMOOTHING;
 		if (creeperTime == now) {
 			StarCues.digested(this);
 		}
@@ -94,6 +117,16 @@ public final class ClientStar {
 
 	public float stability(float partialTick) {
 		return Mth.lerp(partialTick, stabilityBefore, stability);
+	}
+
+	float radius(float partialTick) {
+		return Mth.lerp(partialTick, radiusBefore, radius);
+	}
+
+	/** Where its middle is drawn. */
+	public Vec3 centre(long gameTime, float partialTick) {
+		float high = Mth.lerp(partialTick, heightBefore, height) + StarShow.lift(this, gameTime, partialTick);
+		return new Vec3(view.anchor().getX() + 0.5, view.anchor().getY() + high + 0.5, view.anchor().getZ() + 0.5);
 	}
 
 	/** In seconds, for the shaders. */

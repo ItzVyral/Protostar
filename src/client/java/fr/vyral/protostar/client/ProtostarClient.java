@@ -18,6 +18,7 @@ import fr.vyral.protostar.client.render.StarDropRenderer;
 import fr.vyral.protostar.client.render.StarTintSource;
 import fr.vyral.protostar.client.render.StellarArmorRenderer;
 import fr.vyral.protostar.client.screen.BlueprintPicture;
+import fr.vyral.protostar.client.screen.GazeOverlay;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
 import fr.vyral.protostar.client.screen.PlasmaPanel;
@@ -99,6 +100,7 @@ public final class ProtostarClient implements ClientModInitializer {
 			}
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Protostar.id("machine_status"), StatusOverlay::draw);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Protostar.id("gaze"), GazeOverlay::draw);
 
 		ClientStars.initialize();
 		StarRenderer.initialize();

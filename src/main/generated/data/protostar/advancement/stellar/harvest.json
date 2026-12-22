@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/giant",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "drop_harvested"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.harvest.description"
+    },
+    "icon": {
+      "id": "protostar:empty_ampoule"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.harvest"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

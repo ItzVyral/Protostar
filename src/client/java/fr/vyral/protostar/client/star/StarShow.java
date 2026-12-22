@@ -5,6 +5,8 @@ import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarTint;
 import net.minecraft.util.Mth;
 
 /**
@@ -20,8 +22,17 @@ import net.minecraft.util.Mth;
  * @param beams  the strength of the lines that hold it, between 0 and 1
  * @param light  what it sheds on the landscape. 1 for a quiet star of a good size
  * @param dark   how much of the light of the world it takes away, between 0 and 1
+ * @param kind   which list of colours it takes: see {@link StarTint}
  */
-public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark) {
+public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark, int kind) {
+	private StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark) {
+		this(radius, heat, strain, glare, halo, violet, beams, light, dark, StarTint.HEAT);
+	}
+
+	private StarShow in(int kind) {
+		return new StarShow(radius, heat, strain, glare, halo, violet, beams, light, dark, kind);
+	}
+
 	private static final StarShow NOTHING = new StarShow(0, 0, 0, 0, 0, 0, 0, 0, 0);
 	/** How long an explosion lights the land, in ticks. */
 	private static final float LAST_LIGHT = 330;
@@ -32,10 +43,11 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		float age = star.age(gameTime, partialTick);
 		return switch (star.view().phase()) {
 			case IGNITING -> igniting(age);
-			case BURNING, ALARM -> burning(star, gameTime, partialTick, age);
-			case COLLAPSING -> collapsing(star, partialTick, age);
+			case BURNING, ALARM -> burning(star, gameTime, partialTick, age).in(star.view().tint());
+			case COLLAPSING -> collapsing(star, partialTick, age).in(star.view().tint());
+			case TURNING -> star.view().motion().next() == StarStage.PULSAR ? intoPulsar(star, partialTick, age) : intoGiant(star, partialTick, age);
 			case BURST -> burst(StarFury.of(star.view()), age);
-			case FADING -> fading(star, partialTick, age);
+			case FADING -> fading(star, partialTick, age).in(star.view().tint());
 		};
 	}
 
@@ -73,9 +85,68 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		return new StarShow(radius, 0.95F, 0.6F * gathered, 0.25F + 0.5F * beat, 0.6F + 0.5F * gathered + 0.7F * beat, 1 - 0.3F * beat, beams, 0.35F * beat, dark * (1 - 0.35F * beat));
 	}
 
+	/** The two changes, in ticks: the breath that is held, then the moment when the new star is there. */
+	static final int GIANT_BREATH = 60;
+	static final int GIANT_WAVE = 240;
+	static final int PULSAR_SILENCE = 100;
+	static final int PULSAR_FLASH = 160;
+
+	/** When the light of the new star runs over the land, counted from the seed. */
+	static int wave(ClientStar star) {
+		return star.view().motion().next() == StarStage.PULSAR ? PULSAR_FLASH : GIANT_WAVE;
+	}
+
+	/** How much higher than usual it hangs right now: a giant pushes itself up. */
+	static float lift(ClientStar star, long gameTime, float partialTick) {
+		if (star.view().phase() != StarPhase.TURNING || star.view().motion().next() != StarStage.BLUE_GIANT) {
+			return 0;
+		}
+		float risen = smooth(star.age(gameTime, partialTick), GIANT_BREATH, GIANT_WAVE);
+		return risen * (float) (StarBalance.height(StarStage.BLUE_GIANT, star.view().mass()) - StarBalance.height(star.view().stage(), star.view().mass()));
+	}
+
+	/** It holds its breath, swells, goes white, and comes out blue on the other side. */
+	private static StarShow intoGiant(ClientStar star, float partialTick, float age) {
+		float before = star.radius(partialTick);
+		float after = (float) StarBalance.radius(StarStage.BLUE_GIANT, star.view().mass());
+		float held = smooth(age, 0, GIANT_BREATH);
+		float grown = smooth(age, GIANT_BREATH, GIANT_WAVE);
+		float radius = Mth.lerp(grown, before * (1 - 0.18F * held), after * 1.08F) * (1 + 0.015F * held * Mth.sin(age * 1.1F));
+		radius *= 1 - 0.074F * smooth(age, GIANT_WAVE, StarBalance.TURNING_TICKS);
+		float white = smooth(age, GIANT_BREATH + 20, 150) * (1 - smooth(age, 160, GIANT_WAVE + 20));
+		boolean blue = age >= 155;
+		float heat = blue ? Mth.lerp(smooth(age, 155, GIANT_WAVE), 1, StarStage.BLUE_GIANT.heat(StarBalance.settledKelvin(StarStage.BLUE_GIANT, star.view().mass(), 0, false)))
+				: Mth.lerp(smooth(age, GIANT_BREATH, 150), star.view().heat(), 1);
+		float light = Mth.lerp(held, 1, 0.45F) + 1.1F * grown + 0.9F * bump(age, GIANT_WAVE, 40);
+		return new StarShow(radius, heat, 0.35F * held * (1 - smooth(age, GIANT_WAVE, StarBalance.TURNING_TICKS)), 0.95F * white, 1 + 0.5F * white, 0, 1, light, 0.35F * held * (1 - grown), blue ? StarTint.GIANT : StarTint.HEAT);
+	}
+
+	/** It goes out under its crust, falls into itself, and nothing is left. Then a point that nobody can look at. */
+	private static StarShow intoPulsar(ClientStar star, float partialTick, float age) {
+		float before = star.radius(partialTick);
+		if (age < PULSAR_SILENCE) {
+			float crusted = smooth(age, 0, PULSAR_SILENCE - 10);
+			return new StarShow(before * (1 - 0.35F * crusted * crusted), Mth.lerp(crusted, star.view().heat(), 0.1F), 0.5F * crusted, 0, 1 - 0.7F * crusted, 0, 1, 1 - 0.85F * crusted, 0.55F * crusted);
+		}
+		if (age < PULSAR_FLASH) {
+			float fallen = smooth(age, PULSAR_SILENCE, PULSAR_SILENCE + 14);
+			float left = before * 0.65F * (1 - fallen);
+			return new StarShow(Math.max(0.05F, left), 0.05F, 1 - fallen, 0, 0.25F * (1 - fallen), 0, 1 - fallen, 0, 0.55F + 0.4F * fallen);
+		}
+		float since = age - PULSAR_FLASH;
+		float radius = (float) StarBalance.radius(StarStage.PULSAR, star.view().mass()) * (1 + 1.5F * (float) Math.exp(-since / 9));
+		return new StarShow(radius, 1, 0.3F * (float) Math.exp(-since / 30), 0.6F + 0.4F * (float) Math.exp(-since / 25), 1 + 1.4F * (float) Math.exp(-since / 22), 0, Math.min(1, since / 30),
+				0.3F + 2 * (float) Math.exp(-since / 20), 0, StarTint.PULSAR);
+	}
+
+	private static float bump(float value, float middle, float wide) {
+		float away = Math.abs(value - middle) / wide;
+		return away >= 1 ? 0 : (1 - away) * (1 - away);
+	}
+
 	private static StarShow burning(ClientStar star, long gameTime, float partialTick, float age) {
-		float radius = (float) StarBalance.radius(star.mass(partialTick));
-		float heat = (float) (star.kelvin(partialTick) / StarBalance.HOTTEST);
+		float radius = star.radius(partialTick);
+		float heat = star.view().stage().heat(star.kelvin(partialTick));
 		float stability = star.stability(partialTick);
 		float strain = Math.clamp((0.35F - stability) / 0.35F, 0F, 1F);
 		float glare = 0;
@@ -103,6 +174,10 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			light = 1 + 1.3F * (1 - smooth(born, 0, 160));
 		}
 		// A bigger star lights better.
+		if (star.view().stage() == StarStage.PULSAR) {
+			// Tiny and blinding. Its nights stay dark: the beams do the rest.
+			return new StarShow(radius, heat, strain, Math.max(glare, 0.6F), halo, 0, 1, 0.26F * light, 0);
+		}
 		return new StarShow(radius, heat, strain, glare, halo, 0, 1, light * Math.clamp(radius / 3, 0F, 1.15F), 0);
 	}
 
@@ -112,8 +187,11 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			return new StarShow(0.14F, 1, 0, 1, 1, 0, 0, 0, 0.97F);
 		}
 		float done = Math.clamp(age / (Collapse.TICKS - Collapse.HELD), 0F, 1F);
-		float radius = (float) StarBalance.radius(star.mass(partialTick)) * (1 - 0.86F * done * done) * (1 + 0.05F * Mth.sin(age * 1.7F));
-		float heat = Mth.lerp(done, (float) (star.kelvin(partialTick) / StarBalance.HOTTEST), 1);
+		// A giant takes one more breath before it falls into itself.
+		float swollen = star.view().stage() == StarStage.BLUE_GIANT ? 0.2F * smooth(done, 0, 0.3F) * (1 - smooth(done, 0.3F, 0.5F)) : 0;
+		float fallen = star.view().stage() == StarStage.BLUE_GIANT ? 0.95F * smooth(done, 0.32F, 1) : 0.86F * done * done;
+		float radius = star.radius(partialTick) * (1 + swollen) * (1 - fallen) * (1 + 0.05F * Mth.sin(age * 1.7F));
+		float heat = Mth.lerp(done, star.view().stage().heat(star.kelvin(partialTick)), 1);
 		return new StarShow(radius, heat, 1, done * done, 1 + 0.5F * done, 0, Mth.sin(age * 1.3F) > done * 2 - 1 ? 1 - 0.5F * done : 0, 1 - 0.7F * done, 0.5F * done);
 	}
 
@@ -131,8 +209,8 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 
 	private static StarShow fading(ClientStar star, float partialTick, float age) {
 		float left = 1 - smooth(age, 0, Collapse.FADING_TICKS);
-		float heat = (float) (star.kelvin(partialTick) / StarBalance.HOTTEST);
-		return left <= 0 ? NOTHING : new StarShow((float) StarBalance.radius(star.mass(partialTick)) * (0.15F + 0.85F * left), heat * (0.35F + 0.65F * left), 0, 0, left, 0, left, left * 0.9F, 0);
+		float heat = star.view().stage().heat(star.kelvin(partialTick));
+		return left <= 0 ? NOTHING : new StarShow(star.radius(partialTick) * (0.15F + 0.85F * left), heat * (0.35F + 0.65F * left), 0, 0, left, 0, left, left * 0.9F, 0);
 	}
 
 	/** From 0 to 1 between two moments, without a jolt. */

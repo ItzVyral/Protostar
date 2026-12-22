@@ -2,12 +2,12 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarTint;
 import fr.vyral.protostar.star.StarView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -83,7 +83,8 @@ public final class StarRenderer {
 		StarShow show = StarCues.flashesAllowed() ? StarShow.of(star, gameTime, partialTick) : StarComfort.calm(StarShow.of(star, gameTime, partialTick));
 		PoseStack pose = context.poseStack();
 		SubmitNodeCollector collector = context.submitNodeCollector();
-		Vec3 middle = view.centre().subtract(camera.pos);
+		Vec3 centre = star.centre(gameTime, partialTick);
+		Vec3 middle = centre.subtract(camera.pos);
 		double distance = middle.length();
 		if (camera.fogType != FogType.NONE && distance > SEEN_UNDER_WATER) {
 			return;
@@ -91,7 +92,7 @@ public final class StarRenderer {
 		float seconds = star.seconds(partialTick);
 		float standing = pylonsSeen(view, camera.pos);
 		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
-			lines(view, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
+			lines(view, centre, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
 		}
 		if (DangerZone.shown(view) && distance < LINES_SEEN) {
 			star.zone.draw(level(), view, star.age(gameTime, partialTick), StarCues.flashesAllowed(), camera.pos, pose, collector);
@@ -102,7 +103,11 @@ public final class StarRenderer {
 		float far = over ? (float) StarFury.of(view).wave() : SWEEP_REACH;
 		if (born * SWEEP < far && distance < Math.max(LINES_SEEN, far)) {
 			float strength = StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
-			sweep(view.centre(), born * SWEEP, far, show.heat(), over ? strength * 1.5F : strength, over ? 7 : 3, camera.pos, pose, collector);
+			sweep(centre, born * SWEEP, far, show.kind(), show.heat(), over ? strength * 1.5F : strength, over ? 7 : 3, camera.pos, pose, collector);
+		}
+		float changed = view.phase() == StarPhase.TURNING ? star.age(gameTime, partialTick) - StarShow.wave(star) : -1;
+		if (changed >= 0 && changed * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
+			sweep(centre, changed * SWEEP, SWEEP_REACH, show.kind(), show.heat(), 1.4F * StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength()), 5, camera.pos, pose, collector);
 		}
 		if (view.phase() == StarPhase.COLLAPSING) {
 			StarBlast.swallow(view, star.age(gameTime, partialTick), camera.pos, pose, collector);
@@ -128,6 +133,10 @@ public final class StarRenderer {
 			radius *= (float) (furthest / distance);
 			distance = furthest;
 		}
+		// The land may be lit by a star that is behind the player.
+		PulsarBeams.draw(star, show, gameTime, partialTick, (float) (radius / Math.max(1, distance) * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2), camera.pos, camera.cullFrustum,
+				level(), pose, collector);
+		EruptionShow.draw(star, show, gameTime, partialTick, seconds, camera.pos, pose, collector);
 		double reach = radius * StarMesh.HALO * 1.5;
 		if (!camera.cullFrustum.isVisible(new AABB(camera.pos.add(middle), camera.pos.add(middle)).inflate(reach))) {
 			return;
@@ -140,7 +149,7 @@ public final class StarRenderer {
 		Vec3 place = middle;
 		float ball = radius;
 		if (pixels >= 5) {
-			int quads = pixels >= 120 ? 12 : pixels >= 30 ? 6 : 4;
+			int quads = pixels >= 400 ? 20 : pixels >= 120 ? 12 : pixels >= 30 ? 6 : 4;
 			if (simple) {
 				collector.submitCustomGeometry(pose, StarPipelines.SIMPLE_SURFACE, (matrix, buffer) -> SimpleStar.surface(matrix, buffer, look, place, ball));
 			} else {
@@ -151,7 +160,8 @@ public final class StarRenderer {
 		float size = Math.max(radius, radius * 3 / Math.max(pixels, 0.2F));
 		float strength = Mth.lerp(night, 0.8F, 0.95F) * faded * (view.asleep() ? 0.5F : 1);
 		halo(show, star, gameTime, partialTick, seconds, middle, size, strength, Mth.lerp(night, 0.1F, 1), simple, pose, collector);
-		int flames = simple || !view.phase().alight() ? 0 : pixels >= 120 ? 5 : pixels >= 30 ? 3 : 0;
+		boolean burning = view.phase().alight() && show.kind() != StarTint.PULSAR;
+		int flames = simple || !burning ? 0 : pixels >= 400 ? 7 : pixels >= 120 ? 5 : pixels >= 30 ? 3 : 0;
 		if (flames > 0) {
 			collector.submitCustomGeometry(pose, StarPipelines.FLAMES, (matrix, buffer) -> StarMesh.flames(matrix, buffer, look, place, ball, flames));
 		}
@@ -159,16 +169,18 @@ public final class StarRenderer {
 
 	private static StarLook look(ClientStar star, StarShow show, long gameTime, float partialTick, float seconds) {
 		int meal = show.violet() > 0 ? ARGB.color(show.violet(), MAGNETISM) : star.mealColor(gameTime, partialTick);
-		return new StarLook(seconds, show.heat() * (star.view().asleep() ? 0.85F : 1), show.strain(), star.view().seed(), show.glare(), meal, star.mealSide());
+		return new StarLook(seconds, show.heat() * (star.view().asleep() ? 0.85F : 1), show.strain(), star.view().seed(), show.glare(), meal,
+				show.kind() == StarTint.PULSAR && meal >>> 24 == 0 ? PulsarBeams.direction(star, gameTime, partialTick) : star.mealSide(), show.kind());
 	}
 
 	private static void halo(StarShow show, ClientStar star, long gameTime, float partialTick, float seconds, Vec3 middle, float radius, float strength, float reach, boolean simple,
 			PoseStack pose, SubmitNodeCollector collector) {
 		StarLook look = look(star, show, gameTime, partialTick, seconds);
-		float size = radius * Math.max(1, 0.4F + 0.6F * show.halo());
+		// Around a giant the glow is short: it would hide half of the sky.
+		float size = radius * Math.max(1, 0.4F + 0.6F * show.halo()) * (show.kind() == StarTint.GIANT ? 0.62F : show.kind() == StarTint.PULSAR ? 1.7F : 1);
 		float light = strength * Math.min(1, show.halo());
 		if (simple) {
-			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> SimpleStar.halo(matrix, buffer, look, middle, radius, show.halo(), light, reach, show.violet()));
+			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> SimpleStar.halo(matrix, buffer, look, middle, radius, size / radius, light, reach, show.violet()));
 		} else {
 			collector.submitCustomGeometry(pose, StarPipelines.HALO, (matrix, buffer) -> StarMesh.halo(matrix, buffer, look, middle, radius, size / radius, light, reach, show.violet(), radius > 0.3F));
 		}
@@ -183,14 +195,18 @@ public final class StarRenderer {
 		return (float) Math.clamp((end - away) / 24, 0, 1);
 	}
 
+	/** The lines hold a giant tightly, and leave some room around a pulsar. */
+	private static float cage(StarShow show) {
+		return show.kind() == StarTint.GIANT ? 0.8F : show.kind() == StarTint.PULSAR ? 1.7F : 1;
+	}
+
 	/** The ring that links the heads, and the eight lines that rise from them to the star. */
-	private static void lines(StarView view, StarShow show, float strength, float alert, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void lines(StarView view, Vec3 middle, StarShow show, float strength, float alert, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		boolean igniting = view.phase() == StarPhase.IGNITING;
 		float beams = strength * show.beams() * (view.asleep() ? 0.3F : 1);
 		if (beams <= 0) {
 			return;
 		}
-		Vec3 middle = view.centre();
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
 			for (int pylon = 0; pylon < Pylons.COUNT; pylon++) {
 				float lit = !igniting ? 1 : Math.clamp((age - pylon * Ignition.PYLON_STEP) / 10, 0F, 1F);
@@ -201,7 +217,7 @@ public final class StarRenderer {
 				if (igniting) {
 					MagnetLines.beam(matrix, buffer, camera, tip, middle, lit * beams, age, age > Ignition.CONVERGENCE);
 				} else {
-					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()) * (1 + 0.7F * alert), seconds, show.strain(), alert);
+					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius() * cage(show), lit * beams * (1 - 0.35F * show.strain()) * (1 + 0.7F * alert), seconds, show.strain(), alert);
 				}
 				if (view.stands((pylon + 1) % Pylons.COUNT) && (!igniting || age > (pylon + 1) * Ignition.PYLON_STEP)) {
 					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds, alert);
@@ -211,14 +227,14 @@ public final class StarRenderer {
 	}
 
 	/** The first light of the star runs over the ground, up to the horizon. */
-	private static void sweep(Vec3 middle, float reach, float far, float heat, float strength, float high, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void sweep(Vec3 middle, float reach, float far, int kind, float heat, float strength, float high, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || reach < 1) {
 			return;
 		}
 		int steps = 96;
 		float left = 1 - reach / far;
-		int color = ARGB.color(strength * left, HeatColor.of(Math.max(heat, 0.6F)));
+		int color = ARGB.color(strength * left, StarTint.of(kind, Math.max(heat, 0.6F)));
 		int gone = ARGB.color(0, color);
 		int[] heights = new int[steps];
 		for (int step = 0; step < steps; step++) {

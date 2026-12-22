@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/forge",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "steel_forged"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.steel.description"
+    },
+    "icon": {
+      "id": "protostar:star_steel"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.steel"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

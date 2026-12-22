@@ -38,7 +38,7 @@ final class ModObservatoryProvider implements DataProvider {
 			star.parents().forEach(parents::add);
 			json.add("parents", parents);
 			if (star.recipe() != null) {
-				json.add("recipe", recipe(Crafting.SHAPED.get(star.recipe())));
+				json.add("recipe", Crafting.SHAPED.containsKey(star.recipe()) ? recipe(Crafting.SHAPED.get(star.recipe())) : recipe(Forging.WORKS.get(star.recipe())));
 			}
 			if (Stars.BLUEPRINTS.containsKey(star.path())) {
 				json.addProperty("blueprint", Stars.BLUEPRINTS.get(star.path()));
@@ -59,6 +59,25 @@ final class ModObservatoryProvider implements DataProvider {
 			JsonArray cells = new JsonArray();
 			for (char letter : row.toCharArray()) {
 				cells.add(letter == ' ' ? "" : id(recipe.keys().get(letter).shown()));
+			}
+			rows.add(cells);
+		}
+		json.add("rows", rows);
+		return json;
+	}
+
+	/** The four claws of a forge, two by two. */
+	private static JsonObject recipe(Forging.Work work) {
+		JsonObject json = new JsonObject();
+		json.addProperty("result", id(work.result()));
+		json.addProperty("count", work.count());
+		json.addProperty("laps", work.laps());
+		JsonArray rows = new JsonArray();
+		for (int row = 0; row < 2; row++) {
+			JsonArray cells = new JsonArray();
+			for (int slot = row * 2; slot < row * 2 + 2; slot++) {
+				Forging.Piece piece = slot < work.pieces().size() ? work.pieces().get(slot) : null;
+				cells.add(piece == null ? "" : piece.count() > 1 ? id(piece.shown()) + " " + piece.count() : id(piece.shown()));
 			}
 			rows.add(cells);
 		}

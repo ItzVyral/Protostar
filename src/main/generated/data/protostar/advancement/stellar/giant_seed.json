@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:stellar/forge",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:giant_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.giant_seed.description"
+    },
+    "icon": {
+      "id": "protostar:giant_seed"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.giant_seed"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "drop_bottled"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.drop.description"
+    },
+    "icon": {
+      "id": "protostar:star_ampoule"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.drop"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

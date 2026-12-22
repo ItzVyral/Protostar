@@ -3,7 +3,6 @@ package fr.vyral.protostar.client.screen;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
 import fr.vyral.protostar.client.multiblock.PartLook;
 import fr.vyral.protostar.client.rail.RailParcels;
-import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.config.ProtostarConfig;
@@ -14,6 +13,7 @@ import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
+import fr.vyral.protostar.star.StarTint;
 import fr.vyral.protostar.star.StarView;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -87,10 +87,14 @@ public final class StatusOverlay {
 		graphics.fill(x - 5, y - 4, x + width + 5, y - 3, 0xFF3B4A66);
 		graphics.text(font, name, graphics.guiWidth() / 2 - font.width(name) / 2, y, Theme.TITLE, false);
 		int left = graphics.guiWidth() / 2 - 48;
-		gauge(graphics, Theme.MASS_ICON, left, y + 12, star.mass() / 100, place -> 0xFFC9D3E0);
-		gauge(graphics, Theme.HEAT_ICON, left, y + 20, star.heat(), HeatColor::of);
+		gauges(graphics, star, left, y + 12);
+	}
+
+	static void gauges(GuiGraphicsExtractor graphics, StarView star, int left, int y) {
+		gauge(graphics, Theme.MASS_ICON, left, y, star.mass() / 100, place -> 0xFFC9D3E0);
+		gauge(graphics, Theme.HEAT_ICON, left, y + 8, star.heat(), place -> StarTint.of(star.tint(), place));
 		boolean blink = star.stability() < 0.25F && Util.getMillis() / 300 % 2 == 0;
-		gauge(graphics, Theme.STABILITY_ICON, left, y + 28, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
+		gauge(graphics, Theme.STABILITY_ICON, left, y + 16, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
 	}
 
 	private interface Paint {

@@ -2,7 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.star.StarTint;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +22,7 @@ final class SimpleStar {
 		float[] ball = StarMesh.ball(TILES);
 		StarLook.Turn turn = look.turn();
 		Vec3 eye = middle.normalize().scale(-1);
-		float ember = 1 - StarShow.smooth(look.heat(), 0.34F, 0.54F);
+		float ember = look.kind() == StarTint.HEAT ? 1 - StarShow.smooth(look.heat(), 0.34F, 0.54F) : 0;
 		for (int at = 0; at < ball.length; at += 12) {
 			Vec3 own = new Vec3(ball[at] + ball[at + 6], ball[at + 1] + ball[at + 7], ball[at + 2] + ball[at + 8]).normalize();
 			Vec3 facing = turn.toWorld(own);
@@ -43,8 +43,10 @@ final class SimpleStar {
 		// Cracks where the waves cross zero, on an ember. Grains everywhere, on a golden star.
 		double cracked = Math.abs(wide + fine * 0.5) < 0.16 + 0.1 * look.strain() ? 0.24 : -0.13 + 0.04 * fine;
 		double grains = 0.09 * fine + 0.1 * wide;
-		double level = look.heat() + Mth.lerp(ember, grains, cracked) - 0.24 * Math.pow(1 - facing, 2.2);
-		int color = HeatColor.of(Math.round(level * 14) / 14F);
+		// A pulsar is almost smooth, a giant is made of large and slow cells.
+		double rough = look.kind() == StarTint.PULSAR ? 0.4 : look.kind() == StarTint.GIANT ? 1.7 : 1;
+		double level = look.heat() + rough * Mth.lerp(ember, grains, cracked) - (look.kind() == StarTint.GIANT ? 0.42 : 0.24) * Math.pow(1 - facing, 2.2);
+		int color = StarTint.of(look.kind(), Math.round(level * 14) / 14F);
 		int meal = look.meal();
 		if (meal >>> 24 > 0) {
 			double reach = own.dot(look.mealSide()) + fine * 0.15;
@@ -68,8 +70,8 @@ final class SimpleStar {
 		Vec3 up = right.cross(forward);
 		float[] rings = {0.96F, 1.12F, 1.4F, 2, 3};
 		float[] light = {0.75F, 0.42F, 0.2F * (0.4F + 0.6F * reach), 0.08F * reach, 0};
-		int near = ARGB.linearLerp(violet, HeatColor.of(look.heat() + 0.04F), 0xFF9D86FF);
-		int far = ARGB.linearLerp(violet, HeatColor.of(Math.min(look.heat() - 0.1F, 0.5F)), 0xFF9D86FF);
+		int near = ARGB.linearLerp(violet, StarTint.of(look.kind(), look.heat() + 0.04F), 0xFF9D86FF);
+		int far = ARGB.linearLerp(violet, StarTint.of(look.kind(), Math.min(look.heat() - 0.1F, 0.5F)), 0xFF9D86FF);
 		for (int ring = 0; ring < rings.length - 1; ring++) {
 			int inner = ARGB.color(Math.clamp(light[ring] * strength, 0F, 1F), ring == 0 ? near : far);
 			int outer = ARGB.color(Math.clamp(light[ring + 1] * strength, 0F, 1F), far);

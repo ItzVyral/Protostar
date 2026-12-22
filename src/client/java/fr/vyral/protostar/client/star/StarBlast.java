@@ -12,7 +12,6 @@ import java.util.Arrays;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -328,7 +327,7 @@ final class StarBlast {
 			float own = random(scene.star.seed(), fire, 15);
 			float around = fire * 2.39996F;
 			boolean hole = scene.star.danger() > 0;
-			double edge = hole ? scene.hole * StarFury.edge(scene.star.seed(), Math.atan2(Mth.sin(around), Mth.cos(around))) : scene.hole;
+			double edge = hole ? scene.hole * StarFury.edge(scene.star, Math.atan2(Mth.sin(around), Mth.cos(around))) : scene.hole;
 			double out = edge * (hole ? 0.45 + 0.52 * own : 0.3 + 0.6 * own);
 			float life = StarShow.smooth(t, 20 + 50 * own, 60 + 50 * own) * (1 - StarShow.smooth(t, 380 + 420 * random(scene.star.seed(), fire, 16), 560 + 380 * random(scene.star.seed(), fire, 16)));
 			if (life <= 0) {

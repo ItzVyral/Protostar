@@ -24,7 +24,8 @@ vec4 calculateFinalColor(vec4 color) {
 }
 
 void main() {
-    float heat = look.x;
+    float kind = kindOf(look.x);
+    float heat = heatOf(look.x);
     float seed = look.z * 100.0;
     // x runs along the arch, y from its feet to its top.
     vec2 place = (floor(sheet.xy * sheet.zw) + 0.5) / sheet.zw;
@@ -43,7 +44,7 @@ void main() {
         discard;
     }
     light = floor(light * 7.0 + 1.0) / 7.0;
-    vec3 fire = heatStep(max(heat, 0.38) * 0.72 + light * 0.32);
+    vec3 fire = starStep(kind, max(heat, 0.38) * 0.72 + light * (kind > 0.5 ? 0.5 : 0.32));
     vec4 color = vec4(mix(fire, mealColor.rgb, step(0.99, mealColor.a) * 0.6), clamp(0.2 + light * 1.2, 0.0, 1.0)) * ColorModulator;
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);

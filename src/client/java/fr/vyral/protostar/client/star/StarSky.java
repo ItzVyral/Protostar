@@ -1,10 +1,10 @@
 package fr.vyral.protostar.client.star;
 
-import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarTint;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
@@ -36,6 +36,10 @@ public final class StarSky {
 	private static final Vector3fc DANGER = new Vector3f(1, 0.3F, 0.18F);
 	/** Even white hot, a star gives a warm light. */
 	private static final int WHITE_HOT = 0xFFFFD890;
+	private static final int BLUE_HOT = 0xFFC4E0FF;
+	private static final int VIOLET_HOT = 0xFFDCD2FF;
+	/** What the beam of a pulsar adds to the night as it passes. */
+	private static final float BEAM_LIGHT = 0.3F;
 	private static final double WHOLE = 48;
 	private static final double REACH = 224;
 
@@ -93,7 +97,7 @@ public final class StarSky {
 			float arrived = arrived(star, gameTime, partialTick, distance);
 			float before = star.view().phase() == StarPhase.BURST ? LAST_DARK : BIRTH_DARK;
 			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
-			float own = near * arrived * show.light() * (star.view().asleep() ? 0.4F : 1);
+			float own = near * arrived * (show.light() + BEAM_LIGHT * PulsarBeams.passing(star, gameTime, partialTick, camera.pos)) * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
 				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
 				heat += show.heat() * own;
@@ -158,7 +162,7 @@ public final class StarSky {
 
 	/** The colour of the star, hardly paler: gold on the grass under a dwarf, embers under a protostar. */
 	private static Vector3f softened(StarShow show) {
-		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() - 0.03F), WHITE_HOT);
+		int heat = ARGB.linearLerp(show.glare(), StarTint.of(show.kind(), show.heat() - 0.03F), show.kind() == StarTint.GIANT ? BLUE_HOT : show.kind() == StarTint.PULSAR ? VIOLET_HOT : WHITE_HOT);
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
 		return color.lerp(new Vector3f(1, 1, 1), 0.12F);

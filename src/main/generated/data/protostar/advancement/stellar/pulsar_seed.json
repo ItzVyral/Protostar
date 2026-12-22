@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:stellar/hammer",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:pulsar_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.pulsar_seed.description"
+    },
+    "icon": {
+      "id": "protostar:pulsar_seed"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.pulsar_seed"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

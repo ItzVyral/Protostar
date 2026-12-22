@@ -38,6 +38,9 @@ public final class StarShake {
 			// The ground starts to tremble under a big one, long before the end.
 			float gone = star.view().asleep() ? 0 : age / StarBalance.ALARM_TICKS;
 			felt = 0.3F * gone * gone * (float) Math.min(1.6, StarFury.of(star.view()).scale());
+		} else if (star.view().phase() == StarPhase.TURNING) {
+			float since = age - StarShow.wave(star) - (float) distance / StarCues.SOUND_SPEED;
+			felt = since >= 0 ? 0.8F * (1 - StarShow.smooth(since, 0, 60)) : 0;
 		} else if (star.view().phase() == StarPhase.COLLAPSING) {
 			felt = age >= Collapse.TICKS - Collapse.HELD ? 0 : 0.25F + 0.75F * age / Collapse.TICKS;
 		} else if (star.view().phase() == StarPhase.BURST) {

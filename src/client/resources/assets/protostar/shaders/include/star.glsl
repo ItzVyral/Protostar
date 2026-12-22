@@ -15,6 +15,22 @@ const vec3 HEAT[8] = vec3[8](
     vec3(0.8667, 0.9529, 1.0000)
 );
 
+const vec3 BLUES[5] = vec3[5](
+    vec3(0.0784, 0.1412, 0.3608),
+    vec3(0.1412, 0.3137, 0.7843),
+    vec3(0.2980, 0.5765, 1.0000),
+    vec3(0.6039, 0.8157, 1.0000),
+    vec3(0.9412, 0.9804, 1.0000)
+);
+
+const vec3 VIOLETS[5] = vec3[5](
+    vec3(0.1686, 0.1294, 0.3451),
+    vec3(0.3569, 0.2706, 0.7686),
+    vec3(0.6157, 0.5255, 1.0000),
+    vec3(0.8627, 0.8235, 1.0000),
+    vec3(1.0000, 1.0000, 1.0000)
+);
+
 vec3 heatColor(float heat) {
     float position = clamp(heat, 0.0, 1.0) * 7.0;
     int index = min(int(position), 6);
@@ -24,6 +40,29 @@ vec3 heatColor(float heat) {
 // A colour of the palette, in clear steps like the textures of the game.
 vec3 heatStep(float heat) {
     return heatColor(floor(heat * 21.0 + 0.5) / 21.0);
+}
+
+// The heat and the kind of star travel in the same number: see StarMesh.
+float kindOf(float packed) {
+    return floor(packed * 0.5);
+}
+
+float heatOf(float packed) {
+    return packed - 2.0 * kindOf(packed);
+}
+
+// The colour of a star of any age: 0 for an ember or gold, 1 for a giant, 2 for a pulsar.
+vec3 starColor(float kind, float heat) {
+    if (kind < 0.5) {
+        return heatColor(heat);
+    }
+    float position = clamp(heat, 0.0, 1.0) * 4.0;
+    int index = min(int(position), 3);
+    return kind < 1.5 ? mix(BLUES[index], BLUES[index + 1], position - float(index)) : mix(VIOLETS[index], VIOLETS[index + 1], position - float(index));
+}
+
+vec3 starStep(float kind, float heat) {
+    return starColor(kind, floor(heat * 21.0 + 0.5) / 21.0);
 }
 
 vec3 hash3(vec3 cell) {

@@ -10,6 +10,7 @@ import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import java.util.HashMap;
 import java.util.Map;
@@ -108,6 +109,7 @@ public final class StarCues {
 				case ALARM -> alarm(star, tick, distance);
 				case COLLAPSING -> collapsing(star, tick);
 				case BURST -> burst(star, tick, distance);
+				case TURNING -> turning(star, tick);
 				default -> {
 				}
 			}
@@ -211,6 +213,38 @@ public final class StarCues {
 			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {
 				Minecraft.getInstance().getSoundManager().stop(null, source);
 			}
+		}
+	}
+
+	/** What a change sounds like: a breath held, then the blow of the new light. For a pulsar, the silence before it. */
+	private static void turning(ClientStar star, int tick) {
+		Vec3 middle = star.centre(Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime(), 0);
+		boolean pulsar = star.view().motion().next() == StarStage.PULSAR;
+		if (pulsar) {
+			if (tick == 40 || tick == 70) {
+				play(ModSounds.STAR_HEARTBEAT, middle, 8, tick == 40 ? 0.7F : 0.55F);
+			}
+			if (tick == StarShow.PULSAR_SILENCE) {
+				play(ModSounds.HUSH, middle, 9, 0.5F);
+				for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS}) {
+					Minecraft.getInstance().getSoundManager().stop(null, source);
+				}
+			}
+			if (tick == StarShow.PULSAR_FLASH) {
+				play(ModSounds.STAR_CRACK, middle, 10, 1.4F);
+				play(ModSounds.STAR_CHOIR, middle, 8, 1.5F);
+			}
+			if (tick > StarShow.PULSAR_FLASH + 20 && tick < StarBalance.TURNING_TICKS && tick % 24 == 0) {
+				play(ModSounds.STAR_NOTE, middle, 6, 0.7F + (tick - StarShow.PULSAR_FLASH) / 160F);
+			}
+			return;
+		}
+		if (tick >= StarShow.GIANT_BREATH && tick < StarShow.GIANT_WAVE && (tick - StarShow.GIANT_BREATH) % 30 == 0) {
+			play(ModSounds.STAR_FLOW, middle, 7, 0.5F + (tick - StarShow.GIANT_BREATH) / 260F);
+		}
+		if (tick == StarShow.GIANT_WAVE) {
+			play(ModSounds.STAR_BIRTH, middle, 12, 0.5F);
+			play(ModSounds.STAR_CHOIR, middle, 9, 0.5F);
 		}
 	}
 

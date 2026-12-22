@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/suit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "sail_opened"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.stellar.sail.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "protostar:sail_module"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.sail"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

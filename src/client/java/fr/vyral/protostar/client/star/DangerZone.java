@@ -66,13 +66,13 @@ final class DangerZone {
 		int size = (int) Math.ceil(star.danger());
 		for (int x = -size; x <= size; x++) {
 			for (int z = -size; z <= size; z++) {
-				double out = StarFury.outward(star.seed(), star.danger(), x, z);
+				double out = StarFury.outward(star, star.danger(), x, z);
 				if (out >= 1) {
 					continue;
 				}
 				int sides = 0;
 				for (Direction side : Direction.Plane.HORIZONTAL) {
-					sides |= StarFury.outward(star.seed(), star.danger(), x + side.getStepX(), z + side.getStepZ()) >= 1 ? 1 << side.get2DDataValue() : 0;
+					sides |= StarFury.outward(star, star.danger(), x + side.getStepX(), z + side.getStepZ()) >= 1 ? 1 << side.get2DDataValue() : 0;
 				}
 				int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX() + x, anchor.getZ() + z);
 				found.add(new Cell(anchor.getX() + x, top, anchor.getZ() + z, (float) out, sides));

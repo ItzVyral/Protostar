@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/giant_seed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "stage_blue_giant"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.giant.description"
+    },
+    "icon": {
+      "id": "minecraft:blue_ice"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.giant"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

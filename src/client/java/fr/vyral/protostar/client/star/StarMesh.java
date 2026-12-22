@@ -132,7 +132,7 @@ public final class StarMesh {
 		float height = ((0.26F + 0.42F * noise(seed, 7)) * grown + 0.16F * torn) * (1 - 0.13F * leaf);
 		float lean = (noise(seed, 8) - 0.5F) * 1.1F + (leaf - 1) * 0.42F;
 		StarLook.Turn now = look.turn();
-		StarLook torch = new StarLook(look.time(), look.heat(), look.strain(), seed + leaf * 137, torn, look.meal(), look.mealSide());
+		StarLook torch = new StarLook(look.time(), look.heat(), look.strain(), seed + leaf * 137, torn, look.meal(), look.mealSide(), look.kind());
 		// One curved sheet for all the arches, one inside the other: the shader draws their threads.
 		Vec3[][] sheet = new Vec3[FLAME_ROWS + 1][FLAME_STEPS + 1];
 		for (int row = 0; row <= FLAME_ROWS; row++) {
@@ -162,7 +162,7 @@ public final class StarMesh {
 
 	private static void corner(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, int color, float x, float y, float z, float a, float b, float c, float d) {
 		Vec3 meal = look.mealSide();
-		buffer.addVertex(pose, x, y, z).setColor(color).setUv(a, b).setUv1(Math.round(look.heat() * 1_000), Math.round(look.strain() * 1_000))
+		buffer.addVertex(pose, x, y, z).setColor(color).setUv(a, b).setUv1(Math.round(look.heat() * 1_000) + 2_000 * look.kind(), Math.round(look.strain() * 1_000))
 				.setUv2(look.seedShort(), Math.round(look.glare() * 1_000)).setUv3(c, d).setNormal((float) meal.x, (float) meal.y, (float) meal.z).setLineWidth(look.time());
 	}
 

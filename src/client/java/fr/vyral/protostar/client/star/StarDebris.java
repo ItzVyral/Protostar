@@ -148,7 +148,7 @@ public final class StarDebris {
 		for (int x = (int) -size; x <= size; x++) {
 			for (int z = (int) -size; z <= size; z++) {
 				double away = Math.sqrt(x * x + z * z);
-				if (away > size || away < 2 || random.nextDouble() > kept || inside > 0 && StarFury.outward(star.seed(), inside, x, z) < 1.02) {
+				if (away > size || away < 2 || random.nextDouble() > kept || inside > 0 && StarFury.outward(star, inside, x, z) < 1.02) {
 					continue;
 				}
 				BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, star.anchor().offset(x, 0, z)).below();
@@ -190,7 +190,8 @@ public final class StarDebris {
 		for (Climber climber : CLIMBERS) {
 			float t = (climber.age + partialTick) / CLIMB_TICKS;
 			Vec3 from = Vec3.atBottomCenterOf(climber.anchor).add(0, 0.8, 0);
-			Vec3 place = from.lerp(StarView.centre(climber.anchor), t * t * (3 - 2 * t)).subtract(camera);
+			ClientStar star = ClientStars.at(climber.anchor);
+			Vec3 place = from.lerp(star == null ? StarView.centre(climber.anchor) : star.view().centre(), t * t * (3 - 2 * t)).subtract(camera);
 			pose.pushPose();
 			pose.translate(place.x, place.y, place.z);
 			pose.rotateDegrees(Axis.YP, (climber.age + partialTick) * 14);
@@ -214,7 +215,7 @@ public final class StarDebris {
 			return;
 		}
 		boolean back = star.view().phase() == StarPhase.BURST;
-		if (back && StarFury.outward(star.view().seed(), Math.max(0.1, star.view().danger()), flyer.pos.getX() - flyer.anchor.getX(), flyer.pos.getZ() - flyer.anchor.getZ()) < 1) {
+		if (back && StarFury.outward(star.view(), Math.max(0.1, star.view().danger()), flyer.pos.getX() - flyer.anchor.getX(), flyer.pos.getZ() - flyer.anchor.getZ()) < 1) {
 			// Its place is a hole now: it went with the fire.
 			return;
 		}
@@ -223,7 +224,7 @@ public final class StarDebris {
 			return;
 		}
 		Vec3 home = Vec3.atCenterOf(flyer.pos);
-		Vec3 middle = StarView.centre(flyer.anchor);
+		Vec3 middle = star.view().centre();
 		// It resists, gives in, then turns around the star before it disappears.
 		float rise = t * t;
 		float turn = rise * 2.2F * (flyer.delay % 2 == 0 ? 1 : -1);

@@ -1,0 +1,245 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:star_ampoule",
+      "name": "drop",
+      "parents": [],
+      "x": 109,
+      "y": 133
+    },
+    {
+      "goal": false,
+      "icon": "protostar:star_forge",
+      "name": "forge",
+      "parents": [
+        "drop"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:star_forge",
+        "rows": [
+          [
+            "protostar:magnet",
+            "protostar:chamber_glass",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:diamond",
+            "minecraft:netherite_scrap",
+            "minecraft:diamond"
+          ],
+          [
+            "protostar:machine_casing",
+            "protostar:copper_coil",
+            "protostar:machine_casing"
+          ]
+        ]
+      },
+      "x": 72,
+      "y": 120
+    },
+    {
+      "goal": false,
+      "icon": "protostar:star_steel",
+      "name": "steel",
+      "parents": [
+        "forge"
+      ],
+      "recipe": {
+        "count": 2,
+        "laps": 3,
+        "result": "protostar:star_steel",
+        "rows": [
+          [
+            "minecraft:netherite_scrap",
+            "minecraft:iron_ingot 4"
+          ],
+          [
+            "protostar:star_ampoule",
+            ""
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 104
+    },
+    {
+      "goal": false,
+      "icon": "protostar:stellar_chestplate",
+      "name": "suit",
+      "parents": [
+        "steel"
+      ],
+      "recipe": {
+        "count": 1,
+        "laps": 4,
+        "result": "protostar:stellar_chestplate",
+        "rows": [
+          [
+            "minecraft:diamond_chestplate",
+            "protostar:star_steel 5"
+          ],
+          [
+            "protostar:star_ampoule",
+            ""
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 75
+    },
+    {
+      "goal": true,
+      "icon": "protostar:sail_module",
+      "name": "sail",
+      "parents": [
+        "suit"
+      ],
+      "recipe": {
+        "count": 1,
+        "laps": 4,
+        "result": "protostar:sail_module",
+        "rows": [
+          [
+            "minecraft:elytra",
+            "minecraft:phantom_membrane 4"
+          ],
+          [
+            "protostar:star_steel 2",
+            ""
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 18
+    },
+    {
+      "goal": false,
+      "icon": "protostar:giant_seed",
+      "name": "giant_seed",
+      "parents": [
+        "forge"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:giant_seed",
+        "rows": [
+          [
+            "protostar:plasma_ampoule",
+            "minecraft:dragon_breath",
+            "protostar:plasma_ampoule"
+          ],
+          [
+            "minecraft:dragon_breath",
+            "minecraft:end_crystal",
+            "minecraft:dragon_breath"
+          ],
+          [
+            "protostar:plasma_ampoule",
+            "minecraft:dragon_breath",
+            "protostar:plasma_ampoule"
+          ]
+        ]
+      },
+      "x": 40,
+      "y": 98
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:blue_ice",
+      "name": "giant",
+      "parents": [
+        "giant_seed"
+      ],
+      "x": 24,
+      "y": 62
+    },
+    {
+      "goal": false,
+      "icon": "protostar:empty_ampoule",
+      "name": "harvest",
+      "parents": [
+        "giant"
+      ],
+      "x": 44,
+      "y": 26
+    },
+    {
+      "goal": false,
+      "icon": "protostar:orbital_hammer",
+      "name": "hammer",
+      "parents": [
+        "steel"
+      ],
+      "recipe": {
+        "count": 1,
+        "laps": 5,
+        "result": "protostar:orbital_hammer",
+        "rows": [
+          [
+            "protostar:star_steel 6",
+            "minecraft:end_crystal"
+          ],
+          [
+            "minecraft:breeze_rod 2",
+            "protostar:star_ampoule 2"
+          ]
+        ]
+      },
+      "x": 146,
+      "y": 120
+    },
+    {
+      "goal": false,
+      "icon": "protostar:pulsar_seed",
+      "name": "pulsar_seed",
+      "parents": [
+        "hammer"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:pulsar_seed",
+        "rows": [
+          [
+            "protostar:magnet",
+            "minecraft:echo_shard",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:echo_shard",
+            "minecraft:netherite_ingot",
+            "minecraft:echo_shard"
+          ],
+          [
+            "protostar:magnet",
+            "minecraft:echo_shard",
+            "protostar:magnet"
+          ]
+        ]
+      },
+      "x": 178,
+      "y": 98
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:end_rod",
+      "name": "pulsar",
+      "parents": [
+        "pulsar_seed"
+      ],
+      "x": 194,
+      "y": 62
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:note_block",
+      "name": "chord",
+      "parents": [
+        "pulsar"
+      ],
+      "x": 174,
+      "y": 26
+    }
+  ]
+}

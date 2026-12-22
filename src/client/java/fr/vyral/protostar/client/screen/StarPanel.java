@@ -1,6 +1,5 @@
 package fr.vyral.protostar.client.screen;
 
-import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.StarAdvice;
@@ -9,9 +8,11 @@ import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
+import fr.vyral.protostar.star.Rhythm;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarTint;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
@@ -93,7 +94,8 @@ final class StarPanel {
 
 	private static boolean alight(MachineView view) {
 		StarPhase phase = phase(view);
-		return phase != null && phase.alight();
+		// While it changes, its three values are still what everybody looks at.
+		return phase != null && (phase.alight() || phase == StarPhase.TURNING);
 	}
 
 	// ---- Drawing
@@ -209,18 +211,29 @@ final class StarPanel {
 		return stock == 3 ? dial(view, StarAnchorBlockEntity.DIAL_AMPOULES) / 8F : dial(view, StarAnchorBlockEntity.DIAL_READY + stock) / 1_000F;
 	}
 
+	private static StarStage stage(MachineView view) {
+		return StarStage.values()[Math.min(dial(view, StarAnchorBlockEntity.DIAL_STAGE), StarStage.values().length - 1)];
+	}
+
 	private void drawGauges(GuiGraphicsExtractor graphics, MachineView view) {
 		shownMass += (dial(view, StarAnchorBlockEntity.DIAL_MASS) / 1_000F - shownMass) * 0.25F;
-		shownKelvin += ((float) (dial(view, StarAnchorBlockEntity.DIAL_KELVIN) / StarBalance.HOTTEST) - shownKelvin) * 0.25F;
+		shownKelvin += (stage(view).heat(dial(view, StarAnchorBlockEntity.DIAL_KELVIN)) - shownKelvin) * 0.25F;
 		shownStability += (dial(view, StarAnchorBlockEntity.DIAL_STABILITY) / 1_000F - shownStability) * 0.25F;
 		for (int gauge = 0; gauge < GAUGES_Y.length; gauge++) {
 			icon(graphics, GAUGE_ICONS[gauge], ICON_X, GAUGES_Y[gauge] + 1);
 		}
 		bar(graphics, GAUGES_Y[0], shownMass, x -> MASS);
 		needle(graphics, GAUGES_Y[0], dial(view, StarAnchorBlockEntity.DIAL_SETTLED_MASS) / 100F);
-		bar(graphics, GAUGES_Y[1], shownKelvin, x -> HeatColor.of(x));
-		mark(graphics, GAUGES_Y[1], (float) (StarBalance.DWARF_KELVIN / StarBalance.HOTTEST));
-		needle(graphics, GAUGES_Y[1], (float) (dial(view, StarAnchorBlockEntity.DIAL_SETTLED_KELVIN) / StarBalance.HOTTEST));
+		StarStage stage = stage(view);
+		bar(graphics, GAUGES_Y[1], shownKelvin, x -> StarTint.of(stage.tint(), x));
+		if (stage != StarStage.PULSAR) {
+			mark(graphics, GAUGES_Y[1], stage.heat(stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_KELVIN : StarBalance.DWARF_KELVIN));
+			needle(graphics, GAUGES_Y[1], stage.heat(dial(view, StarAnchorBlockEntity.DIAL_SETTLED_KELVIN)));
+		}
+		if (stage.ordinal() > StarStage.YELLOW_DWARF.ordinal()) {
+			// Under this mark, it is only a dwarf again.
+			mark(graphics, GAUGES_Y[0], (float) (stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_MASS : StarBalance.PULSAR_LEAST_MASS) / 100);
+		}
 		boolean danger = shownStability < 0.25F && Util.getMillis() / 300 % 2 == 0;
 		bar(graphics, GAUGES_Y[2], shownStability, x -> danger ? 0xFFFF6A3D : Theme.MAGNETISM);
 		mark(graphics, GAUGES_Y[2], (float) StarBalance.RESCUED);
@@ -319,7 +332,12 @@ final class StarPanel {
 			}
 		} else if (overRow(mouseX, mouseY, VALVE_Y, SLIDER_WIDTH, SLIDER_HEIGHT)) {
 			int valve = dial(view, StarAnchorBlockEntity.DIAL_VALVE);
-			lines.add(Component.translatable("gui.protostar.valve", valve, Math.round(StarBalance.hydrogenUse(valve))));
+			if (alight(view) && stage(view) == StarStage.PULSAR) {
+				lines.add(Component.translatable("gui.protostar.valve.pulsar", valve));
+				hint(lines, Component.translatable("gui.protostar.valve.pulsar.hint", Rhythm.period(valve)));
+				return;
+			}
+			lines.add(Component.translatable("gui.protostar.valve", valve, Math.round(StarBalance.hydrogenUse(stage(view), valve))));
 			hint(lines, Component.translatable("gui.protostar.valve.hint", dial(view, StarAnchorBlockEntity.DIAL_SETTLED_MASS)));
 		} else if (overRow(mouseX, mouseY, SQUEEZE_Y, SLIDER_WIDTH, SLIDER_HEIGHT)) {
 			int squeeze = dial(view, StarAnchorBlockEntity.DIAL_SQUEEZE);
@@ -348,11 +366,14 @@ final class StarPanel {
 		if (star != null && !star.view().name().isEmpty()) {
 			lines.add(Component.literal(star.view().name()).withStyle(ChatFormatting.GOLD));
 		}
-		StarStage stage = StarStage.values()[Math.min(dial(view, StarAnchorBlockEntity.DIAL_STAGE), StarStage.values().length - 1)];
+		StarStage stage = stage(view);
 		lines.add(Component.translatable(stage.translationKey()));
 		lines.add(Component.translatable("gui.protostar.star_light", Theme.number(dial(view, StarAnchorBlockEntity.DIAL_LIGHT))).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("gui.protostar.star_field", Theme.number(dial(view, StarAnchorBlockEntity.DIAL_FIELD))).withStyle(ChatFormatting.GRAY));
-		hint(lines, Component.translatable(stage == StarStage.PROTOSTAR ? "gui.protostar.next_stage.protostar" : "gui.protostar.next_stage.yellow_dwarf"));
+		if (stage == StarStage.PULSAR) {
+			lines.add(Component.translatable("gui.protostar.pulse_period", Rhythm.period(star == null ? 0 : star.view().motion().spin())).withStyle(ChatFormatting.GRAY));
+		}
+		hint(lines, Component.translatable("gui.protostar.next_stage." + stage.id()));
 	}
 
 	private static void explainGauges(List<Component> lines, MachineView view, double mouseX, double mouseY) {

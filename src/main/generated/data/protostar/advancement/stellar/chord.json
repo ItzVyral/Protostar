@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/pulsar",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "chord"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.chord.description"
+    },
+    "icon": {
+      "id": "minecraft:note_block"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.chord"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

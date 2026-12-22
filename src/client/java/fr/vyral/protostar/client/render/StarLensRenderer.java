@@ -5,8 +5,13 @@ import com.mojang.math.Axis;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.LightBeams;
+import fr.vyral.protostar.client.star.StarCues;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
+import fr.vyral.protostar.star.Rhythm;
+import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarTint;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -26,6 +31,7 @@ import org.jspecify.annotations.Nullable;
 public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlockEntity, StarLensRenderer.State> {
 	/** The middle of the eye, in pixels. */
 	private static final float EYE = 10;
+	private static final int FLASH = 9;
 
 	public static final class State extends BlockEntityRenderState {
 		private Vec3 eye = Vec3.ZERO;
@@ -34,6 +40,10 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 		private float heat;
 		private float glow;
 		private float time;
+		/** The flash of the beam of a pulsar as it passes, and whether the lens was ready for it. */
+		private float flash;
+		private boolean caught;
+		private int tint;
 	}
 
 	public StarLensRenderer(BlockEntityRendererProvider.Context context) {
@@ -63,6 +73,15 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 		ClientStar star = beams.star() == null ? null : ClientStars.at(beams.star());
 		boolean shining = star != null && star.view().phase().alight() && !star.view().asleep();
 		Vec3 middle = shining ? star.view().centre() : null;
+		state.flash = 0;
+		state.tint = shining ? star.view().tint() : StarTint.HEAT;
+		if (shining && star.view().stage() == StarStage.PULSAR) {
+			int period = star.view().period();
+			long time = lens.getLevel().getGameTime();
+			int since = Math.floorMod(-Rhythm.untilPass(time, star.view().motion().beat(), period, Rhythm.bearing(beams.star(), lens.getBlockPos())), period);
+			state.flash = since < FLASH ? 1 - (since + partialTick) / (FLASH + 1) : 0;
+			state.caught = lens.visual().status() == MachineStatus.PULSE_CAUGHT;
+		}
 		state.star = middle == null ? null : middle.add(state.eye.subtract(middle).normalize().scale(star.view().radius()));
 		state.heat = shining ? star.view().heat() : 0.6F;
 		BlockPos target = beams.target();
@@ -74,9 +93,16 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		eye(state, pose, collector);
-		int color = HeatColor.of(state.heat - 0.03F);
+		int color = StarTint.of(state.tint, state.heat - 0.03F);
 		// The light arrives thin, and leaves gathered.
-		if (state.star != null && inSight(camera, state.star, state.eye)) {
+		if (state.flash > 0) {
+			Vec3 seen = state.eye.subtract(camera.pos);
+			int light = state.caught ? 0xFFF1ECFF : StarTint.of(StarTint.PULSAR, 0.4F);
+			float strength = state.flash * (state.caught ? 0.95F : 0.35F) * (StarCues.flashesAllowed() ? 1 : 0.5F);
+			collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> StellarLight.glow(matrix, buffer, seen, state.caught ? 1.7 : 0.8, light, strength));
+		}
+		// The light of a pulsar comes in one blow: nothing links them in between.
+		if (state.star != null && state.tint != StarTint.PULSAR && inSight(camera, state.star, state.eye)) {
 			LightBeams.beam(collector, camera.pos, state.star, state.eye, 0.05F, color, 0.22F, state.time);
 		}
 		if (state.target != null && state.glow > 0.01F && inSight(camera, state.eye, state.target)) {
@@ -120,7 +146,7 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 			}
 			Shapes3D.box(matrix, buffer, winding, 5.5F, 5.5F, 5, 10.5F, 10.5F, 6.75F, light, -1);
 		});
-		int tint = ARGB.linearLerp(Math.clamp(state.glow, 0F, 1F), 0xFFC9D3E0, HeatColor.of(state.heat + 0.15F));
+		int tint = ARGB.linearLerp(Math.clamp(state.glow, 0F, 1F), 0xFFC9D3E0, StarTint.of(state.tint, state.heat + 0.15F));
 		int shine = state.glow > 0.02F ? LightCoordsUtil.FULL_BRIGHT : light;
 		collector.submitCustomGeometry(pose, Shapes3D.cutout(), (matrix, buffer) -> Shapes3D.box(matrix, buffer, glass, 3.5F, 3.5F, 7, 12.5F, 12.5F, 8.75F, shine, tint));
 		pose.popPose();

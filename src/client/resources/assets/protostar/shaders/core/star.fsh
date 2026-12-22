@@ -39,7 +39,8 @@ vec3 turn(vec3 v, float angle, float tilt) {
 }
 
 void main() {
-    float heat = look.x;
+    float kind = kindOf(look.x);
+    float heat = heatOf(look.x);
     float strain = look.y;
     float seed = look.z * 100.0;
     float glare = look.w;
@@ -60,10 +61,25 @@ void main() {
     vec3 swirl = vec3(clouds(surface * 1.7 + drift), clouds(surface * 1.7 - drift.yzx), clouds(surface * 1.7 + drift.zxy));
 
     // An ember has a crust, a golden star only has grains and a few spots.
-    float ember = 1.0 - smoothstep(0.34, 0.54, heat);
+    float ember = kind < 0.5 ? 1.0 - smoothstep(0.34, 0.54, heat) : 0.0;
     float level = heat;
 
-    if (ember < 1.0) {
+    if (kind > 1.5) {
+        // Smooth as a pearl, with a shiver, and two poles where its light escapes.
+        vec3 axis = turn(normalize(mealSide + vec3(0.0, 0.0001, 0.0)), spin, tilt);
+        float pole = abs(dot(surface, axis));
+        level = 0.97 + 0.12 * clouds(surface * 3.6 + drift * 1.4) - 0.5 * smoothstep(0.7, 0.9, pole) + 0.75 * smoothstep(0.93, 0.98, pole);
+    } else if (kind > 0.5) {
+        // Winds that shear huge cells into bands, and lightnings of white between them.
+        float swing = 0.75 * sin(surface.y * 4.6 + loop * 5.0 + seed) + 0.35 * sin(surface.y * 9.7 - loop * 7.0);
+        vec3 blown = surface;
+        blown.xz = mat2(cos(swing), sin(swing), -sin(swing), cos(swing)) * blown.xz;
+        vec3 cell = cells(blown * vec3(2.5, 3.9, 2.5) + swirl * 0.75 + drift * 0.2, time * 0.8);
+        float band = valueNoise(vec3(surface.y * 7.0 + swirl.x * 1.6, seed, 3.0 * sin(loop * 2.0)));
+        float vein = 1.0 - smoothstep(0.05, 0.2, cell.y);
+        level += 0.3 * (0.52 - cell.x) + 0.24 * (band - 0.5) + 0.2 * clouds(deep * 1.7 + swirl * 0.9 + drift * 0.7) + vein * (0.1 + 0.22 * strain) - 0.03;
+        level -= 0.3 * pow(1.0 - facing, 1.6);
+    } else if (ember < 1.0) {
         vec3 grain = cells(surface * 6.5 + swirl * 0.9 + drift * 0.15, time * 0.55);
         float wide = clouds(deep * 2.3 + swirl * 0.7 + drift * 0.6);
         float golden = 0.15 * (0.55 - grain.x) + 0.05 * step(0.13, grain.y) - 0.04 + wide * 0.19;
@@ -83,11 +99,11 @@ void main() {
     }
 
     // The edge of a ball of gas is darker and redder: that is what makes it round.
-    level -= 0.24 * pow(1.0 - facing, 2.2);
+    level -= (kind > 1.5 ? 0.12 : 0.24) * pow(1.0 - facing, 2.2);
     // Slipping away, it flickers in patches.
     level += strain * 0.12 * sin(time * 9.0 + swirl.x * 9.0) * step(0.1, swirl.y);
 
-    vec3 color = heatStep(level);
+    vec3 color = starStep(kind, level);
     // The trace of the last meal spreads from the side where it came in.
     float reach = dot(surface, turn(normalize(mealSide + vec3(0.0, 0.0001, 0.0)), spin, tilt)) + swirl.z * 0.25;
     float edge = mix(1.05, 0.5, mealColor.a);

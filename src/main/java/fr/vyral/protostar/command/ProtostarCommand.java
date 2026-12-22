@@ -13,8 +13,8 @@ import java.util.Collection;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ProtostarCommand {
 	private static final SimpleCommandExceptionType NOT_A_MACHINE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_machine"));
 	private static final SimpleCommandExceptionType NOT_A_CHAMBER = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_chamber"));
-	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma", "ignition"};
+	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma", "ignition", "stellar"};
 
 	private ProtostarCommand() {
 	}

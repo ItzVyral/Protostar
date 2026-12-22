@@ -35,7 +35,8 @@ record Constellation(String name, List<Star> stars) {
 		}
 	}
 
-	record Recipe(List<List<ItemStack>> rows, ItemStack result) {
+	/** @param laps the turns around a star, for what comes out of a stellar forge. 0 for the crafting table */
+	record Recipe(List<List<ItemStack>> rows, ItemStack result, int laps) {
 	}
 
 	static Constellation load(String name) {
@@ -60,10 +61,16 @@ record Constellation(String name, List<Star> stars) {
 		List<List<ItemStack>> rows = new ArrayList<>();
 		for (JsonElement row : json.getAsJsonArray("rows")) {
 			List<ItemStack> cells = new ArrayList<>();
-			((JsonArray) row).forEach(cell -> cells.add(stack(cell.getAsString(), 1)));
+			((JsonArray) row).forEach(cell -> cells.add(cell(cell.getAsString())));
 			rows.add(cells);
 		}
-		return new Recipe(rows, stack(json.get("result").getAsString(), json.get("count").getAsInt()));
+		return new Recipe(rows, stack(json.get("result").getAsString(), json.get("count").getAsInt()), json.has("laps") ? json.get("laps").getAsInt() : 0);
+	}
+
+	/** An item, with its number after a space when there are several. */
+	private static ItemStack cell(String text) {
+		String[] parts = text.split(" ");
+		return stack(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : 1);
 	}
 
 	private static ItemStack stack(String id, int count) {

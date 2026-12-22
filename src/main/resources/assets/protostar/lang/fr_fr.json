@@ -891,5 +891,7 @@
 	"star.protostar.stellar.hammer.description": "Forge le marteau orbital et vise une colline. Loin de chez toi, de préférence.",
 
 	"status.protostar.beam_wasted": "Lumière perdue : %s %%",
-	"status.protostar.beam_wasted.hint": "Ajoute des lentilles autour de lui, ou ralentis-le avec la vanne."
+	"status.protostar.beam_wasted.hint": "Ajoute des lentilles autour de lui, ou ralentis-le avec la vanne.",
+
+	"screen.protostar.observatory.forge": "Forge : %s tours"
 }

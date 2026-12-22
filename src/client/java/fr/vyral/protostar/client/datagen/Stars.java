@@ -1,8 +1,10 @@
 package fr.vyral.protostar.client.datagen;
 
+import fr.vyral.protostar.gadget.SuitModule;
 import fr.vyral.protostar.machine.UpgradeType;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.star.StarSeed;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.Item;
@@ -116,11 +118,30 @@ final class Stars {
 		return new Star("ignition", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw a bird with its wings open: the armour is its body, the giant and the pulsar carry it. */
+	static final List<Star> STELLAR = List.of(
+			stellar("drop", 109, 133, ModItems.STAR_AMPOULE, "drop_bottled", false, null),
+			stellar("forge", 72, 120, ModBlocks.STAR_FORGE, null, false, "star_forge", "drop"),
+			stellar("steel", 109, 104, ModItems.STAR_STEEL, "steel_forged", false, "star_steel", "forge"),
+			stellar("suit", 109, 75, ModItems.STELLAR_CHESTPLATE, null, false, "stellar_chestplate", "steel"),
+			stellar("sail", 109, 18, ModItems.SUIT_MODULES.get(SuitModule.SAIL), "sail_opened", true, "sail_module", "suit"),
+			stellar("giant_seed", 40, 98, ModItems.SEEDS.get(StarSeed.GIANT), null, false, "giant_seed", "forge"),
+			stellar("giant", 24, 62, Items.BLUE_ICE, "stage_blue_giant", false, null, "giant_seed"),
+			stellar("harvest", 44, 26, ModItems.EMPTY_AMPOULE, "drop_harvested", false, null, "giant"),
+			stellar("hammer", 146, 120, ModItems.ORBITAL_HAMMER, "hammer_struck", false, "orbital_hammer", "steel"),
+			stellar("pulsar_seed", 178, 98, ModItems.SEEDS.get(StarSeed.PULSAR), null, false, "pulsar_seed", "hammer"),
+			stellar("pulsar", 194, 62, Items.END_ROD, "stage_pulsar", false, null, "pulsar_seed"),
+			stellar("chord", 174, 26, Items.NOTE_BLOCK, "chord", false, null, "pulsar"));
+
+	private static Star stellar(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("stellar", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR);
 	}
 
 	/** The stars whose page shows the plan of a multiblock, and its name. */

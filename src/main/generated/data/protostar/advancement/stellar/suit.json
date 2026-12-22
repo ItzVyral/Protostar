@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:stellar/steel",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:stellar_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.suit.description"
+    },
+    "icon": {
+      "id": "protostar:stellar_chestplate"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.suit"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

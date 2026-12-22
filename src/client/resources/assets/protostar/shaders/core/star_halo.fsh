@@ -24,7 +24,8 @@ vec4 calculateFinalColor(vec4 color) {
 }
 
 void main() {
-    float heat = look.x;
+    float kind = kindOf(look.x);
+    float heat = heatOf(look.x);
     float strain = look.y;
     float seed = look.z * 100.0;
     float glare = look.w;
@@ -49,6 +50,9 @@ void main() {
 
     // White at the edge, then golden, then red: a pale light would only look grey against the night.
     vec3 tint = mix(heatColor(heat + 0.06), heatColor(min(heat - 0.1, 0.5)), smoothstep(0.0, 0.16, out01));
+    if (kind > 0.5) {
+        tint = mix(starColor(kind, heat + 0.12), starColor(kind, kind > 1.5 ? 0.42 : 0.34), smoothstep(0.0, 0.2, out01));
+    }
     tint = mix(tint, vec3(0.616, 0.525, 1.0), mealColor.b);
     vec4 color = vec4(mix(tint, vec3(1.0), glare * 0.7), clamp(light * mealColor.a, 0.0, 1.0)) * ColorModulator;
     if (color.a < 0.004) {

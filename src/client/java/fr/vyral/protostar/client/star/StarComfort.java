@@ -45,6 +45,6 @@ public final class StarComfort {
 
 	/** The star itself, less white and with a glow that opens slowly. */
 	static StarShow calm(StarShow show) {
-		return new StarShow(show.radius(), show.heat(), show.strain(), show.glare() * 0.35F, Math.min(1.15F, show.halo()), show.violet(), show.beams(), show.light(), show.dark());
+		return new StarShow(show.radius(), show.heat(), show.strain(), show.glare() * 0.35F, Math.min(1.15F, show.halo()), show.violet(), show.beams(), show.light(), show.dark(), show.kind());
 	}
 }

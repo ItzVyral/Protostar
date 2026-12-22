@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:stellar/drop",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:star_forge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.forge.description"
+    },
+    "icon": {
+      "id": "protostar:star_forge"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.forge"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -891,5 +891,7 @@
 	"star.protostar.stellar.hammer.description": "Forge the orbital hammer and aim at a hill. Preferably far from home.",
 
 	"status.protostar.beam_wasted": "Light lost: %s%%",
-	"status.protostar.beam_wasted.hint": "Add lenses around it, or slow it down with the valve."
+	"status.protostar.beam_wasted.hint": "Add lenses around it, or slow it down with the valve.",
+
+	"screen.protostar.observatory.forge": "Forge: %s laps"
 }

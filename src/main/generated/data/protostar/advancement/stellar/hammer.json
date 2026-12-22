@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/steel",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hammer_struck"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.stellar.hammer.description"
+    },
+    "icon": {
+      "id": "protostar:orbital_hammer"
+    },
+    "title": {
+      "translate": "star.protostar.stellar.hammer"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -27,7 +27,7 @@ public final class StarPicture extends PictureInPictureRenderer<StarPicture.Stat
 	/** The look of a star that the player knows, wherever it is. */
 	public static StarLook look(StarView star) {
 		float seconds = Util.getMillis() % (long) (StarLook.LOOP * 1_000) / 1_000F;
-		return new StarLook(seconds, star.heat(), Math.clamp((0.35F - star.stability()) / 0.35F, 0F, 1F), star.seed(), 0, 0, Vec3.ZERO);
+		return new StarLook(seconds, star.heat(), Math.clamp((0.35F - star.stability()) / 0.35F, 0F, 1F), star.seed(), 0, 0, Vec3.ZERO, star.tint());
 	}
 
 	@Override
