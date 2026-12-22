@@ -1,0 +1,52 @@
+package fr.vyral.protostar.client.star;
+
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.Collapse;
+import fr.vyral.protostar.star.Ignition;
+import fr.vyral.protostar.star.StarPhase;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
+
+/** The ground that trembles. Only the picture moves: where the player aims does not change. */
+final class StarShake {
+	private static final float MOST_DEGREES = 0.6F;
+	private static final double FELT = 128;
+	private static float strength;
+
+	private StarShake() {
+	}
+
+	static void feel(ClientStar star, StarShow show, long gameTime, float partialTick, CameraRenderState camera) {
+		double distance = star.view().centre().distanceTo(camera.pos);
+		if (distance > FELT) {
+			return;
+		}
+		float age = star.age(gameTime, partialTick);
+		float felt = 0;
+		if (star.view().phase() == StarPhase.IGNITING) {
+			felt = age >= Ignition.SILENCE ? 0 : 0.3F * StarShow.smooth(age, Ignition.CONVERGENCE, Ignition.SILENCE);
+		} else if (star.view().phase() == StarPhase.COLLAPSING) {
+			felt = 0.25F + 0.5F * age / Collapse.TICKS;
+		} else if (star.view().phase() == StarPhase.BURST) {
+			felt = 1 - StarShow.smooth(age, 0, Collapse.BURST_TICKS);
+		} else {
+			// The shock of the birth arrives with its noise.
+			float since = star.sinceBirth(gameTime, partialTick) - (float) distance / StarCues.SOUND_SPEED;
+			if (since >= 0) {
+				felt = 1 - StarShow.smooth(since, 0, 70);
+			}
+		}
+		strength = Math.max(strength, felt * (float) (1 - 0.6 * distance / FELT));
+	}
+
+	static void apply(CameraRenderState camera, float time) {
+		float degrees = strength * MOST_DEGREES * ProtostarConfig.get().shakes();
+		strength = 0;
+		if (degrees <= 0.001F || !ProtostarConfig.get().animations()) {
+			return;
+		}
+		float x = Mth.sin(time * 2.9F) * 0.6F + Mth.sin(time * 4.7F + 1) * 0.4F;
+		float z = Mth.sin(time * 3.7F + 2) * 0.6F + Mth.sin(time * 5.3F) * 0.4F;
+		camera.viewRotationMatrix.rotateLocalX(x * degrees * Mth.DEG_TO_RAD).rotateLocalZ(z * degrees * Mth.DEG_TO_RAD);
+	}
+}

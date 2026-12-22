@@ -1,0 +1,131 @@
+package fr.vyral.protostar.client.star;
+
+import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.StarPhase;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.minecraft.client.renderer.LightmapRenderStateExtractor;
+import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.material.FogType;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
+
+/**
+ * The light of a star on the whole landscape. The game multiplies everything that sees the sky by one colour, that of the
+ * sun or of the moon: here it becomes that of the star. The caves stay dark, and no chunk is drawn again.
+ */
+public final class StarSky {
+	private static final float NIGHT_LIGHT = 0.24F;
+	/** What a star gives to the night. Daylight is 1. */
+	private static final float STAR_LIGHT = 0.88F;
+	private static final double WHOLE = 48;
+	private static final double REACH = 224;
+
+	/** What the game had chosen, before the star. */
+	private static float skyFactor = 1;
+	private static float blockFactor = 1.4F;
+	private static Vector3fc skyLight = LightmapRenderStateExtractor.WHITE;
+	private static Vector3fc ambient = LightmapRenderStateExtractor.WHITE;
+	private static boolean changed;
+
+	private StarSky() {
+	}
+
+	public static void initialize() {
+		LevelExtractionEvents.END_EXTRACTION.register(StarSky::shine);
+	}
+
+	/** 1 in the middle of the night, 0 by day. */
+	static float night() {
+		return Math.clamp((1 - skyFactor) / (1 - NIGHT_LIGHT), 0F, 1F);
+	}
+
+	private static void shine(LevelExtractionContext context) {
+		LightmapRenderState lightmap = context.gameRenderer().gameRenderState().lightmapRenderState;
+		if (lightmap.needsUpdate) {
+			skyFactor = lightmap.skyFactor;
+			blockFactor = lightmap.blockFactor;
+			skyLight = lightmap.skyLightColor;
+			ambient = lightmap.ambientColor;
+		}
+		CameraRenderState camera = context.levelState().cameraRenderState;
+		float partialTick = context.levelState().worldPartialTicks;
+		long gameTime = context.level().getGameTime();
+		float weight = 0;
+		float dark = 0;
+		Vector3f color = new Vector3f();
+		boolean playing = false;
+		for (ClientStar star : ClientStars.all()) {
+			float near = 1 - StarShow.smooth((float) star.view().centre().distanceTo(camera.pos), (float) WHOLE, (float) REACH);
+			if (near <= 0) {
+				continue;
+			}
+			StarShow show = StarShow.of(star, gameTime, partialTick);
+			playing |= show.dark() > 0 || show.light() != 1 || star.view().phase() != StarPhase.BURNING;
+			dark = Math.max(dark, show.dark() * near);
+			// A bigger star lights better.
+			float own = near * show.light() * Math.clamp(show.radius() / 3, 0F, 1.15F) * (star.view().asleep() ? 0.4F : 1);
+			if (own > 0) {
+				color.add(softened(show).mul(own));
+				weight += own;
+			}
+			StarShake.feel(star, show, gameTime, partialTick, camera);
+		}
+		StarShake.apply(camera, context.levelState().gameTime + partialTick);
+		weight *= ProtostarConfig.get().starLight();
+		boolean touched = weight > 0.001F || dark > 0.001F;
+		if (!touched && !changed) {
+			return;
+		}
+		if (playing || changed && !touched) {
+			// The game only looks at its light once per tick: a flash needs better.
+			lightmap.needsUpdate = true;
+		}
+		changed = touched;
+		if (weight > 0) {
+			color.div(weight / Math.max(1.0E-4F, ProtostarConfig.get().starLight()));
+		}
+		float shown = Math.min(1, weight) * Mth.lerp(night(), 0.2F, 1);
+		float over = Math.max(0, weight - 1) * 0.35F;
+		if (lightmap.needsUpdate) {
+			float lit = 1 - dark;
+			lightmap.skyFactor = (Mth.lerp(shown, skyFactor, Math.max(skyFactor, STAR_LIGHT)) + over) * lit;
+			lightmap.blockFactor = blockFactor * (1 - 0.7F * dark);
+			lightmap.skyLightColor = new Vector3f(skyLight).lerp(color, shown);
+			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
+		}
+		sky(context, camera, color, shown, dark);
+	}
+
+	/** Brighter and paler than the star itself: it must light the grass, not dye it. */
+	private static Vector3f softened(StarShow show) {
+		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() + 0.08F), 0xFFFFFFFF);
+		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
+		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
+		return color.lerp(new Vector3f(1, 1, 1), 0.22F);
+	}
+
+	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
+		if (camera.fogType != FogType.NONE) {
+			return;
+		}
+		SkyRenderState sky = context.levelState().skyRenderState;
+		float dusk = 0.16F * shown * night();
+		Vector3f glow = new Vector3f(color).mul(0.75F, 0.55F, 0.5F);
+		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.7F).mul(1 - dark);
+			sky.starBrightness *= 1 - 0.55F * shown * (1 - dark);
+			sky.starBrightness = Math.max(sky.starBrightness, 0.5F * dark);
+		}
+		Vector4f fog = camera.fogData.color;
+		Vector3f far = new Vector3f(fog.x, fog.y, fog.z).lerp(glow, dusk).mul(1 - dark);
+		camera.fogData.color = new Vector4f(far, fog.w);
+	}
+}
