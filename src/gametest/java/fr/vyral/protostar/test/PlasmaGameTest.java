@@ -416,7 +416,7 @@ public class PlasmaGameTest {
 			helper.assertValueEqual(before, Held.of(again), "content of the core once placed again");
 			helper.assertValueEqual(3, again.lever(), "lever");
 			between(helper, 7_990, again.kelvin(), 8_010, "temperature");
-			between(helper, 0.24F, again.strain(), 0.26F, "strain");
+			helper.assertValueEqual(0F, again.strain(), "strain, forgotten on purpose");
 			helper.succeed();
 		});
 	}
@@ -434,7 +434,6 @@ public class PlasmaGameTest {
 			var saved = chamber.saveWithFullMetadata(level.registryAccess());
 			PlasmaChamberBlockEntity read = (PlasmaChamberBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(chamber.getBlockPos(), chamber.getBlockState(), saved, level.registryAccess());
 			helper.assertValueEqual(9_000F, read.kelvin(), "temperature");
-			helper.assertValueEqual(0.5F, read.strain(), "strain");
 			helper.assertValueEqual(2, read.lever(), "lever");
 			helper.assertValueEqual(3, read.countItem(Items.RAW_COPPER), "raw copper");
 			helper.assertValueEqual(chamber.energy().amount(), read.energy().amount(), "energy");

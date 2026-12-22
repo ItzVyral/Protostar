@@ -521,7 +521,8 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 			accident(level);
 			return;
 		}
-		if (before < 0.5F && strain >= 0.5F && nobodyAround(level)) {
+		// Whoever was there may leave in the middle of the alarm.
+		if (strain >= 0.5F && (before < 0.5F || clock % 20 == 0) && nobodyAround(level)) {
 			purge(level);
 			return;
 		}
@@ -705,21 +706,24 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		return getItem(lane).isEmpty() ? getItem(lane + LANES) : getItem(lane);
 	}
 
-	/** All zero for a cold chamber with its lever down: nothing to remember. New values go at the end only. */
+	/**
+	 * All zero for a cold chamber with its lever down: nothing to remember. New values go at the end only.
+	 * The strain is left out on purpose: whoever comes back always gets the whole minute of alarm.
+	 */
 	@Override
 	protected float[] saveWork() {
-		return new float[] {kelvin - HeatBalance.COLD, strain, notch, lanes[0].progress, lanes[1].progress, lanes[2].progress, lanes[3].progress, recovery};
+		return new float[] {kelvin - HeatBalance.COLD, notch, lanes[0].progress, lanes[1].progress, lanes[2].progress, lanes[3].progress, recovery};
 	}
 
 	@Override
 	protected void loadWork(float[] work) {
 		kelvin = Math.clamp(HeatBalance.COLD + work[0], HeatBalance.COLD, HeatBalance.HOTTEST);
-		strain = Math.clamp(work[1], 0F, 1F);
-		notch = Math.clamp(Math.round(work[2]), 0, HeatBalance.NOTCHES);
+		strain = 0;
+		notch = Math.clamp(Math.round(work[1]), 0, HeatBalance.NOTCHES);
 		for (int lane = 0; lane < LANES; lane++) {
-			lanes[lane].progress = work[lane + 3];
+			lanes[lane].progress = work[lane + 2];
 		}
-		recovery = Math.round(work[7]);
+		recovery = Math.round(work[6]);
 	}
 
 	@Override
