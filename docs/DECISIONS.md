@@ -6,6 +6,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **Un seul moteur pour câbles et tuyaux** (`BlockNetwork`, `NetworkManager`, `ConduitBlock`). Un nouveau réseau dit seulement ce qu'il déplace. Rien n'est stocké dedans.
 - **Plusieurs fluides passent dans les mêmes tuyaux** sans se mélanger : chacun va vers la machine qui l'accepte. Débit : 100 mB par tick pour un réseau.
+- **Une cuve vide ne se remplit que par les machines, une à la fois**, et seulement si aucune cuve contenant déjà ce fluide n'a de place. Sinon deux cuves vides prenaient le même gaz et l'électrolyseur se bloquait. Une cuve ne se déverse jamais dans une cuve vide (sauf réglage des faces). Une « cuve » est ce qui rend ce qu'on y met.
 - **Les gaz sont des fluides sans bloc** (`GasFluid`). L'hydrogène est rose, comme en vrai, partout (`FluidColors`).
 - **Les cuves suivent les règles de l'énergie** : capacité augmentée par module, surplus gardé si on le retire, contenu gardé si on casse la machine.
 - **Le mode de face Fluides est en dernier dans `FaceMode`** : les sauvegardes retiennent la position dans la liste. Ne jamais réordonner cette liste, ni celles de `MachineStatus` et `MachineKind`.

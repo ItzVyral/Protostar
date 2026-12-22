@@ -4,6 +4,7 @@ import fr.vyral.protostar.network.BlockNetwork;
 import fr.vyral.protostar.network.Budget;
 import fr.vyral.protostar.network.FairShare;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -13,6 +14,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -110,6 +112,7 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 		List<Endpoint<Storage<FluidVariant>>> producers = new ArrayList<>();
 		List<Endpoint<Storage<FluidVariant>>> consumers = new ArrayList<>();
 		List<Endpoint<Storage<FluidVariant>>> tanks = new ArrayList<>();
+		List<Endpoint<Storage<FluidVariant>>> emptyTanks = new ArrayList<>();
 		// A side can offer one fluid and ask for another, so roles are found again for each fluid.
 		for (Endpoint<Storage<FluidVariant>> endpoint : rotatedEndpoints()) {
 			boolean gives = gives(endpoint.storage()) && StorageUtil.simulateExtract(endpoint.storage(), fluid, 1, null) > 0;
@@ -117,9 +120,9 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 			if (gives && takes) {
 				tanks.add(endpoint);
 			} else if (gives) {
-				producers.add(endpoint);
+				(holds(endpoint.storage(), fluid) ? tanks : producers).add(endpoint);
 			} else if (takes) {
-				consumers.add(endpoint);
+				(holds(endpoint.storage(), fluid) ? emptyTanks : consumers).add(endpoint);
 			}
 		}
 		long before = budget.left;
@@ -131,7 +134,30 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 		if (!tanks.isEmpty() && !producers.isEmpty() && budget.left > 0) {
 			share(fluid, producers, tanks);
 		}
+		// An empty tank accepts anything: taking one only when needed leaves the others to the other fluids.
+		if (!emptyTanks.isEmpty() && !producers.isEmpty() && budget.left > 0 && tanks.stream().noneMatch(tank -> hasRoom(tank.storage(), fluid))) {
+			// Always the same one, so that a single tank is started before the next.
+			Endpoint<Storage<FluidVariant>> chosen = emptyTanks.stream().min(Comparator.comparingLong(tank -> tank.pos().asLong())).orElseThrow();
+			share(fluid, producers, List.of(chosen));
+		}
 		return before - budget.left;
+	}
+
+	/** Whether what goes in can come out again: a tank, not the input or the output of a machine. */
+	private boolean holds(Storage<FluidVariant> storage, FluidVariant fluid) {
+		// Puts some in and takes it back, or the other way round for a full tank. Nothing is committed.
+		try (Transaction test = Transaction.openOuter()) {
+			long inserted = storage.insert(fluid, budget.left, test);
+			if (inserted > 0) {
+				return storage.extract(fluid, inserted, test) > 0;
+			}
+			long extracted = storage.extract(fluid, budget.left, test);
+			return extracted > 0 && storage.insert(fluid, extracted, test) > 0;
+		}
+	}
+
+	private static boolean hasRoom(Storage<FluidVariant> storage, FluidVariant fluid) {
+		return StorageUtil.simulateInsert(storage, fluid, 1, null) > 0;
 	}
 
 	private void share(FluidVariant fluid, List<Endpoint<Storage<FluidVariant>>> sources, List<Endpoint<Storage<FluidVariant>>> targets) {
