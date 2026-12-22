@@ -12,7 +12,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Une face en Sortie pousse vers les rails, une face Libre ou Entrée reçoit.** Un coffre reçoit par défaut. Un coup de clé sur l'embout l'inverse (bleu : dépose, orange : prend), le ferme, ou sépare deux rails voisins.
 - **Le chemin n'est cherché qu'au départ**, une fois par destination et par changement du réseau, avec un plafond de travail par tick (`RailNetwork`).
 - **Un seul message réseau par trajet** : le client reçoit tout le chemin et anime le colis seul. Un second part seulement si le colis change de chunk ou de route.
-- **Mesure :** 1 000 rails et 200 coffres très actifs coûtent entre 1,2 et 1,7 ms par tick (`RailBenchmarkGameTest`), en plus de 0,6 ms environ pour les 200 machines et 2 025 câbles.
+- **Mesure :** 1 000 rails et 200 coffres très actifs coûtent entre 1,1 et 1,7 ms par tick (`RailBenchmarkGameTest`), en plus de 0,6 ms environ pour les 200 machines et 2 025 câbles.
 
 ### Trieur, tablette
 

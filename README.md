@@ -4,7 +4,7 @@ Un mod tech pour Minecraft (Fabric). Tu pars d'un petit générateur à charbon,
 
 ![Une petite usine, la nuit](docs/images/factory.png)
 
-> Mod en cours de développement. Les deux premiers paliers, **Étincelle** et **Pression**, sont jouables.
+> Mod en cours de développement. Les trois premiers paliers, **Étincelle**, **Pression** et **Magnétisme**, sont jouables.
 
 ## Palier 1 : Étincelle
 
@@ -31,6 +31,17 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Centrifugeuse** : triple les minerais avec de l'oxygène. Il faut équilibrer ses deux bras.
 - **Tuyaux et réservoirs** : on voit ce qui coule.
 - **Jetpack à hydrogène** : voler, planer, ou s'écraser sur les monstres dans une onde de choc.
+
+## Palier 3 : Magnétisme
+
+![Le minerai voyage tout seul, du coffre au trieur](docs/images/magnetism.png)
+
+- **Rails magnétiques** : les objets glissent vraiment d'un coffre à une machine, et montent, tournent, se croisent. Rien ne part sans destination, rien ne se perd.
+- **Trieur à résonance** : le semblable attire le semblable. Colle-lui des coffres, chacun attire ce qu'il contient déjà.
+- **Tablette de liaison** : un clic sur un câble lie toute l'usine. On voit ensuite l'état de chaque machine, et on la règle de loin.
+- **Gant à gravité** : attraper une créature, un objet ou un bloc, le balancer, le lancer. Un coffre garde son contenu, et un creeper reste un creeper.
+
+![Un creeper au bout du gant](docs/images/gravity_glove.png)
 
 ## Versions
 
