@@ -28,8 +28,11 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 		dropSelf(ModBlocks.FLUID_PIPE);
 		dropSelf(ModBlocks.MAGNETIC_RAIL);
 		dropSelf(ModBlocks.RESONANCE_SORTER);
+		for (Block part : List.of(ModBlocks.CHAMBER_PORT, ModBlocks.CONFINEMENT_COIL, ModBlocks.CHAMBER_GLASS, ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE)) {
+			dropSelf(part);
+		}
 		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY,
-				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE)) {
+				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE)) {
 			add(machine, dropWithContent(machine));
 		}
 	}

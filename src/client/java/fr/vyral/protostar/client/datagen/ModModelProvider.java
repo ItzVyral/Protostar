@@ -251,11 +251,11 @@ final class ModModelProvider extends FabricModelProvider {
 	}
 
 	/** Drawn flat in the inventory, where a small 3D model would be hard to read, and in relief in the hand. */
-	private static void glove(ItemModelGenerators generators) {
-		Identifier relief = ModelLocationUtils.getModelLocation(ModItems.GRAVITY_GLOVE, "_in_hand");
-		generators.modelOutput.accept(relief, MagnetModels.glove());
-		ItemModel.Unbaked flat = ItemModelUtils.plainModel(generators.createFlatItemModel(ModItems.GRAVITY_GLOVE, ModelTemplates.FLAT_ITEM));
-		generators.itemModelOutput.accept(ModItems.GRAVITY_GLOVE, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(relief),
+	private static void inRelief(ItemModelGenerators generators, Item item, BoxModel shape) {
+		Identifier relief = ModelLocationUtils.getModelLocation(item, "_in_hand");
+		generators.modelOutput.accept(relief, shape);
+		ItemModel.Unbaked flat = ItemModelUtils.plainModel(generators.createFlatItemModel(item, ModelTemplates.FLAT_ITEM));
+		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(relief),
 				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF), flat)));
 	}
 
@@ -267,7 +267,10 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.MAGNET, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.LINK_TABLET, ModelTemplates.FLAT_ITEM);
-		glove(generators);
+		inRelief(generators, ModItems.GRAVITY_GLOVE, MagnetModels.glove());
+		inRelief(generators, ModItems.PLASMA_LANCE, PlasmaModels.lance());
+		generators.generateFlatItem(ModItems.EMPTY_AMPOULE, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.PLASMA_AMPOULE, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.IRON_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.GOLD_DUST, ModelTemplates.FLAT_ITEM);

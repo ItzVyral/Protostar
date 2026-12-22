@@ -49,7 +49,13 @@ final class Crafting {
 			entry('k', null, ModBlocks.MAGNETIC_RAIL),
 			entry('A', ConventionalItemTags.AMETHYST_GEMS, Items.AMETHYST_SHARD),
 			entry('E', ConventionalItemTags.ENDER_PEARLS, Items.ENDER_PEARL),
-			entry('D', ConventionalItemTags.DIAMOND_GEMS, Items.DIAMOND));
+			entry('D', ConventionalItemTags.DIAMOND_GEMS, Items.DIAMOND),
+			entry('q', ConventionalItemTags.QUARTZ_GEMS, Items.QUARTZ),
+			entry('N', null, Items.NETHER_BRICKS),
+			entry('S', null, Items.NETHERITE_SCRAP),
+			entry('V', null, ModBlocks.CHAMBER_GLASS),
+			entry('a', null, ModItems.PLASMA_AMPOULE),
+			entry('C', null, ModBlocks.ENERGY_CABLE));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
 
@@ -72,6 +78,15 @@ final class Crafting {
 		shaped("resonance_sorter", ModBlocks.RESONANCE_SORTER, 1, " A ", "mkm", " A ");
 		shaped("link_tablet", ModItems.LINK_TABLET, 1, "igi", "mEm", "iri");
 		shaped("gravity_glove", ModItems.GRAVITY_GLOVE, 1, "mDm", "lEl", "oMo");
+		shaped("chamber_glass", ModBlocks.CHAMBER_GLASS, 4, "qgq", "gig", "qgq");
+		shaped("confinement_coil", ModBlocks.CONFINEMENT_COIL, 2, "oNo", "mMm", "oNo");
+		shaped("chamber_port", ModBlocks.CHAMBER_PORT, 2, " C ", "tMk", " C ");
+		shaped("plasma_core", ModBlocks.PLASMA_CORE, 1, "mzm", "SMS", "mzm");
+		shaped("radiator", ModBlocks.RADIATOR, 3, "cic", "cic", "cic");
+		shaped("water_jacket", ModBlocks.WATER_JACKET, 2, "ctc", "gMg", "ctc");
+		shaped("thermopile", ModBlocks.THERMOPILE, 2, "qzq", "oMo", "qdq");
+		shaped("empty_ampoule", ModItems.EMPTY_AMPOULE, 2, " V ", "VmV", " i ");
+		shaped("plasma_lance", ModItems.PLASMA_LANCE, 1, " mV", "oam", "Mo ");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

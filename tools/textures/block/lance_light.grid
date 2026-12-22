@@ -1,0 +1,6 @@
+// The little plasma that feeds the lance, seen through its slots.
+like block/energy
+scroll 16 2
+color N #C93F33
+color M #FF6A3D
+color m #FFDB7D

@@ -77,11 +77,31 @@ final class Stars {
 		return new Star("magnetism", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw a ring of plasma around the sleeping star, and three flames that escape from it. */
+	static final List<Star> PLASMA = List.of(
+			plasma("glass", 109, 132, ModBlocks.CHAMBER_GLASS, null, false, "chamber_glass"),
+			plasma("coil", 71, 116, ModBlocks.CONFINEMENT_COIL, null, false, "confinement_coil", "glass"),
+			plasma("core", 54, 75, ModBlocks.PLASMA_CORE, null, false, "plasma_core", "coil"),
+			plasma("port", 147, 116, ModBlocks.CHAMBER_PORT, null, false, "chamber_port", "glass"),
+			plasma("cooling", 164, 75, ModBlocks.RADIATOR, null, false, "radiator", "port"),
+			plasma("formed", 71, 34, ModBlocks.PLASMA_CORE, "chamber_built", false, null, "core", "port"),
+			plasma("lit", 109, 18, Items.BLAZE_POWDER, "plasma_lit", false, null, "formed"),
+			plasma("helium", 109, 75, ModBlocks.PLASMA_CORE, "first_helium", true, null, "lit"),
+			plasma("rescued", 147, 34, ModBlocks.WATER_JACKET, "plasma_rescued", false, "water_jacket", "lit", "cooling"),
+			plasma("quadrupled", 46, 14, Items.IRON_INGOT, "ore_vaporized", false, null, "lit"),
+			plasma("ampoule", 172, 14, ModItems.PLASMA_AMPOULE, null, false, "empty_ampoule", "lit"),
+			plasma("lance", 196, 40, ModItems.PLASMA_LANCE, null, false, "plasma_lance", "ampoule"),
+			plasma("cooked", 192, 100, Items.COOKED_BEEF, "cooked_kill", false, null, "lance"));
+
+	private static Star plasma(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("plasma", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA);
 	}
 
 	private Stars() {

@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.recipe.CentrifugingRecipe;
 import fr.vyral.protostar.recipe.MillingRecipe;
+import fr.vyral.protostar.recipe.PlasmaRecipe;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
 import java.util.List;
@@ -71,6 +72,18 @@ final class ModRecipeProvider extends FabricRecipeProvider {
 				spin("iron_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.IRON_ORES)), ModItems.IRON_DUST, 3);
 				spin("copper_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_ORES)), ModItems.COPPER_DUST, 10);
 				spin("gold_dust_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.GOLD_ORES)), ModItems.GOLD_DUST, 3);
+				vaporize("iron_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.IRON_RAW_MATERIALS)), Items.IRON_INGOT, 4, 160, 7_000);
+				vaporize("copper_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_RAW_MATERIALS)), Items.COPPER_INGOT, 4, 160, 7_000);
+				vaporize("gold_from_raw", Ingredient.of(items.getOrThrow(ConventionalItemTags.GOLD_RAW_MATERIALS)), Items.GOLD_INGOT, 4, 160, 7_000);
+				vaporize("iron_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.IRON_ORES)), Items.IRON_INGOT, 4, 160, 7_000);
+				vaporize("copper_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_ORES)), Items.COPPER_INGOT, 14, 160, 7_000);
+				vaporize("gold_from_ore", Ingredient.of(items.getOrThrow(ConventionalItemTags.GOLD_ORES)), Items.GOLD_INGOT, 4, 160, 7_000);
+				vaporize("iron_from_block", Ingredient.of(Items.RAW_IRON_BLOCK), Items.IRON_INGOT, 36, 1_440, 7_000);
+				vaporize("copper_from_block", Ingredient.of(Items.RAW_COPPER_BLOCK), Items.COPPER_INGOT, 36, 1_440, 7_000);
+				vaporize("gold_from_block", Ingredient.of(Items.RAW_GOLD_BLOCK), Items.GOLD_INGOT, 36, 1_440, 7_000);
+				vaporize("quartz", Ingredient.of(items.getOrThrow(ConventionalItemTags.QUARTZ_ORES)), Items.QUARTZ, 4, 160, 7_000);
+				vaporize("plasma_ampoule", Ingredient.of(ModItems.EMPTY_AMPOULE), ModItems.PLASMA_AMPOULE, 1, 400, 8_500);
+				vaporize("netherite_scrap", Ingredient.of(Items.ANCIENT_DEBRIS), Items.NETHERITE_SCRAP, 2, 640, 9_000);
 				mill("cobblestone", Ingredient.of(Items.STONE), Items.COBBLESTONE, 1, 60);
 				mill("gravel", Ingredient.of(Items.COBBLESTONE), Items.GRAVEL, 1, 60);
 				mill("sand", Ingredient.of(Items.GRAVEL), Items.SAND, 1, 60);
@@ -92,6 +105,10 @@ final class ModRecipeProvider extends FabricRecipeProvider {
 			private void spin(String name, Ingredient ingredient, Item result, int count) {
 				output.accept(ResourceKey.create(Registries.RECIPE, Protostar.id("centrifuging/" + name)),
 						new CentrifugingRecipe(ingredient, new ItemStackTemplate(result, count), CentrifugingRecipe.DEFAULT_TIME, CentrifugingRecipe.DEFAULT_OXYGEN), null);
+			}
+
+			private void vaporize(String name, Ingredient ingredient, Item result, int count, int time, int kelvin) {
+				output.accept(ResourceKey.create(Registries.RECIPE, Protostar.id("vaporizing/" + name)), new PlasmaRecipe(ingredient, new ItemStackTemplate(result, count), time, kelvin), null);
 			}
 
 			private void mill(String name, Ingredient ingredient, Item result, int count, int time) {

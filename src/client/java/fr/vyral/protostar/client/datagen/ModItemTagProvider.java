@@ -35,5 +35,6 @@ final class ModItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(ConventionalItemTags.DUSTS).addTag(dusts("iron")).addTag(dusts("copper")).addTag(dusts("gold"));
 		builder(ModTags.METAL_DUSTS).addTag(dusts("iron")).addTag(dusts("copper")).addTag(dusts("gold"));
 		builder(ConventionalItemTags.WRENCH_TOOLS).add(key(ModItems.TUNING_WRENCH));
+		builder(ModTags.CHARGEABLE).add(key(ModItems.GRAVITY_GLOVE)).add(key(ModItems.PLASMA_LANCE));
 	}
 }

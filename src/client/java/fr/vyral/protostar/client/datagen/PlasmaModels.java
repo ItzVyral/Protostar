@@ -261,4 +261,44 @@ final class PlasmaModels {
 		model.box(0.5, 11, 0.5, 15.5, 14, 15.5, box -> box.all("shell").face(Direction.UP, "vent").face(Direction.DOWN, "steel").drawnAt(0, 2, 0));
 		return model;
 	}
+
+	// ---- The lance
+
+	/**
+	 * A long barrel pointing north: two magnets squeeze the plasma of the ampoule on top, and three prongs guide it out.
+	 */
+	static BoxModel lance() {
+		BoxModel model = MachineModels.start("lance_barrel", "lance_light", "magnet_coil", "magnet_light", "glove_leather", "core_winding").ambientOcclusion(false);
+		// Stock and grip.
+		model.box(6.25, 6, 10.5, 9.75, 9.5, 15.5, "steel");
+		model.box(6, 5.75, 14.75, 10, 9.75, 16, "brass");
+		model.box(7, 2.25, 11.5, 9, 6, 13.75, "glove_leather");
+		model.box(6.8, 1.75, 11.3, 9.2, 2.5, 14, "brass");
+		// Barrel, slotted on both sides.
+		model.box(6.75, 6.5, 0.5, 9.25, 9, 10.5, box -> box.all("lance_barrel").without(Direction.SOUTH));
+		model.box(6.6, 7.35, 2.75, 9.4, 8.15, 6.75, box -> box.all("lance_light").without(Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.DOWN).glowing(13));
+		model.box(6.1, 5.9, 7.5, 9.9, 9.6, 10, "core_winding");
+		// Magnets.
+		for (double z : new double[] {1.25, 5.5}) {
+			model.box(5.9, 5.7, z, 10.1, 9.8, z + 1.25, "magnet_coil");
+			model.box(7.25, 9.6, z + 0.25, 8.75, 10.1, z + 1, box -> box.all("magnet_light").glowing(12));
+			model.box(5.6, 7, z + 0.25, 10.4, 8.5, z + 1, box -> box.all("magnet_light").without(Direction.UP, Direction.DOWN).glowing(12));
+		}
+		// Prongs around the muzzle, and the ember inside.
+		model.box(7.5, 9, -1.75, 8.5, 9.75, 1.5, "brass");
+		model.box(6, 6, -1.75, 6.9, 6.9, 1.5, "brass");
+		model.box(9.1, 6, -1.75, 10, 6.9, 1.5, "brass");
+		model.box(7.25, 7, 0.2, 8.75, 8.5, 0.6, box -> box.all("lance_light").glowing(15));
+		// The ampoule.
+		model.box(7.1, 9.5, 10.75, 8.9, 10, 14.75, "steel");
+		model.box(7.25, 10, 11.25, 8.75, 11.4, 14.25, box -> box.all("lance_light").glowing(15));
+		for (double z : new double[] {10.75, 14.25}) {
+			model.box(7, 9.8, z, 9, 11.7, z + 0.6, "brass");
+		}
+		model.display("firstperson_righthand", new double[] {2, 8, 0}, new double[] {2.4, 2.4, -1.5}, 0.72);
+		model.display("firstperson_lefthand", new double[] {2, -8, 0}, new double[] {2.4, 2.4, -1.5}, 0.72);
+		model.display("thirdperson_righthand", new double[] {0, 0, 0}, new double[] {0, 0.5, -2}, 0.85);
+		model.display("thirdperson_lefthand", new double[] {0, 0, 0}, new double[] {0, 0.5, -2}, 0.85);
+		return model;
+	}
 }
