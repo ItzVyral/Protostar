@@ -124,12 +124,12 @@ final class PressureRenderers {
 
 		/** Water below, gas above, and twice as many bubbles on the hydrogen side. */
 		private void column(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector, Visual.Level water, Visual.Level gas, float x, int bubbles) {
-			float surface = 4.7F + (water.fill() > 0 ? 1 + 4.2F * water.fill() : 0);
+			float surface = 4.7F + (water.fill() > 0 ? 1 + 5.7F * water.fill() : 0);
 			if (water.fill() > 0) {
 				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), state.lightCoords, x, 4.8F, 3.4F, x + 4, surface, 7.4F);
 			}
 			// Never on the same plane as the water or the brass caps: both would flicker.
-			fill(collector, pose, swirl, gas, state.lightCoords, x, surface + 0.1F, 3.4F, x + 4, 11.7F, 7.4F);
+			fill(collector, pose, swirl, gas, state.lightCoords, x, surface + 0.1F, 3.4F, x + 4, 14.9F, 7.4F);
 			if (state.signal != Signal.ON || state.intensity < 0.05F || water.fill() <= 0) {
 				return;
 			}

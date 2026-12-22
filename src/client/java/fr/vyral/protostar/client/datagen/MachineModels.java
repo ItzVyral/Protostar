@@ -351,20 +351,28 @@ final class MachineModels {
 		return model;
 	}
 
-	/** Two bubbling columns: hydrogen on the left, oxygen on the right. */
+	/** Two bubbling columns: hydrogen on the left, oxygen on the right. They rise through the lid, so the gases are seen from afar. */
 	static BoxModel electrolyzer(Signal signal, boolean item) {
-		BoxModel model = start("tank_glass");
-		openFront(model, "seal");
+		BoxModel model = start("column_glass");
+		openFront(model, "seal", 13);
 		for (double x : new double[] {2.6, 8.6}) {
-			model.box(x, 4, 3, x + 4.8, 12.5, 7.8, MachineModels::window);
+			model.box(x, 4, 3, x + 4.8, 15.2, 7.8, box -> {
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					box.face(side, "column_glass", 0, 0, 4.8, 11.2);
+				}
+			});
 			model.box(x - 0.2, 3.9, 2.8, x + 5, 4.7, 8, "brass");
-			model.box(x - 0.2, 11.8, 2.8, x + 5, 12.6, 8, "brass");
-			model.box(x + 2, 4.7, 5, x + 2.8, 8.6, 5.8, "steel");
+			model.box(x - 0.2, 11.5, 2.8, x + 5, 12.2, 8, box -> box.all("brass").without(Direction.DOWN));
+			model.box(x - 0.2, 15, 2.8, x + 5, 16, 8, "brass");
+			// The electrode, between the glass and the water that would hide it.
+			model.box(x + 2, 4.7, 3.05, x + 2.8, 8.6, 3.35, "brass");
 		}
 		if (item) {
-			model.texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
-			model.box(9, 4.7, 3.4, 13, 11.8, 7.4, box -> box.all("hydrogen").glowing(12));
-			model.box(3, 4.7, 3.4, 7, 11.8, 7.4, box -> box.all("oxygen").glowing(12));
+			model.texture("water", block("pipe_flow_water")).texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
+			for (double x : new double[] {3, 9}) {
+				model.box(x, 4.8, 3.4, x + 4, 8.6, 7.4, box -> box.all("water").glowing(8));
+				model.box(x, 8.7, 3.4, x + 4, 14.9, 7.4, box -> box.all(x == 9 ? "hydrogen" : "oxygen").glowing(12));
+			}
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
@@ -372,17 +380,24 @@ final class MachineModels {
 
 	/** A cabinet hollow at the front, between a base and a lid. */
 	private static void openFront(BoxModel model, String inside) {
+		openFront(model, inside, 16);
+	}
+
+	private static void openFront(BoxModel model, String inside, double height) {
 		model.texture(inside, block(inside));
-		frame(model, 16, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
+		frame(model, height, sides -> !(sides[0].getAxis() != Direction.Axis.Y && sides[1].getAxis() != Direction.Axis.Y
 				&& (sides[0] == Direction.NORTH || sides[1] == Direction.NORTH)));
 		for (double x : new double[] {0.5, 14}) {
-			model.box(x, 3, 0.5, x + 1.5, 13, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
+			model.box(x, 3, 0.5, x + 1.5, height - 3, 3, box -> box.all("steel").without(Direction.UP, Direction.DOWN));
 		}
-		model.box(1.5, 1.5, 12, 14.5, 14.5, 14.5, box -> box.all("shell").face(Direction.NORTH, inside));
-		model.box(1.5, 1.5, 1.5, 2, 14.5, 12, box -> box.all("shell").face(Direction.EAST, inside));
-		model.box(14, 1.5, 1.5, 14.5, 14.5, 12, box -> box.all("shell").face(Direction.WEST, inside));
+		// A lower cabinet keeps the emblem in the middle of its panels.
+		double lift = (16 - height) / 2;
+		double lid = height - 1.5;
+		model.box(1.5, 1.5, 12, 14.5, lid, 14.5, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.NORTH, inside));
+		model.box(1.5, 1.5, 1.5, 2, lid, 12, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.EAST, inside));
+		model.box(14, 1.5, 1.5, 14.5, lid, 12, box -> box.all("shell").drawnAt(0, lift, 0).face(Direction.WEST, inside));
 		model.box(2, 1.5, 1.5, 14, 4, 12, box -> box.all("shell").face(Direction.UP, "steel").face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
-		model.box(2, 12.5, 1.5, 14, 14.5, 12, box -> box.all("shell").face(Direction.DOWN, inside).face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
+		model.box(2, lid - 2, 1.5, 14, lid, 12, box -> box.all("shell").face(Direction.DOWN, inside).face(Direction.NORTH, "steel").without(Direction.WEST, Direction.EAST));
 	}
 
 	/** A low drum, with the arms spinning above its rim. */

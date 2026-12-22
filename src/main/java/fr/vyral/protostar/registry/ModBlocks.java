@@ -44,7 +44,8 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
 
 	public static final MachineBlock HOSE_PUMP = machine(ModBlockItemIds.HOSE_PUMP, MachineKind.HOSE_PUMP, () -> ModBlockEntities.HOSE_PUMP, 0, Shapes.block());
-	public static final MachineBlock ELECTROLYZER = machine(ModBlockItemIds.ELECTROLYZER, MachineKind.ELECTROLYZER, () -> ModBlockEntities.ELECTROLYZER, 7, Shapes.block());
+	public static final MachineBlock ELECTROLYZER = machine(ModBlockItemIds.ELECTROLYZER, MachineKind.ELECTROLYZER, () -> ModBlockEntities.ELECTROLYZER, 7,
+			Shapes.or(Block.box(0, 0, 0, 16, 13, 16), Block.box(2, 13, 2, 14, 16, 8)));
 	public static final MachineBlock CENTRIFUGE = machine(ModBlockItemIds.CENTRIFUGE, MachineKind.CENTRIFUGE, () -> ModBlockEntities.CENTRIFUGE, 0, Shapes.block());
 
 	private ModBlocks() {
