@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.machine.CentrifugeBlockEntity;
@@ -146,7 +147,8 @@ final class PressureRenderers {
 	}
 
 	static final class Centrifuge extends MachineRenderer<CentrifugeBlockEntity> {
-		private final TextureAtlasSprite steel = sprite("steel");
+		private static final float AXLE = 12.2F;
+		private final TextureAtlasSprite steel = sprite("polished");
 		private final TextureAtlasSprite brass = sprite("brass");
 
 		Centrifuge(BlockEntityRendererProvider.Context context) {
@@ -157,31 +159,45 @@ final class PressureRenderers {
 		void draw(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector) {
 			boolean shaking = state.detail > 0 && state.intensity > 0.05F;
 			float wobble = shaking ? Mth.sin(state.spin * 3.1F) * 0.35F * state.intensity : 0;
-			float tilt = shaking ? Mth.sin(state.spin * 1.7F) * 5 * state.intensity : 0;
+			float tilt = shaking ? Mth.sin(state.spin * 1.7F) * 3 * state.intensity : 0;
 			pose.pushPose();
-			pose.translate((8 + wobble) / 16, 0, (8 - wobble) / 16);
+			// Tilts around the top of its axle, so that the buckets never dip into the brackets.
+			pose.translate((8 + wobble) / 16, AXLE / 16, (8 - wobble) / 16);
 			pose.rotateDegrees(Axis.ZP, tilt);
 			pose.rotateDegrees(Axis.YP, state.spin * (shaking ? 18 : 36));
-			pose.translate(-0.5F, 0, -0.5F);
+			pose.translate(-0.5F, -AXLE / 16, -0.5F);
 			collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> {
-				box(matrix, buffer, brass, 7, 12.2F, 7, 9, 15.6F, 9, state.lightCoords, WHITE);
-				box(matrix, buffer, steel, 1.4F, 14, 7.2F, 14.6F, 15, 8.8F, state.lightCoords, WHITE);
-				for (float x : new float[] {1.2F, 11.4F}) {
-					box(matrix, buffer, steel, x, 12.2F, 6.3F, x + 3.4F, 14.4F, 9.7F, state.lightCoords, WHITE);
-					box(matrix, buffer, brass, x - 0.1F, 13.6F, 6.2F, x + 3.5F, 14.1F, 9.8F, state.lightCoords, WHITE);
-				}
+				box(matrix, buffer, brass, 7, 12, 7, 9, 15.6F, 9, state.lightCoords, WHITE);
+				box(matrix, buffer, steel, 5.4F, 13.4F, 7.2F, 10.6F, 14.4F, 8.8F, state.lightCoords, WHITE);
+				bucket(matrix, buffer, 1, state.lightCoords);
+				bucket(matrix, buffer, 10.6F, state.lightCoords);
 			});
 			for (int arm = 0; arm < Math.min(2, state.items.size()); arm++) {
 				if (!state.items.get(arm).isEmpty()) {
 					pose.pushPose();
-					pose.translate((arm == 0 ? 13.1F : 2.9F) / 16, 15.6F / 16, 0.5F);
-					pose.rotateDegrees(Axis.YP, 90);
-					pose.scale(0.26F, 0.26F, 0.26F);
+					// The ore lies in its bucket and sticks out a little.
+					pose.translate((arm == 0 ? 12.8F : 3.2F) / 16, 14.4F / 16, 0.5F);
+					pose.rotateDegrees(Axis.XP, 60);
+					pose.scale(0.19F, 0.19F, 0.19F);
 					item(state.items.get(arm), pose, collector, state.lightCoords);
 					pose.popPose();
 				}
 			}
 			pose.popPose();
+		}
+
+		/** An open bucket with a brass rim. Four walls and a floor, so that its content is seen from above. */
+		private void bucket(PoseStack.Pose pose, VertexConsumer buffer, float x, int light) {
+			box(pose, buffer, steel, x, 12.6F, 5.8F, x + 4.4F, 13.2F, 10.2F, light, WHITE);
+			for (boolean rim : new boolean[] {false, true}) {
+				TextureAtlasSprite sprite = rim ? brass : steel;
+				float bottom = rim ? 14 : 13.2F;
+				float top = rim ? 14.8F : 14;
+				box(pose, buffer, sprite, x, bottom, 5.8F, x + 0.6F, top, 10.2F, light, WHITE);
+				box(pose, buffer, sprite, x + 3.8F, bottom, 5.8F, x + 4.4F, top, 10.2F, light, WHITE);
+				box(pose, buffer, sprite, x + 0.6F, bottom, 5.8F, x + 3.8F, top, 6.4F, light, WHITE);
+				box(pose, buffer, sprite, x + 0.6F, bottom, 9.6F, x + 3.8F, top, 10.2F, light, WHITE);
+			}
 		}
 	}
 }

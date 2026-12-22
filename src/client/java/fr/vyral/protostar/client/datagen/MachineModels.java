@@ -408,14 +408,28 @@ final class MachineModels {
 		model.box(5.5, 10.5, 5.5, 10.5, 11.6, 10.5, "steel");
 		model.box(6, 11.6, 6, 10, 12.2, 10, "brass");
 		if (item) {
-			model.box(7, 12.2, 7, 9, 15.6, 9, "brass");
-			model.box(1.4, 14, 7.2, 14.6, 15, 8.8, "steel");
-			for (double x : new double[] {1.2, 11.4}) {
-				model.box(x, 12.2, 6.3, x + 3.4, 14.4, 9.7, "steel");
-			}
+			model.texture("polished", block("polished"));
+			model.box(7, 12, 7, 9, 15.6, 9, "brass");
+			model.box(5.4, 13.4, 7.2, 10.6, 14.4, 8.8, "polished");
+			bucket(model, 1);
+			bucket(model, 10.6);
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
+	}
+
+	/** The same open bucket as the one drawn by the renderer. */
+	private static void bucket(BoxModel model, double x) {
+		model.box(x, 12.6, 5.8, x + 4.4, 13.2, 10.2, "polished");
+		for (boolean rim : new boolean[] {false, true}) {
+			String texture = rim ? "brass" : "polished";
+			double bottom = rim ? 14 : 13.2;
+			double top = rim ? 14.8 : 14;
+			model.box(x, bottom, 5.8, x + 0.6, top, 10.2, texture);
+			model.box(x + 3.8, bottom, 5.8, x + 4.4, top, 10.2, texture);
+			model.box(x + 0.6, bottom, 5.8, x + 3.8, top, 6.4, texture);
+			model.box(x + 0.6, bottom, 9.6, x + 3.8, top, 10.2, texture);
+		}
 	}
 
 	static BoxModel pipeCore(PipeContent content) {
