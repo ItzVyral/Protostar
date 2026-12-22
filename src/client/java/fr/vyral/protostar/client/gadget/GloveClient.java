@@ -182,7 +182,7 @@ public final class GloveClient {
 		if (player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
 			// The hand is always drawn at the same place on the screen, whatever the field of view: aim at the fingers.
 			double spread = Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get()) / 2);
-			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.58 * spread)).add(player.getUpVector(partialTick).scale(-0.4 * spread));
+			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.63 * spread)).add(player.getUpVector(partialTick).scale(-0.37 * spread));
 		}
 		return player.getEyePosition(partialTick).add(look.scale(0.85)).add(aside.scale(0.3)).add(0, -0.25, 0);
 	}
@@ -204,7 +204,7 @@ public final class GloveClient {
 		}
 	}
 
-	/** One line of light along the beam. With a radius, it winds around it like a line of a magnetic field. */
+	/** One line of light along the beam, narrow at the fingers. With a radius, it winds around it like a line of a magnetic field. */
 	private static void strand(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite light, Beam beam, Vec3 camera, double radius, double phase, float halfWidth, int color) {
 		Vec3 axis = beam.to.subtract(beam.from).normalize();
 		Vec3 up = Math.abs(axis.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -219,7 +219,7 @@ public final class GloveClient {
 			Vec3 point = beam.at(t).add(first.scale(Math.cos(angle) * swell)).add(second.scale(Math.sin(angle) * swell));
 			Vec3 next = beam.at(Math.min(1, t + 0.02)).subtract(beam.at(Math.max(0, t - 0.02)));
 			// Turned so that the front of the band faces the camera: the game darkens the back.
-			Vec3 side = camera.subtract(point).cross(next).normalize().scale(halfWidth);
+			Vec3 side = camera.subtract(point).cross(next).normalize().scale(halfWidth * Math.min(1, 0.25 + 3 * t));
 			if (previous != null) {
 				Shapes3D.ribbon(pose, buffer, light, previous.subtract(camera), previousSide, point.subtract(camera), side, color);
 			}
