@@ -3,11 +3,13 @@ package fr.vyral.protostar.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.gadget.JetpackClient;
+import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.client.render.JetpackRenderer;
 import fr.vyral.protostar.client.render.MachineEffects;
 import fr.vyral.protostar.client.render.MachineRenderers;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
+import fr.vyral.protostar.client.screen.SorterScreen;
 import fr.vyral.protostar.client.screen.StatusOverlay;
 import fr.vyral.protostar.client.sound.MachineSounds;
 import fr.vyral.protostar.item.StarChartItem;
@@ -41,8 +43,10 @@ public final class ProtostarClient implements ClientModInitializer {
 		MachineRenderers.register();
 		ArmorRenderer.register(JetpackRenderer::new, ModItems.JETPACK);
 		JetpackClient.initialize(CATEGORY);
+		RailParcels.initialize();
 		MachineBlockEntity.clientEffects = MachineEffects::tick;
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.MACHINE, MachineScreen::new);
+		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.SORTER, SorterScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(MachineViewPayload.TYPE, (payload, context) -> {
 			if (context.player().containerMenu instanceof MachineMenu menu && menu.containerId == payload.containerId()) {
 				menu.receive(payload.view());

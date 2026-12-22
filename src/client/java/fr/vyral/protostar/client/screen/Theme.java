@@ -1,7 +1,10 @@
 package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.Protostar;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
@@ -13,12 +16,16 @@ final class Theme {
 	static final int DIM = 0xFF8FA3BD;
 	static final int ENERGY = 0xFF4DE1FF;
 	static final int LINE = 0xFF3B4A66;
+	/** Everything magnetic. */
+	static final int MAGNETISM = 0xFF9D86FF;
 
 	static final Identifier PANEL = sprite("panel");
 	static final Identifier WELL = sprite("well");
 	static final Identifier SLOT = sprite("slot");
 	static final Identifier SLOT_OUTPUT = sprite("slot_output");
 	static final Identifier SLOT_MODULE = sprite("slot_module");
+	static final Identifier SLOT_SAMPLE = sprite("slot_sample");
+	static final Identifier CRYSTAL = sprite("crystal");
 	static final Identifier ENERGY_LIGHT = sprite("energy");
 	/** Light swirls, tinted with the colour of what a tank holds. */
 	static final Identifier FLUID = sprite("fluid");
@@ -53,6 +60,21 @@ final class Theme {
 		}
 		graphics.disableScissor();
 		graphics.fill(x, top, x + width, top + 1, 0xFFC4F7FF);
+	}
+
+	/** Cuts a long text at the spaces, since tooltips do not wrap. */
+	static List<String> wrap(Font font, String text, int width) {
+		List<String> lines = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		for (String word : text.split(" ")) {
+			if (!line.isEmpty() && font.width(line + " " + word) > width) {
+				lines.add(line.toString());
+				line.setLength(0);
+			}
+			line.append(line.isEmpty() ? "" : " ").append(word);
+		}
+		lines.add(line.toString());
+		return lines;
 	}
 
 	static String number(long value) {
