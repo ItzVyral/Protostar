@@ -92,7 +92,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 		// The one of the README: the star, its ring and the land it lights.
 		picture(context, server, "p5-portrait", "-14.5 -59 -20.5 -36 -21");
 		picture(context, server, "p5-dwarf-under", "0.5 -60 -4.5 0 -80");
-		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "8.5 -60 9.5 160 -8");
+		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "13.3 -60 6.3 114 -52");
 		picture(context, server, "p5-dwarf-night-100", "-70.5 -56 -70.5 -45 -8");
 		picture(context, server, "p5-dwarf-night-300", "0.5 -40 -300.5 0 -2");
 		server.runCommand("time set 13200");
@@ -128,12 +128,13 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(25);
 		server.runCommand("protostar star 0 -60 0 ignite");
 		for (int age : new int[] {90, 190, 330, 441, 480, 530}) {
-			onAnchor(server, anchor -> anchor.star().setAge(age - 6));
-			context.waitTicks(6);
-			shot(context, "p5-ignition-" + age, age > Ignition.CONVERGENCE + 20);
+			// The players hear of a jump in time within half a second.
+			onAnchor(server, anchor -> anchor.star().setAge(age - 14));
+			context.waitTicks(14);
+			shot(context, "p5-ignition-" + age, age > Ignition.CONVERGENCE + 20 && age < Ignition.SILENCE);
 		}
-		onAnchor(server, anchor -> anchor.star().setAge(Ignition.BIRTH - 6));
-		int[] after = {8, 9, 18, 50, 160};
+		onAnchor(server, anchor -> anchor.star().setAge(Ignition.BIRTH - 14));
+		int[] after = {16, 9, 18, 50, 160};
 		int[] names = {563, 572, 590, 640, 800};
 		for (int step = 0; step < after.length; step++) {
 			context.waitTicks(after[step]);
@@ -170,7 +171,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, AROUND);
 		server.runCommand("protostar star 0 -60 0 ignite");
 		onAnchor(server, anchor -> anchor.star().setAge(500));
-		context.waitTicks(58);
+		context.waitTicks(56);
 		// Three ticks before the birth, one point that hardly shines: too small to be counted, but it must be there.
 		if (context.computeOnClient(client -> StarRenderer.drawn()) == 0) {
 			throw new AssertionError("the point of the birth is not drawn");

@@ -166,17 +166,28 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		shot(context, "p5-real-540");
 		context.waitTicks(28);
 		shot(context, "p5-real-568");
+		honours(context, server, false);
 		context.waitTicks(20);
 		shot(context, "p5-real-588");
 		context.waitTicks(70);
 		shot(context, "p5-real-658");
 		context.waitTicks(180);
 		shot(context, "p5-real-838");
+		honours(context, server, true);
 		onAnchor(server, anchor -> {
 			if (anchor.star() == null) {
 				throw new AssertionError("the star should burn, the anchor says " + anchor.status());
 			}
 		});
+	}
+
+	/** The advancement of the birth waits for the end of the show. */
+	private static void honours(ClientGameTestContext context, TestServerContext server, boolean wanted) {
+		boolean done = server.computeOnServer(running -> running.getPlayerList().getPlayers().getFirst().getAdvancements()
+				.getOrStartProgress(running.getAdvancements().get(Protostar.id("ignition/lit"))).isDone());
+		if (done != wanted) {
+			throw new AssertionError(wanted ? "the birth should have been honoured by now" : "the honours should wait for the end of the show");
+		}
 	}
 
 	private static void life(ClientGameTestContext context, TestServerContext server) {
