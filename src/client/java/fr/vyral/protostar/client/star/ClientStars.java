@@ -9,7 +9,6 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 /** The stars that this player can see, as the server tells them. */
 public final class ClientStars {
 	private static final Map<BlockPos, ClientStar> STARS = new HashMap<>();
-	private static @Nullable ClientLevel level;
 
 	private ClientStars() {
 	}
@@ -33,16 +31,14 @@ public final class ClientStars {
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(STARS::clear));
-		ClientTickEvents.END_LEVEL_TICK.register(current -> {
-			if (current != level) {
-				level = current;
-			}
-			STARS.values().forEach(star -> star.tick(current));
-		});
+		ClientTickEvents.END_LEVEL_TICK.register(level -> STARS.values().forEach(star -> star.tick(level)));
 	}
 
+	/** The player has just arrived in a dimension: what belonged to the last one is forgotten. */
 	private static void replace(List<StarView> stars) {
-		STARS.clear();
+		StarDebris.clear();
+		// The same star keeps the face it had: only those that are not there any more leave.
+		STARS.values().removeIf(known -> stars.stream().noneMatch(star -> star.anchor().equals(known.view().anchor()) && star.seed() == known.view().seed()));
 		stars.forEach(ClientStars::put);
 	}
 

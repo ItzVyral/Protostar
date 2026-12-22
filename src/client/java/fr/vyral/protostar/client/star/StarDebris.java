@@ -81,12 +81,14 @@ public final class StarDebris {
 				FLYERS.add(new Flyer(payload.anchor(), pos, delay += DELAY));
 			}
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
-			CLIMBERS.clear();
-			FLYERS.clear();
-		}));
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(StarDebris::clear));
 		ClientTickEvents.END_LEVEL_TICK.register(StarDebris::tick);
 		LevelRenderEvents.COLLECT_SUBMITS.register(StarDebris::submit);
+	}
+
+	static void clear() {
+		CLIMBERS.clear();
+		FLYERS.clear();
 	}
 
 	private static void climb(StarPayloads.Rising payload) {

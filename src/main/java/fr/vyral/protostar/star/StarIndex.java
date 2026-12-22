@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -56,6 +57,8 @@ public final class StarIndex extends SavedData {
 	public static void initialize() {
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> greet(listener.player));
 		ServerTickEvents.END_LEVEL_TICK.register(StarIndex::tick);
+		// Coming back to life may also change the dimension, without a word from the event below.
+		ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> greet(after));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> greet(player));
 	}
 

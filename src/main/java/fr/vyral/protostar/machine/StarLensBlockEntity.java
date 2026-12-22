@@ -6,6 +6,7 @@ import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarView;
 import java.util.List;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +44,8 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 	private double distance;
 	private boolean blocked;
 	private boolean targetSeen;
+	private @Nullable BlockApiCache<EnergyStorage, Direction> entrance;
+	private @Nullable Direction entranceSide;
 	private int clock;
 	private double gathered;
 	private double crumbs;
@@ -116,6 +119,9 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		}
 		boolean seen = targetSeen;
 		targetSeen = target != null && Cluster.isPresent(level, target) && sees(level, worldPosition, target);
+		if (targetSeen) {
+			findEntrance(level);
+		}
 		if (seen != targetSeen || !java.util.Objects.equals(before, anchor)) {
 			level.getChunkSource().blockChanged(worldPosition);
 		}
@@ -147,10 +153,8 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		if (level.getBlockEntity(target) instanceof StarLensBlockEntity lens) {
 			taken = lens.receive(offered);
 		} else {
-			Vec3 way = Vec3.atCenterOf(target).subtract(eye(worldPosition));
-			Direction side = Direction.getApproximateNearest(way).getOpposite();
-			EnergyStorage storage = storage(level, target, side);
-			if (storage != null) {
+			EnergyStorage storage = entrance == null || entranceSide == null || !entrance.getPos().equals(target) ? null : entrance.find(entranceSide);
+			if (storage != null && storage.supportsInsertion()) {
 				try (Transaction transaction = Transaction.openOuter()) {
 					taken = storage.insert(offered, transaction);
 					transaction.commit();
@@ -162,19 +166,30 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		}
 	}
 
+	/** Remembered from one look to the next: asking every side again each tick would cost more than the beam itself. */
+	private void findEntrance(ServerLevel level) {
+		if (entrance == null || !entrance.getPos().equals(target)) {
+			entrance = BlockApiCache.create(EnergyStorage.SIDED, level, target);
+		}
+		entranceSide = entrance(level, target, Direction.getApproximateNearest(Vec3.atCenterOf(target).subtract(eye(worldPosition))).getOpposite());
+	}
+
 	/** The side that faces the lens first, then any other one that takes energy. */
-	private static @Nullable EnergyStorage storage(ServerLevel level, BlockPos target, Direction facing) {
-		EnergyStorage found = EnergyStorage.SIDED.find(level, target, facing);
-		if (found != null && found.supportsInsertion()) {
-			return found;
+	private static @Nullable Direction entrance(ServerLevel level, BlockPos target, Direction facing) {
+		if (takes(level, target, facing)) {
+			return facing;
 		}
 		for (Direction side : Direction.values()) {
-			found = EnergyStorage.SIDED.find(level, target, side);
-			if (found != null && found.supportsInsertion()) {
-				return found;
+			if (takes(level, target, side)) {
+				return side;
 			}
 		}
 		return null;
+	}
+
+	private static boolean takes(ServerLevel level, BlockPos target, Direction side) {
+		EnergyStorage found = EnergyStorage.SIDED.find(level, target, side);
+		return found != null && found.supportsInsertion();
 	}
 
 	/** Light from another lens. The limit counts everything that goes through in a tick. */
@@ -205,7 +220,7 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		if (level.getBlockState(target).is(ModBlocks.STAR_LENS)) {
 			return true;
 		}
-		return storage(level, target, Direction.UP) != null;
+		return entrance(level, target, Direction.UP) != null;
 	}
 
 	public Beams beams() {
