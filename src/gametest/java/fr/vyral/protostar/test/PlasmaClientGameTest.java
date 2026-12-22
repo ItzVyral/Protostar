@@ -69,7 +69,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 
 	private static void ghosts(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("item replace entity @a weapon.mainhand with protostar:plasma_core");
-		ProtostarClientGameTest.view(context, server, "0.5 -58 2.5 0 38");
+		ProtostarClientGameTest.view(context, server, "0.5 -60 1.5 0 21");
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "p4-ghost-hand");
 		server.runOnServer(running -> {
@@ -86,7 +86,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 			level.setBlock(new BlockPos(2, -59, 9), Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
 		});
 		server.runCommand("item replace entity @a weapon.mainhand with protostar:chamber_glass 20");
-		ProtostarClientGameTest.view(context, server, "3.6 -57.5 2.2 36 24");
+		ProtostarClientGameTest.view(context, server, "4.6 -58.4 1.6 34 14");
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "p4-ghost-half");
 		server.runCommand("clear @a");
@@ -144,9 +144,9 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "6 -54 -32 -8 6");
 		context.waitTicks(4);
 		ProtostarClientGameTest.shot(context, "p4-night-far");
-		ProtostarClientGameTest.view(context, server, "0.5 -60.1 7.1 0 -4");
+		ProtostarClientGameTest.view(context, server, "2.3 -60.1 4.4 34 4");
 		hold(context, server, RADIATORS, 8_800, 0, 8);
-		ProtostarClientGameTest.shot(context, "p4-inside");
+		ProtostarClientGameTest.shot(context, "p4-window-night");
 		server.runCommand("time set 2000");
 	}
 
@@ -237,6 +237,20 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.setScreen(ObservatoryScreen::new);
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "observatory-plasma");
+		server.runCommand("advancement grant @a only protostar:plasma/core");
+		server.runCommand("advancement grant @a only protostar:plasma/port");
+		context.waitTicks(120);
+		context.setScreen(ObservatoryScreen::new);
+		context.waitTicks(10);
+		ProtostarClientGameTest.shot(context, "observatory-blueprint");
+		context.getInput().setCursorPos(1010, 480);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(10);
+		ProtostarClientGameTest.shot(context, "p4-blueprint");
+		context.getInput().pressKey(InputConstants.KEY_RIGHT);
+		context.getInput().pressKey(InputConstants.KEY_RIGHT);
+		context.waitTicks(5);
+		ProtostarClientGameTest.shot(context, "p4-blueprint-layer");
 		context.setScreen(() -> null);
 		for (String item : new String[] {"plasma_core", "chamber_port 6", "confinement_coil 8", "chamber_glass 20", "radiator 4", "water_jacket 4", "thermopile 4", "empty_ampoule 2", "plasma_ampoule", "machine_casing 8"}) {
 			server.runCommand("give @a protostar:" + item);
