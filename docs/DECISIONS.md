@@ -10,13 +10,20 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Rien ne part sans destination.** Un colis ne quitte un coffre que si un autre en veut et a de la place, en comptant ce qui est déjà en route. Si la place disparaît pendant le trajet, il cherche ailleurs, sinon il attend au milieu du rail.
 - **Ordre des destinations :** trieur qui reconnaît l'objet, puis machines, puis coffres. À égalité, chacun son tour.
 - **Une face en Sortie pousse vers les rails, une face Libre ou Entrée reçoit.** Un coffre reçoit par défaut. Un coup de clé sur l'embout l'inverse (bleu : dépose, orange : prend), le ferme, ou sépare deux rails voisins.
-- **Le chemin n'est cherché qu'au départ**, une fois par destination et par changement du réseau, avec un plafond de travail par tick (`RailNetwork`).
+- **Le chemin n'est cherché qu'au départ**, une fois par destination. Il n'est oublié que si une liaison entre deux rails change : un four qui s'allume ou une horloge de redstone à côté ne coûte rien.
+- **Un plafond de travail par tick, mais jamais de recherche coupée en deux** (`RailNetwork`) : sinon un objet voulu par un trieur finissait dans un coffre ordinaire. Chaque coffre a son tour, et quand tout a été refusé, le réseau attend une seconde.
 - **Un seul message réseau par trajet** : le client reçoit tout le chemin et anime le colis seul. Un second part seulement si le colis change de chunk ou de route.
-- **Mesure :** 1 000 rails et 200 coffres très actifs coûtent entre 1,1 et 1,7 ms par tick (`RailBenchmarkGameTest`), en plus de 0,6 ms environ pour les 200 machines et 2 025 câbles.
+- **Les joueurs ne reçoivent que l'extérieur d'un objet** (`ParcelView.image`) : une boîte pleine de livres dépasserait la taille d'un paquet. Le vrai colis garde tout.
+- **Mesure :** 1 000 rails et 200 coffres très actifs coûtent entre 1,1 et 1,6 ms par tick. Avec 60 trieurs en plus et des voisins qui changent sans arrêt, entre 1,7 et 2,4 ms, contre 6,1 sans la mémoire des trieurs (`RailBenchmarkGameTest`), en plus de 0,8 ms environ pour les 200 machines et 2 025 câbles.
+- **Laissé tel quel :** les 4 096 états du bloc de rail, et deux rails qui promettent la même case à deux colis (le second attend ou repart, rien n'est perdu).
+- **Limite connue, la même que les entonnoirs du jeu :** si le serveur plante entre la sauvegarde de deux chunks voisins, un colis en train de passer de l'un à l'autre peut être perdu ou doublé.
 
 ### Trieur, tablette
 
 - **Le semblable attire le semblable.** Sans réglage, chaque coffre collé au trieur attire ce qu'il contient déjà. Des exemples remplacent cette règle, et une famille (tous les lingots) peut répondre à un seul exemple (`ItemFamily`, à base de tags communs).
+- **Le trieur retient une seconde ce que ses coffres attirent**, au lieu de les relire pour chaque colis. À l'arrivée, il revérifie pour de vrai.
+- **Un exemple n'est que le type de l'objet**, sans contenu ni enchantement.
+- **La clé vérifie aussi les droits sur le bloc voisin** : un rail posé hors d'une zone protégée ne règle pas la machine qui est dedans.
 - **La tablette lie une machine, ou tout un réseau en un clic sur un câble, un tuyau ou un rail.** Portée de 128 blocs, chunks chargés seulement.
 - **De loin, on règle mais on ne touche pas aux objets** : sinon les rails ne serviraient à rien.
 - **Aucun paquet propre à la tablette ne va vers le serveur** : elle passe par les boutons de menu du jeu, et chaque clic est revérifié par `RemoteAccess`.
@@ -25,10 +32,13 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **Le serveur décide de tout.** Le client dit seulement « je tiens le bouton », « lance », « plus loin », « tourne ». Jamais ce qui est visé.
 - **Garder le bouton enfoncé, comme pour un arc.** Le jeu gère alors seul le relâchement, le changement d'objet et la pose du bras.
-- **Un bloc soulevé est une entité sauvegardée avec le monde** (`LiftedBlockEntity`), avec son contenu. Déconnexion, mort ou arrêt du serveur : il retombe et redevient un bloc. Sans aucune place, il tombe en objets, contenu compris.
+- **Un bloc soulevé est une entité sauvegardée avec le monde** (`LiftedBlockEntity`), avec son contenu. Déconnexion, mort ou arrêt du serveur : il retombe et redevient un bloc. Sans aucune place, il tombe en objets, contenu compris, comme avec Toucher de soie : un gâteau entamé ou du sable suspect ne se ramassent pas.
+- **Le vide et `/kill` ne détruisent pas un bloc soulevé.** Tombé dans le vide, il retourne là où il a été pris, même si l'endroit est déchargé. Avec `/kill`, il se pose là où il est.
+- **Les droits sont ceux du dernier joueur qui l'a tenu**, même s'il a quitté le jeu (`FakePlayer` avec son identité).
+- **`mobGriefing` est ignoré exprès** : c'est un joueur qui agit. Les bons contrôles sont `mayBuild`, `mayInteract` et l'événement de casse de Fabric.
 - **Le mouvement est un ressort** : plus c'est lourd, plus ça traîne. L'élan est gardé quand on lâche.
 - **Un creeper tenu n'explose pas.** Lancé contre quelque chose, il s'allume.
-- **Refusés :** joueurs, boss, animaux des autres, portes, lits, générateurs de monstres, blocs incassables (tags `protostar:glove_immune`), zones protégées, mode aventure.
+- **Refusés :** joueurs, boss, animaux des autres, objets exposés que personne ne peut ramasser, portes, lits, générateurs de monstres, blocs incassables (tags `protostar:glove_immune`), zones protégées, mode aventure.
 
 ### Réseaux, deux corrections valables aussi pour les câbles et les tuyaux
 
@@ -38,6 +48,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Rendu
 
 - **Le magnétisme est violet partout** (`u U V Y` dans la palette) : rails, trieur, tablette, gant.
+- **Les colis se voient de nuit** : au moins 12 de lumière, objets plats tournés vers la caméra, et des rails moins lumineux que le flash qui passe.
+- **Le gant se porte comme une manche en vue extérieure.** Le faisceau part de l'endroit que donne la pose du bras : changer l'un oblige à changer l'autre (`GloveClient.hand`).
 
 ## Phase 2 : Pression (22/12/2026)
 
