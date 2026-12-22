@@ -39,6 +39,8 @@ final class RailPort {
 	private final Object2IntMap<ItemVariant> onTheWay;
 	/** Where to resume the search in a big chest. */
 	int cursor;
+	/** How many stacks are left to look at before the whole chest has been seen, or 0 to start again. */
+	int unseen;
 	long nextPull;
 
 	RailPort(ServerLevel level, RailNetwork network, RailBlockEntity rail, Direction side, RailSide mode, Map<Object, Object2IntMap<ItemVariant>> ledgers) {

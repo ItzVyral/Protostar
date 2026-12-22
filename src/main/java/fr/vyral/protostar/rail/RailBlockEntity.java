@@ -3,7 +3,9 @@ package fr.vyral.protostar.rail;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -159,6 +161,9 @@ public class RailBlockEntity extends BlockEntity {
 		private final Direction side;
 		private Pending pending = Pending.NONE;
 		private long readyAt;
+		/** What nothing wanted, not to be searched again on each tick for a hopper that never gives up. */
+		private final Set<ItemVariant> refused = new HashSet<>();
+		private long refusedUntil;
 
 		private Entrance(Direction side) {
 			this.side = side;
@@ -170,9 +175,18 @@ public class RailBlockEntity extends BlockEntity {
 			if (network == null || isRemoved() || maxAmount <= 0 || pending != Pending.NONE || network.clock() < readyAt || setting(side) == Setting.CLOSED) {
 				return 0;
 			}
+			if (network.clock() >= refusedUntil) {
+				refused.clear();
+			} else if (refused.contains(item)) {
+				return 0;
+			}
 			int wanted = (int) Math.min(maxAmount, Math.min(RailNetwork.PARCEL_SIZE, item.toStack().getMaxStackSize()));
 			RailNetwork.Destination destination = network.choose(item, wanted, RailBlockEntity.this, worldPosition.relative(side), transaction);
 			if (destination == null) {
+				if (!network.postponed()) {
+					refusedUntil = refused.isEmpty() ? network.clock() + RailNetwork.IDLE_INTERVAL : refusedUntil;
+					refused.add(item);
+				}
 				return 0;
 			}
 			updateSnapshots(transaction);
