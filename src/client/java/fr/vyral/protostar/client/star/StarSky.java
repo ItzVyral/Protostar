@@ -26,6 +26,9 @@ public final class StarSky {
 	private static final float NIGHT_LIGHT = 0.24F;
 	/** What a star gives to the night. Daylight is 1. */
 	private static final float STAR_LIGHT = 0.88F;
+	/** How dark the world is just before a birth, and just before an end. */
+	private static final float BIRTH_DARK = 0.94F;
+	private static final float LAST_DARK = 0.5F;
 	/** Even white hot, a star gives a warm light. */
 	private static final int WHITE_HOT = 0xFFFFD890;
 	private static final double WHOLE = 48;
@@ -70,14 +73,17 @@ public final class StarSky {
 		Vector3f color = new Vector3f();
 		boolean playing = false;
 		for (ClientStar star : ClientStars.all()) {
-			float near = 1 - StarShow.smooth((float) star.view().centre().distanceTo(camera.pos), (float) WHOLE, (float) REACH);
+			double distance = star.view().centre().distanceTo(camera.pos);
+			float near = 1 - StarShow.smooth((float) distance, (float) WHOLE, (float) REACH);
 			if (near <= 0) {
 				continue;
 			}
 			StarShow show = StarShow.of(star, gameTime, partialTick);
 			playing |= star.view().phase() != StarPhase.BURNING || star.sinceBirth(gameTime, partialTick) < Ignition.SETTLED;
-			dark = Math.max(dark, show.dark() * near);
-			float own = near * show.light() * (star.view().asleep() ? 0.4F : 1);
+			float arrived = arrived(star, gameTime, partialTick, distance);
+			float before = star.view().phase() == StarPhase.BURST ? LAST_DARK : BIRTH_DARK;
+			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
+			float own = near * arrived * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
 				color.add(softened(show).mul(own));
 				heat += show.heat() * own;
@@ -116,6 +122,19 @@ public final class StarSky {
 			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
 		}
 		sky(context, camera, color, shown, dark);
+	}
+
+	/**
+	 * The first light, or the last one, comes with the wave that runs over the ground: until it is there, the world stays
+	 * as dark as it was.
+	 */
+	private static float arrived(ClientStar star, long gameTime, float partialTick, double distance) {
+		float since = switch (star.view().phase()) {
+			case BURNING, ALARM -> star.sinceBirth(gameTime, partialTick);
+			case BURST -> star.age(gameTime, partialTick);
+			default -> Float.MAX_VALUE;
+		};
+		return StarShow.smooth(since, 0, Math.max(6, (float) distance / StarRenderer.SWEEP));
 	}
 
 	/** The colour of the star, hardly paler: gold on the grass under a dwarf, embers under a protostar. */

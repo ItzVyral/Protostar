@@ -40,7 +40,7 @@ public final class StarComfort {
 
 	/** How bright the wave of light on the ground is: without flashes, a veil that passes. */
 	static float sweep(boolean flashes, float strength) {
-		return flashes ? 0.2F + 0.6F * strength : 0.15F;
+		return flashes ? 0.15F + 0.35F * strength : 0.12F;
 	}
 
 	/** The star itself, less white and with a glow that opens slowly. */

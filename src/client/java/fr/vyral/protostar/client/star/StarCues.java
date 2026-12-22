@@ -39,7 +39,7 @@ public final class StarCues {
 	private static final double HUM_RANGE = 44;
 	/** Whoever arrives late does not get everything at once. */
 	private static final int LATE = 10;
-	private static final int FLASH_TICKS = 34;
+	private static final int FLASH_TICKS = 14;
 	private static final int BREATH = 40;
 	private static final int EMBER_TICKS = 90;
 	/** The notes of the eight pylons: a scale that ends where it started, higher. */

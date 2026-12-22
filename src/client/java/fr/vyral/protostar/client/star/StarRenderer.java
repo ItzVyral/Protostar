@@ -34,7 +34,7 @@ public final class StarRenderer {
 	/** The ring and its lines are part of the base: nobody needs them from the horizon. */
 	private static final double LINES_SEEN = 224;
 	/** The ring of light of the birth, in blocks for each tick. */
-	private static final float SWEEP = 4;
+	static final float SWEEP = 4;
 	private static final float SWEEP_REACH = 160;
 
 	/** How many stars were drawn in the last picture, for the tests: a star must never be missing without a reason. */
@@ -196,13 +196,20 @@ public final class StarRenderer {
 		float left = 1 - reach / SWEEP_REACH;
 		int color = ARGB.color(strength * left, HeatColor.of(Math.max(heat, 0.6F)));
 		int gone = ARGB.color(0, color);
+		int[] heights = new int[steps];
+		for (int step = 0; step < steps; step++) {
+			float angle = Mth.TWO_PI * step / steps;
+			heights[step] = Math.max(level.getMinY(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(middle.x + Mth.cos(angle) * reach), Mth.floor(middle.z + Mth.sin(angle) * reach)));
+		}
 		Vec3[] ground = new Vec3[steps + 1];
 		for (int step = 0; step <= steps; step++) {
 			float angle = Mth.TWO_PI * (step % steps) / steps;
-			double x = middle.x + Mth.cos(angle) * reach;
-			double z = middle.z + Mth.sin(angle) * reach;
-			int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
-			ground[step] = new Vec3(x, Math.max(y, level.getMinY()) + 0.05, z).subtract(camera);
+			// It flows around a house or a trunk, and never climbs it.
+			int y = heights[step % steps];
+			for (int beside = -2; beside <= 2; beside++) {
+				y = Math.min(y, heights[Math.floorMod(step + beside, steps)]);
+			}
+			ground[step] = new Vec3(middle.x + Mth.cos(angle) * reach, y + 0.05, middle.z + Mth.sin(angle) * reach).subtract(camera);
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
 			for (int step = 0; step < steps; step++) {
@@ -211,8 +218,10 @@ public final class StarRenderer {
 				// A curtain that leans back towards the star.
 				Vec3 backA = middle.subtract(camera).subtract(a).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
 				Vec3 backB = middle.subtract(camera).subtract(b).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
-				quad(matrix, buffer, a, color, b, color, b.add(0, 7, 0).add(backB.scale(0.4)), gone, a.add(0, 7, 0).add(backA.scale(0.4)), gone);
+				quad(matrix, buffer, a, color, b, color, b.add(0, 3, 0).add(backB.scale(0.4)), gone, a.add(0, 3, 0).add(backA.scale(0.4)), gone);
 				quad(matrix, buffer, a, color, b, color, b.add(backB), gone, a.add(backA), gone);
+				// Its front is soft too: a light has no lip.
+				quad(matrix, buffer, a, color, b, color, b.subtract(backB.normalize().scale(2.5)), gone, a.subtract(backA.normalize().scale(2.5)), gone);
 			}
 		});
 	}
