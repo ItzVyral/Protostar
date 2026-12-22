@@ -109,6 +109,10 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyToggleGui);
 		context.waitTicks(30);
 		ProtostarClientGameTest.picture(context, server, "p4-idle", "3.9 -58.4 2.2 32 14");
+		seen(context, true);
+		ProtostarClientGameTest.view(context, server, "3.9 -58.4 2.2 212 14");
+		context.waitTicks(2);
+		seen(context, false);
 		ProtostarClientGameTest.picture(context, server, "p4-crowns", "0.5 -56 -3.5 0 20");
 		onChamber(server, RADIATORS, chamber -> {
 			chamber.setLever(3);
@@ -152,6 +156,17 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		shot(context, "p4-window-night");
 		helium(context, server);
 		server.runCommand("time set 2000");
+	}
+
+	/** Whether the game takes the trouble to draw the plasma: not when the player turns their back on it. */
+	private static void seen(ClientGameTestContext context, boolean expected) {
+		boolean drawn = context.computeOnClient(client -> {
+			PlasmaChamberBlockEntity chamber = (PlasmaChamberBlockEntity) client.level.getBlockEntity(RADIATORS);
+			return client.getBlockEntityRenderDispatcher().getRenderer(chamber).shouldRender(chamber, client.gameRenderer.mainCamera().position());
+		});
+		if (drawn != expected) {
+			throw new AssertionError("chamber drawn: " + drawn + ", expected: " + expected);
+		}
 	}
 
 	private static void interfaces(ClientGameTestContext context, TestServerContext server) {
