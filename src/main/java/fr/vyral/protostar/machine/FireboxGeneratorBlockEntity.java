@@ -91,11 +91,16 @@ public final class FireboxGeneratorBlockEntity extends MachineBlockEntity {
 	}
 
 	private int burnTime(ServerLevel level, ItemStack fuel) {
+		return burnTime(level, this, fuel);
+	}
+
+	/** How long an item burns in a machine. The game lets data packs decide, depending on the machine. */
+	public static int burnTime(ServerLevel level, MachineBlockEntity machine, ItemStack fuel) {
 		LootContext context = new LootContext.Builder(new LootParams.Builder(level)
-				.withParameter(LootContextParams.BLOCK_STATE, getBlockState())
-				.withParameter(LootContextParams.BLOCK_ENTITY, this)
-				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))
-				.withParameter(LootContextParams.CONTAINER, this)
+				.withParameter(LootContextParams.BLOCK_STATE, machine.getBlockState())
+				.withParameter(LootContextParams.BLOCK_ENTITY, machine)
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(machine.getBlockPos()))
+				.withParameter(LootContextParams.CONTAINER, machine)
 				.create(LootContextParamSets.CONTAINER_PROCESS)).create(Optional.empty());
 		return ResolvableInt.getFromItem(fuel, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
 	}

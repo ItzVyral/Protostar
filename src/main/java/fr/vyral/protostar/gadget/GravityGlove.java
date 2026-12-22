@@ -165,6 +165,16 @@ public final class GravityGlove {
 		return session == null ? null : session.held;
 	}
 
+	/** Whether a player holds this right now. Nothing else may take it away. */
+	public static boolean isHeld(Entity entity) {
+		for (Session session : SESSIONS.values()) {
+			if (session.held == entity) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** How far a player holds something, for the tests. */
 	static double reach(Player player) {
 		return SESSIONS.get(player.getUUID()).distance;
@@ -340,7 +350,7 @@ public final class GravityGlove {
 
 	/** The game does not tell how long is left, but it writes it down. */
 	/** Something on show, that nobody may take: a gadget must leave it as it is. */
-	static boolean isOnShow(ItemEntity item) {
+	public static boolean isOnShow(ItemEntity item) {
 		return pickUpDelay(item) == NEVER;
 	}
 

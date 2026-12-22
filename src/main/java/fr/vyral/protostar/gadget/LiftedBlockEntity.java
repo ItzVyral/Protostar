@@ -126,6 +126,11 @@ public final class LiftedBlockEntity extends Entity {
 		return entityData.get(STATE);
 	}
 
+	/** Whether it carries more than itself, such as the items of a chest. */
+	public boolean hasContent() {
+		return content != null;
+	}
+
 	public boolean isHeld() {
 		return entityData.get(HELD);
 	}
