@@ -256,8 +256,8 @@ public class RailBlockEntity extends BlockEntity {
 
 	/** Sent with the chunk: the parcels here, with the way they are going. */
 	protected void saveShown(ValueOutput output) {
-		if (!parcels.isEmpty()) {
-			output.store("shown", ParcelView.LIST_CODEC, parcels.stream().map(parcel -> ParcelView.of(parcel, worldPosition)).toList());
+		if (level != null && !parcels.isEmpty()) {
+			output.store("shown", ParcelView.LIST_CODEC, parcels.stream().map(parcel -> ParcelView.of(parcel, worldPosition, level.registryAccess())).toList());
 		}
 	}
 

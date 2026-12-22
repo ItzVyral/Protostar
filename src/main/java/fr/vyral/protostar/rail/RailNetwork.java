@@ -478,7 +478,7 @@ public final class RailNetwork extends Cluster {
 			Collection<ServerPlayer> knowing = PlayerLookup.tracking(level, from);
 			for (ServerPlayer player : PlayerLookup.tracking(level, to)) {
 				if (!knowing.contains(player)) {
-					ServerPlayNetworking.send(player, ParcelView.of(parcel, to));
+					ServerPlayNetworking.send(player, ParcelView.of(parcel, to, level.registryAccess()));
 				}
 			}
 		}
@@ -537,7 +537,7 @@ public final class RailNetwork extends Cluster {
 	private void announce(Parcel parcel, RailBlockEntity rail) {
 		Collection<ServerPlayer> players = PlayerLookup.tracking(level, rail.getBlockPos());
 		if (!players.isEmpty()) {
-			ParcelView view = ParcelView.of(parcel, rail.getBlockPos());
+			ParcelView view = ParcelView.of(parcel, rail.getBlockPos(), level.registryAccess());
 			players.forEach(player -> ServerPlayNetworking.send(player, view));
 		}
 	}
