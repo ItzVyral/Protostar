@@ -21,6 +21,11 @@ public final class ModTags {
 	/** What the plasma lance melts and cooks. It only blackens the rest. */
 	public static final TagKey<Block> LANCE_MELTS = TagKey.create(Registries.BLOCK, Protostar.id("lance_melts"));
 
+	/** Creatures that a star spits back, on top of those that belong to somebody. */
+	public static final TagKey<EntityType<?>> STAR_SPITS_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Protostar.id("star_spits"));
+	/** Items that a star spits back, on top of those that hold something. */
+	public static final TagKey<Item> STAR_SPITS_ITEMS = TagKey.create(Registries.ITEM, Protostar.id("star_spits"));
+
 	private ModTags() {
 	}
 }

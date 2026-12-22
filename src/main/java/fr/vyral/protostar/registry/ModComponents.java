@@ -8,6 +8,7 @@ import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.MachineMemory;
 import fr.vyral.protostar.remote.MachineLink;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +25,9 @@ public final class ModComponents {
 	public static final DataComponentType<List<MachineLink>> MACHINE_LINKS = register("machine_links", MachineLink.LIST_CODEC);
 	/** How hot a plasma lance is. */
 	public static final DataComponentType<LanceState> LANCE = register("lance", LanceState.CODEC);
+
+	/** The lens that a tuning wrench is about to aim. */
+	public static final DataComponentType<BlockPos> AIMED_LENS = register("aimed_lens", BlockPos.CODEC);
 
 	private ModComponents() {
 	}

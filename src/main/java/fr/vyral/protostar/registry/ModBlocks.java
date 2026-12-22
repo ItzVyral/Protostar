@@ -14,6 +14,9 @@ import fr.vyral.protostar.plasma.PlasmaCoreBlock;
 import fr.vyral.protostar.plasma.PlasmaCoreItem;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.SorterBlock;
+import fr.vyral.protostar.star.PylonHeadBlock;
+import fr.vyral.protostar.star.StarAnchorBlock;
+import fr.vyral.protostar.star.StarAnchorItem;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -70,6 +73,16 @@ public final class ModBlocks {
 	public static final Block RADIATOR = register(ModBlockItemIds.RADIATOR, PartBlock::new, metal(), MachineBlockItem::new);
 	public static final Block WATER_JACKET = register(ModBlockItemIds.WATER_JACKET, PartBlock::new, metal(), MachineBlockItem::new);
 	public static final Block THERMOPILE = register(ModBlockItemIds.THERMOPILE, PartBlock::new, metal(), MachineBlockItem::new);
+
+	// The star
+	/** It resists any explosion: what it holds must never be lost with it. */
+	public static final StarAnchorBlock STAR_ANCHOR = register(ModBlockItemIds.STAR_ANCHOR, properties -> new StarAnchorBlock(MachineKind.STAR_ANCHOR, () -> ModBlockEntities.STAR_ANCHOR,
+			Shapes.or(Block.box(0, 0, 0, 16, 7, 16), Block.box(3, 7, 3, 13, 12, 13)), properties),
+			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(StarAnchorBlock.BURNING) ? 12 : state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 7 : 0), StarAnchorItem::new);
+	public static final Block PYLON_MAST = register(ModBlockItemIds.PYLON_MAST, PartBlock::new, metal(), MachineBlockItem::new);
+	public static final Block PYLON_HEAD = register(ModBlockItemIds.PYLON_HEAD, PylonHeadBlock::new, metal().lightLevel(PylonHeadBlock::light), MachineBlockItem::new);
+	public static final MachineBlock STAR_LENS = machine(ModBlockItemIds.STAR_LENS, MachineKind.STAR_LENS, () -> ModBlockEntities.STAR_LENS, 8,
+			Shapes.or(Block.box(2, 0, 2, 14, 4, 14), Block.box(1, 4, 1, 15, 16, 15)));
 
 	private ModBlocks() {
 	}

@@ -12,6 +12,8 @@ import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
+import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.pipe.FluidPipeBlockEntity;
 import fr.vyral.protostar.plasma.ChamberPortBlockEntity;
 import fr.vyral.protostar.rail.RailBlockEntity;
@@ -43,7 +45,10 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<PlasmaChamberBlockEntity> PLASMA_CORE = register("plasma_core", PlasmaChamberBlockEntity::new, ModBlocks.PLASMA_CORE);
 	public static final BlockEntityType<ChamberPortBlockEntity> CHAMBER_PORT = register("chamber_port", ChamberPortBlockEntity::new, ModBlocks.CHAMBER_PORT);
 
-	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE);
+	public static final BlockEntityType<StarAnchorBlockEntity> STAR_ANCHOR = register("star_anchor", StarAnchorBlockEntity::new, ModBlocks.STAR_ANCHOR);
+	public static final BlockEntityType<StarLensBlockEntity> STAR_LENS = register("star_lens", StarLensBlockEntity::new, ModBlocks.STAR_LENS);
+
+	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, STAR_ANCHOR, STAR_LENS);
 
 	private ModBlockEntities() {
 	}

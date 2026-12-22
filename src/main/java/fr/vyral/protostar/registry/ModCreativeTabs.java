@@ -44,6 +44,10 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.RADIATOR);
 						output.accept(ModBlocks.WATER_JACKET);
 						output.accept(ModBlocks.THERMOPILE);
+						output.accept(ModBlocks.STAR_ANCHOR);
+						output.accept(ModBlocks.PYLON_MAST);
+						output.accept(ModBlocks.PYLON_HEAD);
+						output.accept(ModBlocks.STAR_LENS);
 						output.accept(ModItems.EMPTY_AMPOULE);
 						output.accept(ModItems.PLASMA_AMPOULE);
 						output.accept(ModItems.COPPER_COIL);
