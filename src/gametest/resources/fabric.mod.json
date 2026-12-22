@@ -18,6 +18,7 @@
 			"fr.vyral.protostar.network.BlockNetworkGameTest",
 			"fr.vyral.protostar.test.RailGameTest",
 			"fr.vyral.protostar.test.RemoteGameTest",
+			"fr.vyral.protostar.gadget.GloveGameTest",
 			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
 			"fr.vyral.protostar.cable.RailBenchmarkGameTest"
 		],
