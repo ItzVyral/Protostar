@@ -46,7 +46,7 @@ public final class GhostRenderer {
 	private static final int CHOICE_TICKS = 30;
 	/** A ghost closer than this would hide everything else. */
 	private static final double IN_THE_FACE = 1.6;
-	private static final int GHOST = 0x9FDCFF;
+	private static final int GHOST = 0xE2F3FF;
 	private static final int OUTLINE = 0x9D86FF;
 	private static final int WRONG = 0xFF4B3A;
 

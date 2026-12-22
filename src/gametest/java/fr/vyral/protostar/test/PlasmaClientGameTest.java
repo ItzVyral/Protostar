@@ -202,7 +202,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		server.runCommand("setblock 14 -60 3 protostar:fluid_tank");
 		server.runCommand("setblock 18 -60 3 protostar:fluid_tank");
 		server.runCommand("fill 15 -60 3 17 -60 3 protostar:fluid_pipe");
-		server.runCommand("data merge block 14 -60 3 {memory:{faces:2,tanks:[{fluid:{fluid:\"protostar:helium\"},amount:1200000L}]}}");
+		server.runCommand("data merge block 14 -60 3 {memory:{faces:128,tanks:[{fluid:{fluid:\"protostar:helium\"},amount:1200000L}]}}");
 		ProtostarClientGameTest.view(context, server, "16.5 -59.6 0.4 0 18");
 		context.waitTicks(40);
 		shot(context, "p4-helium");
@@ -311,6 +311,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		for (String item : new String[] {"plasma_core", "chamber_port 6", "confinement_coil 8", "chamber_glass 20", "radiator 4", "water_jacket 4", "thermopile 4", "empty_ampoule 2", "plasma_ampoule", "machine_casing 8"}) {
 			server.runCommand("give @a protostar:" + item);
 		}
+		server.runCommand("gamemode survival @a");
 		context.waitTicks(5);
 		context.getInput().pressKey(options -> options.keyInventory);
 		context.waitTicks(10);

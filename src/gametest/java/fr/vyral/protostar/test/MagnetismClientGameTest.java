@@ -72,6 +72,10 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 			context.waitTicks(260);
 			context.setScreen(ObservatoryScreen::new);
 			context.waitTicks(10);
+			// It opens on the next tier: one page back.
+			context.getInput().setCursorPos(209, 137);
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(10);
 			shot(context, "observatory-magnetism");
 			context.setScreen(() -> null);
 			for (String item : new String[] {"magnetic_rail 32", "resonance_sorter", "magnet 12"}) {
