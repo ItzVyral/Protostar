@@ -6,17 +6,20 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
 import fr.vyral.protostar.pipe.PipeContent;
+import fr.vyral.protostar.plasma.ChamberPortBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.ConditionBuilder;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
@@ -24,6 +27,7 @@ import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.core.Direction;
@@ -58,6 +62,7 @@ final class ModModelProvider extends FabricModelProvider {
 		pipe(generators);
 		rail(generators);
 		sorter(generators);
+		chamber(generators);
 	}
 
 	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
@@ -183,6 +188,66 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.blockStateOutput.accept(parts);
 		part(generators, block, "item", MagnetModels.sorter(true));
 		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
+	}
+
+	private static void chamber(BlockModelGenerators generators) {
+		chamberCore(generators);
+		chamberPort(generators);
+		chamberGlass(generators);
+		simplePart(generators, ModBlocks.CONFINEMENT_COIL, PlasmaModels.coil());
+		simplePart(generators, ModBlocks.RADIATOR, PlasmaModels.radiator());
+		simplePart(generators, ModBlocks.WATER_JACKET, PlasmaModels.jacket());
+		simplePart(generators, ModBlocks.THERMOPILE, PlasmaModels.thermopile());
+	}
+
+	private static void simplePart(BlockModelGenerators generators, Block block, BoxModel shape) {
+		Identifier model = ModelLocationUtils.getModelLocation(block);
+		generators.modelOutput.accept(model, shape);
+		generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+		generators.registerSimpleItemModel(block, model);
+	}
+
+	private static void chamberCore(BlockModelGenerators generators) {
+		Block block = ModBlocks.PLASMA_CORE;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, part(generators, block, "column", PlasmaModels.core(false))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		part(generators, block, "item", PlasmaModels.core(true));
+		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
+	}
+
+	private static void chamberPort(BlockModelGenerators generators) {
+		Block block = ModBlocks.CHAMBER_PORT;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+				.with(PropertyDispatch.initial(ChamberPortBlock.SIGNAL).generate(signal -> part(generators, block, signal.getSerializedName(), PlasmaModels.port(signal))))
+				.with(PropertyDispatch.modify(ChamberPortBlock.FACING).generate(ModModelProvider::towards)));
+		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_on"));
+	}
+
+	/** Rims only where the window ends: each piece says which sides must be free of glass. */
+	private static void chamberGlass(BlockModelGenerators generators) {
+		Block block = ModBlocks.CHAMBER_GLASS;
+		MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
+		for (Direction side : Direction.values()) {
+			parts.with(free(List.of(side)), part(generators, block, side.getSerializedName(), PlasmaModels.glassPane(side)));
+		}
+		for (List<Direction> sides : PlasmaModels.rims()) {
+			parts.with(free(sides), part(generators, block, "rim_" + names(sides), PlasmaModels.glassRim(sides.get(0), sides.get(1))));
+		}
+		for (List<Direction> sides : PlasmaModels.corners()) {
+			parts.with(free(sides), part(generators, block, "corner_" + names(sides), PlasmaModels.glassCorner(sides.get(0), sides.get(1), sides.get(2))));
+		}
+		generators.blockStateOutput.accept(parts);
+		part(generators, block, "item", PlasmaModels.glassItem());
+		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
+	}
+
+	private static String names(List<Direction> sides) {
+		return sides.stream().map(Direction::getSerializedName).collect(Collectors.joining("_"));
+	}
+
+	private static Condition free(List<Direction> sides) {
+		ConditionBuilder condition = new ConditionBuilder();
+		sides.forEach(side -> condition.term(PipeBlock.PROPERTY_BY_DIRECTION.get(side), false));
+		return condition.build();
 	}
 
 	/** Drawn flat in the inventory, where a small 3D model would be hard to read, and in relief in the hand. */

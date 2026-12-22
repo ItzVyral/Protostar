@@ -1,0 +1,187 @@
+package fr.vyral.protostar.client.render;
+
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+
+/**
+ * The plasma of a chamber: a ring of fire around the column, made of a white thread, a body, loose flames, and
+ * filaments that wind around it. Only geometry here, in blocks, around the middle of the core.
+ */
+public final class PlasmaShape {
+	/** From the middle of the core to the middle of the ring. */
+	public static final float RADIUS = 1;
+	/** Half the thickness of a well fed ring. */
+	private static final float TUBE = 0.38F;
+	private static final float TURN = Mth.TWO_PI;
+
+	/** Receives the corners four by four. Texture coordinates go from 0 to 16. */
+	public interface Sink {
+		void corner(float x, float y, float z, float u, float v, int color);
+	}
+
+	/**
+	 * @param time   in ticks, with the fraction of the current one
+	 * @param heat   between 0 and 1, as for {@link HeatColor}
+	 * @param strain how close the accident is, between 0 and 1
+	 * @param fine   whether to draw all the details
+	 */
+	public record Look(float time, float heat, float strain, boolean fine) {
+		/** Nothing below 6 % of the heat, then a thread that thickens. Just before the accident, a thread again. */
+		public float thickness() {
+			float born = Math.clamp((heat - 0.06F) / 0.42F, 0F, 1F);
+			float pinched = strain < 0.85F ? 1 : Math.max(0.16F, 1 - (strain - 0.85F) * 9);
+			return (0.12F + 0.88F * born) * pinched;
+		}
+
+		public boolean visible() {
+			return heat > 0.06F;
+		}
+
+		private int along() {
+			return fine ? 32 : 16;
+		}
+
+		private int around() {
+			return fine ? 8 : 4;
+		}
+
+		/** The middle of the ring at an angle. It dances when the magnets lose their grip. */
+		private float lift(float angle) {
+			float calm = 0.02F * Mth.sin(angle * 2 + time * 0.05F);
+			return calm + strain * 0.1F * Mth.sin(angle * 3 - time * 0.55F) * Mth.sin(time * 0.21F);
+		}
+
+		private float radius(float angle) {
+			return RADIUS + strain * 0.07F * Mth.sin(angle * 4 + time * 0.7F);
+		}
+	}
+
+	private PlasmaShape() {
+	}
+
+	/** The white-hot middle, opaque. */
+	public static void thread(Look look, Sink sink) {
+		int color = ARGB.opaque(HeatColor.of(look.heat + 0.2F));
+		tube(look, sink, 0.55F * look.thickness(), 0.12F, 0.045F, ARGB.opaque(HeatColor.of(look.heat + 0.08F)), color);
+	}
+
+	/** The body of the ring, a little transparent. */
+	public static void body(Look look, Sink sink) {
+		int dark = ARGB.color(0.5F, HeatColor.of(look.heat - 0.2F));
+		int bright = ARGB.color(0.62F, HeatColor.of(look.heat - 0.04F));
+		tube(look, sink, look.thickness(), 0.1F, 0.045F, dark, bright);
+	}
+
+	/** Loose flames around it, turning the other way. */
+	public static void veil(Look look, Sink sink) {
+		float alpha = 0.6F * Math.clamp(look.heat * 2.5F, 0F, 1F);
+		int color = ARGB.color(alpha, HeatColor.of(look.heat - 0.12F));
+		tube(look, sink, look.thickness() * 1.22F, 0.12F, -0.03F, color, ARGB.color(alpha * 0.5F, HeatColor.of(look.heat - 0.28F)));
+	}
+
+	/** A tube bent into a ring. Its surface swells here and there, and its colour with it. */
+	private static void tube(Look look, Sink sink, float thickness, float swell, float speed, int dark, int bright) {
+		int along = look.along();
+		int around = look.around();
+		float drift = look.time * speed;
+		float[][] points = new float[(along + 1) * (around + 1)][];
+		int[] colors = new int[points.length];
+		for (int i = 0; i <= along; i++) {
+			float angle = TURN * i / along + drift;
+			for (int j = 0; j <= around; j++) {
+				float side = TURN * (j % around) / around;
+				float wave = Mth.sin(3 * angle + side * 2 - look.time * 0.11F) + 0.6F * Mth.sin(5 * angle - side + look.time * 0.07F);
+				float radius = TUBE * thickness * (1 + swell * wave);
+				float out = look.radius(angle) + radius * Mth.cos(side);
+				points[i * (around + 1) + j] = new float[] {Mth.cos(angle) * out, look.lift(angle) + radius * Mth.sin(side), Mth.sin(angle) * out};
+				colors[i * (around + 1) + j] = ARGB.linearLerp(Math.clamp(0.5F + wave * 0.35F, 0F, 1F), dark, bright);
+			}
+		}
+		// Eight tiles along the ring and two around it, so that the texture never stretches: its columns follow the ring.
+		float step = 128F / along;
+		for (int i = 0; i < along; i++) {
+			float v = i * step % 16;
+			for (int j = 0; j < around; j++) {
+				float u = j * 32F / around % 16;
+				float width = 32F / around;
+				int a = i * (around + 1) + j;
+				corner(sink, points[a], u, v, colors[a]);
+				corner(sink, points[a + 1], u + width, v, colors[a + 1]);
+				corner(sink, points[a + around + 2], u + width, v + step, colors[a + around + 2]);
+				corner(sink, points[a + around + 1], u, v + step, colors[a + around + 1]);
+			}
+		}
+	}
+
+	private static void corner(Sink sink, float[] point, float u, float v, int color) {
+		sink.corner(point[0], point[1], point[2], Math.min(u, 16), Math.min(v, 16), color);
+	}
+
+	/** Two bright lines wound around the ring, as the magnetic field would draw them. */
+	public static void filaments(Look look, Sink sink) {
+		int color = ARGB.color(0.95F, HeatColor.of(look.heat + 0.3F));
+		int count = look.fine ? 3 : 0;
+		int steps = 72;
+		for (int filament = 0; filament < count; filament++) {
+			float phase = TURN * filament / count;
+			float[] before = null;
+			for (int i = 0; i <= steps; i++) {
+				float angle = TURN * i / steps;
+				float side = angle * 5 + phase + look.time * 0.09F;
+				float radius = TUBE * look.thickness() * (1.12F + 0.1F * Mth.sin(angle * 7 + phase + look.time * 0.17F));
+				float out = look.radius(angle) + radius * Mth.cos(side);
+				float[] point = {Mth.cos(angle) * out, look.lift(angle) + radius * Mth.sin(side), Mth.sin(angle) * out};
+				if (before != null) {
+					wire(sink, before, point, 0.011F + 0.012F * look.thickness(), color);
+				}
+				before = point;
+			}
+		}
+	}
+
+	/** Lightning from the ring to the column or to the glass: one jagged path, different every few ticks. */
+	public static void arc(Look look, Sink sink, int seed, float angle, boolean outwards) {
+		int frame = (int) (look.time / 3);
+		float reach = outwards ? 1.42F : 0.3F;
+		float start = look.radius(angle) + (outwards ? 1 : -1) * TUBE * look.thickness();
+		float[] before = null;
+		int steps = 6;
+		int color = ARGB.color(0.95F, HeatColor.of(1));
+		for (int i = 0; i <= steps; i++) {
+			float t = (float) i / steps;
+			float shake = i == 0 || i == steps ? 0 : 0.11F;
+			float out = start + (reach - start) * t;
+			float turned = angle + shake * noise(seed, frame, i);
+			float y = look.lift(angle) + 0.3F * t * noise(seed, frame, 40) + shake * noise(seed, frame, i + 20);
+			float[] point = {Mth.cos(turned) * out, y, Mth.sin(turned) * out};
+			if (before != null) {
+				wire(sink, before, point, 0.014F, color);
+			}
+			before = point;
+		}
+	}
+
+	/** Between -1 and 1, always the same for the same numbers. */
+	private static float noise(int seed, int frame, int index) {
+		int hash = seed * 734_287 + frame * 912_931 + index * 438_289;
+		hash = (hash ^ hash >>> 13) * 1_274_126_177;
+		return ((hash ^ hash >>> 16) & 0xFFFF) / 32_767.5F - 1;
+	}
+
+	/** A thin line in relief: a crossed pair of bands, visible from everywhere. */
+	private static void wire(Sink sink, float[] from, float[] to, float half, int color) {
+		sink.corner(from[0], from[1] - half, from[2], 0, 0, color);
+		sink.corner(from[0], from[1] + half, from[2], 0, 16, color);
+		sink.corner(to[0], to[1] + half, to[2], 16, 16, color);
+		sink.corner(to[0], to[1] - half, to[2], 16, 0, color);
+		float dx = to[0] - from[0];
+		float dz = to[2] - from[2];
+		float length = Math.max(0.0001F, Mth.sqrt(dx * dx + dz * dz));
+		float sx = -dz / length * half;
+		float sz = dx / length * half;
+		sink.corner(from[0] - sx, from[1], from[2] - sz, 0, 0, color);
+		sink.corner(from[0] + sx, from[1], from[2] + sz, 0, 16, color);
+		sink.corner(to[0] + sx, to[1], to[2] + sz, 16, 16, color);
+		sink.corner(to[0] - sx, to[1], to[2] - sz, 16, 0, color);
+	}
+}

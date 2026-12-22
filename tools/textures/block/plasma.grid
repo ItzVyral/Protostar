@@ -1,0 +1,23 @@
+// Filaments of plasma, in light tones only: tinted by the heat. They run along the columns, and thin out between them.
+scroll 16 2
+color x #FFFFFFFF
+color z #FFF6EAF0
+color v #FFE9D4C8
+color s #FFDCC090
+grid
+vzxxzvsvzzvsvzxz
+vzxzvssvzzvsvzxz
+vzxzvsvzxzvvvzxv
+zzxzvvvzxzvvzzxv
+zxxzvvzzxzvvzxzv
+zxzvvvzxxzvvzxzv
+xxzvsvzxzzvzzxzv
+xzvvsvzxzvvzxxzv
+xzvssvzxzvvzxzvz
+xzvssvzxzvzzxzvz
+xzvsvvzxzvzxxvvz
+xzvvvzzxvvzxzvsv
+xxzvvzxxvvzxzvsv
+zxzvvzxzvvzxzvsv
+zxxzvzxzvsvzxzvv
+vzxzvzzzvsvzxxzv

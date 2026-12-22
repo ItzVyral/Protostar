@@ -1,0 +1,23 @@
+// Water climbing behind the glass of a jacket.
+scroll 16 5
+color x #BFDcFF
+color z #7FB2FF
+color v #4F86F0
+color s #3763C2
+grid
+vvvvzvvvssvvvvvv
+vvvzzvvvssvvvzvv
+vvvzxzvvvssvvzzv
+vvvvzzvvvssvvzzv
+ssvvvzvvvvsvvvzv
+sssvvvvvvvvvvvvv
+vssvvvvzvvvvvvvs
+vvsvvvzzzvvvvvss
+vvvvvvvzxzvvvsss
+zvvvvvvvzzvvvssv
+zzvvssvvvzvvvvvv
+xzvvsssvvvvvvvvv
+zzvvvssvvvvzvvvz
+zvvvvvsvvvzzzvvz
+vvvvvvvvvvvzvvvv
+vvvvvvvvsvvvvvvv

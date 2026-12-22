@@ -1,0 +1,20 @@
+// Thick glass around the plasma. Only fully clear or fully opaque pixels: a translucent wall would hide what glows behind it.
+color x #C9DCF2
+color z #8FA8C8
+grid
+________________
+________________
+________________
+___________xx___
+__________xx____
+_________x______
+________________
+________________
+________________
+________________
+___________z____
+__________z_____
+________________
+________________
+________________
+________________
