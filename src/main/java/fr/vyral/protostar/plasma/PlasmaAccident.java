@@ -40,6 +40,7 @@ public final class PlasmaAccident {
 	public static void burst(ServerLevel level, BlockPos core) {
 		Vec3 center = Vec3.atCenterOf(core);
 		level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1.5, center.z, 60, 0.6, 0.3, 0.6, 0.35);
+		level.sendParticles(ParticleTypes.LAVA, center.x, center.y + 1.5, center.z, 24, 0.8, 0.2, 0.8, 0);
 		ring(level, center);
 		level.playSound(null, core, ModSounds.BURST, SoundSource.BLOCKS, 3, 1);
 		push(level, center);

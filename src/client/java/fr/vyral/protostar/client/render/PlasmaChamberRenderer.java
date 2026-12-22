@@ -243,10 +243,10 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		return new Vec3(x * cos - z * sin, y, x * sin + z * cos);
 	}
 
-	/** The ring of the shock wave, seen from both sides. */
+	/** The ring of the shock wave, from white to dark red as it cools, and the column of light that carries the panes away. */
 	private static void wave(PoseStack.Pose pose, VertexConsumer buffer, float age) {
 		float radius = 1.5F + 7 * (1 - (1 - age) * (1 - age));
-		int color = ARGB.color(0.75F * (1 - age), 0xDDF3FF);
+		int color = ARGB.color(0.75F * (1 - age), HeatColor.of(1 - 0.7F * age));
 		int gone = ARGB.color(0, color);
 		int steps = 40;
 		for (int step = 0; step < steps; step++) {
@@ -254,6 +254,25 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 			float to = Mth.TWO_PI * (step + 1) / steps;
 			for (float inner : new float[] {radius - 1.1F, radius + 0.35F}) {
 				Shapes3D.lightQuad(pose, buffer, around(from, radius), color, around(to, radius), color, around(to, inner), gone, around(from, inner), gone);
+			}
+		}
+		column(pose, buffer, age);
+	}
+
+	private static void column(PoseStack.Pose pose, VertexConsumer buffer, float age) {
+		float top = 0.5F + 9 * Math.min(1, age * 4);
+		int gone = ARGB.color(0, HeatColor.of(0.75F - 0.4F * age));
+		// A white core inside a wider golden light, each made of three crossed bands that fade towards their sides and their top.
+		for (int layer = 0; layer < 2; layer++) {
+			float half = (layer == 0 ? 0.4F : 1.25F) * (1 - age);
+			int color = ARGB.color((layer == 0 ? 0.8F : 0.4F) * (1 - age), HeatColor.of((layer == 0 ? 1 : 0.8F) - 0.45F * age));
+			for (int band = 0; band < 3; band++) {
+				float angle = band * Mth.PI / 3;
+				Vec3 side = around(angle, half);
+				for (int way = -1; way <= 1; way += 2) {
+					Vec3 edge = side.scale(way);
+					Shapes3D.lightQuad(pose, buffer, new Vec3(0, 0.5, 0), color, edge.add(0, 0.5, 0), gone, edge.scale(1.6).add(0, top, 0), gone, new Vec3(0, top, 0), gone);
+				}
 			}
 		}
 	}
