@@ -286,7 +286,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 		boolean lit = signal != Signal.BLOCKED || Util.getMillis() / 400 % 2 == 0;
 		graphics.fill(12, STATUS_Y + 4, 18, STATUS_Y + 10, lit ? signal.color() : 0xFF6E1F2E);
 		graphics.fill(12, STATUS_Y + 4, 17, STATUS_Y + 5, 0x60FFFFFF);
-		graphics.text(font, view.status().text(view.statusValue()), 22, STATUS_Y + 3, signal == Signal.BLOCKED ? 0xFFFFA04A : Theme.TEXT, false);
+		graphics.text(font, PlasmaPanel.statusLine(view), 22, STATUS_Y + 3, signal == Signal.BLOCKED ? 0xFFFFA04A : Theme.TEXT, false);
 	}
 
 	private void drawSides(GuiGraphicsExtractor graphics, MachineView view) {
