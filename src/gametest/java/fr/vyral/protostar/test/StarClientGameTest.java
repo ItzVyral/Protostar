@@ -214,8 +214,8 @@ public class StarClientGameTest implements FabricClientGameTest {
 		server.runCommand("protostar star 0 -60 0 build");
 		context.waitTicks(25);
 		server.runCommand("protostar star 0 -60 0 ignite");
-		onAnchor(server, anchor -> anchor.star().setAge(458));
-		context.waitTicks(6);
+		onAnchor(server, anchor -> anchor.star().setAge(450));
+		context.waitTicks(14);
 		shot(context, "p5-fabulous-ignition", true);
 		quality("simple");
 		context.runOnClient(client -> client.options.improvedTransparency().set(false));

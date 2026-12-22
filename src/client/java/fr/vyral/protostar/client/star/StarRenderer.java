@@ -186,7 +186,7 @@ public final class StarRenderer {
 				if (igniting) {
 					MagnetLines.beam(matrix, buffer, camera, tip, middle, lit * beams, age, age > Ignition.CONVERGENCE);
 				} else {
-					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()), seconds, show.strain(), alert);
+					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()) * (1 + 0.7F * alert), seconds, show.strain(), alert);
 				}
 				if (view.stands((pylon + 1) % Pylons.COUNT) && (!igniting || age > (pylon + 1) * Ignition.PYLON_STEP)) {
 					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds, alert);
@@ -210,12 +210,14 @@ public final class StarRenderer {
 			float angle = Mth.TWO_PI * step / steps;
 			heights[step] = Math.max(level.getMinY(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(middle.x + Mth.cos(angle) * reach), Mth.floor(middle.z + Mth.sin(angle) * reach)));
 		}
+		// Wide enough to look past a house on both sides.
+		int sides = Math.clamp(Math.round(5 / (Mth.TWO_PI * reach / steps)), 2, 12);
 		Vec3[] ground = new Vec3[steps + 1];
 		for (int step = 0; step <= steps; step++) {
 			float angle = Mth.TWO_PI * (step % steps) / steps;
 			// It flows around a house or a trunk, and never climbs it.
 			int y = heights[step % steps];
-			for (int beside = -2; beside <= 2; beside++) {
+			for (int beside = -sides; beside <= sides; beside++) {
 				y = Math.min(y, heights[Math.floorMod(step + beside, steps)]);
 			}
 			ground[step] = new Vec3(middle.x + Mth.cos(angle) * reach, y + 0.05, middle.z + Mth.sin(angle) * reach).subtract(camera);
