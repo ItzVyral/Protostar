@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -15,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -35,9 +35,6 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 	private record EndpointKey(BlockPos pos, boolean takes, boolean gives) {
 	}
 
-	protected final ServerLevel level;
-	private final LongSet members = new LongOpenHashSet();
-	private final LongSet dirtyMembers = new LongOpenHashSet();
 	private final Long2ObjectMap<List<Endpoint<S>>> endpointsByMember = new Long2ObjectOpenHashMap<>();
 	private final List<Endpoint<S>> endpoints = new ArrayList<>();
 	private int rotation;
@@ -49,7 +46,7 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 	private @Nullable LongArrayFIFOQueue wave;
 
 	protected BlockNetwork(ServerLevel level, A idleLook) {
-		this.level = level;
+		super(level);
 		this.look = idleLook;
 		this.candidateLook = idleLook;
 	}
@@ -72,24 +69,15 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 
 	// ---- Shape
 
-	public LongSet members() {
-		return members;
-	}
-
-	void add(long member) {
-		members.add(member);
-		dirtyMembers.add(member);
+	@Override
+	protected void add(long member, BlockEntity blockEntity) {
+		super.add(member, blockEntity);
 		lookUnknown = true;
 		wave = null;
 	}
 
-	void neighbourChanged(long member) {
-		dirtyMembers.add(member);
-	}
-
 	private void refreshEndpoints() {
-		for (LongIterator iterator = dirtyMembers.iterator(); iterator.hasNext(); ) {
-			long member = iterator.nextLong();
+		for (long member : takeDirtyMembers()) {
 			List<Endpoint<S>> found = findEndpoints(member);
 			if (found.isEmpty()) {
 				endpointsByMember.remove(member);
@@ -97,7 +85,6 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 				endpointsByMember.put(member, found);
 			}
 		}
-		dirtyMembers.clear();
 		endpoints.clear();
 		Set<EndpointKey> seen = new HashSet<>();
 		for (List<Endpoint<S>> list : endpointsByMember.values()) {
@@ -115,7 +102,7 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 		BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
 		for (Direction side : Direction.values()) {
 			neighbour.set(member).move(side);
-			if (members().contains(neighbour.asLong()) || !level.isLoaded(neighbour)) {
+			if (members().contains(neighbour.asLong()) || !isPresent(level, neighbour)) {
 				continue;
 			}
 			BlockState state = level.getBlockState(neighbour);
@@ -130,7 +117,11 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 		return found;
 	}
 
+	/** Never out of date, even between two ticks: a machine of another mod can push into the network at any time. */
 	protected final List<Endpoint<S>> endpoints() {
+		if (!dirtyMembers.isEmpty()) {
+			refreshEndpoints();
+		}
 		return endpoints;
 	}
 
