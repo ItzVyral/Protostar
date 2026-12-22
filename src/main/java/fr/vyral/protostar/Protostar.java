@@ -3,6 +3,7 @@ package fr.vyral.protostar;
 import fr.vyral.protostar.cable.CableNetworks;
 import fr.vyral.protostar.command.ProtostarCommand;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.gadget.GravityGlove;
 import fr.vyral.protostar.gadget.JetpackFlight;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
@@ -11,6 +12,7 @@ import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModCreativeTabs;
+import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
@@ -34,6 +36,7 @@ public final class Protostar implements ModInitializer {
 		ModFluids.initialize();
 		ModItems.initialize();
 		ModBlockEntities.initialize();
+		ModEntities.initialize();
 		ModRecipes.initialize();
 		ModMenus.initialize();
 		ModCreativeTabs.initialize();
@@ -42,6 +45,7 @@ public final class Protostar implements ModInitializer {
 		PipeNetworks.initialize();
 		RailNetworks.initialize();
 		JetpackFlight.initialize();
+		GravityGlove.initialize();
 		ProtostarCommand.register();
 	}
 
