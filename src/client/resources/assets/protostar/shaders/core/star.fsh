@@ -77,8 +77,11 @@ void main() {
         vec3 cell = cells(blown * vec3(2.5, 3.9, 2.5) + swirl * 0.75 + drift * 0.2, time * 0.8);
         float band = valueNoise(vec3(surface.y * 7.0 + swirl.x * 1.6, seed, 3.0 * sin(loop * 2.0)));
         float vein = 1.0 - smoothstep(0.05, 0.2, cell.y);
-        level += 0.3 * (0.52 - cell.x) + 0.24 * (band - 0.5) + 0.2 * clouds(deep * 1.7 + swirl * 0.9 + drift * 0.7) + vein * (0.1 + 0.22 * strain) - 0.03;
-        level -= 0.3 * pow(1.0 - facing, 1.6);
+        // White fire between the cells, dark blue in their middle: a star, not a planet.
+        float wide = clouds(deep * 1.7 + swirl * 0.9 + drift * 0.7);
+        float white = smoothstep(0.05, 0.6, wide + 0.35 * (band - 0.5));
+        level += 0.34 * (0.5 - cell.x) + 0.2 * (band - 0.5) + 0.22 * wide + vein * (0.12 + 0.3 * white + 0.22 * strain) + 0.16 * white;
+        level -= 0.42 * pow(1.0 - facing, 1.9);
     } else if (ember < 1.0) {
         vec3 grain = cells(surface * 6.5 + swirl * 0.9 + drift * 0.15, time * 0.55);
         float wide = clouds(deep * 2.3 + swirl * 0.7 + drift * 0.6);

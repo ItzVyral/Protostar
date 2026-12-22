@@ -174,7 +174,7 @@ public final class HammerClient {
 	/** Follows the hills a little, but never jumps on a roof or down a cliff. */
 	private static Vec3 ground(ClientLevel level, Vec3 middle, double x, double z) {
 		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(middle.x + x), Mth.floor(middle.z + z));
-		double y = Math.abs(top - middle.y) <= 6 ? top : middle.y;
+		double y = Math.abs(top - middle.y) <= 3 ? top : middle.y;
 		return new Vec3(middle.x + x, y + 0.07, middle.z + z);
 	}
 
@@ -223,8 +223,10 @@ public final class HammerClient {
 
 	private static void column(PoseStack.Pose pose, VertexConsumer buffer, ClientLevel level, Vec3 place, float since, OrbitalHammer.Style style, int color, Vec3 camera) {
 		boolean calm = !StarCues.flashesAllowed();
-		float strength = calm ? 0.5F : ProtostarConfig.get().flashStrength();
-		double reach = style.radius();
+		// Six of them stand one behind the other: each one is thinner.
+		float share = style == OrbitalHammer.Style.ROW ? 0.45F : 1;
+		float strength = share * (calm ? 0.5F : ProtostarConfig.get().flashStrength());
+		double reach = style.radius() * (style == OrbitalHammer.Style.ROW ? 0.7 : 1);
 		if (since < COLUMN) {
 			// Thin and bright as it comes down, wide at once, then it thins out.
 			float grown = since < 0 ? 0.12F : since < 2 ? 0.12F + 0.44F * since : 1 - Mth.square(Math.max(0, since - 5) / (COLUMN - 5));
@@ -232,8 +234,8 @@ public final class HammerClient {
 			double bottom = since < 0 ? SKY * -since / 3 : -1.5;
 			Vec3 low = place.add(0, bottom, 0).subtract(camera);
 			Vec3 high = place.add(0, SKY, 0).subtract(camera);
-			beam(pose, buffer, low, high, reach * 1.5 * grown, ARGB.color(0.55F * light * (0.4F + 0.6F * strength), color));
-			beam(pose, buffer, low, high, reach * 0.75 * grown, ARGB.color(0.9F * light * (0.4F + 0.6F * strength), ARGB.linearLerp(0.6F, color, 0xFFFFFFFF)));
+			beam(pose, buffer, low, high, reach * 1.5 * grown, ARGB.color(0.55F * share * light * (0.4F + 0.6F * strength), color));
+			beam(pose, buffer, low, high, reach * 0.75 * grown, ARGB.color(0.9F * share * light * (0.4F + 0.6F * strength), ARGB.linearLerp(0.6F, color, 0xFFFFFFFF)));
 			StellarLight.glow(pose, buffer, place.add(0, 1, 0).subtract(camera), reach * 3 * grown, color, 0.9F * light * strength);
 		}
 		if (since >= 0 && since < 22) {

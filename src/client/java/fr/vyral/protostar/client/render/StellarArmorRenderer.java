@@ -22,6 +22,7 @@ import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -52,6 +53,12 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 
 	private static TextureAtlasSprite sprite(EntityRendererProvider.Context context, String name) {
 		return context.getSprites().get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, Protostar.id("block/" + name)));
+	}
+
+	/** The game would draw the icon of the helmet on top of it. */
+	@Override
+	public boolean shouldRenderDefaultHeadItem(LivingEntity entity, ItemStack stack) {
+		return false;
 	}
 
 	private interface Boxes {
@@ -102,6 +109,11 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 		MachineRenderer.box(pose, buffer, sprite, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, lighting, color);
 	}
 
+	/** The same light, where it is the strongest. */
+	private static int hot(int glow) {
+		return ARGB.linearLerp(0.65F, glow, 0xFFFFFFFF);
+	}
+
 	private void shine(PoseStack.Pose pose, VertexConsumer buffer, double x1, double y1, double z1, double x2, double y2, double z2, int color) {
 		MachineRenderer.glowingBox(pose, buffer, light, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, color);
 	}
@@ -136,6 +148,7 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 			box(matrix, buffer, brass, 7.2, 10.4, 12.7, 8.8, 13.9, 13.3, lighting, WHITE);
 		}, (matrix, buffer) -> {
 			shine(matrix, buffer, 4.1, 7.5, 11.9, 11.9, 9.8, 12.5, glow);
+			shine(matrix, buffer, 4.6, 8.3, 12, 11.4, 9, 12.6, hot(glow));
 			shine(matrix, buffer, 7.6, 11.2, 13.2, 8.4, 12.8, 13.5, glow);
 			if (gaze) {
 				// The eye of the End, over the right one.
@@ -167,6 +180,7 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 		}, (matrix, buffer) -> {
 			double beat = 0.12 * Mth.sin(time * 0.13F);
 			shine(matrix, buffer, 6.7 - beat, 10.2 - beat, 11.3, 9.3 + beat, 12.8 + beat, 11.95, glow);
+			shine(matrix, buffer, 7.4 - beat, 10.9 - beat, 11.4, 8.6 + beat, 12.1 + beat, 12.1, hot(glow));
 			shine(matrix, buffer, 4.2, 13, 11, 6.4, 13.5, 11.25, glow);
 			shine(matrix, buffer, 9.6, 13, 11, 11.8, 13.5, 11.25, glow);
 			shine(matrix, buffer, 7.8, 5.3, 10.6, 8.2, 8.5, 10.85, glow);
@@ -262,7 +276,9 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 			pose.pushPose();
 			pose.translate((8 + side * 2.2F) / 16, 12.2F / 16, (float) back / 16);
 			// Open, the wings lean back a little and beat slowly.
-			pose.rotateDegrees(Axis.YP, side * Mth.lerp(spread, 78, 14 + 5 * Mth.sin(time * 0.21F)));
+			pose.rotateDegrees(Axis.YP, side * Mth.lerp(spread, 78, 10 + 4 * Mth.sin(time * 0.21F)));
+			// Raised over the back like the fins of a fish: somebody who follows sees all of their light.
+			pose.rotateDegrees(Axis.XP, spread * (38 + 5 * Mth.sin(time * 0.17F)));
 			pose.scale(side, 1, 1);
 			collector.submitCustomGeometry(pose, MachineRenderer.cutout(), (matrix, buffer) -> {
 				box(matrix, buffer, brass, -1.1, -2.2, -0.8, 1.1, 1.4, 0.9, lighting, WHITE);

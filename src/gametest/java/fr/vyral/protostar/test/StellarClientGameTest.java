@@ -61,7 +61,7 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			}
 			server.runCommand("time set 18000");
 			server.runCommand("gamemode spectator @a");
-			server.runOnServer(running -> StarClientGameTest.landscape(running.overworld()));
+			server.runOnServer(running -> StarClientGameTest.landscape(running.overworld(), -60));
 			server.runCommand("protostar star 0 -60 0 build");
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
@@ -301,6 +301,14 @@ public class StellarClientGameTest implements FabricClientGameTest {
 		body.setItemSlot(EquipmentSlot.FEET, bound(new ItemStack(ModItems.STELLAR_BOOTS), kind, heat));
 	}
 
+	/** Put on again just before each picture: a star that does not exist soon loses its colour. */
+	private static void dressAll(TestServerContext server, int[][] looks) {
+		server.runOnServer(running -> running.overworld().getEntitiesOfClass(ArmorStand.class, new net.minecraft.world.phys.AABB(23, -60, -28, 24, -58, -27).inflate(12)).forEach(stand -> {
+			int index = (int) Math.round((stand.getX() - 20.5) / 1.7);
+			dress(stand, looks[index][0], looks[index][1], index == 1 || index == 2, index >= 2);
+		}));
+	}
+
 	private static void armour(ClientGameTestContext context, TestServerContext server) {
 		star(server, StarStage.YELLOW_DWARF, 60);
 		int[][] looks = {{StarTint.HEAT, 28}, {StarTint.HEAT, 64}, {StarTint.GIANT, 55}, {StarTint.PULSAR, 90}};
@@ -316,10 +324,12 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			}
 		});
 		time(context, server, 6_000);
+		dressAll(server, looks);
 		picture(context, server, "p6-armour-day", "23.05 -60 -34.6 0 6");
 		picture(context, server, "p6-armour-near", "21.4 -59.8 -32.4 0 5");
 		picture(context, server, "p6-armour-back", "23.05 -60 -22.6 180 6");
 		time(context, server, 18_000);
+		dressAll(server, looks);
 		picture(context, server, "p6-armour-night", "23.05 -60 -34.6 0 6");
 		server.runCommand("gamemode survival @a");
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -329,6 +339,7 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			time(context, server, turn == 0 ? 6_000 : 18_000);
 			server.runCommand("execute as @a run tp @s 40.5 40 -40.5 60 5");
 			context.waitTicks(6);
+			server.runOnServer(running -> dress(running.getPlayerList().getPlayers().getFirst(), kind == 0 ? StarTint.HEAT : StarTint.GIANT, 62, kind == 1, true));
 			context.runOnClient(client -> ClientPlayNetworking.send(ToggleSailPayload.INSTANCE));
 			context.waitTicks(4);
 			context.getInput().holdKey(options -> options.keyJump);
@@ -432,18 +443,25 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 		});
 		context.waitTicks(10);
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(1);
 		context.takeScreenshot(TestScreenshotOptions.of("p6-hud").disableCounterPrefix());
 		context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+		context.runOnClient(client -> client.gui.toastManager().clear());
 		context.waitTicks(5);
 		context.takeScreenshot(TestScreenshotOptions.of("p6-inventory").disableCounterPrefix());
 		context.setScreen(() -> null);
-		server.runCommand("protostar tier 5");
+		server.runCommand("execute as @a run protostar tier 5");
 		context.waitTicks(20);
 		context.setScreen(fr.vyral.protostar.client.screen.ObservatoryScreen::new);
 		context.waitTicks(10);
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(1);
 		context.takeScreenshot(TestScreenshotOptions.of("p6-observatory").disableCounterPrefix());
-		server.runCommand("protostar tier 6");
+		server.runCommand("execute as @a run protostar tier 6");
 		context.waitTicks(20);
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(1);
 		context.takeScreenshot(TestScreenshotOptions.of("p6-observatory-complete").disableCounterPrefix());
 		context.setScreen(() -> null);
 	}

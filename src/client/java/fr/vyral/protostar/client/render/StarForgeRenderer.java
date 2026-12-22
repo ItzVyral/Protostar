@@ -90,7 +90,7 @@ public final class StarForgeRenderer implements BlockEntityRenderer<StarForgeBlo
 			item(state.result, pose, collector, 0.5, 0.72 + 0.03 * Mth.sin(state.time * 0.08F), 0.5, state.time * 1.5F, 0.42F, state.lightCoords);
 		}
 		if (state.flight == null) {
-			cluster(state, pose, collector, new Vec3(0.5, 0.98, 0.5), 0.3, 1.2F, state.lightCoords);
+			cluster(state, pose, collector, new Vec3(0.5, 0.98, 0.5), 0.3, 1.2F, 0.36F, state.lightCoords);
 			return;
 		}
 		Vec3 place = state.flight.place(state.now);
@@ -102,23 +102,23 @@ public final class StarForgeRenderer implements BlockEntityRenderer<StarForgeBlo
 		// Dull red at first, then white. Ready, it beats like a small sun.
 		int color = ready ? ARGB.linearLerp(0.5F + 0.5F * Mth.sin(state.time * 0.5F), 0xFFFFC65A, 0xFFFFF7DC) : HeatColor.of(0.3F + 0.55F * heat);
 		Vec3 local = place.subtract(state.origin);
-		cluster(state, pose, collector, local, 0.42, 9, LightCoordsUtil.FULL_BRIGHT);
+		cluster(state, pose, collector, local, 0.62, 9, 0.62F, LightCoordsUtil.FULL_BRIGHT);
 		Vec3 seen = place.subtract(camera.pos);
 		double far = 1 + Math.max(0, seen.length() - 16) / 40;
 		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
-			StellarLight.glow(matrix, buffer, seen, (ready ? 1.5 : 1.1) * far, color, state.flight.falling() ? 0.95F : 0.55F + 0.3F * heat);
-			StellarLight.tail(matrix, buffer, TAIL, step -> state.flight.place(state.now - step * 1.2).subtract(camera.pos), (state.flight.falling() ? 0.6 : 0.34) * Math.sqrt(far), color, 0.85F);
+			StellarLight.glow(matrix, buffer, seen, (ready ? 2.4 : 1.7) * far, color, state.flight.falling() ? 0.95F : 0.55F + 0.3F * heat);
+			StellarLight.tail(matrix, buffer, TAIL, step -> state.flight.place(state.now - step * 1.2).subtract(camera.pos), (state.flight.falling() ? 0.95 : 0.6) * Math.sqrt(far), color, 0.85F);
 		});
 	}
 
 	/** Up to four pieces that turn around each other. */
-	private static void cluster(State state, PoseStack pose, SubmitNodeCollector collector, Vec3 middle, double reach, float speed, int light) {
+	private static void cluster(State state, PoseStack pose, SubmitNodeCollector collector, Vec3 middle, double reach, float speed, float size, int light) {
 		int count = state.pieces.size();
 		for (int index = 0; index < count; index++) {
 			double angle = Mth.TWO_PI * index / count + state.time * speed * Mth.DEG_TO_RAD;
 			double away = count == 1 ? 0 : reach;
 			item(state.pieces.get(index), pose, collector, middle.x + Math.cos(angle) * away, middle.y + 0.035 * Mth.sin(state.time * 0.1F + index * 2), middle.z + Math.sin(angle) * away,
-					(float) (90 - Math.toDegrees(angle)), 0.36F, light);
+					(float) (90 - Math.toDegrees(angle)), size, light);
 		}
 	}
 

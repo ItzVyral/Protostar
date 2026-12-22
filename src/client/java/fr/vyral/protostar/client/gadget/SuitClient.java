@@ -88,10 +88,10 @@ public final class SuitClient {
 		if (!ProtostarConfig.get().animations() || mine || speed.length() < 0.9) {
 			return;
 		}
-		Vec3 aside = speed.cross(new Vec3(0, 1, 0)).normalize().scale(1.7);
-		for (int side = -1; side <= 1; side += 2) {
-			Vec3 tip = player.position().add(0, 0.4, 0).add(aside.scale(side));
-			player.level().addParticle(ParticleTypes.END_ROD, tip.x, tip.y, tip.z, 0, 0, 0);
+		if (player.tickCount % 2 == 0) {
+			// A thin thread of sparks, left behind.
+			Vec3 behind = player.position().add(0, 0.4, 0).subtract(speed);
+			player.level().addParticle(ParticleTypes.ELECTRIC_SPARK, behind.x, behind.y, behind.z, speed.x * -0.2, 0, speed.z * -0.2);
 		}
 	}
 

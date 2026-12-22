@@ -84,10 +84,10 @@ final class StellarModels {
 		model.box(6, 10.5, 6, 10, 14.5, 10, box -> box.all("star_glow").tinted().glowing(15));
 		model.box(5.6, 11.2, 6.7, 10.4, 13.8, 9.3, box -> box.all("star_glow").tinted().glowing(15));
 		model.box(6.7, 11.2, 5.6, 9.3, 13.8, 10.4, box -> box.all("star_glow").tinted().glowing(15));
-		model.display("firstperson_righthand", new double[] {-8, 62, 6}, new double[] {1.6, 1.8, -1}, 0.6);
-		model.display("firstperson_lefthand", new double[] {-8, -62, -6}, new double[] {1.6, 1.8, -1}, 0.6);
-		model.display("thirdperson_righthand", new double[] {90, 60, 0}, new double[] {0, -1, 3}, 0.85);
-		model.display("thirdperson_lefthand", new double[] {90, -60, 0}, new double[] {0, -1, 3}, 0.85);
+		model.display("firstperson_righthand", new double[] {0, -78, 22}, new double[] {2.2, 0.4, 0.4}, 0.46);
+		model.display("firstperson_lefthand", new double[] {0, 102, -22}, new double[] {2.2, 0.4, 0.4}, 0.46);
+		model.display("thirdperson_righthand", new double[] {0, -90, 40}, new double[] {0, 9, 2.5}, 0.8);
+		model.display("thirdperson_lefthand", new double[] {0, 90, -40}, new double[] {0, 9, 2.5}, 0.8);
 		return model;
 	}
 

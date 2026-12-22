@@ -49,23 +49,24 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 		}
 	}
 
-	/** White, golden, then red. In its last seconds, it blinks. */
+	/** Golden, orange, then a dull red. In its last seconds, it blinks. */
 	static int color(float warmth, float time) {
-		float heat = 0.26F + 0.7F * warmth;
-		return HeatColor.of(warmth < 0.2F ? heat + 0.07F * Mth.sin(time * (1.4F - 4 * warmth)) : heat);
+		float heat = 0.18F + 0.5F * warmth;
+		return HeatColor.of(warmth < 0.2F ? heat + 0.08F * Mth.sin(time * (1.4F - 4 * warmth)) : heat);
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		TextureAtlasSprite fire = Shapes3D.sprite("star_glow");
 		int color = color(state.warmth, state.time);
-		int pale = ARGB.linearLerp(0.55F * state.warmth, color, 0xFFFFFFFF);
+		int pale = ARGB.linearLerp(0.25F + 0.6F * state.warmth, color, 0xFFFFF7DC);
 		float size = (0.8F + 0.2F * state.warmth) * (1 + 0.06F * Mth.sin(state.time * 0.35F));
 		pose.pushPose();
 		pose.translate(0, MIDDLE, 0);
 		for (int layer = 0; layer < 2; layer++) {
-			int shade = layer == 0 ? ARGB.color(200, color) : pale;
-			float half = (layer == 0 ? 3.1F : 2.3F) * size;
+			// A white heart, seen through a shell of thinner fire.
+			int shade = layer == 0 ? ARGB.color(150, color) : pale;
+			float half = (layer == 0 ? 3 : 1.9F) * size;
 			pose.pushPose();
 			pose.rotateDegrees(Axis.YP, state.time * (layer == 0 ? 5.1F : -7.7F));
 			pose.rotateDegrees(Axis.XP, 35 + state.time * (layer == 0 ? 3.3F : 4.9F));
@@ -79,8 +80,9 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 		Vec3 seen = state.place.subtract(camera.pos).add(0, MIDDLE, 0);
 		double far = 1 + Math.max(0, seen.length() - 12) / 30;
 		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
-			StellarLight.glow(matrix, buffer, seen, (0.75 + 0.1 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.35F + 0.35F * state.warmth);
-			StellarLight.tail(matrix, buffer, state.tail.length, step -> state.tail[step] == null ? null : state.tail[step].add(seen), 0.2 * Math.sqrt(far), color, 0.7F);
+			StellarLight.glow(matrix, buffer, seen, (0.95 + 0.12 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.45F + 0.4F * state.warmth);
+			StellarLight.glow(matrix, buffer, seen, 0.4 * far * size, pale, 0.55F * state.warmth);
+			StellarLight.tail(matrix, buffer, state.tail.length, step -> state.tail[step] == null ? null : state.tail[step].add(seen), 0.26 * Math.sqrt(far), color, 0.85F);
 		});
 		if (SuitClient.seesThroughWalls()) {
 			collector.submitCustomGeometry(new PoseStack(), StellarPipelines.THROUGH_WALLS, (matrix, buffer) -> StellarLight.glow(matrix, buffer, seen, 0.32 * far, color, 0.6F));

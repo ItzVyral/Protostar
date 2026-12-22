@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 final class EruptionShow {
 	private static final int STRANDS = 7;
 	private static final int STEPS = 22;
-	private static final int SPARKS = 26;
+	private static final int SPARKS = 44;
 
 	private EruptionShow() {
 	}
@@ -47,8 +47,8 @@ final class EruptionShow {
 			float beat = calm ? 0.6F : 0.55F + 0.45F * Mth.sin(age * age / 260F);
 			float left = 1 - torn;
 			int blue = StarTint.of(StarTint.GIANT, 0.6F);
-			StellarLight.glow(matrix, buffer, tip, 1.6 + 1.4 * grown, blue, beat * left);
-			pillar(matrix, buffer, tip, 10 + 8 * grown, blue, 0.5F * beat * left);
+			StellarLight.glow(matrix, buffer, tip, 2.2 + 2.2 * grown, blue, beat * left);
+			pillar(matrix, buffer, tip, 14 + 14 * grown, blue, 0.75F * beat * left);
 		});
 	}
 
@@ -59,7 +59,7 @@ final class EruptionShow {
 		for (int strand = 0; strand < STRANDS; strand++) {
 			float own = (float) strand / (STRANDS - 1);
 			double spread = 0.24 + 0.22 * own;
-			double high = radius * (0.12 + (0.35 + 0.5 * own) * grown + 0.6 * torn * own);
+			double high = radius * (0.12 + (0.4 + 0.75 * own) * grown + 0.8 * torn * own);
 			double lean = 0.1 * (strand % 2 == 0 ? 1 : -1) * (0.4 + own);
 			float strength = (0.25F + 0.75F * grown) * (1 - torn) * (0.95F - 0.35F * own);
 			Vec3 before = null;
@@ -75,7 +75,7 @@ final class EruptionShow {
 				float heat = 0.95F - 0.4F * own + 0.12F * Mth.sin(seconds * 6 - step * 0.8F + strand);
 				int color = ARGB.color(Math.clamp(strength, 0F, 1F), StarTint.of(StarTint.GIANT, heat));
 				if (before != null) {
-					thread(pose, buffer, before, point, radius * (0.02 + 0.018 * (1 - own)), last, color);
+					thread(pose, buffer, before, point, radius * (0.03 + 0.03 * (1 - own)), last, color);
 				}
 				before = point;
 				last = color;
@@ -90,11 +90,11 @@ final class EruptionShow {
 			double turn = (Mth.frac(spark * 0.755F) - 0.5) * 0.5;
 			double rise = (Mth.frac(spark * 0.569F) - 0.35) * 0.45;
 			Vec3 way = out.scale(Math.cos(turn)).add(aside.scale(Math.sin(turn))).add(0, rise, 0).normalize();
-			double far = radius * (0.95 + 1.6 * run);
-			Vec3 head = middle.add(way.scale(far)).add(0, -radius * 0.55 * run * run, 0);
-			Vec3 foot = middle.add(way.scale(Math.max(radius * 0.95, far - radius * 0.35))).add(0, -radius * 0.45 * run * run, 0);
+			double far = radius * (0.95 + 2.6 * run);
+			Vec3 head = middle.add(way.scale(far)).add(0, -radius * 0.9 * run * run, 0);
+			Vec3 foot = middle.add(way.scale(Math.max(radius * 0.95, far - radius * 0.6))).add(0, -radius * 0.75 * run * run, 0);
 			int color = ARGB.color(Math.clamp(strength * (1 - run) * 1.2F, 0F, 1F), StarTint.of(StarTint.GIANT, 1 - 0.5F * run));
-			thread(pose, buffer, foot, head, radius * 0.03, ARGB.color(0, color), color);
+			thread(pose, buffer, foot, head, radius * 0.045, ARGB.color(0, color), color);
 		}
 	}
 

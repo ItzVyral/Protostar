@@ -83,8 +83,8 @@ public final class PulsarBeams {
 			// The spot only lies on the ground that the beam really reaches.
 			boolean lands = length < GROUND_LENGTH;
 			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
-				beam(matrix, buffer, middle, end, camera, 2.6, violet, strength * near(camera, middle, end), 0.55F, pixels);
-				if (lands && pixels >= 12) {
+				beam(matrix, buffer, middle, end, camera, 2.6, violet, strength * near(camera, middle, end), lands ? 0.5F : 0, pixels);
+				if (lands && pixels >= 4) {
 					spot(matrix, buffer, level, end, low, camera, violet, strength);
 				}
 			});
@@ -121,7 +121,8 @@ public final class PulsarBeams {
 			Vec3 a = from.add(way.scale(t)).subtract(camera);
 			Vec3 b = from.add(way.scale(u)).subtract(camera);
 			float lightA = strength * (float) Mth.lerp(t, 1, left);
-			float lightB = strength * (float) Mth.lerp(u, 1, left);
+			// It melts into its own spot on the ground.
+			float lightB = piece == pieces - 1 ? 0 : strength * (float) Mth.lerp(u, 1, left);
 			band(pose, buffer, a, b, way, 0.35 + (wide - 0.35) * t, 0.35 + (wide - 0.35) * u, ARGB.color(0.42F * lightA, color), ARGB.color(0.42F * lightB, color));
 			band(pose, buffer, a, b, way, 0.12 + wide * 0.3 * t, 0.12 + wide * 0.3 * u, ARGB.color(0.8F * lightA, 0xFFF1ECFF), ARGB.color(0.8F * lightB, 0xFFF1ECFF));
 		}

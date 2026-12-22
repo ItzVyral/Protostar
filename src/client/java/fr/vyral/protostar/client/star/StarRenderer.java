@@ -107,7 +107,7 @@ public final class StarRenderer {
 		}
 		float changed = view.phase() == StarPhase.TURNING ? star.age(gameTime, partialTick) - StarShow.wave(star) : -1;
 		if (changed >= 0 && changed * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
-			sweep(centre, changed * SWEEP, SWEEP_REACH, show.kind(), show.heat(), 1.4F * StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength()), 5, camera.pos, pose, collector);
+			sweep(centre, changed * SWEEP, SWEEP_REACH, show.kind(), show.heat(), 1.1F * StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength()), 3, camera.pos, pose, collector);
 		}
 		if (view.phase() == StarPhase.COLLAPSING) {
 			StarBlast.swallow(view, star.age(gameTime, partialTick), camera.pos, pose, collector);
