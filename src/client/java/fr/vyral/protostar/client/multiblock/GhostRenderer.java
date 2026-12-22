@@ -7,6 +7,7 @@ import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.multiblock.MultiblockCore;
+import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
 import fr.vyral.protostar.plasma.PlasmaCoreItem;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public final class GhostRenderer {
 	/** Drawn as translucent blocks, then as simple outlines, and what is in the way. */
 	private static final List<Ghost> MODELS = new ArrayList<>();
 	private static final List<Ghost> LATER = new ArrayList<>();
-	private static final List<BlockPos> OBSTACLES = new ArrayList<>();
+	private static final List<Ghost> OBSTACLES = new ArrayList<>();
 	private static int clock;
 	private static @Nullable ClientLevel knownLevel;
 
@@ -91,7 +92,7 @@ public final class GhostRenderer {
 		clear();
 		for (MultiblockCore core : CoreIndex.in(level)) {
 			if (player.position().closerThan(Vec3.atCenterOf(core.getBlockPos()), RANGE)) {
-				compare(level, core.blueprint(), core.getBlockPos(), false);
+				compare(level, core.blueprint(), core.getBlockPos());
 			}
 		}
 		if (!(aim instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
@@ -102,15 +103,15 @@ public final class GhostRenderer {
 			if (stack.getItem() instanceof PlasmaCoreItem) {
 				BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hit);
 				if (context.canPlace()) {
-					compare(level, ChamberBlueprint.PLAN, PlasmaCoreItem.target(context), true);
+					compare(level, ChamberBlueprint.PLAN, PlasmaCoreItem.target(context));
 				}
 				return;
 			}
 		}
 	}
 
-	/** @param all show every layer as blocks, to give an idea of the whole */
-	private static void compare(ClientLevel level, Blueprint plan, BlockPos core, boolean all) {
+	/** The lowest layer with something missing is shown as blocks, the ones above as outlines: more would hide the place itself. */
+	private static void compare(ClientLevel level, Blueprint plan, BlockPos core) {
 		int lowest = Integer.MAX_VALUE;
 		List<Ghost> missing = new ArrayList<>();
 		for (Blueprint.Cell cell : plan.cells()) {
@@ -120,15 +121,25 @@ public final class GhostRenderer {
 				continue;
 			}
 			if (cell.part().empty() || !state.canBeReplaced()) {
-				OBSTACLES.add(pos);
+				OBSTACLES.add(new Ghost(pos, cell));
 			} else {
 				missing.add(new Ghost(pos, cell));
 				lowest = Math.min(lowest, cell.offset().getY());
 			}
 		}
 		for (Ghost ghost : missing) {
-			(MODELS.size() < MOST_MODELS && (all || ghost.cell.offset().getY() == lowest) ? MODELS : LATER).add(ghost);
+			(MODELS.size() < MOST_MODELS && ghost.cell.offset().getY() == lowest ? MODELS : LATER).add(ghost);
 		}
+	}
+
+	/** What the plan wants where this block stands in the way, or null when it bothers nobody. */
+	public static @Nullable Part wantedInstead(BlockPos pos) {
+		for (Ghost obstacle : OBSTACLES) {
+			if (obstacle.pos.equals(pos)) {
+				return obstacle.cell.part();
+			}
+		}
+		return null;
 	}
 
 	private static void submit(LevelSubmitContext context) {
@@ -156,8 +167,8 @@ public final class GhostRenderer {
 		for (Ghost ghost : LATER) {
 			outline(pose, collector, camera, ghost.pos, ARGB.color(0.3F + 0.15F * breath, OUTLINE), 1.5F);
 		}
-		for (BlockPos pos : OBSTACLES) {
-			outline(pose, collector, camera, pos, ARGB.color(0.65F + 0.35F * breath, WRONG), 4);
+		for (Ghost obstacle : OBSTACLES) {
+			outline(pose, collector, camera, obstacle.pos, ARGB.color(0.65F + 0.35F * breath, WRONG), 4);
 		}
 	}
 
