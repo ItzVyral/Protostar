@@ -58,6 +58,15 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			shot(context, "observatory-magnetism");
 			context.setScreen(() -> null);
+			for (String item : new String[] {"magnetic_rail 32", "resonance_sorter", "magnet 12"}) {
+				server.runCommand("give @a protostar:" + item);
+			}
+			server.runCommand("gamemode survival @a");
+			context.waitTicks(5);
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitTicks(10);
+			shot(context, "p3-inventory");
+			context.setScreen(() -> null);
 			context.waitTicks(2);
 		}
 	}
