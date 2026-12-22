@@ -90,7 +90,7 @@ public final class StarForgeRenderer implements BlockEntityRenderer<StarForgeBlo
 			item(state.result, pose, collector, 0.5, 0.72 + 0.03 * Mth.sin(state.time * 0.08F), 0.5, state.time * 1.5F, 0.42F, state.lightCoords);
 		}
 		if (state.flight == null) {
-			cluster(state, pose, collector, new Vec3(0.5, 0.98, 0.5), 0.3, 1.2F, 0.36F, state.lightCoords);
+			cluster(state, pose, collector, new Vec3(0.5, 1.12, 0.5), 0.26, 1.2F, 0.36F, state.lightCoords);
 			return;
 		}
 		Vec3 place = state.flight.place(state.now);

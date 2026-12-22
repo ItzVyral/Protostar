@@ -84,7 +84,8 @@ public final class SuitClient {
 			Minecraft.getInstance().getSoundManager().play(new Wind(player));
 		}
 		Vec3 speed = player.position().subtract(player.xo, player.yo, player.zo);
-		boolean mine = player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+		// In front of one's own eyes, sparks would only be in the way.
+		boolean mine = player == Minecraft.getInstance().player;
 		if (!ProtostarConfig.get().animations() || mine || speed.length() < 0.9) {
 			return;
 		}

@@ -86,6 +86,13 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			if (only.isEmpty() || only.contains("panel")) {
 				panels(context, server);
 			}
+			if (only.isEmpty() || only.contains("accident")) {
+				if (only.isEmpty() || only.contains("panel")) {
+					context.getInput().pressKey(options -> options.keyToggleGui);
+				}
+				accident(context, server, ANCHOR, StarStage.BLUE_GIANT, 100, "giant");
+				accident(context, server, new BlockPos(-200, -60, 0), StarStage.PULSAR, 80, "pulsar");
+			}
 		}
 	}
 
@@ -329,8 +336,10 @@ public class StellarClientGameTest implements FabricClientGameTest {
 		picture(context, server, "p6-armour-near", "21.4 -59.8 -32.4 0 5");
 		picture(context, server, "p6-armour-back", "23.05 -60 -22.6 180 6");
 		time(context, server, 18_000);
+		ProtostarClientGameTest.view(context, server, "23.05 -60 -34.6 0 6");
 		dressAll(server, looks);
-		picture(context, server, "p6-armour-night", "23.05 -60 -34.6 0 6");
+		context.waitTicks(3);
+		StarClientGameTest.shot(context, "p6-armour-night", false);
 		server.runCommand("gamemode survival @a");
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		for (int turn = 0; turn < 2; turn++) {
@@ -413,6 +422,46 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			context.waitTicks(500);
 		}
 		server.runCommand("gamemode spectator @a");
+	}
+
+	/** The end of each of them, from the red line on the ground to what is left. */
+	private static void accident(ClientGameTestContext context, TestServerContext server, BlockPos anchor, StarStage stage, double mass, String name) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("clear @a");
+		server.runCommand("time set 18000");
+		String place = (anchor.getX() - 46.5) + " -30 " + (anchor.getZ() - 50.5) + " -43 22";
+		ProtostarClientGameTest.view(context, server, place);
+		context.waitTicks(40);
+		String command = "protostar star " + anchor.getX() + " " + anchor.getY() + " " + anchor.getZ();
+		server.runCommand(command + " build");
+		ProtostarClientGameTest.view(context, server, place);
+		server.runOnServer(running -> {
+			running.getPlayerList().getPlayers().getFirst().getAbilities().flying = true;
+			running.getPlayerList().getPlayers().getFirst().onUpdateAbilities();
+			var ring = (fr.vyral.protostar.machine.StarAnchorBlockEntity) running.overworld().getBlockEntity(anchor);
+			StarState star = ring.star() != null ? ring.star() : ring.bear(running.overworld());
+			star.enter(fr.vyral.protostar.star.StarPhase.BURNING);
+			star.set(mass, 11_000, 1);
+			star.become(stage);
+			ring.setSqueeze(4);
+			star.set(mass, star.kelvin(), 0);
+		});
+		context.waitTicks(60);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-alarm", false);
+		server.runOnServer(running -> ((fr.vyral.protostar.machine.StarAnchorBlockEntity) running.overworld().getBlockEntity(anchor)).star().setAge(StarBalance.ALARM_TICKS - 2));
+		context.waitTicks(50);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-collapse-1", false);
+		context.waitTicks(60);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-collapse-2", false);
+		context.waitTicks(62);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-burst-1", false);
+		context.waitTicks(22);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-burst-2", false);
+		context.waitTicks(130);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-burst-3", false);
+		server.runCommand("time set 6000");
+		context.waitTicks(700);
+		StarClientGameTest.shot(context, "p6-end-" + name + "-after", false);
 	}
 
 	private static void panels(ClientGameTestContext context, TestServerContext server) {

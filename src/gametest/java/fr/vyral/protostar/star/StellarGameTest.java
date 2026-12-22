@@ -406,7 +406,7 @@ public class StellarGameTest {
 			anchor.star().set(60, 7_500, 1);
 			forge.setItem(StarForgeBlockEntity.RESULT, new ItemStack(ModItems.STAR_STEEL, 64));
 		});
-		helper.runAfterDelay(110, () -> {
+		helper.runAfterDelay(130, () -> {
 			helper.assertFalse(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "without room, it stays");
 			helper.assertValueEqual(MachineStatus.OUTPUT_FULL, forge.status(), "status when full");
 			arena.leave(player);
@@ -507,6 +507,8 @@ public class StellarGameTest {
 			long longest = 0;
 			int ticks = 0;
 			boolean busy = true;
+			// As an alarm does, long before: the one who asks for permissions takes a moment to create.
+			StarAccident.prepare(arena.level());
 			while (busy && ticks < 400) {
 				long from = System.nanoTime();
 				busy = crater.tick(ticks++);

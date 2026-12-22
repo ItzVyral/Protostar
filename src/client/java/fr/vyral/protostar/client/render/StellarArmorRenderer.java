@@ -10,6 +10,7 @@ import fr.vyral.protostar.gadget.SuitModules;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.star.StarLink;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -24,6 +25,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * Slim plates of night-blue enamel edged with brass, veins of light in the colour of the star, and two sails that open in
@@ -70,6 +73,11 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 	 * the high end of z. The joint of the part stands at (8, {@code joint}, 8).
 	 */
 	private static void on(ModelPart part, float joint, PoseStack pose, SubmitNodeCollector collector, Boxes solid, Boxes glowing) {
+		on(part, joint, pose, collector, 0, 0, solid, glowing);
+	}
+
+	/** @param shine the colour of the light in front of it, at the height {@code shineY}. 0 for none */
+	private static void on(ModelPart part, float joint, PoseStack pose, SubmitNodeCollector collector, int shine, float shineY, Boxes solid, Boxes glowing) {
 		pose.pushPose();
 		part.translateAndRotate(pose);
 		pose.rotateDegrees(Axis.XP, 180);
@@ -77,6 +85,9 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 		collector.submitCustomGeometry(pose, MachineRenderer.cutout(), solid::draw);
 		if (glowing != null) {
 			collector.submitCustomGeometry(pose, MachineRenderer.glow(), glowing::draw);
+		}
+		if (shine != 0) {
+			aura(pose, collector, 8, shineY, 12.4F, 0.42, shine, 0.4F);
 		}
 		pose.popPose();
 	}
@@ -114,6 +125,16 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 		return ARGB.linearLerp(0.65F, glow, 0xFFFFFFFF);
 	}
 
+	/** The air that shines around a point of the armour. Only in the world: a picture in an interface has no air. */
+	private static void aura(PoseStack pose, SubmitNodeCollector collector, float x, float y, float z, double radius, int color, float strength) {
+		if (Minecraft.getInstance().gui.screen() != null) {
+			return;
+		}
+		Vector3f seen = pose.last().pose().transformPosition(x / 16, y / 16, z / 16, new Vector3f());
+		Vec3 center = new Vec3(seen.x, seen.y, seen.z);
+		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> StellarLight.glow(matrix, buffer, center, radius, color, strength));
+	}
+
 	private void shine(PoseStack.Pose pose, VertexConsumer buffer, double x1, double y1, double z1, double x2, double y2, double z2, int color) {
 		MachineRenderer.glowingBox(pose, buffer, light, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2, color);
 	}
@@ -122,7 +143,7 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 
 	/** The head fills (4 to 12, 4 to 12, 4 to 12). */
 	private void helmet(HumanoidModel<HumanoidRenderState> body, PoseStack pose, SubmitNodeCollector collector, int lighting, int glow, boolean gaze) {
-		on(body.head, 4, pose, collector, (matrix, buffer) -> {
+		on(body.head, 4, pose, collector, glow, 8.6F, (matrix, buffer) -> {
 			box(matrix, buffer, plate, 3.4, 11.9, 3.6, 12.6, 13.1, 12.5, lighting, WHITE);
 			box(matrix, buffer, plate, 4.4, 13.1, 4.6, 11.6, 13.6, 11.4, lighting, WHITE);
 			box(matrix, buffer, plate, 3.4, 4.6, 3.3, 12.6, 12.4, 4.3, lighting, WHITE);
@@ -159,7 +180,7 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 
 	/** The chest fills (4 to 12, 2 to 14, 6 to 10), and an arm (5 to 9 or 7 to 11, 2 to 14, 6 to 10). */
 	private void chestplate(HumanoidModel<HumanoidRenderState> body, PoseStack pose, SubmitNodeCollector collector, int lighting, int glow, float time) {
-		on(body.body, 14, pose, collector, (matrix, buffer) -> {
+		on(body.body, 14, pose, collector, glow, 11.5F, (matrix, buffer) -> {
 			// Two halves of a breast, a flat belly, a back.
 			box(matrix, buffer, plate, 3.8, 9, 9.7, 7.7, 14.2, 11.1, lighting, WHITE);
 			box(matrix, buffer, plate, 8.3, 9, 9.7, 12.2, 14.2, 11.1, lighting, WHITE);
@@ -292,7 +313,7 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 			});
 			float bright = Mth.lerp(spread, 0.55F, 0.8F + 0.12F * Mth.sin(time * 0.3F));
 			collector.submitCustomGeometry(pose, MachineRenderer.glow(), (matrix, buffer) -> {
-				int glow = ARGB.color(bright, color);
+				int glow = ARGB.color(bright, ARGB.linearLerp(0.3F, color, 0xFFFFFFFF));
 				for (float[] rib : RIBS) {
 					PoseStack.Pose turned = matrix.copy();
 					turned.rotate(Axis.ZP.rotationDegrees(Mth.lerp(spread, -84 + rib[0] * 0.06F, rib[0])));
