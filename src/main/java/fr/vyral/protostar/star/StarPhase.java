@@ -1,0 +1,39 @@
+package fr.vyral.protostar.star;
+
+import com.mojang.serialization.Codec;
+
+/** What a star is going through. The show of each phase is played by the clients, from the moment it started. */
+public enum StarPhase {
+	/** Nothing burns yet: the pylons pull the plasma together. */
+	IGNITING("igniting"),
+	BURNING("burning"),
+	/** The field has let go. There is still time. */
+	ALARM("alarm"),
+	COLLAPSING("collapsing"),
+	/** The confinement has just blown up. Only the light is left. */
+	BURST("burst"),
+	/** It goes out quietly, or its anchor is gone. */
+	FADING("fading");
+
+	public static final Codec<StarPhase> CODEC = Codec.STRING.xmap(StarPhase::byId, phase -> phase.id);
+
+	private final String id;
+
+	StarPhase(String id) {
+		this.id = id;
+	}
+
+	/** Whether there is a star to feed, to look at and to take light from. */
+	public boolean alight() {
+		return this == BURNING || this == ALARM;
+	}
+
+	private static StarPhase byId(String id) {
+		for (StarPhase phase : values()) {
+			if (phase.id.equals(id)) {
+				return phase;
+			}
+		}
+		return BURNING;
+	}
+}
