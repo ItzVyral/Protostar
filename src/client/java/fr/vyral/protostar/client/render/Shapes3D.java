@@ -23,6 +23,21 @@ import net.minecraft.world.phys.Vec3;
 
 /** The drawing tools of the machines, for what is drawn in the world outside of any machine. */
 public final class Shapes3D {
+	/**
+	 * Light added to what is behind it, without any texture. The game has the same one for its lightning, but that one hides
+	 * what is drawn behind it afterwards.
+	 */
+	private static final RenderType LIGHT = RenderType.create("protostar_light", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(Protostar.id("pipeline/light"))
+			.withVertexShader("core/rendertype_lightning")
+			.withFragmentShader("core/rendertype_lightning")
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withCull(false)
+			.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+			.build()).createRenderSetup());
+
 	private Shapes3D() {
 	}
 
@@ -62,21 +77,6 @@ public final class Shapes3D {
 				.setLight(LightCoordsUtil.FULL_BRIGHT)
 				.setNormal(pose, 0, 1, 0);
 	}
-
-	/**
-	 * Light added to what is behind it, without any texture. The game has the same one for its lightning, but that one hides
-	 * what is drawn behind it afterwards.
-	 */
-	private static final RenderType LIGHT = RenderType.create("protostar_light", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Protostar.id("pipeline/light"))
-			.withVertexShader("core/rendertype_lightning")
-			.withFragmentShader("core/rendertype_lightning")
-			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withCull(false)
-			.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
-			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-			.build()).createRenderSetup());
 
 	public static RenderType light() {
 		return LIGHT;

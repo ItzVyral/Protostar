@@ -147,6 +147,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "2.3 -60.1 4.4 34 4");
 		hold(context, server, RADIATORS, 8_800, 0, 8);
 		shot(context, "p4-window-night");
+		helium(context, server);
 		server.runCommand("time set 2000");
 	}
 
@@ -193,6 +194,19 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(80);
 		shot(context, "p4-after");
 		context.getInput().pressKey(options -> options.keyToggleGui);
+	}
+
+	/** What fusion leaves behind, on its way to a tank. */
+	private static void helium(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("time set 2000");
+		server.runCommand("setblock 14 -60 3 protostar:fluid_tank");
+		server.runCommand("setblock 18 -60 3 protostar:fluid_tank");
+		server.runCommand("fill 15 -60 3 17 -60 3 protostar:fluid_pipe");
+		server.runCommand("data merge block 14 -60 3 {memory:{faces:2,tanks:[{fluid:{fluid:\"protostar:helium\"},amount:1200000L}]}}");
+		ProtostarClientGameTest.view(context, server, "16.5 -59.6 0.4 0 18");
+		context.waitTicks(40);
+		shot(context, "p4-helium");
+		server.runCommand("fill 14 -60 3 18 -60 3 minecraft:air");
 	}
 
 	// ---- Lance
