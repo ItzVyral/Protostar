@@ -1,0 +1,167 @@
+package fr.vyral.protostar.client.star;
+
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.StarFood;
+import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarView;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** A star as this player sees it: what the server said, softened, and the traces of what it has just eaten. */
+public final class ClientStar {
+	/** Something was swallowed whole: the noise comes from inside, later. */
+	private static final int CREEPER_DELAY = 30;
+	private static final float SMOOTHING = 0.12F;
+
+	private StarView view;
+	private float mass;
+	private float kelvin;
+	private float stability;
+	private float massBefore;
+	private float kelvinBefore;
+	private float stabilityBefore;
+	/** When it was lit, if this player saw it. */
+	private long birth = Long.MIN_VALUE / 2;
+	/** The time of its surface. It stops while the ring sleeps. */
+	private long life;
+	private boolean animated = true;
+
+	private StarFood.Show meal = StarFood.Show.PUFF;
+	private Vec3 mealSide = new Vec3(0, -1, 0);
+	private long mealTime = Long.MIN_VALUE / 2;
+	private long creeperTime = Long.MIN_VALUE / 2;
+	private long now;
+
+	ClientStar(StarView view) {
+		this.view = view;
+		mass = massBefore = view.mass();
+		kelvin = kelvinBefore = view.kelvin();
+		stability = stabilityBefore = view.stability();
+		life = Math.floorMod(view.seed(), 60_000);
+	}
+
+	void receive(StarView next) {
+		if (view.phase() == StarPhase.IGNITING && next.phase() == StarPhase.BURNING) {
+			birth = next.since();
+			mass = massBefore = next.mass();
+			kelvin = kelvinBefore = next.kelvin();
+			stability = stabilityBefore = next.stability();
+		}
+		view = next;
+	}
+
+	void tick(Level level) {
+		now = level.getGameTime();
+		animated = ProtostarConfig.get().animations();
+		massBefore = mass;
+		kelvinBefore = kelvin;
+		stabilityBefore = stability;
+		mass += (view.mass() - mass) * SMOOTHING;
+		kelvin += (view.kelvin() - kelvin) * SMOOTHING;
+		stability += (view.stability() - stability) * SMOOTHING;
+		if (creeperTime == now) {
+			StarCues.digested(this);
+		}
+		if (!view.asleep() && animated) {
+			life = (life + 1) % Math.round(StarLook.LOOP * 20);
+		}
+	}
+
+	void ate(StarFood.Show show, Vec3 from) {
+		mealTime = now;
+		mealSide = from.lengthSqr() < 1.0E-6 ? new Vec3(0, -1, 0) : from.normalize();
+		meal = show;
+		StarCues.ate(this, show);
+		if (show == StarFood.Show.CREEPER) {
+			creeperTime = now + CREEPER_DELAY;
+		}
+	}
+
+	public StarView view() {
+		return view;
+	}
+
+	public float mass(float partialTick) {
+		return Mth.lerp(partialTick, massBefore, mass);
+	}
+
+	public float kelvin(float partialTick) {
+		return Mth.lerp(partialTick, kelvinBefore, kelvin);
+	}
+
+	public float stability(float partialTick) {
+		return Mth.lerp(partialTick, stabilityBefore, stability);
+	}
+
+	/** In seconds, for the shaders. */
+	float seconds(float partialTick) {
+		return (life + (view.asleep() || !animated ? 0 : partialTick)) / 20;
+	}
+
+	/** Ticks spent in this phase. */
+	public float age(long gameTime, float partialTick) {
+		return Math.max(0, gameTime - view.since() + partialTick);
+	}
+
+	/** Ticks since it was lit, or a lot when nobody saw it. */
+	float sinceBirth(long gameTime, float partialTick) {
+		return Math.clamp(gameTime - birth + partialTick, 0, 1.0E6F);
+	}
+
+	/** Ticks since the creeper blew up inside, below 0 while it has not. */
+	float sinceCreeper(long gameTime, float partialTick) {
+		return Math.clamp(gameTime - creeperTime + partialTick, -1.0E6F, 1.0E6F);
+	}
+
+	Vec3 mealSide() {
+		return mealSide;
+	}
+
+	/** The colour of the trace, with what is left of it as alpha. */
+	int mealColor(long gameTime, float partialTick) {
+		float age = gameTime - mealTime + partialTick;
+		if (meal == StarFood.Show.CREEPER) {
+			age = sinceCreeper(gameTime, partialTick);
+		}
+		float lasts = lasts(meal);
+		if (age < 0 || age >= lasts) {
+			return 0;
+		}
+		float grown = Math.min(1, age / 8);
+		float left = 1 - age / lasts;
+		return ARGB.color(strongest(meal) * grown * Math.min(1, left * 1.6F), color(meal));
+	}
+
+	private static float lasts(StarFood.Show show) {
+		return switch (show) {
+			case PUFF, STEAM, SPARKS -> 24;
+			case SMOTHER -> 160;
+			case CREEPER, NOVA -> 90;
+			default -> 50;
+		};
+	}
+
+	private static float strongest(StarFood.Show show) {
+		return switch (show) {
+			case PUFF, STEAM, SPARKS -> 0.12F;
+			case SMOTHER -> 0.55F;
+			case NOVA -> 1;
+			case CREEPER, BOOM -> 0.75F;
+			default -> 0.35F;
+		};
+	}
+
+	private static int color(StarFood.Show show) {
+		return switch (show) {
+			case PUFF, SPARKS, FLARE -> 0xFFDB7D;
+			case FLASH, STEAM, NOVA -> 0xDDF3FF;
+			case SMOTHER -> 0x3A2630;
+			case GOLDEN_RAIN, NAMING -> 0xFFD24A;
+			case CHIME -> 0xC79BFF;
+			case BOOM -> 0xFFF7DC;
+			case CREEPER -> 0x6BE04E;
+		};
+	}
+}
