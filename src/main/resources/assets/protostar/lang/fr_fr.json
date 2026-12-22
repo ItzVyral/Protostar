@@ -425,7 +425,7 @@
 	"status.protostar.waiting_hydrogen": "Manque d'hydrogène",
 	"status.protostar.waiting_hydrogen.hint": "Relie un électrolyseur à un port avec des tuyaux.",
 	"status.protostar.preheating": "Préchauffe : %s K",
-	"status.protostar.preheating.hint": "Le plasma travaille à partir de 7 000 K.",
+	"status.protostar.preheating.hint": "Le plasma travaille à partir de 7 000 K. S'il n'y arrive pas, monte la puissance.",
 	"status.protostar.too_cold": "Il faut %s K pour cet objet",
 	"status.protostar.too_cold.hint": "Monte la puissance, ou retire un refroidisseur de la couronne.",
 	"status.protostar.plasma_ready": "Plasma prêt : %s K",

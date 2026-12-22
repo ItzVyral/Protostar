@@ -1,0 +1,165 @@
+package fr.vyral.protostar.client.multiblock;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.multiblock.CoreIndex;
+import fr.vyral.protostar.multiblock.MultiblockCore;
+import fr.vyral.protostar.plasma.ChamberBlueprint;
+import fr.vyral.protostar.plasma.PlasmaCoreItem;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+
+/**
+ * Shows what a multiblock still needs, right where it goes. The client finds it out by itself, from the plan and from
+ * the world it already knows: nothing is sent for it.
+ */
+public final class GhostRenderer {
+	private static final int INTERVAL = 5;
+	private static final double RANGE = 24;
+	private static final int MOST_MODELS = 64;
+	/** How long each choice of a socket is shown. */
+	private static final int CHOICE_TICKS = 30;
+	private static final int GHOST = 0xBFE9FF;
+	private static final int OUTLINE = 0x9D86FF;
+	private static final int WRONG = 0xFF4B3A;
+
+	private record Ghost(BlockPos pos, Blueprint.Cell cell) {
+	}
+
+	/** Drawn as translucent blocks, then as simple outlines, and what is in the way. */
+	private static final List<Ghost> MODELS = new ArrayList<>();
+	private static final List<Ghost> LATER = new ArrayList<>();
+	private static final List<BlockPos> OBSTACLES = new ArrayList<>();
+	private static int clock;
+
+	private GhostRenderer() {
+	}
+
+	public static void initialize() {
+		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register(CoreIndex::appeared);
+		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(CoreIndex::left);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			clock++;
+			if (client.level == null || client.player == null) {
+				clear();
+			} else if (clock % INTERVAL == 0) {
+				look(client.level, client.player, client.hitResult);
+			}
+		});
+		LevelRenderEvents.COLLECT_SUBMITS.register(GhostRenderer::submit);
+	}
+
+	private static void clear() {
+		MODELS.clear();
+		LATER.clear();
+		OBSTACLES.clear();
+	}
+
+	private static void look(ClientLevel level, LocalPlayer player, HitResult aim) {
+		clear();
+		for (MultiblockCore core : CoreIndex.in(level)) {
+			if (player.position().closerThan(Vec3.atCenterOf(core.getBlockPos()), RANGE)) {
+				compare(level, core.blueprint(), core.getBlockPos(), false);
+			}
+		}
+		if (!(aim instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
+			return;
+		}
+		for (InteractionHand hand : InteractionHand.values()) {
+			ItemStack stack = player.getItemInHand(hand);
+			if (stack.getItem() instanceof PlasmaCoreItem) {
+				BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hit);
+				if (context.canPlace()) {
+					compare(level, ChamberBlueprint.PLAN, PlasmaCoreItem.target(context), true);
+				}
+				return;
+			}
+		}
+	}
+
+	/** @param all show every layer as blocks, to give an idea of the whole */
+	private static void compare(ClientLevel level, Blueprint plan, BlockPos core, boolean all) {
+		int lowest = Integer.MAX_VALUE;
+		List<Ghost> missing = new ArrayList<>();
+		for (Blueprint.Cell cell : plan.cells()) {
+			BlockPos pos = core.offset(cell.offset());
+			BlockState state = level.getBlockState(pos);
+			if (cell.part().accepts(state)) {
+				continue;
+			}
+			if (cell.part().empty() || !state.canBeReplaced()) {
+				OBSTACLES.add(pos);
+			} else {
+				missing.add(new Ghost(pos, cell));
+				lowest = Math.min(lowest, cell.offset().getY());
+			}
+		}
+		for (Ghost ghost : missing) {
+			(MODELS.size() < MOST_MODELS && (all || ghost.cell.offset().getY() == lowest) ? MODELS : LATER).add(ghost);
+		}
+	}
+
+	private static void submit(LevelSubmitContext context) {
+		if (MODELS.isEmpty() && OBSTACLES.isEmpty() && LATER.isEmpty()) {
+			return;
+		}
+		Vec3 camera = context.levelState().cameraRenderState.pos;
+		PoseStack pose = context.poseStack();
+		SubmitNodeCollector collector = context.submitNodeCollector();
+		float breath = ProtostarConfig.get().animations() ? 0.5F + 0.5F * Mth.sin((clock + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) * 0.12F) : 0.5F;
+		if (!MODELS.isEmpty()) {
+			int color = ARGB.color(0.42F + 0.16F * breath, GHOST);
+			List<Ghost> models = List.copyOf(MODELS);
+			collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS), (matrix, buffer) -> {
+				for (Ghost ghost : models) {
+					PoseStack.Pose place = matrix.copy();
+					place.translate((float) (ghost.pos.getX() - camera.x), (float) (ghost.pos.getY() - camera.y), (float) (ghost.pos.getZ() - camera.z));
+					model(place, buffer, PartLook.of(ghost.cell, clock / CHOICE_TICKS), color);
+				}
+			});
+		}
+		for (Ghost ghost : LATER) {
+			outline(pose, collector, camera, ghost.pos, ARGB.color(0.3F + 0.15F * breath, OUTLINE), 1.5F);
+		}
+		for (BlockPos pos : OBSTACLES) {
+			outline(pose, collector, camera, pos, ARGB.color(0.65F + 0.35F * breath, WRONG), 4);
+		}
+	}
+
+	private static void model(PoseStack.Pose pose, VertexConsumer buffer, BlockState state, int color) {
+		QuadInstance instance = new QuadInstance();
+		instance.setColor(color);
+		PartLook.quads(state).forEach(quad -> buffer.putBakedQuad(pose, quad, instance));
+	}
+
+	private static void outline(PoseStack pose, SubmitNodeCollector collector, Vec3 camera, BlockPos pos, int color, float width) {
+		pose.pushPose();
+		pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+		collector.submitShapeOutline(pose, Shapes.block(), RenderTypes.linesTranslucent(), color, width, true);
+		pose.popPose();
+	}
+}

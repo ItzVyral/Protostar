@@ -425,7 +425,7 @@
 	"status.protostar.waiting_hydrogen": "Out of hydrogen",
 	"status.protostar.waiting_hydrogen.hint": "Connect an electrolyzer to a port with pipes.",
 	"status.protostar.preheating": "Preheating: %s K",
-	"status.protostar.preheating.hint": "The plasma works from 7,000 K.",
+	"status.protostar.preheating.hint": "The plasma works from 7,000 K. If it never gets there, raise the power.",
 	"status.protostar.too_cold": "This item needs %s K",
 	"status.protostar.too_cold.hint": "Raise the power, or remove a cooler from the crown.",
 	"status.protostar.plasma_ready": "Plasma ready: %s K",

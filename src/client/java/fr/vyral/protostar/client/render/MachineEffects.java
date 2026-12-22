@@ -4,6 +4,7 @@ import fr.vyral.protostar.client.sound.MachineSounds;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.Signal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,6 +23,9 @@ public final class MachineEffects {
 
 	public static void tick(MachineBlockEntity machine) {
 		MachineSounds.tick(machine);
+		if (machine.kind() == MachineKind.PLASMA_CHAMBER) {
+			PlasmaEffects.tick(machine);
+		}
 		Level level = machine.getLevel();
 		if (level == null || !ProtostarConfig.get().animations() || machine.getBlockState().getValue(MachineBlock.SIGNAL) != Signal.ON) {
 			return;

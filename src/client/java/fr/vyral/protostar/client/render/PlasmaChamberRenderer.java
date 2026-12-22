@@ -1,0 +1,310 @@
+package fr.vyral.protostar.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.machine.MachineStatus;
+import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
+import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.plasma.ChamberBlueprint;
+import fr.vyral.protostar.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** Everything that lives in a chamber: the plasma, the ore it carries, and the glow of the parts around it. */
+public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaChamberBlockEntity, PlasmaChamberRenderer.State> {
+	private static final int MAGNETISM = 0x9D86FF;
+	/** From this heat on, 9,000 K, the water of the jackets boils. */
+	private static final float BOILING = 0.744F;
+	private final ItemModelResolver itemModels;
+
+	public static final class State extends BlockEntityRenderState {
+		private PlasmaShape.Look look = new PlasmaShape.Look(0, 0, 0, false);
+		private boolean whole;
+		private boolean animated;
+		/** How many of the eight coils are lit. The last one may be on its way. */
+		private float coils;
+		private float burst;
+		private final List<BlockPos> radiators = new ArrayList<>();
+		private final List<BlockPos> thermopiles = new ArrayList<>();
+		private final List<ItemStackRenderState> items = new ArrayList<>();
+	}
+
+	public PlasmaChamberRenderer(BlockEntityRendererProvider.Context context) {
+		itemModels = context.itemModelResolver();
+	}
+
+	/** The ring is wider than the block it belongs to. */
+	@Override
+	public boolean shouldRenderOffScreen() {
+		return true;
+	}
+
+	@Override
+	public int getViewDistance() {
+		return 96;
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(PlasmaChamberBlockEntity chamber, State state, float partialTick, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
+		BlockEntityRenderer.super.extractRenderState(chamber, state, partialTick, camera, breaking);
+		Level level = chamber.getLevel();
+		state.animated = ProtostarConfig.get().animations();
+		float time = state.animated ? level.getGameTime() % 72_000 + partialTick : 0;
+		float heat = chamber.shownIntensity(partialTick);
+		float strain = Math.clamp(chamber.shownDetail(partialTick) / 4, 0F, 1F);
+		boolean near = camera.closerThan(Vec3.atCenterOf(chamber.getBlockPos()), 40);
+		state.whole = chamber.isWhole();
+		// Without its walls the plasma goes out: it shrinks with its heat.
+		state.look = new PlasmaShape.Look(time, heat, strain, state.animated && near);
+		state.coils = state.whole ? Math.clamp(heat * 40, 0F, 8F) : 0;
+		state.burst = PlasmaEffects.burst(chamber, partialTick);
+		state.radiators.clear();
+		state.thermopiles.clear();
+		if (heat > 0.05F) {
+			for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
+				if (cell.part() == ChamberBlueprint.SOCKET) {
+					BlockState socket = level.getBlockState(chamber.getBlockPos().offset(cell.offset()));
+					if (socket.is(ModBlocks.RADIATOR)) {
+						state.radiators.add(cell.offset());
+					} else if (socket.is(ModBlocks.THERMOPILE)) {
+						state.thermopiles.add(cell.offset());
+					}
+				}
+			}
+		}
+		state.items.clear();
+		int seed = (int) chamber.getBlockPos().asLong();
+		for (ItemStack stack : chamber.visual().items()) {
+			ItemStackRenderState item = new ItemStackRenderState();
+			itemModels.updateForTopItem(item, stack, ItemDisplayContext.FIXED, level, null, seed++);
+			state.items.add(item);
+		}
+	}
+
+	@Override
+	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		heart(state, pose, collector);
+		if (state.burst >= 0) {
+			pose.pushPose();
+			pose.translate(0.5F, 0.5F, 0.5F);
+			collector.submitCustomGeometry(pose, RenderTypes.lightning(), (matrix, buffer) -> wave(matrix, buffer, state.burst));
+			pose.popPose();
+		}
+		coils(state, pose, collector);
+		crown(state, pose, collector);
+		pose.pushPose();
+		pose.translate(0.5F, 0.5F, 0.5F);
+		if (state.look.visible()) {
+			plasma(state, pose, collector);
+		}
+		ores(state, pose, collector);
+		pose.popPose();
+	}
+
+	// ---- The plasma
+
+	private static PlasmaShape.Sink into(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite) {
+		return (x, y, z, u, v, color) -> buffer.addVertex(pose, x, y, z).setColor(color).setUv(sprite.getU(u / 16), sprite.getV(v / 16))
+				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+	}
+
+	private static void plasma(State state, PoseStack pose, SubmitNodeCollector collector) {
+		PlasmaShape.Look look = state.look;
+		TextureAtlasSprite plasma = Shapes3D.sprite("plasma");
+		TextureAtlasSprite veil = Shapes3D.sprite("plasma_veil");
+		TextureAtlasSprite line = Shapes3D.sprite("magnet_beam");
+		collector.submitCustomGeometry(pose, Shapes3D.cutout(), (matrix, buffer) -> PlasmaShape.thread(look, into(matrix, buffer, plasma)));
+		collector.submitCustomGeometry(pose, Shapes3D.glow(), (matrix, buffer) -> {
+			PlasmaShape.body(look, into(matrix, buffer, plasma));
+			PlasmaShape.veil(look, into(matrix, buffer, veil));
+			PlasmaShape.filaments(look, into(matrix, buffer, line));
+			if (look.strain() > 0.45F && look.fine()) {
+				for (int arc = 0; arc < 4; arc++) {
+					PlasmaShape.arc(look, into(matrix, buffer, line), arc, arc * 1.7F + (int) (look.time() / 6 + arc) * 2.4F, arc % 2 == 0);
+				}
+			}
+		});
+		if (state.whole) {
+			collector.submitCustomGeometry(pose, RenderTypes.lightning(), (matrix, buffer) -> glare(matrix, buffer, look));
+		}
+	}
+
+	/** The light that falls out of the four windows. */
+	private static void glare(PoseStack.Pose pose, VertexConsumer buffer, PlasmaShape.Look look) {
+		float breath = 0.9F + 0.1F * Mth.sin(look.time() * 0.13F);
+		int color = ARGB.color(Math.clamp(0.24F * look.heat() * breath, 0F, 0.3F), HeatColor.of(look.heat() - 0.05F));
+		int gone = ARGB.color(0, color);
+		for (int side = 0; side < 4; side++) {
+			float sin = Mth.sin(side * Mth.HALF_PI);
+			float cos = Mth.cos(side * Mth.HALF_PI);
+			for (int half = -1; half <= 1; half += 2) {
+				light(pose, buffer, sin, cos, -1.4F, 0.36F * half, -2.01F, color);
+				light(pose, buffer, sin, cos, 1.4F, 0.36F * half, -2.01F, color);
+				light(pose, buffer, sin, cos, 2.1F, 1.05F * half, -3.7F, gone);
+				light(pose, buffer, sin, cos, -2.1F, 1.05F * half, -3.7F, gone);
+			}
+		}
+	}
+
+	private static void light(PoseStack.Pose pose, VertexConsumer buffer, float sin, float cos, float x, float y, float z, int color) {
+		buffer.addVertex(pose, x * cos - z * sin, y, x * sin + z * cos).setColor(color);
+	}
+
+	/** The ring of the shock wave, seen from both sides. */
+	private static void wave(PoseStack.Pose pose, VertexConsumer buffer, float age) {
+		float radius = 1.5F + 7 * (1 - (1 - age) * (1 - age));
+		int color = ARGB.color(0.75F * (1 - age), 0xDDF3FF);
+		int gone = ARGB.color(0, color);
+		int steps = 40;
+		for (int step = 0; step < steps; step++) {
+			float from = Mth.TWO_PI * step / steps;
+			float to = Mth.TWO_PI * (step + 1) / steps;
+			for (float inner : new float[] {radius - 1.1F, radius + 0.35F}) {
+				buffer.addVertex(pose, Mth.cos(from) * radius, 0, Mth.sin(from) * radius).setColor(color);
+				buffer.addVertex(pose, Mth.cos(to) * radius, 0, Mth.sin(to) * radius).setColor(color);
+				buffer.addVertex(pose, Mth.cos(to) * inner, 0, Mth.sin(to) * inner).setColor(gone);
+				buffer.addVertex(pose, Mth.cos(from) * inner, 0, Mth.sin(from) * inner).setColor(gone);
+			}
+		}
+	}
+
+	/** The four ores roll around the ring, and shiver as they melt. */
+	private static void ores(State state, PoseStack pose, SubmitNodeCollector collector) {
+		PlasmaShape.Look look = state.look;
+		boolean floating = look.heat() > 0.2F && state.whole;
+		int light = floating ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords;
+		for (int lane = 0; lane < state.items.size(); lane++) {
+			if (state.items.get(lane).isEmpty()) {
+				continue;
+			}
+			float angle = lane * Mth.HALF_PI + (floating ? look.time() * 0.035F : 0.4F);
+			float side = floating ? look.time() * 0.11F + lane * 1.9F : 0;
+			float out = PlasmaShape.RADIUS + (floating ? 0.36F * Mth.cos(side) : 0);
+			pose.pushPose();
+			// Cold, they wait on the magnets.
+			pose.translate(Mth.cos(angle) * out, floating ? 0.33F * Mth.sin(side) : -0.42F, Mth.sin(angle) * out);
+			pose.rotateDegrees(Axis.YP, floating ? look.time() * 5 + lane * 40 : lane * 90);
+			if (!floating) {
+				pose.rotateDegrees(Axis.XP, 90);
+			}
+			float size = 0.3F * (floating ? 1 + 0.06F * Mth.sin(look.time() * 1.7F + lane) : 1);
+			pose.scale(size, size, size);
+			state.items.get(lane).submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+			pose.popPose();
+		}
+	}
+
+	// ---- The parts
+
+	/** The crystal in the middle of the column: violet when cold, then white-hot. */
+	private static void heart(State state, PoseStack pose, SubmitNodeCollector collector) {
+		TextureAtlasSprite crystal = Shapes3D.sprite("plasma_heart");
+		TextureAtlasSprite fire = Shapes3D.sprite("plasma");
+		float heat = state.look.heat();
+		float half = 1.7F + 0.08F * Mth.sin(state.look.time() * 0.1F);
+		pose.pushPose();
+		pose.translate(0.5F, 0.5F, 0.5F);
+		pose.rotateDegrees(Axis.YP, state.look.time() * (1.5F + 7 * heat) % 360);
+		pose.rotateDegrees(Axis.ZP, 45);
+		pose.rotateDegrees(Axis.XP, 35.26F);
+		pose.translate(-0.5F, -0.5F, -0.5F);
+		collector.submitCustomGeometry(pose, Shapes3D.glow(), (matrix, buffer) -> {
+			MachineRenderer.glowingBox(matrix, buffer, crystal, 8 - half, 8 - half, 8 - half, 8 + half, 8 + half, 8 + half, -1);
+			if (heat > 0.05F) {
+				float shell = half + 0.05F;
+				MachineRenderer.glowingBox(matrix, buffer, fire, 8 - shell, 8 - shell, 8 - shell, 8 + shell, 8 + shell, 8 + shell, ARGB.color(Math.clamp(heat * 1.4F, 0F, 1F), HeatColor.of(heat + 0.1F)));
+			}
+		});
+		pose.popPose();
+	}
+
+	/** The magnets light up one after the other, then redden under the plasma. */
+	private static void coils(State state, PoseStack pose, SubmitNodeCollector collector) {
+		if (state.coils <= 0) {
+			return;
+		}
+		TextureAtlasSprite winding = Shapes3D.sprite("coil");
+		TextureAtlasSprite light = Shapes3D.sprite("magnet_light");
+		float heat = state.look.heat();
+		int index = 0;
+		// Around the core, in the order of the clock.
+		for (int[] place : new int[][] {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}}) {
+			float lit = Math.clamp(state.coils - index++, 0F, 1F);
+			if (lit <= 0) {
+				return;
+			}
+			int warm = ARGB.color(lit * Math.clamp(0.25F + heat, 0F, 0.95F), ARGB.linearLerp(Math.clamp(heat * 2.2F, 0F, 1F), 0xFF000000 | MAGNETISM, HeatColor.of(heat * 0.62F)));
+			pose.pushPose();
+			pose.translate(place[0], -1, place[1]);
+			collector.submitCustomGeometry(pose, Shapes3D.glow(), (matrix, buffer) -> {
+				MachineRenderer.glowingBox(matrix, buffer, winding, 2.95F, 13, 2.95F, 13.05F, 15.55F, 5.55F, warm);
+				MachineRenderer.glowingBox(matrix, buffer, winding, 2.95F, 13, 10.45F, 13.05F, 15.55F, 13.05F, warm);
+				MachineRenderer.glowingBox(matrix, buffer, winding, 2.95F, 13, 5.55F, 5.55F, 15.55F, 10.45F, warm);
+				MachineRenderer.glowingBox(matrix, buffer, winding, 10.45F, 13, 5.55F, 13.05F, 15.55F, 10.45F, warm);
+				MachineRenderer.glowingBox(matrix, buffer, light, 6.4F, 13, 6.4F, 9.6F, 14.35F, 9.6F, ARGB.color(lit, 0xFFFFFF));
+			});
+			pose.popPose();
+		}
+	}
+
+	/** Copper that reddens in the radiators, and current that runs on the thermopiles. */
+	private static void crown(State state, PoseStack pose, SubmitNodeCollector collector) {
+		float heat = state.look.heat();
+		TextureAtlasSprite copper = Shapes3D.sprite("coil");
+		TextureAtlasSprite current = Shapes3D.sprite("thermopile_glow");
+		int red = ARGB.color(Math.clamp(heat * 1.15F, 0F, 0.95F), HeatColor.of(heat * 0.62F));
+		for (BlockPos place : state.radiators) {
+			part(pose, collector, place, (matrix, buffer) -> MachineRenderer.glowingBox(matrix, buffer, copper, 4.95F, 0.6F, 4.95F, 11.05F, 14.4F, 11.05F, red));
+		}
+		float pulse = 0.75F + 0.25F * Mth.sin(state.look.time() * 0.3F);
+		int hot = ARGB.color(Math.clamp(heat * 0.8F, 0F, 0.8F), HeatColor.of(heat * 0.55F));
+		int bright = ARGB.color(Math.clamp(heat * 1.3F * pulse, 0F, 1F), 0xC4F7FF);
+		for (BlockPos place : state.thermopiles) {
+			part(pose, collector, place, (matrix, buffer) -> {
+				MachineRenderer.glowingBox(matrix, buffer, copper, 0.45F, 0.05F, 0.45F, 15.55F, 2.05F, 15.55F, hot);
+				MachineRenderer.glowingBox(matrix, buffer, current, 0.95F, 9.95F, 0.95F, 15.05F, 11, 15.05F, bright);
+			});
+		}
+	}
+
+	private static void part(PoseStack pose, SubmitNodeCollector collector, BlockPos place, SubmitNodeCollector.CustomGeometryRenderer geometry) {
+		pose.pushPose();
+		pose.translate(place.getX(), place.getY(), place.getZ());
+		collector.submitCustomGeometry(pose, Shapes3D.glow(), geometry);
+		pose.popPose();
+	}
+
+	static boolean boils(float heat) {
+		return heat > BOILING;
+	}
+}

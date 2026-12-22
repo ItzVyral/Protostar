@@ -315,7 +315,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		for (Lane lane : lanes) {
 			lane.melt(level);
 		}
-		if (clock % SETTLE_INTERVAL == 0) {
+		if (clock % SETTLE_INTERVAL == 0 || asked > 0 && settling == HeatBalance.COLD) {
 			settling = HeatBalance.settle(kelvin, load);
 		}
 		float before = kelvin;
@@ -352,7 +352,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 			report(used == 0 ? MachineStatus.NO_ENERGY : MachineStatus.LOW_ENERGY, missing);
 		} else if (busy > 0) {
 			report(MachineStatus.VAPORIZING, rounded);
-		} else if (least > 0 && kelvin >= HeatBalance.WORKING && settling <= least) {
+		} else if (least > 0 && settling <= least) {
 			report(MachineStatus.TOO_COLD, (int) least);
 		} else if (kelvin < Math.max(HeatBalance.WORKING, least)) {
 			report(MachineStatus.PREHEATING, rounded);
