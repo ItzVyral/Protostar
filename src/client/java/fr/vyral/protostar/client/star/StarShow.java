@@ -67,7 +67,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		float beat = age < Ignition.COUNTDOWN ? 0 : pulse((age - Ignition.COUNTDOWN) % Ignition.HEARTBEAT);
 		float squeezed = 1 - 0.55F * smooth(age, Ignition.COUNTDOWN, Ignition.SILENCE);
 		float radius = KNOT * gathered * squeezed * (1 + 0.6F * beat + 0.06F * Mth.sin(age * 0.8F));
-		return new StarShow(radius, 0.95F, 0.6F * gathered, 0.25F + 0.5F * beat, 0.6F + 0.5F * gathered + 0.7F * beat, 1 - 0.3F * beat, beams, 0, dark * (1 - 0.35F * beat));
+		return new StarShow(radius, 0.95F, 0.6F * gathered, 0.25F + 0.5F * beat, 0.6F + 0.5F * gathered + 0.7F * beat, 1 - 0.3F * beat, beams, 0.35F * beat, dark * (1 - 0.35F * beat));
 	}
 
 	private static StarShow burning(ClientStar star, long gameTime, float partialTick, float age) {

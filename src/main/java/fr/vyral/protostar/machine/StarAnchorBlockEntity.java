@@ -93,6 +93,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final int SKY_INTERVAL = 20;
 	private static final int FEED_INTERVAL = 10;
 	private static final int HEADS_INTERVAL = 20;
+	/** The honours of a birth wait for the end of the show: a message over the first light would spoil it. */
+	private static final int BIRTH_HONOURS = 200;
 	private static final int RETRY_TICKS = 100;
 	private static final double WITNESS_RANGE = 96;
 	private static final double CELEBRATION_RANGE = 128;
@@ -409,7 +411,6 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		star.set(StarBalance.BIRTH_MASS, StarBalance.BIRTH_KELVIN, StarBalance.BIRTH_STABILITY);
 		reportNow(level, MachineStatus.STAR_BURNING, (int) (star.stability() * 100));
 		publish(level, true);
-		honour(level, "star_lit");
 		setChanged();
 	}
 
@@ -427,6 +428,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	private void burn(ServerLevel level, StarState star) {
 		star.setAge(star.age() + 1);
+		if (star.phase() == StarPhase.BURNING && star.age() == BIRTH_HONOURS) {
+			honour(level, "star_lit");
+		}
 		int standing = Integer.bitCount(standingPylons());
 		long wantedHydrogen = Math.round(StarBalance.hydrogenUse(valve) * MILLIBUCKET);
 		long hydrogen = tanks.get(HYDROGEN).consume(wantedHydrogen);
@@ -482,6 +486,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			goOut(level);
 			return true;
 		}
+		honourYoung(level, star);
 		star.enter(StarPhase.ALARM);
 		reportNow(level, MachineStatus.STAR_ALARM, StarBalance.ALARM_TICKS / 20);
 		publish(level, true);
@@ -537,12 +542,20 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (star == null) {
 			return;
 		}
+		honourYoung(level, star);
 		StarView last = view(level, star);
 		endStar(level);
 		StarIndex.farewell(level, last, StarPhase.FADING);
 		sound(level, ModSounds.STAR_FAILED, 4, 0.6F);
 		tellAround(level, Component.translatable("message.protostar.star_out"));
 		honour(level, "star_out");
+	}
+
+	/** A star that gets in trouble before its honours was lit all the same. */
+	private void honourYoung(ServerLevel level, StarState star) {
+		if (star.phase() == StarPhase.BURNING && star.age() < BIRTH_HONOURS) {
+			honour(level, "star_lit");
+		}
 	}
 
 	private void endStar(ServerLevel level) {
