@@ -48,7 +48,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 ![Un anneau de plasma derrière le verre d'une chambre](docs/images/plasma.png)
 
 - **Chambre à plasma** : ta première grande machine, faite de 55 blocs. Un fantôme montre où va chaque pièce, et un clic suffit pour la poser. Le minerai tourne dans l'anneau et donne **quatre lingots**, sans four.
-- **La chaleur se pilote** : manette, minerai et couronne de refroidisseurs. Radiateurs, jaquettes d'eau ou thermopiles : chaque couronne donne une autre chambre.
+- **La chaleur se pilote** : manette, minerai et couronne de refroidisseurs. Radiateurs, refroidisseurs à eau ou thermopiles : chaque couronne donne une autre chambre.
 - **Trop chaud ?** L'alarme prévient au moins une minute avant. Sinon la chambre éternue : quelques vitres s'envolent, et rien n'est perdu.
 - **Hélium** : au-dessus de 8 000 K, l'hydrogène fusionne, comme il le fera dans ton étoile.
 - **Lance à plasma** : un rayon qui fond la roche, cuit ce qu'elle abat, et surchauffe si on insiste.

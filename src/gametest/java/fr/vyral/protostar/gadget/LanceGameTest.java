@@ -3,10 +3,12 @@ package fr.vyral.protostar.gadget;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.registry.ModTags;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -18,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -25,11 +28,13 @@ import net.minecraft.world.phys.AABB;
 /** The plasma lance: what it melts, what it leaves alone, and the price of insisting. */
 public class LanceGameTest {
 	private static final BlockPos TARGET = new BlockPos(5, 2, 3);
-	/** Where a block must hold in spite of the lance, for the tests that cancel its work. */
-	private static BlockPos guarded;
+	/** Blocks that must hold in spite of the lance, as in a claim, and how often the claim was asked. */
+	private static final java.util.Set<BlockPos> GUARDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	private static final java.util.Map<BlockPos, Integer> REFUSALS = new java.util.concurrent.ConcurrentHashMap<>();
 
 	static {
-		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !pos.equals(guarded));
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !GUARDED.contains(pos));
+		PlayerBlockBreakEvents.CANCELED.register((level, player, pos, state, blockEntity) -> REFUSALS.merge(pos.immutable(), 1, Integer::sum));
 	}
 
 	/** A player in survival with a charged lance, looking east along the row of the target. */
@@ -122,11 +127,11 @@ public class LanceGameTest {
 	public void otherModsCanForbidIt(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		helper.setBlock(TARGET, Blocks.STONE);
-		guarded = helper.absolutePos(TARGET);
+		GUARDED.add(helper.absolutePos(TARGET));
 		press(player);
 		helper.runAfterDelay(50, () -> {
 			helper.assertBlockPresent(Blocks.STONE, TARGET);
-			guarded = null;
+			GUARDED.remove(helper.absolutePos(TARGET));
 			player.stopUsingItem();
 			player.setGameMode(GameType.ADVENTURE);
 		});
@@ -248,6 +253,62 @@ public class LanceGameTest {
 				leave(helper, player);
 				helper.succeed();
 			});
+		});
+	}
+
+	/** Tapping the button very fast must not cook faster than holding it. */
+	@GameTest(maxTicks = 60)
+	public void tappingIsNoFasterThanHolding(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.setBlock(TARGET, Blocks.STONE_BRICKS);
+		BlockPos spot = helper.absolutePos(new BlockPos(4, 2, 3));
+		ItemEntity ore = new ItemEntity(helper.getLevel(), spot.getX() + 0.8, spot.getY() + 0.4, spot.getZ() + 0.5, new ItemStack(Items.RAW_IRON, 64), 0, 0, 0);
+		ore.setNoGravity(true);
+		ore.setPickUpDelay(2_000);
+		helper.getLevel().addFreshEntity(ore);
+		for (int tick = 0; tick < 20; tick++) {
+			helper.runAfterDelay(tick + 1, tick % 2 == 0 ? () -> press(player) : player::stopUsingItem);
+		}
+		helper.runAfterDelay(25, () -> {
+			int cooked = onGround(helper, Items.IRON_INGOT) + player.getInventory().countItem(Items.IRON_INGOT);
+			helper.assertTrue(cooked > 0 && cooked <= 12, "ingots cooked by tapping for a second: " + cooked);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Water does not stay in the Nether, wherever it comes from. */
+	@GameTest(maxTicks = 100)
+	public void iceMeltsLikeInTheGame(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.assertFalse(Blocks.PACKED_ICE.defaultBlockState().is(ModTags.LANCE_MELTS) || Blocks.BLUE_ICE.defaultBlockState().is(ModTags.LANCE_MELTS), "packed and blue ice would vanish for nothing");
+		BlockPos here = helper.absolutePos(TARGET);
+		helper.setBlock(TARGET, Blocks.ICE);
+		PlasmaLance.melt(helper.getLevel(), player, here, Blocks.ICE.defaultBlockState(), false);
+		helper.assertBlockPresent(Blocks.WATER, TARGET);
+		helper.setBlock(TARGET, Blocks.AIR);
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		helper.assertTrue(nether != null, "the tests need a Nether");
+		// Asked, not done: a piece of the Nether would take seconds to come into being.
+		helper.assertTrue(PlasmaLance.meltedIce(nether, new BlockPos(8, 100, 8)).isAir(), "ice in the Nether should leave nothing");
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** What a claim protects must not explode either. */
+	@GameTest(maxTicks = 60)
+	public void protectedExplosivesStayQuiet(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		helper.setBlock(TARGET, Blocks.TNT);
+		GUARDED.add(helper.absolutePos(TARGET));
+		press(player);
+		helper.runAfterDelay(20, () -> {
+			helper.assertBlockPresent(Blocks.TNT, TARGET);
+			helper.assertValueEqual(1, REFUSALS.getOrDefault(helper.absolutePos(TARGET), 0), "times the claim was asked for one press");
+			GUARDED.remove(helper.absolutePos(TARGET));
+			leave(helper, player);
+			helper.setBlock(TARGET, Blocks.AIR);
+			helper.succeed();
 		});
 	}
 }

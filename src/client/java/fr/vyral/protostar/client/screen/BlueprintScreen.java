@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.screen;
 
+import fr.vyral.protostar.client.multiblock.PartLook;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -19,13 +21,13 @@ import org.jspecify.annotations.Nullable;
 
 /** The plan of a multiblock: turned with the mouse, taken apart layer by layer, with what the player still lacks. */
 public final class BlueprintScreen extends Screen {
-	private static final int WIDTH = 276;
+	private static final int WIDTH = 312;
 	private static final int HEIGHT = 178;
 	private static final int PICTURE_X = 8;
 	private static final int PICTURE_Y = 20;
-	private static final int PICTURE_WIDTH = 154;
+	private static final int PICTURE_WIDTH = 160;
 	private static final int PICTURE_HEIGHT = 138;
-	private static final int LIST_X = 170;
+	private static final int LIST_X = 175;
 	private static final int ROW = 19;
 
 	private final @Nullable Screen parent;
@@ -76,11 +78,14 @@ public final class BlueprintScreen extends Screen {
 		for (Need need : needs()) {
 			graphics.item(need.shown, left + LIST_X, y);
 			boolean enough = need.owned >= need.wanted;
-			graphics.text(font, Component.translatable("gui.protostar.build.need", Math.min(need.owned, need.wanted), need.wanted), left + LIST_X + 21, y + 5, enough ? 0xFF7FD88F : Theme.TEXT, false);
-			if (graphics.mouseX() >= left + LIST_X && graphics.mouseX() < left + WIDTH - 8 && graphics.mouseY() >= y && graphics.mouseY() < y + 17) {
-				graphics.setTooltipForNextFrame(need.name, graphics.mouseX(), graphics.mouseY());
-			}
+			graphics.text(font, need.name, left + LIST_X + 20, y, Theme.TEXT, false);
+			graphics.text(font, Component.translatable("gui.protostar.build.need", Math.min(need.owned, need.wanted), need.wanted), left + LIST_X + 20, y + 9, enough ? 0xFF7FD88F : Theme.DIM, false);
 			y += ROW;
+		}
+		// At the bottom of the list, whatever its length.
+		List<FormattedCharSequence> controls = font.split(Component.translatable("screen.protostar.blueprint.controls"), WIDTH - LIST_X - 8);
+		for (int line = 0; line < controls.size(); line++) {
+			graphics.text(font, controls.get(line), left + LIST_X, top + HEIGHT - 8 - (controls.size() - line) * 10, Theme.DIM, false);
 		}
 	}
 
@@ -111,7 +116,7 @@ public final class BlueprintScreen extends Screen {
 				owned += minecraft.player == null ? 0 : minecraft.player.getInventory().countItem(block.asItem());
 			}
 			Block shown = blocks.get((int) (Util.getMillis() / 1_500 % blocks.size()));
-			needs.add(new Need(new ItemStack(shown), socket ? Component.translatable("screen.protostar.blueprint.socket") : shown.getName(), count, owned));
+			needs.add(new Need(new ItemStack(shown), PartLook.name(part), count, owned));
 		});
 		return needs;
 	}

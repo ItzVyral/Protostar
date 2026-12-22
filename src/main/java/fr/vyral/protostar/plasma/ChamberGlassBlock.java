@@ -15,29 +15,34 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Glass that melts into its neighbours: the rims only stay around the whole window. */
 public final class ChamberGlassBlock extends PartBlock {
+	/** On a wall of the chamber: the window then has a plain sill, instead of a view into the frames below. */
+	public static final BooleanProperty FLOOR = BooleanProperty.create("floor");
+
 	public ChamberGlassBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 		BlockState state = stateDefinition.any();
 		for (var link : PipeBlock.PROPERTY_BY_DIRECTION.values()) {
 			state = state.setValue(link, false);
 		}
-		registerDefaultState(state);
+		registerDefaultState(state.setValue(FLOOR, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(builder::add);
+		builder.add(FLOOR);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		BlockState state = defaultBlockState();
+		BlockState state = defaultBlockState().setValue(FLOOR, isWall(context.getLevel().getBlockState(context.getClickedPos().below())));
 		for (Direction side : Direction.values()) {
 			state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), context.getLevel().getBlockState(context.getClickedPos().relative(side)).is(this));
 		}
@@ -46,7 +51,12 @@ public final class ChamberGlassBlock extends PartBlock {
 
 	@Override
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos neighbour, BlockState neighbourState, RandomSource random) {
-		return state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), neighbourState.is(this));
+		BlockState joined = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), neighbourState.is(this));
+		return side == Direction.DOWN ? joined.setValue(FLOOR, isWall(neighbourState)) : joined;
+	}
+
+	private static boolean isWall(BlockState below) {
+		return ChamberBlueprint.CASING.accepts(below) || ChamberBlueprint.PORT.accepts(below);
 	}
 
 	@Override

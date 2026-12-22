@@ -16,6 +16,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,7 @@ public final class PlasmaAccident {
 	public static void burst(ServerLevel level, BlockPos core) {
 		Vec3 center = Vec3.atCenterOf(core);
 		level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1.5, center.z, 60, 0.6, 0.3, 0.6, 0.35);
+		level.sendParticles(ParticleTypes.LAVA, center.x, center.y + 1.5, center.z, 24, 0.8, 0.2, 0.8, 0);
 		ring(level, center);
 		level.playSound(null, core, ModSounds.BURST, SoundSource.BLOCKS, 3, 1);
 		push(level, center);
@@ -58,7 +60,8 @@ public final class PlasmaAccident {
 	private static void push(ServerLevel level, Vec3 center) {
 		for (Entity entity : level.getEntities((Entity) null, new AABB(center, center).inflate(WAVE_RANGE))) {
 			double distance = entity.position().distanceTo(center);
-			if (distance > WAVE_RANGE || entity.isSpectator() || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {
+			// For the game, whatever pushes a frame or a painting tears it off its wall.
+			if (distance > WAVE_RANGE || entity instanceof BlockAttachedEntity || entity.isSpectator() || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {
 				continue;
 			}
 			double strength = 1 - distance / WAVE_RANGE;

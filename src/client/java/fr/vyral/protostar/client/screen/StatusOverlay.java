@@ -1,10 +1,13 @@
 package fr.vyral.protostar.client.screen;
 
+import fr.vyral.protostar.client.multiblock.GhostRenderer;
+import fr.vyral.protostar.client.multiblock.PartLook;
 import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.multiblock.CoreIndex;
+import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
@@ -34,7 +37,7 @@ public final class StatusOverlay {
 
 	public static void draw(GuiGraphicsExtractor graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!ProtostarConfig.get().statusOverlay() || minecraft.level == null || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
+		if (!ProtostarConfig.get().statusOverlay() || minecraft.level == null || minecraft.gui.screen() != null || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() == HitResult.Type.MISS) {
 			return;
 		}
 		Line line = describe(minecraft.level, hit);
@@ -52,6 +55,11 @@ public final class StatusOverlay {
 	}
 
 	private static @Nullable Line describe(ClientLevel level, BlockHitResult hit) {
+		Part wanted = GhostRenderer.wantedInstead(hit.getBlockPos());
+		if (wanted != null) {
+			Component hint = wanted.empty() ? Component.translatable("overlay.protostar.obstacle.empty") : Component.translatable("overlay.protostar.obstacle.hint", PartLook.name(wanted));
+			return new Line(Component.translatable("overlay.protostar.obstacle"), Signal.BLOCKED.color(), true, hint);
+		}
 		MachineBlockEntity machine = machineAt(level, hit.getBlockPos());
 		if (machine != null) {
 			var status = machine.visual().status();

@@ -134,7 +134,8 @@
 	"ui.observatory": {
 		"subtitle": "subtitles.protostar.ui.observatory",
 		"sounds": [{"name": "minecraft:block/amethyst/shimmer", "volume": 0.6}]
-	},
+	}
+,
 	"star.pylon": {
 		"subtitle": "subtitles.protostar.star.pylon",
 		"sounds": [{"name": "minecraft:note/icechime", "volume": 0.9, "pitch": 1}]

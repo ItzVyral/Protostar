@@ -89,6 +89,9 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "4.6 -58.4 1.6 34 14");
 		context.waitTicks(10);
 		shot(context, "p4-ghost-half");
+		ProtostarClientGameTest.view(context, server, "5.9 -60 9.5 90 2");
+		context.waitTicks(10);
+		shot(context, "p4-obstacle");
 		server.runCommand("clear @a");
 	}
 
@@ -173,6 +176,9 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(client.player.containerMenu.containerId, MachineMenu.OWN_BUTTONS + 4));
 		hold(context, server, RADIATORS, 11_300, 0.42F, 30);
 		shot(context, "p4-gui-alarm");
+		// The two messages take turns, two seconds each.
+		hold(context, server, RADIATORS, 11_300, 0.42F, 40);
+		shot(context, "p4-gui-alarm-advice");
 		context.runOnClient(client -> client.player.closeContainer());
 		context.waitTicks(3);
 	}
@@ -194,6 +200,13 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(80);
 		shot(context, "p4-after");
 		context.getInput().pressKey(options -> options.keyToggleGui);
+		// The flash belongs to the interface, which the other pictures hide.
+		ProtostarClientGameTest.view(context, server, "-13.5 -58.4 0 0 6");
+		hold(context, server, JACKETS, 11_400, 0.999F, 4);
+		for (int frame = 0; frame < 4; frame++) {
+			shot(context, "p4-flash-" + frame);
+			context.waitTicks(2);
+		}
 	}
 
 	/** What fusion leaves behind, on its way to a tank. */
@@ -261,6 +274,10 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		server.runOnServer(running -> running.getPlayerList().getPlayers().getLast().startUsingItem(InteractionHand.MAIN_HAND));
 		look(context, server, "p4-lance-neighbour-side", -26.5, -60.2, 2.6, -15, 0);
 		look(context, server, "p4-lance-neighbour-back", -21.6, -59.4, 8.6, 118, 6);
+		for (int pitch : new int[] {-89, 89}) {
+			server.runOnServer(running -> running.getPlayerList().getPlayers().getLast().setXRot(pitch));
+			look(context, server, pitch < 0 ? "p4-lance-neighbour-up" : "p4-lance-neighbour-down", -26.5, -60.2, 2.6, -28, 0);
+		}
 		server.runOnServer(running -> {
 			ServerPlayer neighbour = running.getPlayerList().getPlayers().getLast();
 			fr.vyral.protostar.gadget.PlasmaLance.end(neighbour);

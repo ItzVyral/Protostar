@@ -416,7 +416,7 @@ public class PlasmaGameTest {
 			helper.assertValueEqual(before, Held.of(again), "content of the core once placed again");
 			helper.assertValueEqual(3, again.lever(), "lever");
 			between(helper, 7_990, again.kelvin(), 8_010, "temperature");
-			between(helper, 0.24F, again.strain(), 0.26F, "strain");
+			helper.assertValueEqual(0F, again.strain(), "strain, forgotten on purpose");
 			helper.succeed();
 		});
 	}
@@ -434,7 +434,6 @@ public class PlasmaGameTest {
 			var saved = chamber.saveWithFullMetadata(level.registryAccess());
 			PlasmaChamberBlockEntity read = (PlasmaChamberBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(chamber.getBlockPos(), chamber.getBlockState(), saved, level.registryAccess());
 			helper.assertValueEqual(9_000F, read.kelvin(), "temperature");
-			helper.assertValueEqual(0.5F, read.strain(), "strain");
 			helper.assertValueEqual(2, read.lever(), "lever");
 			helper.assertValueEqual(3, read.countItem(Items.RAW_COPPER), "raw copper");
 			helper.assertValueEqual(chamber.energy().amount(), read.energy().amount(), "energy");
@@ -503,7 +502,7 @@ public class PlasmaGameTest {
 	@GameTest(maxTicks = 100)
 	public void purgesItselfWhenNobodyCanHelp(GameTestHelper helper) {
 		// Far above the other tests, whose players could be taken for witnesses.
-		BlockPos core = helper.absolutePos(CORE).above(100);
+		BlockPos core = helper.absolutePos(CORE).above(200);
 		PlasmaChamberBlockEntity chamber = ChamberKit.build(helper.getLevel(), core, ModBlocks.RADIATOR);
 		ChamberKit.fill(chamber);
 		chamber.setLever(4);
@@ -553,10 +552,8 @@ public class PlasmaGameTest {
 	@GameTest(maxTicks = 400)
 	public void theAccidentLosesNothing(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		BlockPos core = helper.absolutePos(CORE).above(60);
-		for (BlockPos pos : BlockPos.betweenClosed(core.offset(-12, -2, -12), core.offset(12, -2, 12))) {
-			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-		}
+		ChamberReviewGameTest.Arena arena = ChamberReviewGameTest.Arena.open(helper, 60);
+		BlockPos core = arena.core();
 		PlasmaChamberBlockEntity chamber = ChamberKit.build(level, core, ModBlocks.RADIATOR);
 		ChamberKit.fill(chamber);
 		chamber.setItem(0, new ItemStack(Items.RAW_IRON, 20));
@@ -582,9 +579,7 @@ public class PlasmaGameTest {
 				helper.assertValueEqual(chamber.kelvin(), COLD, "temperature");
 				helper.assertValueEqual(chamber.lever(), 0, "lever");
 				level.getServer().getPlayerList().remove(player);
-				for (BlockPos pos : BlockPos.betweenClosed(core.offset(-14, -4, -14), core.offset(14, 6, 14))) {
-					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-				}
+				arena.close();
 			}).thenSucceed();
 		});
 	}
@@ -651,50 +646,41 @@ public class PlasmaGameTest {
 	}
 
 	/** The core is awake, and its eastern port sleeps: nothing moves, then everything goes on. */
-	@GameTest(maxTicks = 300)
+	@GameTest(maxTicks = 500)
 	public void waitsForItsSleepingHalf(GameTestHelper helper) {
 		ChunkEdgeGameTest.Row row = ChunkEdgeGameTest.Row.create(helper, 3);
 		PlasmaChamberBlockEntity chamber = ChamberKit.build(row.level(), row.at(-2), ModBlocks.RADIATOR);
 		ChamberKit.fill(chamber);
-		helper.runAfterDelay(5, () -> {
-			helper.assertTrue(chamber.isWhole(), "whole at first");
-			chamber.setLever(2);
-			row.far(false);
-		});
 		long[] energy = {0};
 		float[] kelvin = {0};
-		helper.runAfterDelay(40, () -> {
-			helper.assertFalse(row.level().isLoaded(row.at(0)), "the last chunk should be asleep");
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(chamber.isWhole(), "whole at first")).thenExecute(() -> {
+			chamber.setLever(2);
+			row.far(false);
+		}).thenWaitUntil(() -> helper.assertFalse(row.level().isLoaded(row.at(0)), "the last chunk should be asleep")).thenExecuteAfter(20, () -> {
 			energy[0] = chamber.energy().amount();
 			kelvin[0] = chamber.kelvin();
-		});
-		helper.runAfterDelay(70, () -> {
+		}).thenExecuteAfter(30, () -> {
 			helper.assertValueEqual(chamber.energy().amount(), energy[0], "energy of a chamber that waits");
 			helper.assertValueEqual(chamber.kelvin(), kelvin[0], "temperature of a chamber that waits");
 			row.far(true);
-		});
-		helper.runAfterDelay(110, () -> {
+		}).thenWaitUntil(() -> {
 			helper.assertTrue(chamber.isWhole() && chamber.energy().amount() < energy[0], "it should have gone on");
 			helper.assertTrue(EnergyStorage.SIDED.find(row.level(), row.at(0).below(), Direction.EAST) != null, "the port that slept should answer again");
 			row.far(false);
 			row.near(false);
-			helper.succeed();
-		});
+		}).thenSucceed();
 	}
 
 	/** The port is awake, and the core sleeps: what enters now might come back with the next loading. */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 500)
 	public void aPortRefusesEverythingWhileItsCoreSleeps(GameTestHelper helper) {
 		ChunkEdgeGameTest.Row row = ChunkEdgeGameTest.Row.create(helper, 4);
 		PlasmaChamberBlockEntity chamber = ChamberKit.build(row.level(), row.at(1), ModBlocks.RADIATOR);
 		EnergyStorage[] kept = {null};
-		helper.runAfterDelay(5, () -> {
+		helper.startSequence().thenWaitUntil(() -> {
 			kept[0] = EnergyStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST);
 			helper.assertTrue(kept[0] != null && kept[0].supportsInsertion(), "the port should accept energy");
-			row.far(false);
-		});
-		helper.runAfterDelay(45, () -> {
-			helper.assertFalse(row.level().isLoaded(row.at(1)), "the core should be asleep");
+		}).thenExecute(() -> row.far(false)).thenWaitUntil(() -> helper.assertFalse(row.level().isLoaded(row.at(1)), "the core should be asleep")).thenExecute(() -> {
 			helper.assertFalse(kept[0].supportsInsertion(), "a port without its core");
 			try (var transaction = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
 				helper.assertValueEqual(kept[0].insert(100, transaction), 0L, "energy accepted");
@@ -703,14 +689,13 @@ public class PlasmaGameTest {
 			helper.assertTrue(ItemStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST) == null, "items through a port without its core");
 			helper.assertValueEqual(chamber.energy().amount(), 0L, "energy of the core");
 			row.far(true);
-		});
-		helper.runAfterDelay(80, () -> {
+		}).thenWaitUntil(() -> {
 			EnergyStorage again = EnergyStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST);
 			helper.assertTrue(again != null && again.supportsInsertion(), "the port should work again");
+		}).thenExecute(() -> {
 			row.far(false);
 			row.near(false);
-			helper.succeed();
-		});
+		}).thenSucceed();
 	}
 
 	// ---- From afar

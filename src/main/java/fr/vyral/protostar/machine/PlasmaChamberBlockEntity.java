@@ -7,6 +7,7 @@ import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
+import fr.vyral.protostar.plasma.ChamberPortBlockEntity;
 import fr.vyral.protostar.plasma.HeatBalance;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.plasma.PlasmaCoreBlock;
@@ -132,6 +133,11 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 
 	/** Opens or closes the chamber, depending on what was last seen of its parts. */
 	private void applyStructure(ServerLevel level) {
+		if (check.result() == StructureCheck.Result.COMPLETE && !whole) {
+			// Something may have vanished in silence since it was last seen: look at everything again before closing.
+			check.forget();
+			check.tick(level);
+		}
 		StructureCheck.Result result = check.result();
 		if (result == StructureCheck.Result.COMPLETE && !whole) {
 			whole = true;
@@ -156,9 +162,12 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		shownSignal = status().signal();
 		for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
 			BlockPos pos = worldPosition.offset(cell.offset());
-			if (cell.part() == ChamberBlueprint.PORT) {
+			if (cell.part() == ChamberBlueprint.PORT && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock) {
 				BlockState state = level.getBlockState(pos).setValue(ChamberPortBlock.FACING, cell.outward()).setValue(ChamberPortBlock.SIGNAL, shownSignal);
 				level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+				if (level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port) {
+					port.belongTo(this);
+				}
 				level.updateNeighborsAt(pos, state.getBlock());
 			}
 		}
@@ -521,7 +530,8 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 			accident(level);
 			return;
 		}
-		if (before < 0.5F && strain >= 0.5F && nobodyAround(level)) {
+		// Whoever was there may leave in the middle of the alarm.
+		if (strain >= 0.5F && (before < 0.5F || clock % 20 == 0) && nobodyAround(level)) {
 			purge(level);
 			return;
 		}
@@ -705,21 +715,24 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		return getItem(lane).isEmpty() ? getItem(lane + LANES) : getItem(lane);
 	}
 
-	/** All zero for a cold chamber with its lever down: nothing to remember. New values go at the end only. */
+	/**
+	 * All zero for a cold chamber with its lever down: nothing to remember. New values go at the end only.
+	 * The strain is left out on purpose: whoever comes back always gets the whole minute of alarm.
+	 */
 	@Override
 	protected float[] saveWork() {
-		return new float[] {kelvin - HeatBalance.COLD, strain, notch, lanes[0].progress, lanes[1].progress, lanes[2].progress, lanes[3].progress, recovery};
+		return new float[] {kelvin - HeatBalance.COLD, notch, lanes[0].progress, lanes[1].progress, lanes[2].progress, lanes[3].progress, recovery};
 	}
 
 	@Override
 	protected void loadWork(float[] work) {
 		kelvin = Math.clamp(HeatBalance.COLD + work[0], HeatBalance.COLD, HeatBalance.HOTTEST);
-		strain = Math.clamp(work[1], 0F, 1F);
-		notch = Math.clamp(Math.round(work[2]), 0, HeatBalance.NOTCHES);
+		strain = 0;
+		notch = Math.clamp(Math.round(work[1]), 0, HeatBalance.NOTCHES);
 		for (int lane = 0; lane < LANES; lane++) {
-			lanes[lane].progress = work[lane + 3];
+			lanes[lane].progress = work[lane + 2];
 		}
-		recovery = Math.round(work[7]);
+		recovery = Math.round(work[6]);
 	}
 
 	@Override

@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.machine.MachineKind;
+import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
@@ -43,6 +44,12 @@ public final class PlasmaPanel {
 		this.press = press;
 	}
 
+	/** What the status line says: during the alarm it also says what to do, one after the other. */
+	static Component statusLine(MachineView view) {
+		boolean advice = view.status() == MachineStatus.OVERHEATING && Util.getMillis() / 2_000 % 2 == 1;
+		return advice ? Component.translatable("gui.protostar.lower_the_lever") : view.status().text(view.statusValue());
+	}
+
 	private static boolean over(double x, double y, int left, int top, int width, int height) {
 		return x >= left && x < left + width && y >= top && y < top + height;
 	}
@@ -66,10 +73,13 @@ public final class PlasmaPanel {
 		if (purging || urgent) {
 			graphics.fill(VALVE_X - 1, VALVE_Y - 1, VALVE_X + VALVE_SIZE + 1, VALVE_Y + VALVE_SIZE + 1, purging ? 0x60FFF7DC : 0x70FF6A3D);
 		}
+		if (urgent) {
+			graphics.outline(LEVER_X - 1, LEVER_Y - 1, LEVER_WIDTH + 2, LEVER_HEIGHT + 2, 0xFFFF6A3D);
+		}
 		Theme.draw(graphics, VALVE, VALVE_X, VALVE_Y, VALVE_SIZE, VALVE_SIZE);
 	}
 
-	/** Under each ore, how far it is. Blue when the plasma is still too cold for it. */
+	/** Beside each ore, how far it is. Blue when the plasma is still too cold for it. */
 	private static void drawLanes(GuiGraphicsExtractor graphics, MachineView view, MachineMenu menu) {
 		int kelvin = view.dial(PlasmaChamberBlockEntity.DIAL_KELVIN);
 		for (int lane = 0; lane < PlasmaChamberBlockEntity.LANES; lane++) {
@@ -79,9 +89,10 @@ public final class PlasmaPanel {
 				continue;
 			}
 			boolean cold = kelvin < least;
+			// On the left edge: the number of items covers the bottom.
 			int done = cold ? 16 : Math.round(16 * Math.min(1, view.progress()[lane]));
-			graphics.fill(slot.x, slot.y + 15, slot.x + 16, slot.y + 17, 0xFF090C18);
-			graphics.fill(slot.x, slot.y + 15, slot.x + done, slot.y + 17, cold ? 0xFF3B6FB0 : HeatColor.of(kelvin / HeatBalance.HOTTEST));
+			graphics.fill(slot.x, slot.y, slot.x + 2, slot.y + 16, 0xFF090C18);
+			graphics.fill(slot.x, slot.y + 16 - done, slot.x + 2, slot.y + 16, cold ? 0xFF3B6FB0 : HeatColor.of(kelvin / HeatBalance.HOTTEST));
 		}
 	}
 

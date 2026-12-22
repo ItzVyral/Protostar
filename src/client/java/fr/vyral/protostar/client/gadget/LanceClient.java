@@ -142,18 +142,24 @@ public final class LanceClient {
 				HEAT.getOrDefault(player.getId(), 0F), player.level().getGameTime() % 10_000 + partialTick, player.getId());
 	}
 
+	private static boolean onTheRight(Player player, InteractionHand hand) {
+		return (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
+	}
+
 	private static Vec3 muzzle(Player player, float partialTick) {
-		boolean right = (player.getUsedItemHand() == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
+		boolean right = onTheRight(player, player.getUsedItemHand());
 		Vec3 look = player.getViewVector(partialTick);
-		Vec3 aside = new Vec3(-look.z, 0, look.x);
-		aside = aside.lengthSqr() < 0.0001 ? Vec3.ZERO : aside.normalize().scale(right ? 1 : -1);
+		// From the turn of the head alone: straight up or down, the look has no side any more.
+		float turn = player.getViewYRot(partialTick) * Mth.DEG_TO_RAD;
+		Vec3 aside = new Vec3(-Mth.cos(turn), 0, -Mth.sin(turn)).scale(right ? 1 : -1);
 		Minecraft client = Minecraft.getInstance();
 		if (player == client.player && client.options.getCameraType().isFirstPerson()) {
 			// The hand is always drawn at the same place on the screen, whatever the field of view.
 			double spread = Math.tan(Math.toRadians(client.options.fov().get()) / 2);
 			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.7 * spread)).add(player.getUpVector(partialTick).scale(-0.45 * spread));
 		}
-		return player.getEyePosition(partialTick).add(look.scale(1.15)).add(aside.scale(0.02)).add(0, -0.4, 0);
+		// The lance turns around the shoulder, and its barrel is a little lower than the arm.
+		return player.getEyePosition(partialTick).add(look.scale(0.9)).add(aside.scale(0.02)).add(0, -0.25, 0).add(player.getUpVector(partialTick).scale(-0.13));
 	}
 
 	private static void extract(LevelExtractionContext context) {
@@ -294,7 +300,7 @@ public final class LanceClient {
 
 	// ---- Gauge and sound
 
-	/** Beside the crosshair, only while the lance is warm: how close it is to its limit, with a mark where care begins. */
+	/** Beside the crosshair, on the side that the beam leaves free, only while the lance is warm: how close it is to its limit, with a mark where care begins. */
 	private static void drawGauge(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || shownHeat < 0.02F) {
@@ -305,7 +311,8 @@ public final class LanceClient {
 			return;
 		}
 		boolean locked = PlasmaLanceItem.state(lance).locked();
-		int x = graphics.guiWidth() / 2 + 13;
+		boolean right = onTheRight(client.player, client.player.getItemInHand(InteractionHand.MAIN_HAND) == lance ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+		int x = graphics.guiWidth() / 2 + (right ? -17 : 13);
 		int bottom = graphics.guiHeight() / 2 + 12;
 		int height = 24;
 		graphics.fill(x - 1, bottom - height - 1, x + 5, bottom + 1, 0xB0141A2E);

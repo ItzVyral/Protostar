@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -77,6 +78,8 @@ public final class PlasmaLance {
 	private static final float HARDEST = 40;
 
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+	/** When each player last struck. Kept from one press to the next: tapping must not be faster than holding. */
+	private static final Map<UUID, Integer> LAST_STRIKES = new HashMap<>();
 
 	/** A block that is being melted. */
 	private static final class Melt {
@@ -91,6 +94,8 @@ public final class PlasmaLance {
 		private final ItemStack lance;
 		private final Map<BlockPos, Melt> melting = new HashMap<>();
 		private @Nullable BlockPos cracked;
+		/** What another mod has just refused: it is not asked again until the beam moves. */
+		private @Nullable BlockPos refused;
 		private float heat;
 		private int age;
 		private int energyDebt;
@@ -131,8 +136,14 @@ public final class PlasmaLance {
 			}
 			List.copyOf(SESSIONS.values()).forEach(PlasmaLance::tick);
 		});
-		ServerPlayerEvents.LEAVE.register(PlasmaLance::end);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> List.copyOf(SESSIONS.values()).forEach(session -> end(session.player)));
+		ServerPlayerEvents.LEAVE.register(player -> {
+			end(player);
+			LAST_STRIKES.remove(player.getUUID());
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			List.copyOf(SESSIONS.values()).forEach(session -> end(session.player));
+			LAST_STRIKES.clear();
+		});
 	}
 
 	/** Fires at a block or a creature instead of using it. A refusal must still reach the server, who explains it. */
@@ -195,7 +206,7 @@ public final class PlasmaLance {
 		Vec3 seen = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getLocation();
 		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, player, eyes, seen, player.getBoundingBox().expandTowards(seen.subtract(eyes)).inflate(1),
 				entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator(), 0.15F);
-		boolean strikes = session.age % HIT_INTERVAL == 0;
+		boolean strikes = strikesNow(player);
 		if (entityHit != null) {
 			if (strikes) {
 				burn(session, (LivingEntity) entityHit.getEntity(), entityHit);
@@ -211,6 +222,16 @@ public final class PlasmaLance {
 			return;
 		}
 		heat(session, level, blockHit.getBlockPos());
+	}
+
+	private static boolean strikesNow(ServerPlayer player) {
+		int now = player.level().getServer().getTickCount();
+		Integer last = LAST_STRIKES.get(player.getUUID());
+		if (last != null && now - last < HIT_INTERVAL) {
+			return false;
+		}
+		LAST_STRIKES.put(player.getUUID(), now);
+		return true;
 	}
 
 	private static void burn(Session session, LivingEntity victim, EntityHitResult hit) {
@@ -267,6 +288,11 @@ public final class PlasmaLance {
 
 	private static void heat(Session session, ServerLevel level, BlockPos pos) {
 		ServerPlayer player = session.player;
+		if (pos.equals(session.refused)) {
+			crack(session, null, 0);
+			return;
+		}
+		session.refused = null;
 		BlockState state = level.getBlockState(pos);
 		if (!player.mayBuild() || !level.mayInteract(player, pos)) {
 			crack(session, null, 0);
@@ -292,19 +318,33 @@ public final class PlasmaLance {
 		}
 		session.melting.remove(pos);
 		crack(session, null, 0);
-		if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, null)) {
-			PlayerBlockBreakEvents.CANCELED.invoker().onBlockBreakCanceled(level, player, pos, state, null);
+		if (!allowed(session, level, pos, state)) {
 			return;
 		}
 		melt(level, player, pos, state, vaporizes);
 		PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, null);
 	}
 
+	/** Asks the other mods, such as those that protect a place, before anything changes there. */
+	private static boolean allowed(Session session, ServerLevel level, BlockPos pos, BlockState state) {
+		if (PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, session.player, pos, state, null)) {
+			return true;
+		}
+		PlayerBlockBreakEvents.CANCELED.invoker().onBlockBreakCanceled(level, session.player, pos, state, null);
+		session.refused = pos.immutable();
+		return false;
+	}
+
+	/** What ice leaves behind: nothing where water evaporates, as when the game melts it. */
+	static BlockState meltedIce(ServerLevel level, BlockPos pos) {
+		return (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) ? Blocks.AIR : Blocks.WATER).defaultBlockState();
+	}
+
 	/** Plain stone is gone. The rest drops what it always drops, but cooked. */
-	private static void melt(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, boolean vaporizes) {
+	static void melt(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, boolean vaporizes) {
 		List<ItemStack> drops = vaporizes ? List.of() : Block.getDrops(state, level, pos, null, player, ItemStack.EMPTY);
 		boolean ice = state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE);
-		level.setBlock(pos, ice ? Blocks.WATER.defaultBlockState() : state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+		level.setBlock(pos, ice ? meltedIce(level, pos) : state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
 		level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(player, state));
 		boolean cookedSomething = false;
 		for (ItemStack drop : drops) {
@@ -320,14 +360,16 @@ public final class PlasmaLance {
 	/** Some things only wait for a flame. Never places any fire. */
 	private static boolean light(Session session, ServerLevel level, BlockPos pos, BlockState state) {
 		if (state.getBlock() instanceof TntBlock) {
-			if (TntBlock.prime(level, pos, session.player, session.lance)) {
+			if (allowed(session, level, pos, state) && TntBlock.prime(level, pos, session.player, session.lance)) {
 				level.removeBlock(pos, false);
 			}
 			return true;
 		}
 		if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
-			level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
-			level.gameEvent(session.player, GameEvent.BLOCK_CHANGE, pos);
+			if (allowed(session, level, pos, state)) {
+				level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
+				level.gameEvent(session.player, GameEvent.BLOCK_CHANGE, pos);
+			}
 			return true;
 		}
 		return false;

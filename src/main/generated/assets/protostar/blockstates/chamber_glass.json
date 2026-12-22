@@ -235,6 +235,14 @@
         "south": "false",
         "up": "false"
       }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/chamber_glass_floor"
+      },
+      "when": {
+        "floor": "true"
+      }
     }
   ]
 }

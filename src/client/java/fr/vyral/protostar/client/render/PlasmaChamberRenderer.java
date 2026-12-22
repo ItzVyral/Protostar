@@ -11,6 +11,7 @@ import fr.vyral.protostar.plasma.ChamberBlueprint;
 import fr.vyral.protostar.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -72,6 +74,20 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		return 96;
 	}
 
+	/** Nothing else asks: a chamber behind the back of the player would cost as much as one in front. */
+	@Override
+	public boolean shouldRender(PlasmaChamberBlockEntity chamber, Vec3 camera) {
+		if (!BlockEntityRenderer.super.shouldRender(chamber, camera)) {
+			return false;
+		}
+		// With the light of the windows. The wave and the column of an accident go further.
+		AABB box = new AABB(chamber.getBlockPos()).inflate(4, 2, 4);
+		if (PlasmaEffects.burst(chamber, 0) >= 0) {
+			box = box.inflate(5, 9, 5);
+		}
+		return Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum().isVisible(box);
+	}
+
 	@Override
 	public State createRenderState() {
 		return new State();
@@ -85,7 +101,7 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		float time = state.animated ? level.getGameTime() % 72_000 + partialTick : 0;
 		float heat = chamber.shownIntensity(partialTick);
 		float strain = Math.clamp(chamber.shownDetail(partialTick) / 4, 0F, 1F);
-		boolean near = camera.closerThan(Vec3.atCenterOf(chamber.getBlockPos()), 40);
+		boolean near = camera.closerThan(Vec3.atCenterOf(chamber.getBlockPos()), 28);
 		state.whole = chamber.isWhole();
 		state.camera = camera.subtract(Vec3.atCenterOf(chamber.getBlockPos()));
 		// Without its walls the plasma goes out: it shrinks with its heat.
@@ -145,6 +161,9 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		float[] corners = new float[20];
 		int[] colors = new int[4];
 		int[] count = {0};
+		float eyeX = (float) camera.x;
+		float eyeY = (float) camera.y;
+		float eyeZ = (float) camera.z;
 		return (x, y, z, u, v, color) -> {
 			int at = count[0] * 5;
 			corners[at] = x;
@@ -157,7 +176,7 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 				return;
 			}
 			count[0] = 0;
-			boolean front = facing(corners, camera);
+			boolean front = facing(corners, eyeX, eyeY, eyeZ);
 			for (int step = 0; step < 4; step++) {
 				int corner = front ? step : 3 - step;
 				at = corner * 5;
@@ -168,11 +187,14 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 	}
 
 	/** Whether the corners turn against the clock, seen from the camera. */
-	private static boolean facing(float[] corners, Vec3 camera) {
-		Vec3 first = new Vec3(corners[0], corners[1], corners[2]);
-		Vec3 diagonal = new Vec3(corners[10], corners[11], corners[12]).subtract(first);
-		Vec3 other = new Vec3(corners[15], corners[16], corners[17]).subtract(corners[5], corners[6], corners[7]);
-		return diagonal.cross(other).dot(camera.subtract(first)) > 0;
+	private static boolean facing(float[] corners, float x, float y, float z) {
+		float ax = corners[10] - corners[0];
+		float ay = corners[11] - corners[1];
+		float az = corners[12] - corners[2];
+		float bx = corners[15] - corners[5];
+		float by = corners[16] - corners[6];
+		float bz = corners[17] - corners[7];
+		return (ay * bz - az * by) * (x - corners[0]) + (az * bx - ax * bz) * (y - corners[1]) + (ax * by - ay * bx) * (z - corners[2]) > 0;
 	}
 
 	private static void plasma(State state, PoseStack pose, SubmitNodeCollector collector) {
@@ -221,10 +243,10 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		return new Vec3(x * cos - z * sin, y, x * sin + z * cos);
 	}
 
-	/** The ring of the shock wave, seen from both sides. */
+	/** The ring of the shock wave, from white to dark red as it cools, and the column of light that carries the panes away. */
 	private static void wave(PoseStack.Pose pose, VertexConsumer buffer, float age) {
 		float radius = 1.5F + 7 * (1 - (1 - age) * (1 - age));
-		int color = ARGB.color(0.75F * (1 - age), 0xDDF3FF);
+		int color = ARGB.color(0.75F * (1 - age), HeatColor.of(1 - 0.7F * age));
 		int gone = ARGB.color(0, color);
 		int steps = 40;
 		for (int step = 0; step < steps; step++) {
@@ -232,6 +254,25 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 			float to = Mth.TWO_PI * (step + 1) / steps;
 			for (float inner : new float[] {radius - 1.1F, radius + 0.35F}) {
 				Shapes3D.lightQuad(pose, buffer, around(from, radius), color, around(to, radius), color, around(to, inner), gone, around(from, inner), gone);
+			}
+		}
+		column(pose, buffer, age);
+	}
+
+	private static void column(PoseStack.Pose pose, VertexConsumer buffer, float age) {
+		float top = 0.5F + 9 * Math.min(1, age * 4);
+		int gone = ARGB.color(0, HeatColor.of(0.75F - 0.4F * age));
+		// A white core inside a wider golden light, each made of three crossed bands that fade towards their sides and their top.
+		for (int layer = 0; layer < 2; layer++) {
+			float half = (layer == 0 ? 0.4F : 1.25F) * (1 - age);
+			int color = ARGB.color((layer == 0 ? 0.8F : 0.4F) * (1 - age), HeatColor.of((layer == 0 ? 1 : 0.8F) - 0.45F * age));
+			for (int band = 0; band < 3; band++) {
+				float angle = band * Mth.PI / 3;
+				Vec3 side = around(angle, half);
+				for (int way = -1; way <= 1; way += 2) {
+					Vec3 edge = side.scale(way);
+					Shapes3D.lightQuad(pose, buffer, new Vec3(0, 0.5, 0), color, edge.add(0, 0.5, 0), gone, edge.scale(1.6).add(0, top, 0), gone, new Vec3(0, top, 0), gone);
+				}
 			}
 		}
 	}

@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import fr.vyral.protostar.Protostar;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The drawing tools of the machines, for what is drawn in the world outside of any machine. */
 public final class Shapes3D {
@@ -27,18 +29,27 @@ public final class Shapes3D {
 	 * Light added to what is behind it, without any texture. The game has the same one for its lightning, but that one hides
 	 * what is drawn behind it afterwards.
 	 */
-	private static final RenderType LIGHT = RenderType.create("protostar_light", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Protostar.id("pipeline/light"))
-			.withVertexShader("core/rendertype_lightning")
-			.withFragmentShader("core/rendertype_lightning")
-			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withCull(false)
-			.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
-			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-			.build()).createRenderSetup());
+	private static final RenderType LIGHT = RenderType.create("protostar_light", RenderSetup.builder(Shapes3D::lightPipeline).createRenderSetup());
 
 	private Shapes3D() {
+	}
+
+	/**
+	 * With the option "Improved transparency", the game draws what is see-through in three stages, each with its own pipeline.
+	 * Without them it stops as soon as the light is drawn.
+	 *
+	 * @param stage null when the option is off
+	 */
+	private static RenderPipeline lightPipeline(@Nullable OitStage stage) {
+		return RenderPipelines.dynamicPipeline(stage, "protostar_light", wanted -> RenderPipelines.finishDynamicPipeline(
+				RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+						.withVertexShader("core/rendertype_lightning")
+						.withFragmentShader("core/rendertype_lightning")
+						.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+						.withPrimitiveTopology(PrimitiveTopology.QUADS)
+						.withCull(false)
+						.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false)),
+				"protostar_light", true, wanted, ordinary -> ordinary.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)), staged -> staged.withShaderDefine("OIT_ADDITIVE"), null, null));
 	}
 
 	public static TextureAtlasSprite sprite(String name) {

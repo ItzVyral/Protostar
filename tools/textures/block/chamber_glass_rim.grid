@@ -1,18 +1,19 @@
-// The frame of a window: steel outside, a brass lip against the glass. Only the two outer pixels are ever seen.
+// The frame of a window: quiet steel, darker towards the glass, so that the plasma is what one looks at. The brass stays on the
+// corners. Only the two outer pixels are ever seen.
 grid
-ggfffgffffgfffff
-fjjjjkjjjjjkjjje
-fjhhhhhhhhhhhhje
-fkh__________hie
-gjh__________hje
-fjh__________hje
-fjh__________hje
-fjh__________hie
-fkh__________hje
-gjh__________hje
-fjh__________hje
-fjh__________hje
-fkh__________hie
-fjhhhhhhhhhhhhje
-fiijiiiijiiiijie
-eeedeeeedeeeeddd
+gggggggggggggggg
+fddddddddddddddd
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+fd____________dc
+eddddddddddddddc
+cccccccccccccccc
