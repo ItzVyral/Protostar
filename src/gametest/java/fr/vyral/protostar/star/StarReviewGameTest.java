@@ -245,9 +245,7 @@ public class StarReviewGameTest {
 		List<Entity> kept = List.of(frame, cart, dropped, wolf);
 		kept.forEach(level::addFreshEntity);
 		float health = wolf.getHealth();
-		StarArena.set("starTerrainDamage", true);
-		StarAccident.burst(level, arena.anchor());
-		StarArena.set("starTerrainDamage", false);
+		StarAccident.burst(level, arena.last(StarStage.YELLOW_DWARF, 50, true));
 		helper.runAfterDelay(80, () -> {
 			for (Entity entity : kept) {
 				check(helper, entity.isAlive(), entity.getName().getString() + " should still be there");

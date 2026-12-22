@@ -206,7 +206,7 @@ public final class ObservatoryScreen extends Screen {
 	private StarView livingStar() {
 		ClientStar nearest = minecraft.player == null ? null : ClientStars.nearest(minecraft.player.position());
 		return nearest != null && nearest.view().phase().alight() ? nearest.view()
-				: new StarView(BlockPos.ZERO, "", StarStage.PROTOSTAR, (float) StarBalance.BIRTH_MASS, (float) StarBalance.BIRTH_KELVIN, 1, StarPhase.BURNING, 0, 417, StarView.ALL_PYLONS, 0, false);
+				: new StarView(BlockPos.ZERO, "", StarStage.PROTOSTAR, (float) StarBalance.BIRTH_MASS, (float) StarBalance.BIRTH_KELVIN, 1, StarPhase.BURNING, 0, 417, StarView.ALL_PYLONS, 0, false, 0);
 	}
 
 	private List<Component> explainLivingStar() {

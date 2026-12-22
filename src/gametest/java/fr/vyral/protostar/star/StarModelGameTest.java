@@ -169,7 +169,7 @@ public class StarModelGameTest {
 
 	@GameTest
 	public void theViewTravelsWhole(GameTestHelper helper) {
-		StarView view = new StarView(new BlockPos(-300, 70, 12), "Sirius", StarStage.YELLOW_DWARF, 55, 7_600, 0.8F, StarPhase.ALARM, 123_456_789L, -42, 0b1011_0111, 3, true);
+		StarView view = new StarView(new BlockPos(-300, 70, 12), "Sirius", StarStage.YELLOW_DWARF, 55, 7_600, 0.8F, StarPhase.ALARM, 123_456_789L, -42, 0b1011_0111, 3, true, 14.5F);
 		RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
 		StarView.STREAM_CODEC.encode(buffer, view);
 		helper.assertTrue(StarView.STREAM_CODEC.decode(buffer).equals(view), "the packet must carry everything");

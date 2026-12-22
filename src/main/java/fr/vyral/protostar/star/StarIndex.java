@@ -47,7 +47,7 @@ public final class StarIndex extends SavedData {
 	}
 
 	private static StarView with(StarView star, StarPhase phase, long since, boolean asleep) {
-		return new StarView(star.anchor(), star.name(), star.stage(), star.mass(), star.kelvin(), star.stability(), phase, since, star.seed(), star.pylons(), star.squeeze(), asleep);
+		return new StarView(star.anchor(), star.name(), star.stage(), star.mass(), star.kelvin(), star.stability(), phase, since, star.seed(), star.pylons(), star.squeeze(), asleep, star.danger());
 	}
 
 	public static StarIndex of(ServerLevel level) {

@@ -19,9 +19,11 @@ import fr.vyral.protostar.star.StarAnchorBlock;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarEater;
 import fr.vyral.protostar.star.StarFood;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import fr.vyral.protostar.star.StarTicket;
 import fr.vyral.protostar.star.StarView;
@@ -87,6 +89,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	public static final int DIAL_READY = 14;
 	/** Where it stands, on three dials: the interface looks for its star in the sky. */
 	public static final int DIAL_PLACE = 17;
+	/** How far from the anchor its end would destroy everything, in blocks. 0 when it would not. */
+	public static final int DIAL_DANGER = 20;
 
 	private static final long MILLIBUCKET = FluidConstants.BUCKET / 1000;
 	private static final int PUBLISH_INTERVAL = 10;
@@ -265,7 +269,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		boolean same = star.phase() == StarPhase.BURNING && shown != null && shown.phase() == StarPhase.BURNING;
 		long since = same ? shown.since() : waiting >= 0 ? waiting : level.getGameTime() - star.age();
 		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), since, star.seed(),
-				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0);
+				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0, danger(StarFury.of(star.stage(), StarBalance.radius(star.mass()))));
+	}
+
+	/** What the end of such a star would destroy around the anchor, in blocks: 0 when this world forbids it. */
+	private static float danger(StarFury fury) {
+		return ProtostarConfig.get().starAccidents() && ProtostarConfig.get().starTerrainDamage() ? (float) fury.reach() : 0;
 	}
 
 	// ---- Before the star
@@ -532,9 +541,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		StarView last = view(level, star);
 		endStar(level);
-		StarAccident.burst(level, worldPosition);
+		StarAccident.burst(level, last);
 		StarIndex.farewell(level, last, StarPhase.BURST);
-		honour(level, "star_burst");
 	}
 
 	/** No anger, no debris: the light simply goes. */
@@ -639,7 +647,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** A star is seen from further than any machine: so are its great moments. */
 	public void honour(ServerLevel level, String event) {
-		Vec3 here = Vec3.atCenterOf(worldPosition);
+		honour(level, worldPosition, event);
+	}
+
+	public static void honour(ServerLevel level, BlockPos anchor, String event) {
+		Vec3 here = Vec3.atCenterOf(anchor);
 		for (ServerPlayer player : level.players()) {
 			if (player.position().closerThan(here, CELEBRATION_RANGE)) {
 				ModCriteria.MACHINE_EVENT.trigger(player, event);
@@ -888,7 +900,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				lit ? (int) Math.ceil(wantedField) : 0, (int) light(), ampoules, lit ? star.stage().ordinal() : 0,
 				(int) Math.min(1_000, energy.amount() * 1_000 / IGNITION_ENERGY), (int) Math.min(1_000, tanks.get(HYDROGEN).amount * 1_000 / (IGNITION_HYDROGEN * FluidConstants.BUCKET)),
 				(int) Math.min(1_000, tanks.get(HELIUM).amount * 1_000 / (IGNITION_HELIUM * FluidConstants.BUCKET)),
-				worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()};
+				worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+				// Before the ignition, what the newborn star would do.
+				(int) Math.ceil(danger(lit ? StarFury.of(star.stage(), StarBalance.radius(star.mass())) : StarFury.of(StarStage.PROTOSTAR, StarBalance.radius(StarBalance.BIRTH_MASS))))};
 	}
 
 	/** The settings travel with the anchor. The star does not: it stays in the sky, or it goes. */

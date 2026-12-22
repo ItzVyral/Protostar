@@ -15,9 +15,10 @@ import net.minecraft.world.phys.Vec3;
  * @param since   the game time when the phase started
  * @param pylons  one bit for each pylon that stands and pulls
  * @param squeeze how hard it is held, between 0 and 4
+ * @param danger  how far from the anchor its end would destroy the ground, in blocks. 0 when the world forbids it
  * @param asleep  a part of the ring is not loaded: nothing changes until somebody comes back
  */
-public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep) {
+public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger) {
 	/** From the anchor to the middle of the star. */
 	public static final int HEIGHT = 22;
 	public static final int ALL_PYLONS = 0xFF;
@@ -35,7 +36,8 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 			Codec.INT.optionalFieldOf("seed", 0).forGetter(StarView::seed),
 			Codec.INT.optionalFieldOf("pylons", ALL_PYLONS).forGetter(StarView::pylons),
 			Codec.INT.optionalFieldOf("squeeze", 0).forGetter(StarView::squeeze),
-			Codec.BOOL.optionalFieldOf("asleep", true).forGetter(StarView::asleep)
+			Codec.BOOL.optionalFieldOf("asleep", true).forGetter(StarView::asleep),
+			Codec.FLOAT.optionalFieldOf("danger", 0F).forGetter(StarView::danger)
 	).apply(fields, StarView::new));
 
 	public static final StreamCodec<ByteBuf, StarView> STREAM_CODEC = StreamCodec.of(StarView::write, StarView::read);
@@ -54,12 +56,13 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 		buffer.writeByte(view.pylons);
 		buffer.writeByte(view.squeeze);
 		buffer.writeBoolean(view.asleep);
+		buffer.writeFloat(view.danger);
 	}
 
 	private static StarView read(ByteBuf plain) {
 		FriendlyByteBuf buffer = new FriendlyByteBuf(plain);
 		return new StarView(buffer.readBlockPos(), buffer.readUtf(LONGEST_NAME), StarStage.byId(buffer.readUtf()), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
-				StarPhase.values()[Math.clamp(buffer.readByte(), 0, StarPhase.values().length - 1)], buffer.readVarLong(), buffer.readInt(), buffer.readByte() & ALL_PYLONS, buffer.readByte(), buffer.readBoolean());
+				StarPhase.values()[Math.clamp(buffer.readByte(), 0, StarPhase.values().length - 1)], buffer.readVarLong(), buffer.readInt(), buffer.readByte() & ALL_PYLONS, buffer.readByte(), buffer.readBoolean(), buffer.readFloat());
 	}
 
 	public static Vec3 centre(BlockPos anchor) {

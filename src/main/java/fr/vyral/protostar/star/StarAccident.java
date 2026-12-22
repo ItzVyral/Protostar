@@ -2,7 +2,7 @@ package fr.vyral.protostar.star;
 
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
-import fr.vyral.protostar.multiblock.CoreIndex;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.PlasmaAccident;
@@ -10,59 +10,67 @@ import fr.vyral.protostar.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.ExplosionDamageCalculator;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
- * The end of a star that nobody held. It looks like the end of the world, and only breaks what held the star: the blocks
- * that seem to fly away never leave the world, only the pictures sent to the players say so.
+ * The end of a star that nobody held: it is thrown apart with what held it, and digs a crater as big as it was, inside a
+ * line that everybody could see for more than a minute. The blocks that fly away before that never leave the world: only
+ * the pictures sent to the players say so.
  */
 public final class StarAccident {
 	private static final int MOST_PULLED = 96;
 	private static final int PULL_REACH = 26;
 	private static final double PLAYER_SPACE = 3;
+	/** From this block of a pylon up, everything is torn off. The rest still stands, on sound ground. */
+	private static final int TORN_FROM = 4;
+	/** A body in the air goes about this far for each block per tick it was given. */
+	private static final double GLIDE = 11;
 	/** The blocks come back with the shock wave: then everybody gets the truth again. */
 	private static final int RETURN_TICKS = 34;
-	private static final double WAVE_RANGE = 24;
-	/** Three hearts at most, and never the last one. */
-	private static final float WORST_DAMAGE = 6;
-	private static final int BLASTS = 12;
-	private static final int BLAST_INTERVAL = 5;
-	private static final int BLAST_REACH = 12;
+	/** The pressure runs over the land, in blocks for each tick. */
+	private static final double WAVE_SPEED = 4;
+	/** Creatures further than this feel nothing: only the players are worth the search. */
+	private static final double CREATURES = 48;
+	/** Five hearts at most, and never the last one. */
+	private static final float WORST_DAMAGE = 10;
+	/** How long nobody can die of it, in ticks: the time to land, and to get out of the hole. */
+	private static final int MERCY = 300;
+	/** The last word waits until the dust has settled. */
+	private static final int LAST_WORD = 520;
 
 	/** The blocks that the players believe to be in the air, for each anchor. */
 	private static final Map<GlobalPos, Flight> FLIGHTS = new HashMap<>();
-	private static final List<Blasts> BLASTING = new ArrayList<>();
+	private static final List<Burst> BURSTS = new ArrayList<>();
 
 	private static final class Flight {
 		private final List<BlockPos> blocks;
@@ -73,14 +81,46 @@ public final class StarAccident {
 		}
 	}
 
-	private static final class Blasts {
+	/** What goes on for a while after the star has gone. */
+	private static final class Burst {
 		private final ServerLevel level;
 		private final BlockPos anchor;
+		private final StarFury fury;
+		private final Set<UUID> hit = new HashSet<>();
+		private @Nullable Crater crater;
 		private int age;
 
-		private Blasts(ServerLevel level, BlockPos anchor) {
+		private Burst(ServerLevel level, StarView star) {
 			this.level = level;
-			this.anchor = anchor;
+			anchor = star.anchor().immutable();
+			fury = StarFury.of(star);
+			crater = star.danger() > 0 ? new Crater(level, anchor, fury, star.seed()) : null;
+		}
+
+		/** @return whether something is still to come */
+		private boolean tick() {
+			if (crater != null) {
+				if (age % StarTicket.RENEWAL == 0) {
+					StarTicket.renew(level, anchor);
+				}
+				crater = crater.tick(age) ? crater : null;
+			}
+			if (age * WAVE_SPEED < fury.wave() + WAVE_SPEED) {
+				push(this);
+			}
+			if (++age < LAST_WORD) {
+				return true;
+			}
+			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
+			return false;
+		}
+
+		/** The world closes: nothing may be left in hand. */
+		private void end() {
+			if (crater != null) {
+				crater.finish();
+			}
+			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
 		}
 	}
 
@@ -88,10 +128,15 @@ public final class StarAccident {
 	}
 
 	public static void initialize() {
+		Survivors.initialize();
 		ServerTickEvents.END_LEVEL_TICK.register(StarAccident::tick);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			BURSTS.forEach(Burst::end);
+			BURSTS.clear();
+		});
 		ServerLevelEvents.UNLOAD.register((server, level) -> {
 			FLIGHTS.keySet().removeIf(place -> place.dimension() == level.dimension());
-			BLASTING.removeIf(blasts -> blasts.level == level);
+			BURSTS.removeIf(burst -> burst.level == level);
 		});
 	}
 
@@ -103,14 +148,8 @@ public final class StarAccident {
 				}
 			}
 		}
-		for (Iterator<Blasts> each = BLASTING.iterator(); each.hasNext();) {
-			Blasts blasts = each.next();
-			if (blasts.level == level && blasts.age++ % BLAST_INTERVAL == 0) {
-				blast(level, blasts.anchor);
-				if (blasts.age > BLASTS * BLAST_INTERVAL) {
-					each.remove();
-				}
-			}
+		if (!BURSTS.isEmpty()) {
+			BURSTS.removeIf(burst -> burst.level == level && !burst.tick());
 		}
 	}
 
@@ -166,25 +205,28 @@ public final class StarAccident {
 
 	// ---- The burst
 
-	public static void burst(ServerLevel level, BlockPos anchor) {
+	/** @param star as it was at its last moment: its size decides of everything */
+	public static void burst(ServerLevel level, StarView star) {
+		BlockPos anchor = star.anchor();
 		Flight flight = FLIGHTS.get(GlobalPos.of(level.dimension(), anchor.immutable()));
 		if (flight != null) {
 			flight.landing = level.getGameTime() + RETURN_TICKS;
 		}
-		Vec3 middle = StarView.centre(anchor);
-		level.sendParticles(ParticleTypes.END_ROD, true, true, middle.x, middle.y, middle.z, 160, 1.2, 1.2, 1.2, 0.7);
-		level.sendParticles(ParticleTypes.LAVA, true, true, middle.x, middle.y, middle.z, 60, 2, 2, 2, 0);
+		StarFury fury = StarFury.of(star);
 		for (int pylon = 0; pylon < Pylons.COUNT; pylon++) {
-			breakPylon(level, anchor, pylon);
+			Vec3i foot = Pylons.FEET.get(pylon);
+			boolean onTheEdge = star.danger() > 0 && StarFury.outward(star.seed(), fury.reach(), foot.getX(), foot.getZ()) < 1;
+			breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
 		}
-		push(level, Vec3.atCenterOf(anchor));
-		if (ProtostarConfig.get().starTerrainDamage()) {
-			BLASTING.add(new Blasts(level, anchor.immutable()));
-		}
+		BURSTS.add(new Burst(level, star));
 	}
 
-	/** The head is lost, and the coil below it pops off like a cork. The rest of the pylon stands. */
-	private static void breakPylon(ServerLevel level, BlockPos anchor, int pylon) {
+	/**
+	 * The head is lost, and what is below it is torn off and thrown away, whole: it lands somewhere around, as blocks.
+	 *
+	 * @param lowest the first block that goes. The whole pylon does when the ground opens under it
+	 */
+	private static void breakPylon(ServerLevel level, BlockPos anchor, int pylon, int lowest, StarFury fury) {
 		BlockPos head = Pylons.head(anchor, pylon);
 		if (!Cluster.isPresent(level, head)) {
 			return;
@@ -193,74 +235,80 @@ public final class StarAccident {
 			level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, head, Block.getId(level.getBlockState(head)));
 			level.setBlock(head, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
-		BlockPos coil = head.below();
-		if (level.getBlockState(coil).is(ModBlocks.CONFINEMENT_COIL)) {
-			Vec3 away = Vec3.atLowerCornerOf(Pylons.FEET.get(pylon)).normalize().scale(0.22 + level.getRandom().nextDouble() * 0.1);
-			LiftedBlockEntity.launch(level, coil, new Vec3(away.x, 0.85 + level.getRandom().nextDouble() * 0.25, away.z));
-		}
-	}
-
-	private static void push(ServerLevel level, Vec3 center) {
-		for (Entity entity : level.getEntities((Entity) null, new AABB(center, center).inflate(WAVE_RANGE))) {
-			double distance = entity.position().distanceTo(center);
-			// For the game, whatever pushes a frame or a painting tears it off its wall.
-			if (distance > WAVE_RANGE || entity instanceof BlockAttachedEntity || entity.isSpectator() || entity instanceof LiftedBlockEntity || entity instanceof Player player && player.getAbilities().flying && player.isCreative()) {
-				continue;
-			}
-			double strength = 1 - distance / WAVE_RANGE;
-			Vec3 away = entity.position().subtract(center).multiply(1, 0, 1).normalize();
-			if (entity instanceof LivingEntity living && ProtostarConfig.get().accidentDamage()) {
-				float damage = Math.min(WORST_DAMAGE * (float) strength, living.getHealth() - 1);
-				if (damage > 0) {
-					living.hurtServer(level, PlasmaAccident.damage(level, null), damage);
-				}
-			}
-			entity.push(away.x * 1.5 * strength, 0.3 + 0.4 * strength, away.z * 1.5 * strength);
-			entity.syncVelocity = true;
-		}
-	}
-
-	// ---- Real damage, only for those who asked for it
-
-	private static final ExplosionDamageCalculator SPARING = new ExplosionDamageCalculator() {
-		@Override
-		public Optional<Float> getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, FluidState fluid) {
-			return spared(level, pos, block) ? Optional.of(3_600_000F) : super.getBlockExplosionResistance(explosion, level, pos, block, fluid);
-		}
-
-		@Override
-		public boolean shouldBlockExplode(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, float power) {
-			return !spared(level, pos, block) && super.shouldBlockExplode(explosion, level, pos, block, power);
-		}
-
-		@Override
-		public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
-			return mayBeHurt(entity) && super.shouldDamageEntity(explosion, entity);
-		}
-
-		/** For the game, whatever pushes a frame or a painting tears it off its wall. */
-		@Override
-		public float getKnockbackMultiplier(Entity entity) {
-			return entity instanceof BlockAttachedEntity ? 0 : super.getKnockbackMultiplier(entity);
-		}
-	};
-
-	/** Only the living, when the world allows it, and never the pets: the rest belongs to the players. */
-	private static boolean mayBeHurt(Entity entity) {
-		return entity instanceof LivingEntity && !(entity instanceof ArmorStand) && ProtostarConfig.get().accidentDamage() && !(entity instanceof OwnableEntity pet && pet.getOwnerReference() != null);
-	}
-
-	/** What holds something, and the pylons, must come out of it whole. */
-	private static boolean spared(BlockGetter level, BlockPos pos, BlockState block) {
-		return block.hasBlockEntity() || block.getBlock() instanceof PartBlock && level instanceof Level world && CoreIndex.at(world, pos) != null;
-	}
-
-	private static void blast(ServerLevel level, BlockPos anchor) {
 		RandomSource random = level.getRandom();
-		BlockPos column = anchor.offset(random.nextInt(BLAST_REACH * 2 + 1) - BLAST_REACH, 0, random.nextInt(BLAST_REACH * 2 + 1) - BLAST_REACH);
-		if (Cluster.isPresent(level, column)) {
-			BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
-			level.explode(null, null, SPARING, Vec3.atBottomCenterOf(ground), 5, false, Level.ExplosionInteraction.TNT);
+		double strength = Math.clamp(fury.scale(), 0.6, 1.8);
+		for (int height = Pylons.HEIGHT - 2; height >= lowest; height--) {
+			BlockPos pos = anchor.offset(Pylons.FEET.get(pylon)).above(height);
+			if (level.getBlockState(pos).getBlock() instanceof PartBlock) {
+				double turn = (random.nextDouble() - 0.5) * 1.2;
+				Vec3 away = Vec3.atLowerCornerOf(Pylons.FEET.get(pylon)).normalize().yRot((float) turn).scale((0.25 + 0.45 * random.nextDouble()) * strength);
+				LiftedBlockEntity.launch(level, pos, new Vec3(away.x, 0.45 + 0.07 * height + 0.35 * random.nextDouble() * strength, away.z));
+			}
 		}
+	}
+
+	/** The pressure reaches everybody in turn. Whoever it throws does not die of it, whatever is under them. */
+	private static void push(Burst burst) {
+		ServerLevel level = burst.level;
+		Vec3 ground = Vec3.atCenterOf(burst.anchor);
+		double reached = burst.age * WAVE_SPEED;
+		for (ServerPlayer player : List.copyOf(level.players())) {
+			if (player.isAlive() && !player.isSpectator() && !(player.getAbilities().flying && player.isCreative())) {
+				strike(burst, player, reached, ground);
+			}
+		}
+		if (reached > Math.min(CREATURES, burst.fury.wave()) + WAVE_SPEED) {
+			return;
+		}
+		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(burst.anchor).inflate(Math.min(CREATURES, burst.fury.wave())))) {
+			if (!(entity instanceof Player)) {
+				strike(burst, entity, reached, ground);
+			}
+		}
+	}
+
+	private static void strike(Burst burst, LivingEntity entity, double reached, Vec3 ground) {
+		Vec3 star = StarView.centre(burst.anchor);
+		double distance = Math.min(entity.position().distanceTo(ground), entity.position().distanceTo(star));
+		if (distance > reached || distance > burst.fury.wave() || !burst.hit.add(entity.getUUID())) {
+			return;
+		}
+		// The ground may open under anybody, even under those that the wave spares.
+		Survivors.protect(burst.level, entity, MERCY);
+		if (entity instanceof ArmorStand || entity instanceof AbstractVillager || entity instanceof OwnableEntity pet && pet.getOwnerReference() != null) {
+			return;
+		}
+		boolean hurts = ProtostarConfig.get().accidentDamage();
+		double seen = ServerExplosion.getSeenPercent(star, entity);
+		if (!hurts && (seen <= 0 || !burst.level.canSeeSky(BlockPos.containing(entity.getEyePosition())))) {
+			return;
+		}
+		double strength = Math.pow(1 - distance / burst.fury.wave(), 1.4) * (0.2 + 0.8 * seen);
+		if (strength < 0.03) {
+			return;
+		}
+		if (hurts) {
+			float damage = Math.min((float) (WORST_DAMAGE * strength), entity.getHealth() - 1);
+			if (damage > 0) {
+				entity.hurtServer(burst.level, PlasmaAccident.damage(burst.level, null), damage);
+			}
+		}
+		if (strength > 0.25 && entity.isPassenger()) {
+			entity.stopRiding();
+		}
+		double speed = strength * Math.clamp(1.6 + 0.8 * burst.fury.scale(), 1.6, 3.2);
+		Vec3 away = entity.position().subtract(ground).multiply(1, 0, 1);
+		away = away.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : away.normalize();
+		if (overNothing(burst.level, entity.position().add(away.scale(speed * GLIDE)))) {
+			// Never into the void: it goes up, and comes down where it was.
+			speed = 0;
+		}
+		entity.push(away.x * speed, 0.35 + 0.75 * strength, away.z * speed);
+		entity.syncVelocity = true;
+	}
+
+	private static boolean overNothing(ServerLevel level, Vec3 place) {
+		BlockPos column = BlockPos.containing(place);
+		return !level.isLoaded(column) || level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) <= level.getMinY();
 	}
 }

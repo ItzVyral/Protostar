@@ -1,0 +1,313 @@
+package fr.vyral.protostar.star;
+
+import com.mojang.authlib.GameProfile;
+import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.multiblock.PartBlock;
+import fr.vyral.protostar.network.Cluster;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AbstractBedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The hole that a star leaves. It is dug column by column from the middle outwards, a little every tick: one sees it
+ * grow, and the server never stops for it. Each column is eaten from its top, so nothing is left hanging in the air.
+ *
+ * <p>What holds something is never touched, nor what stands under it: a chest ends up on top of its own pillar, with all
+ * it had. Everything else gives its items back, in whole stacks.
+ */
+final class Crater {
+	private static final GameProfile NOBODY = new GameProfile(UUID.nameUUIDFromBytes("protostar:star".getBytes(StandardCharsets.UTF_8)), "star");
+	/** Of a tick, for the digging alone. The rest waits for the next one. */
+	private static final long BUDGET_NANOS = 6_000_000;
+	/** The light needs this long to come down. */
+	private static final int FIRST_TICK = 3;
+	private static final int UNKNOWN = Integer.MAX_VALUE;
+
+	private record Column(int x, int z, double out, double away) {
+	}
+
+	private final ServerLevel level;
+	private final BlockPos anchor;
+	private final StarFury fury;
+	private final int seed;
+	private final int size;
+	private final int[] floors;
+	private final List<Column> columns = new ArrayList<>();
+	/** What the frames and the paintings hang on. */
+	private final Set<BlockPos> supports = new HashSet<>();
+	private final List<ItemStack> heap = new ArrayList<>();
+	private final Map<BlockPos, Boolean> asked = new HashMap<>();
+	private int next;
+	private int flying;
+
+	Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed) {
+		this.level = level;
+		this.anchor = anchor.immutable();
+		this.fury = fury;
+		this.seed = seed;
+		size = fury.danger();
+		floors = new int[(2 * size + 1) * (2 * size + 1)];
+		for (int x = -size; x <= size; x++) {
+			for (int z = -size; z <= size; z++) {
+				double out = StarFury.outward(seed, fury.reach(), x, z);
+				boolean inside = out < 1 && Cluster.isPresent(level, anchor.offset(x, 0, z));
+				floors[index(x, z)] = inside ? floor(x, z, out) : UNKNOWN;
+				if (inside) {
+					columns.add(new Column(x, z, out, Math.sqrt(x * x + z * z)));
+				}
+			}
+		}
+		columns.sort(Comparator.comparingDouble(Column::away));
+		for (BlockAttachedEntity hung : level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(anchor).inflate(size + 1, level.getHeight(), size + 1))) {
+			supports.add(hung.getPos());
+			if (hung instanceof HangingEntity flat) {
+				Vec3 back = flat.getDirection().getUnitVec3().scale(-0.5);
+				BlockPos.betweenClosedStream(flat.getBoundingBox().move(back).deflate(1.0E-7)).map(BlockPos::immutable).forEach(supports::add);
+			}
+		}
+	}
+
+	private int index(int x, int z) {
+		return (x + size) * (2 * size + 1) + z + size;
+	}
+
+	/** The highest block that stays in a column: a bowl, that joins the land around it at its edge. */
+	private int floor(int x, int z, double out) {
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, anchor.getX() + x, anchor.getZ() + z) - 1;
+		int ground = anchor.getY() - 1;
+		double away = Math.sqrt(x * x + z * z);
+		double bowl = ground - fury.depth() * (1 - out * out);
+		// The middle resists: the anchor stays on a peak, as in the great craters of the Moon.
+		bowl = Math.max(bowl, ground - Math.max(0, away - 0.9) * 2.4);
+		double rim = Mth.smoothstep((float) Math.clamp((out - 0.7) / 0.3, 0, 1));
+		double rough = (random(x, z, 1) - 0.5) * (out > 0.55 ? 2.6 : 1.4);
+		return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl + rough, surface)));
+	}
+
+	private double random(int x, int z, int salt) {
+		int hash = (x * 734_287 ^ z * 912_271 ^ salt * 438_289) + seed;
+		hash = (hash ^ hash >>> 13) * 1_274_126_177;
+		return ((hash ^ hash >>> 16) & 0xFFFF) / 65_535.0;
+	}
+
+	/** How long the destruction takes to reach the edge, in ticks. */
+	private double lasting() {
+		return 36 + 2 * fury.reach();
+	}
+
+	/** @return whether there is still something to dig */
+	boolean tick(int age) {
+		double front = fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
+		long end = System.nanoTime() + BUDGET_NANOS;
+		int first = next;
+		while (next < columns.size() && columns.get(next).away() <= front && System.nanoTime() < end) {
+			dig(columns.get(next++));
+		}
+		for (int puff = 0; puff < 3 && next > first; puff++) {
+			Column column = columns.get(first + level.getRandom().nextInt(next - first));
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, anchor.getX() + column.x + 0.5, floors[index(column.x, column.z)] + 1.5, anchor.getZ() + column.z + 0.5, 6, 0.6, 0.5, 0.6, 0.05);
+		}
+		if (next < columns.size()) {
+			return true;
+		}
+		finish();
+		return false;
+	}
+
+	/** Gives back what is still in hand: also when the world closes in the middle of it. */
+	void finish() {
+		next = columns.size();
+		for (ItemStack stack : heap) {
+			throwStack(stack, anchor.above(2));
+		}
+		heap.clear();
+	}
+
+	// ---- One column
+
+	private void dig(Column column) {
+		int x = anchor.getX() + column.x;
+		int z = anchor.getZ() + column.z;
+		int floor = floors[index(column.x, column.z)];
+		int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+		BlockPos top = new BlockPos(x, Math.max(surface, floor), z);
+		if (!allowed(top)) {
+			return;
+		}
+		boolean thrown = false;
+		for (int y = surface; y > floor; y--) {
+			BlockPos pos = new BlockPos(x, y, z);
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir()) {
+				continue;
+			}
+			if (!mayGo(pos, state)) {
+				return;
+			}
+			if (!thrown && flying < fury.debris() && random(column.x, column.z, 2) < 1.6 * fury.debris() / columns.size() && launch(pos, state, column)) {
+				thrown = true;
+				flying++;
+				continue;
+			}
+			destroy(pos, state, borders(column, y));
+		}
+		burn(new BlockPos(x, floor, z), column);
+	}
+
+	/** Whether the land may be touched there: the protected spawn, and what the other mods say of it. */
+	private boolean allowed(BlockPos pos) {
+		return asked.computeIfAbsent(new BlockPos(pos.getX(), 0, pos.getZ()), column -> {
+			FakePlayer nobody = FakePlayer.get(level, NOBODY);
+			BlockState state = level.getBlockState(pos);
+			return level.mayInteract(nobody, pos) && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, nobody, pos, state, level.getBlockEntity(pos));
+		});
+	}
+
+	private boolean mayGo(BlockPos pos, BlockState state) {
+		return !spared(state) && state.getDestroySpeed(level, pos) >= 0 && !supports.contains(pos) && level.mayInteract((Player) FakePlayer.get(level, NOBODY), pos);
+	}
+
+	/** What holds something, and the pieces of a multiblock, come out of it whole. */
+	private static boolean spared(BlockState state) {
+		return state.hasBlockEntity() || state.getBlock() instanceof PartBlock;
+	}
+
+	/** Whether a block that stays may feel that this one has gone, such as the water of a lake cut in two. */
+	private boolean borders(Column column, int y) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			int x = column.x + side.getStepX();
+			int z = column.z + side.getStepZ();
+			if (Math.abs(x) > size || Math.abs(z) > size || y <= floors[index(x, z)]) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void destroy(BlockPos pos, BlockState state, boolean border) {
+		BlockPos partner = partner(pos, state);
+		BlockState other = partner == null ? null : level.getBlockState(partner);
+		if (partner != null && other.is(state.getBlock())) {
+			// A bed or a door goes whole, wherever the edge falls.
+			collect(partner, other);
+			level.setBlock(partner, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+		}
+		collect(pos, state);
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), border ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+	}
+
+	private static @Nullable BlockPos partner(BlockPos pos, BlockState state) {
+		if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+			return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+		}
+		return state.getBlock() instanceof AbstractBedBlock ? pos.relative(AbstractBedBlock.getConnectedDirection(state)) : null;
+	}
+
+	private void collect(BlockPos pos, BlockState state) {
+		for (ItemStack stack : Block.getDrops(state, level, pos, null, null, ItemStack.EMPTY)) {
+			keep(stack, pos);
+		}
+	}
+
+	private void keep(ItemStack stack, BlockPos pos) {
+		for (ItemStack kept : heap) {
+			if (ItemStack.isSameItemSameComponents(kept, stack)) {
+				int moved = Math.min(stack.getCount(), kept.getMaxStackSize() - kept.getCount());
+				kept.grow(moved);
+				stack.shrink(moved);
+				if (kept.getCount() >= kept.getMaxStackSize()) {
+					heap.remove(kept);
+					throwStack(kept, pos);
+				}
+				break;
+			}
+		}
+		if (!stack.isEmpty()) {
+			heap.add(stack.copy());
+		}
+	}
+
+	private void throwStack(ItemStack stack, BlockPos from) {
+		RandomSource random = level.getRandom();
+		Vec3 away = away(from.getX() - anchor.getX(), from.getZ() - anchor.getZ()).scale(0.15 + 0.25 * random.nextDouble());
+		ItemEntity item = new ItemEntity(level, from.getX() + 0.5, from.getY() + 0.5, from.getZ() + 0.5, stack, away.x, 0.35 + 0.3 * random.nextDouble(), away.z);
+		item.setDefaultPickUpDelay();
+		// Between the embers and the lava of a cave cut open, what can be saved must not burn.
+		item.setPermanentlyInvulnerable(true);
+		level.addFreshEntity(item);
+	}
+
+	/** Torn out whole: it flies, falls somewhere around, and is a block again. */
+	private boolean launch(BlockPos pos, BlockState state, Column column) {
+		if (!state.isCollisionShapeFullBlock(level, pos) || partner(pos, state) != null) {
+			return false;
+		}
+		RandomSource random = level.getRandom();
+		double strength = Math.clamp(fury.scale(), 0.6, 1.8);
+		Vec3 away = away(column.x, column.z).scale((0.3 + 0.5 * random.nextDouble()) * strength);
+		return LiftedBlockEntity.launch(level, pos, new Vec3(away.x, 0.7 + 0.5 * random.nextDouble() * strength, away.z));
+	}
+
+	private Vec3 away(int x, int z) {
+		double angle = x == 0 && z == 0 ? level.getRandom().nextDouble() * Math.PI * 2 : Math.atan2(z, x);
+		return new Vec3(Math.cos(angle), 0, Math.sin(angle));
+	}
+
+	/** The new ground is scorched, and still melted here and there. */
+	private void burn(BlockPos pos, Column column) {
+		BlockState state = level.getBlockState(pos);
+		if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.getBlock() instanceof AbstractBedBlock) {
+			if (mayGo(pos, state)) {
+				destroy(pos, state, true);
+			}
+			return;
+		}
+		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || random(column.x, column.z, 3) > 1.25 - 0.95 * column.out) {
+			return;
+		}
+		collect(pos, state);
+		level.setBlock(pos, scorched(random(column.x, column.z, 4), column.out), Block.UPDATE_ALL);
+	}
+
+	private static BlockState scorched(double chance, double out) {
+		if (chance < 0.13 * (1 - out)) {
+			return Blocks.MAGMA_BLOCK.defaultBlockState();
+		}
+		if (chance < 0.42) {
+			return Blocks.BLACKSTONE.defaultBlockState();
+		}
+		if (chance < 0.7) {
+			return Blocks.BASALT.defaultBlockState();
+		}
+		return out > 0.7 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.SMOOTH_BASALT.defaultBlockState();
+	}
+}

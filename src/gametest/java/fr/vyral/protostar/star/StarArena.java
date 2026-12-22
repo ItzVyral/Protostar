@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 record StarArena(ServerLevel level, BlockPos anchor) {
 	private static final AtomicInteger NEXT = new AtomicInteger();
 	private static final int RADIUS = 3;
+	/** Wide enough for the biggest crater of the tests. */
+	static final int LAND = 26;
 
 	/** @param awake whether the whole ring is there, or only the chunk of the anchor */
 	static StarArena open(GameTestHelper helper, boolean awake) {
@@ -82,6 +84,27 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-20, -1, -20), anchor.offset(20, -1, 20))) {
 			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
+	}
+
+	/** A thick piece of land, for the holes. Its top is at the feet of the anchor. */
+	void land(int depth) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-LAND, -depth, -LAND), anchor.offset(LAND, -1, LAND))) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
+	void removeLand(int depth) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-LAND, -depth, -LAND), anchor.offset(LAND, 6, LAND))) {
+			if (!level.getBlockState(pos).isAir()) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+			}
+		}
+	}
+
+	/** The last picture of a star over this anchor, with its danger or without. */
+	StarView last(StarStage stage, float mass, boolean digs) {
+		float reach = digs ? (float) StarFury.of(stage, StarBalance.radius(mass)).reach() : 0;
+		return new StarView(anchor, "", stage, mass, 7_000, 0, StarPhase.COLLAPSING, level.getGameTime(), 4_242 + (int) mass, StarView.ALL_PYLONS, 0, false, reach);
 	}
 
 	ServerPlayer witness(GameTestHelper helper) {
