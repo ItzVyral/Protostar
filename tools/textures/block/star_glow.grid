@@ -1,0 +1,6 @@
+// Light without a colour of its own: each star gives it its own. Drops, veins of the armour, heart of the hammer.
+like block/magnet_light
+scroll 16 3
+color V #D2D2D2
+color U #9C9C9C
+color Y #FFFFFF
