@@ -156,7 +156,8 @@ final class PressureRenderers {
 				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), state.lightCoords, x, 4.8F, 3.4F, x + 4, surface, 7.4F);
 			}
 			// Never on the same plane as the water or the brass caps: both would flicker.
-			fill(collector, pose, swirl, gas, state.lightCoords, x, surface + 0.1F, 3.4F, x + 4, 14.9F, 7.4F);
+			// The gas is always well coloured: it is the sign by which this machine is known from afar.
+			fill(collector, pose, swirl, gas.fill() > 0 ? new Visual.Level(gas.fluid(), 0.6F + 0.4F * gas.fill()) : gas, state.lightCoords, x, surface + 0.1F, 3.4F, x + 4, 15.2F, 7.4F);
 			if (state.signal != Signal.ON || state.intensity < 0.05F || water.fill() <= 0) {
 				return;
 			}

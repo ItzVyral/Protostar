@@ -366,25 +366,29 @@ final class MachineModels {
 
 	/** Two bubbling columns: hydrogen on the left, oxygen on the right. They rise through the lid, so the gases are seen from afar. */
 	static BoxModel electrolyzer(Signal signal, boolean item) {
-		BoxModel model = start("column_glass");
+		BoxModel model = start("column_glass", "polished");
 		openFront(model, "seal", 13);
 		for (double x : new double[] {2.6, 8.6}) {
-			model.box(x, 4, 3, x + 4.8, 15.2, 7.8, box -> {
+			model.box(x, 4, 3, x + 4.8, 15.5, 7.8, box -> {
 				for (Direction side : Direction.Plane.HORIZONTAL) {
-					box.face(side, "column_glass", 0, 0, 4.8, 11.2);
+					box.face(side, "column_glass", 0, 0, 4.8, 11.5);
 				}
 			});
 			model.box(x - 0.2, 3.9, 2.8, x + 5, 4.7, 8, "brass");
-			model.box(x - 0.2, 11.5, 2.8, x + 5, 12.2, 8, box -> box.all("brass").without(Direction.DOWN));
-			model.box(x - 0.2, 15, 2.8, x + 5, 16, 8, "brass");
+			// A ring where the column goes through the lid. Hollow, or the brass would be seen through the gas.
+			model.box(x - 0.4, 11.5, 2.6, x + 5.2, 12.2, 3, "brass");
+			model.box(x - 0.4, 11.5, 7.8, x + 5.2, 12.2, 8.2, "brass");
+			model.box(x - 0.4, 11.5, 3, x, 12.2, 7.8, "brass");
+			model.box(x + 4.8, 11.5, 3, x + 5.2, 12.2, 7.8, "brass");
+			model.box(x - 0.2, 15.3, 2.8, x + 5, 16, 8, "brass");
 			// The electrode, between the glass and the water that would hide it.
-			model.box(x + 2, 4.7, 3.05, x + 2.8, 8.6, 3.35, "brass");
+			model.box(x + 2.1, 4.7, 3.05, x + 2.7, 7.6, 3.35, "polished");
 		}
 		if (item) {
 			model.texture("water", block("pipe_flow_water")).texture("hydrogen", block("pipe_flow_hydrogen")).texture("oxygen", block("pipe_flow_oxygen"));
 			for (double x : new double[] {3, 9}) {
 				model.box(x, 4.8, 3.4, x + 4, 8.6, 7.4, box -> box.all("water").glowing(8));
-				model.box(x, 8.7, 3.4, x + 4, 14.9, 7.4, box -> box.all(x == 9 ? "hydrogen" : "oxygen").glowing(12));
+				model.box(x, 8.7, 3.4, x + 4, 15.2, 7.4, box -> box.all(x == 9 ? "hydrogen" : "oxygen").glowing(12));
 			}
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
