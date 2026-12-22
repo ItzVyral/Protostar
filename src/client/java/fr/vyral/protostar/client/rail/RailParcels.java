@@ -118,7 +118,7 @@ public final class RailParcels {
 		}
 	}
 
-	private record Drawn(ItemStackRenderState model, int copies, Vec3 position, float angle, float size, int light, @Nullable BlockPos hoop, Direction.Axis axis, float glow) {
+	private record Drawn(ItemStackRenderState model, int copies, Vec3 position, float angle, boolean solid, int light, @Nullable BlockPos hoop, Direction.Axis axis, float glow) {
 	}
 
 	private RailParcels() {
@@ -194,7 +194,7 @@ public final class RailParcels {
 			boolean solid = parcel.model.usesBlockLight();
 			int light = LightCoordsUtil.lightCoordsWithEmission(LightCoordsUtil.getLightCoords(context.level(), parcel.pos), PARCEL_LIGHT);
 			DRAWN.add(new Drawn(parcel.model, parcel.stack.getCount() > 4 ? 3 : parcel.stack.getCount() > 1 ? 2 : 1, position, solid ? (time * 2.5F + parcel.seed * 47) % 360 : facing(position, camera, time, parcel.seed),
-					solid ? 0.6F : 0.42F, light, straight && passing > 0 ? parcel.pos : null, parcel.entry.getAxis(), Math.max(0, passing)));
+					solid, light, straight && passing > 0 ? parcel.pos : null, parcel.entry.getAxis(), Math.max(0, passing)));
 		}
 	}
 
@@ -214,10 +214,13 @@ public final class RailParcels {
 			pose.pushPose();
 			pose.translate(drawn.position.x - camera.x, drawn.position.y - camera.y, drawn.position.z - camera.z);
 			pose.rotateDegrees(Axis.YP, drawn.angle);
-			pose.scale(drawn.size, drawn.size, drawn.size);
+			float size = drawn.solid ? 0.6F : 0.42F;
+			pose.scale(size, size, size);
+			// Blocks are thick: they stay close together, to pass between the posts.
+			float gap = drawn.solid ? 0.6F : 1;
 			for (int copy = 0; copy < drawn.copies; copy++) {
 				pose.pushPose();
-				pose.translate(copy * 0.16F - 0.08F * (drawn.copies - 1), copy % 2 * 0.1F, copy * 0.14F - 0.07F * (drawn.copies - 1));
+				pose.translate(gap * (copy * 0.16F - 0.08F * (drawn.copies - 1)), gap * (copy % 2) * 0.1F, gap * (copy * 0.14F - 0.07F * (drawn.copies - 1)));
 				drawn.model.submit(pose, context.submitNodeCollector(), drawn.light, OverlayTexture.NO_OVERLAY, 0);
 				pose.popPose();
 			}
