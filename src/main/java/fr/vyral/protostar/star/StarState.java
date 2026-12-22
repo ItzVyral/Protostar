@@ -1,6 +1,7 @@
 package fr.vyral.protostar.star;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.RandomSource;
 
@@ -13,16 +14,21 @@ public final class StarState {
 	private static final double KELVIN_PER_TICK = 10;
 	private static final double STABILITY_PER_TICK = 0.005;
 
+	/** Always written, even when the value is the usual one: the usual one may change in a later version. */
+	private static <T> MapCodec<T> always(Codec<T> codec, String name, T otherwise) {
+		return codec.fieldOf(name).orElse(otherwise);
+	}
+
 	public static final Codec<StarState> CODEC = RecordCodecBuilder.create(fields -> fields.group(
-			Codec.INT.optionalFieldOf("version", VERSION).forGetter(star -> VERSION),
-			StarStage.CODEC.optionalFieldOf("stage", StarStage.PROTOSTAR).forGetter(star -> star.stage),
-			StarPhase.CODEC.optionalFieldOf("phase", StarPhase.BURNING).forGetter(star -> star.phase),
-			Codec.INT.optionalFieldOf("age", 0).forGetter(star -> star.age),
-			Codec.DOUBLE.optionalFieldOf("mass", StarBalance.BIRTH_MASS).forGetter(star -> star.mass),
-			Codec.DOUBLE.optionalFieldOf("kelvin", StarBalance.BIRTH_KELVIN).forGetter(star -> star.kelvin),
-			Codec.DOUBLE.optionalFieldOf("stability", StarBalance.BIRTH_STABILITY).forGetter(star -> star.stability),
+			always(Codec.INT, "version", VERSION).forGetter(star -> VERSION),
+			always(StarStage.CODEC, "stage", StarStage.PROTOSTAR).forGetter(star -> star.stage),
+			always(StarPhase.CODEC, "phase", StarPhase.BURNING).forGetter(star -> star.phase),
+			always(Codec.INT, "age", 0).forGetter(star -> star.age),
+			always(Codec.DOUBLE, "mass", StarBalance.BIRTH_MASS).forGetter(star -> star.mass),
+			always(Codec.DOUBLE, "kelvin", StarBalance.BIRTH_KELVIN).forGetter(star -> star.kelvin),
+			always(Codec.DOUBLE, "stability", StarBalance.BIRTH_STABILITY).forGetter(star -> star.stability),
 			Meal.CODEC.optionalFieldOf("owed", Meal.NONE).forGetter(star -> star.owed),
-			Codec.INT.optionalFieldOf("shudder_in", StarBalance.SHUDDER_LEAST_WAIT).forGetter(star -> star.shudderIn),
+			always(Codec.INT, "shudder_in", StarBalance.SHUDDER_LEAST_WAIT).forGetter(star -> star.shudderIn),
 			Codec.INT.optionalFieldOf("seed", 0).forGetter(star -> star.seed),
 			Codec.STRING.optionalFieldOf("name", "").forGetter(star -> star.name)
 	).apply(fields, StarState::new));
