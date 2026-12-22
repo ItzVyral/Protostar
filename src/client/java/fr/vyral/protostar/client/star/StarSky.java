@@ -26,6 +26,8 @@ public final class StarSky {
 	private static final float NIGHT_LIGHT = 0.24F;
 	/** What a star gives to the night. Daylight is 1. */
 	private static final float STAR_LIGHT = 0.88F;
+	/** Even white hot, a star gives a warm light. */
+	private static final int WHITE_HOT = 0xFFFFD890;
 	private static final double WHOLE = 48;
 	private static final double REACH = 224;
 
@@ -36,6 +38,7 @@ public final class StarSky {
 	private static Vector3fc ambient = LightmapRenderStateExtractor.WHITE;
 	private static boolean changed;
 	private static Vector3f lastColor = new Vector3f(1, 1, 1);
+	private static float lastHeat;
 	private static final StarComfort COMFORT = new StarComfort();
 
 	private StarSky() {
@@ -63,6 +66,7 @@ public final class StarSky {
 		long gameTime = context.level().getGameTime();
 		float weight = 0;
 		float dark = 0;
+		float heat = 0;
 		Vector3f color = new Vector3f();
 		boolean playing = false;
 		for (ClientStar star : ClientStars.all()) {
@@ -76,6 +80,7 @@ public final class StarSky {
 			float own = near * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
 				color.add(softened(show).mul(own));
+				heat += show.heat() * own;
 				weight += own;
 			}
 			StarShake.feel(star, show, gameTime, partialTick, camera);
@@ -84,6 +89,7 @@ public final class StarSky {
 		if (weight > 0) {
 			color.div(weight);
 			lastColor = color;
+			lastHeat = heat / weight;
 		}
 		COMFORT.follow(gameTime + partialTick, weight, dark, StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
 		boolean moving = weight != COMFORT.light() || dark != COMFORT.dark();
@@ -112,12 +118,12 @@ public final class StarSky {
 		sky(context, camera, color, shown, dark);
 	}
 
-	/** Brighter and paler than the star itself: it must light the grass, not dye it. */
+	/** The colour of the star, hardly paler: gold on the grass under a dwarf, embers under a protostar. */
 	private static Vector3f softened(StarShow show) {
-		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() + 0.08F), 0xFFFFFFFF);
+		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() - 0.03F), WHITE_HOT);
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
-		return color.lerp(new Vector3f(1, 1, 1), 0.4F);
+		return color.lerp(new Vector3f(1, 1, 1), 0.12F);
 	}
 
 	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
@@ -126,7 +132,8 @@ public final class StarSky {
 		}
 		SkyRenderState sky = context.levelState().skyRenderState;
 		float dusk = 0.2F * shown * night();
-		Vector3f glow = new Vector3f(color).mul(0.75F, 0.55F, 0.5F);
+		// Red smoke above an ember, but a plum sky above gold: brown would look dirty.
+		Vector3f glow = new Vector3f(color).mul(new Vector3f(0.75F, 0.55F, 0.5F).lerp(new Vector3f(0.5F, 0.42F, 0.95F), StarShow.smooth(lastHeat, 0.34F, 0.54F)));
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
 			// Deep above, warm at the horizon: the night stays a night.
 			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.3F).mul(1 - dark);
