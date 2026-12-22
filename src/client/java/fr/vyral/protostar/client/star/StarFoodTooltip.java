@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarFoods;
+import fr.vyral.protostar.star.StarSeedItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -17,6 +18,10 @@ public final class StarFoodTooltip {
 	public static void explain(ItemStack stack, List<Component> lines) {
 		var level = Minecraft.getInstance().level;
 		if (level == null || ClientStars.all().stream().noneMatch(star -> star.view().phase().alight())) {
+			return;
+		}
+		if (stack.getItem() instanceof StarSeedItem) {
+			lines.add(Component.translatable("tooltip.protostar.star_food", Component.translatable("tooltip.protostar.star_food.turns")).withStyle(ChatFormatting.GOLD));
 			return;
 		}
 		StarFood food = StarFoods.listed(level.registryAccess(), stack);

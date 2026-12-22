@@ -2,6 +2,68 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 6 : Stellaire (22/12/2026)
+
+### Les nouveaux stades
+
+- **On choisit son stade en jetant une graine.** Il ne change jamais par surprise. Une graine refusée est recrachée entière, avec la raison.
+- **Une naine jaune suffit pour finir le palier.** Géante et pulsar sont deux styles d'usine, pas des étapes obligatoires.
+- **La géante bleue** donne beaucoup, demande quatre fois plus de champ et entre en éruption. Son centre monte avec sa taille : le bas reste toujours à 17 blocs au-dessus de l'ancre.
+- **Le pulsar** ne garde pas sa masse : il faut le nourrir à la main. Sa vanne règle la vitesse de son faisceau, qui ne change que lorsqu'il pointe au nord, pour ne jamais casser un rythme.
+- **`StarStage` porte tout ce qui change d'un stade à l'autre** : chaleur limite, couleurs, violence de la fin. Les autres nombres sont dans `StarBalance`. Le trou noir n'aura qu'à s'ajouter à la fin.
+- **Pendant un changement (15 s), rien ne peut mal tourner** : la stabilité attend et l'anneau reste éveillé.
+- **Format de sauvegarde 2.** Une étoile du palier 5 se charge telle quelle : les nouveaux champs sont facultatifs.
+
+### Le rythme du pulsar (`Rhythm`)
+
+- **Le faisceau n'est jamais envoyé.** Serveur et joueurs le calculent à partir de l'heure. Un message ne part que si la vitesse change.
+- **Une lentille ouvre son iris de 4 à 10 ticks avant le faisceau**, par une impulsion de redstone. Sinon elle ne prend que 30 %. Elle émet elle-même un signal au passage : elles se réveillent l'une l'autre avec des répéteurs.
+- **Ce que personne n'attrape secoue le pulsar**, sauf aux deux vitesses les plus lentes.
+
+### Éruptions et gouttes
+
+- **Annoncées 20 secondes avant, avec leur direction**, et jamais sans joueur à moins de 96 blocs.
+- **Une étoile ne mange pas ses propres gouttes**, sauf si un joueur les lui rapporte.
+- **Une goutte brûle mais ne tue que les monstres.** Elle vit 45 secondes, comptées en temps de jeu et sauvegardées.
+
+### Forge stellaire
+
+- **Les pièces ne quittent jamais la forge.** Ce qui vole est une image, calculée par chaque joueur. Tout se transforme en un seul tick, à l'atterrissage : rappel trop tôt, étoile nerveuse ou rechargement ne peuvent rien perdre ni doubler.
+- **Pendant le vol, la forge ne se mine pas** et ses pièces sont verrouillées.
+- **La nouvelle pièce garde les enchantements et le nom de l'ancienne.** Le verre des ampoules revient vide.
+- **Deux tours de plus** rendent chacun un acier stellaire, et fatiguent l'étoile de plus en plus.
+
+### Armure stellaire
+
+- **Le jetpack garde son propre code.** Accroché au plastron, il lui confie seulement son carburant : `JetpackFlight` ne voit pas la différence, et un test compare les deux vols pas à pas.
+- **La Voile utilise le vol plané du jeu, sans composant `GLIDER`** : sinon chaque saut l'ouvrirait et couperait le jetpack. Elle passe par `EntityElytraEvents.CUSTOM`, vrai seulement quand le serveur la tient ouverte. Les deux moteurs ne tournent jamais ensemble.
+- **L'énergie entre et ne sort pas** : une armure n'est pas une batterie de poche.
+- **Rien n'est écrit sur l'armure plus d'une fois toutes les 10 ticks** : chaque écriture l'envoie à tout le monde.
+- **Elle prend la couleur de son étoile**, même de loin, et devient grise si l'étoile s'éteint.
+- **Le Regard n'agit que là où il fait vraiment sombre** : sous une étoile, la lumière mérite d'être vue.
+
+### Marteau orbital
+
+- **Il ne creuse jamais près de ce qui est construit** (tag `protostar:built` et tout bloc à contenu) : le sol reste alors intact, et le joueur est prévenu. Ailleurs, il ne touche que la roche de la lance et la peau du terrain (`hammer_clears`).
+- **Chaque bloc et chaque créature demande la permission**, au moment du tir et encore à l'impact. Si son propriétaire est parti, il ne tombe que de la lumière.
+- **Aucun paquet ne part du joueur** : le serveur sait déjà où il regarde.
+- **Réglages :** `starEruptions`, `hammerBreaksBlocks`, `hammerHurtsPlayers`.
+
+### Accidents
+
+- **La même formule que la phase 5** (`StarFury`). La plus grosse géante creuse jusqu'à 39 blocs de l'ancre, après une implosion, puis douze gouttes pleuvent dans le trou.
+- **Le pulsar creuse un petit cratère et trois tranchées**, avec des faisceaux que plus rien ne tient. La zone peinte au sol en a exactement la forme.
+
+### Rendu
+
+- **Un seul shader pour tous les âges** : le numéro du stade voyage dans le même nombre que la chaleur (`StarMesh`), le format des sommets n'a pas changé.
+- **Sans flashs, le pulsar reste supportable** : faisceaux pâles et constants, et le paysage ne clignote pas à leur passage.
+
+### Pièges rencontrés
+
+- Le jeu dessine l'icône d'un casque sur la tête de son porteur, même avec un rendu maison : il faut refuser dans `shouldRenderDefaultHeadItem`.
+- Un joueur de test n'a pas de connexion qui tourne : ses attributs ne suivent son armure que si le test appelle `doTick`.
+
 ## Phase 5 : Allumage (22/12/2026)
 
 ### Anneau et ancre

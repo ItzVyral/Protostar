@@ -3,10 +3,12 @@ package fr.vyral.protostar.client.star;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.client.render.StellarLight;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarFury;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import java.util.Arrays;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -80,6 +82,8 @@ final class StarBlast {
 		count++;
 	}
 
+	private static final float CORK_TICKS = 110;
+
 	static void draw(ClientStar star, float age, CameraRenderState camera, ClientLevel level, PoseStack pose, SubmitNodeCollector collector) {
 		StarView view = star.view();
 		Vec3 middle = view.centre();
@@ -109,6 +113,24 @@ final class StarBlast {
 		paint(scene, camera, pose, collector);
 		boolean flashes = StarCues.flashesAllowed();
 		light(scene, flashes, pose, collector);
+		if (view.stage() == StarStage.PULSAR && age < CORK_TICKS) {
+			cork(scene, pose, collector);
+		}
+	}
+
+	/** Nothing was strong enough to hold a pulsar, and nothing breaks it: it leaves through the sky, like a cork. */
+	private static void cork(Scene scene, PoseStack pose, SubmitNodeCollector collector) {
+		Vec3 middle = scene.middle.subtract(scene.camera);
+		float left = 1 - StarShow.smooth(scene.t, CORK_TICKS * 0.6F, CORK_TICKS);
+		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
+			Vec3 head = middle.add(0, corked(scene.t), 0);
+			StellarLight.tail(matrix, buffer, 16, step -> middle.add(0, corked(Math.max(0, scene.t - step * 0.9F)), 0), 2.2, 0xFFDCD2FF, 0.9F * left);
+			StellarLight.glow(matrix, buffer, head, 5 + scene.t * 0.08, 0xFFF1ECFF, 0.95F * left);
+		});
+	}
+
+	private static double corked(float t) {
+		return 0.9 * t + 0.055 * t * t;
 	}
 
 	// ---- The fire, and the cloud it becomes

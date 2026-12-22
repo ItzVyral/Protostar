@@ -893,5 +893,8 @@
 	"status.protostar.beam_wasted": "Light lost: %s%%",
 	"status.protostar.beam_wasted.hint": "Add lenses around it, or slow it down with the valve.",
 
-	"screen.protostar.observatory.forge": "Forge: %s laps"
+	"screen.protostar.observatory.forge": "Forge: %s laps",
+
+	"message.protostar.star_alarm.giant": "give the energy back, it wants four times more",
+	"message.protostar.star_alarm.valve": "close the valve, it will slow down"
 }

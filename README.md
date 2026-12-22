@@ -68,6 +68,20 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![La même étoile, deux secondes après qu'on l'a oubliée](docs/images/star_burst.png)
 
+## Palier 6 : Stellaire
+
+![Une géante bleue au-dessus d'une base](docs/images/blue_giant.png)
+
+- **Géante bleue** : une graine au souffle de dragon, et ta naine jaune enfle, blanchit et bleuit. Elle donne énormément, et entre en éruption : attrape ses gouttes au vol.
+- **Pulsar** : étouffe ton étoile avec du fer, puis jette-lui un peu de silence. Ses deux faisceaux balaient la nuit comme un phare. Des lentilles réveillées en rythme jouent une mélodie, et ne perdent rien.
+- **Forge stellaire** : tes pièces font le tour de l'étoile et reviennent en météore, changées en acier stellaire.
+- **Armure stellaire** : à la couleur de *ton* étoile. Elle boit sa lumière, te fait un bouclier et accepte des modules : jetpack, Voile, Regard, Traîne, Impact.
+- **Marteau orbital** : vise une colline, l'anneau se referme, le ciel tombe. Il ne creuse jamais là où quelque chose est construit.
+
+![Le faisceau d'un pulsar](docs/images/pulsar.png)
+
+![Le ciel tombe](docs/images/orbital_hammer.png)
+
 ## Versions
 
 Minecraft 26.4.1, Fabric Loader 0.20.1 ou plus, Fabric API, Java 25. Compatible avec les mods qui utilisent Team Reborn Energy.

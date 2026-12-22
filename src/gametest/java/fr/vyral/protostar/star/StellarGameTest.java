@@ -489,6 +489,56 @@ public class StellarGameTest {
 		});
 	}
 
+	/** The biggest hole of all, then the trenches: never past the line that was shown, and never a long tick. */
+	@GameTest(maxTicks = 40)
+	public void theLastCratersStayInsideTheirLine(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		BlockPos anchor = arena.anchor();
+		int wide = 42;
+		for (StarStage stage : new StarStage[] {StarStage.BLUE_GIANT, StarStage.PULSAR}) {
+			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, -1, wide))) {
+				arena.level().setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+			StarFury fury = StarFury.of(stage, StarBalance.radius(stage, 100));
+			int seed = 4_321;
+			BlockPos chest = anchor.offset(stage == StarStage.PULSAR ? 3 : 20, 0, 0);
+			arena.level().setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+			Crater crater = new Crater(arena.level(), anchor, fury, seed, (int) StarBalance.height(stage, 100));
+			long longest = 0;
+			int ticks = 0;
+			boolean busy = true;
+			while (busy && ticks < 400) {
+				long from = System.nanoTime();
+				busy = crater.tick(ticks++);
+				longest = Math.max(longest, System.nanoTime() - from);
+			}
+			int furthest = 0;
+			int deepest = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, -1, wide))) {
+				if (arena.level().getBlockState(pos).isAir()) {
+					int x = pos.getX() - anchor.getX();
+					int z = pos.getZ() - anchor.getZ();
+					helper.assertTrue(fury.outward(seed, x, z) < 1, "nothing may go past the line, but " + x + ", " + z + " is gone");
+					furthest = Math.max(furthest, (int) Math.sqrt(x * x + z * z));
+					deepest = Math.max(deepest, anchor.getY() - pos.getY());
+				}
+			}
+			helper.assertTrue(arena.level().getBlockState(chest).is(Blocks.CHEST) && arena.level().getBlockState(chest.below()).is(Blocks.STONE), "a chest stays on its pillar");
+			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms for the longest one", stage.id(), furthest, deepest, ticks,
+					String.format(java.util.Locale.ROOT, "%.2f", longest / 1.0E6));
+			helper.assertTrue(stage == StarStage.PULSAR ? furthest > 20 && deepest < 12 : furthest > 30 && deepest > 15, "a " + stage.id() + " dug " + furthest + " wide and " + deepest + " deep");
+			arena.level().removeBlock(chest, false);
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, 2, wide))) {
+			if (!arena.level().getBlockState(pos).isAir()) {
+				arena.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+		}
+		arena.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(anchor).inflate(90, 60, 90), entity -> !(entity instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+		arena.close();
+		helper.succeed();
+	}
+
 	/** The trenches of a pulsar go further than its crater, and never past the line that everybody can see. */
 	@GameTest
 	public void aPulsarCarvesTrenches(GameTestHelper helper) {

@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import net.minecraft.network.chat.Component;
 
@@ -9,6 +10,8 @@ public final class StarAdvice {
 	private static final int LAST_CHANCE = 20;
 	/** From this notch on, the squeeze costs more than most bases can give. */
 	private static final int HARD_SQUEEZE = 3;
+
+	private static final int FAST = 2;
 
 	private StarAdvice() {
 	}
@@ -29,6 +32,10 @@ public final class StarAdvice {
 		if (star.pylons() != StarView.ALL_PYLONS) {
 			return "ring";
 		}
-		return star.squeeze() >= HARD_SQUEEZE ? "squeeze" : "energy";
+		if (star.squeeze() >= HARD_SQUEEZE) {
+			return "squeeze";
+		}
+		// The beams of a fast pulsar shake it more than anything else.
+		return star.stage() == StarStage.PULSAR && star.motion().spin() >= FAST ? "valve" : star.stage() == StarStage.BLUE_GIANT ? "giant" : "energy";
 	}
 }
