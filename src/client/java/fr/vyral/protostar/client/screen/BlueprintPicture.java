@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
@@ -34,9 +35,16 @@ public final class BlueprintPicture extends PictureInPictureRenderer<BlueprintPi
 
 	/** Draws a plan in a rectangle of the screen. */
 	static void draw(GuiGraphicsExtractor graphics, Blueprint plan, float yaw, float pitch, int layer, int x, int y, int width, int height) {
-		// The widest view of the plan, corner to corner, must fit.
-		float widest = plan.reach() > WIDE ? 2.1F * (plan.reach() + 1) : 1.5F * (2 * plan.reach() + 1);
-		float size = Math.min(width, height) / widest;
+		float size;
+		if (plan.reach() > WIDE) {
+			// Wide but low: seen from this height, a ring leaves much room above and below it.
+			float round = 2 * plan.reach() + 2;
+			float tilt = Math.abs(pitch) * Mth.DEG_TO_RAD;
+			size = Math.min(width / round, height / (round * Mth.sin(tilt) + (plan.top() - plan.bottom() + 2) * Mth.cos(tilt)));
+		} else {
+			// The widest view of the plan, corner to corner, must fit.
+			size = Math.min(width, height) / (1.5F * (2 * plan.reach() + 1));
+		}
 		graphics.guiRenderState.addPicturesInPictureState(new State(plan, yaw, pitch, layer, x, y, x + width, y + height, size, null, new ScreenRectangle(x, y, width, height)));
 	}
 
