@@ -22,7 +22,7 @@
 			"fr.vyral.protostar.cable.FactoryBenchmarkGameTest",
 			"fr.vyral.protostar.cable.RailBenchmarkGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest"]
 	},
 	"depends": {
 		"protostar": "*"
