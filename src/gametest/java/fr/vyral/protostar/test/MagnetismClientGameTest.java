@@ -169,7 +169,10 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 		shot(context, "glove-hint");
 		context.waitTicks(75);
 		shot(context, "glove-creeper");
-		context.getInput().moveCursor(220, -40);
+		// The game ignores the first move after it takes the mouse.
+		context.getInput().moveCursor(1, 0);
+		context.waitTicks(1);
+		context.getInput().moveCursor(150, -60);
 		context.waitTicks(3);
 		shot(context, "glove-swing");
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -208,7 +211,7 @@ public class MagnetismClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		context.waitTicks(20);
-		context.getInput().moveCursor(-60, -50);
+		context.getInput().moveCursor(-120, -70);
 		context.waitTicks(8);
 		shot(context, "glove-chest");
 		context.getInput().pressKey(InputConstants.KEY_R);
