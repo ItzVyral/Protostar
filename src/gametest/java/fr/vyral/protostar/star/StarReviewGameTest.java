@@ -101,7 +101,7 @@ public class StarReviewGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = 120)
 	public void whatADeadPlayerDropsIsNotEaten(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		ServerLevel level = arena.level();
@@ -116,12 +116,16 @@ public class StarReviewGameTest {
 		player.getInventory().setItem(1, new ItemStack(Items.ELYTRA));
 		player.snapTo(middle.x, middle.y + StarBalance.radius(20) + 4, middle.z);
 		Vec3 grave = player.position();
-		player.die(level.damageSources().genericKill());
-		check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(grave, grave).inflate(4)).size() == 2, "two items should have been dropped");
 		// The same place, but thrown by somebody alive: this one is a meal.
 		ItemEntity meal = new ItemEntity(level, grave.x, grave.y, grave.z, new ItemStack(Items.EMERALD, 3));
-		helper.runAfterDelay(1, () -> level.addFreshEntity(meal));
-		helper.runAfterDelay(80, () -> {
+		// The game must have woken the place up first: until then it does not find what falls there.
+		helper.runAfterDelay(10, () -> {
+			player.snapTo(grave);
+			player.die(level.damageSources().genericKill());
+			check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(grave, grave).inflate(4)).size() == 2, "two items should have been dropped");
+		});
+		helper.runAfterDelay(12, () -> level.addFreshEntity(meal));
+		helper.runAfterDelay(90, () -> {
 			List<ItemEntity> left = level.getEntitiesOfClass(ItemEntity.class, new AABB(middle, middle).inflate(40, 45, 40));
 			int ingots = left.stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.NETHERITE_INGOT)).mapToInt(ItemStack::getCount).sum();
 			check(helper, ingots == 7 && left.stream().anyMatch(item -> item.getItem().is(Items.ELYTRA)), "everything should have survived: " + left.stream().map(ItemEntity::getItem).toList());
