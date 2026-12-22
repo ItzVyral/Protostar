@@ -29,6 +29,10 @@ public final class ProtostarConfig {
 	private boolean starTerrainDamage = false;
 	/** The most stars in one dimension. */
 	private int starLimit = 8;
+	/** The bursts of fire of the giants, and those of the meals that provoke them. */
+	private boolean starEruptions = true;
+	private boolean hammerBreaksBlocks = true;
+	private boolean hammerHurtsPlayers = true;
 
 	/** Comfort of the player: only the values of the client count. */
 	private float machineVolume = 1;
@@ -79,6 +83,18 @@ public final class ProtostarConfig {
 
 	public int starLimit() {
 		return Math.max(0, Math.min(64, starLimit));
+	}
+
+	public boolean starEruptions() {
+		return starEruptions;
+	}
+
+	public boolean hammerBreaksBlocks() {
+		return hammerBreaksBlocks;
+	}
+
+	public boolean hammerHurtsPlayers() {
+		return hammerHurtsPlayers;
 	}
 
 	public float flashStrength() {

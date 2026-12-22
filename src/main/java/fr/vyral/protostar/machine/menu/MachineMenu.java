@@ -6,6 +6,7 @@ import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.machine.SlotSpec;
+import fr.vyral.protostar.machine.StarForgeBlockEntity;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModMenus;
 import fr.vyral.protostar.registry.ModRecipes;
@@ -114,6 +115,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 				case INPUT -> kind == MachineKind.ROLLER_MILL ? ModRecipes.canMill(player.level(), stack)
 						: kind == MachineKind.CENTRIFUGE ? ModRecipes.canCentrifuge(player.level(), stack)
 						: kind == MachineKind.STAR_ANCHOR ? !StarEater.holdsSomething(stack)
+						: kind == MachineKind.STAR_FORGE ? StarForgeBlockEntity.mayLay(player.level(), container, getContainerSlot(), stack)
 						: kind == MachineKind.PLASMA_CHAMBER ? ModRecipes.canVaporize(player.level(), stack)
 						: player.level().recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack);
 			};
@@ -121,7 +123,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 
 		@Override
 		public boolean mayPickup(Player taker) {
-			return !remote;
+			return !remote && !(machine != null ? machine.locked(getContainerSlot()) : kind == MachineKind.STAR_FORGE && spec.role() == SlotSpec.Role.INPUT && getContainerSlot() != StarForgeBlockEntity.FLASKS && view.dial(StarForgeBlockEntity.DIAL_PHASE) != StarForgeBlockEntity.IDLE);
 		}
 
 		@Override

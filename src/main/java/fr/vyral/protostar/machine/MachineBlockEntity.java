@@ -158,6 +158,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	protected abstract void loadWork(float[] work);
 
+	/** Whether what lies in a slot is busy, and may not be taken for now. */
+	public boolean locked(int slot) {
+		return false;
+	}
+
 	/** The items shown inside the machine by its animation. */
 	protected List<ItemStack> displayedItems() {
 		return List.of();

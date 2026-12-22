@@ -70,7 +70,31 @@ public enum MachineStatus {
 	NO_STAR_IN_SIGHT(Signal.OFF),
 	LINE_BLOCKED(Signal.BLOCKED),
 	/** The value is the light it gathers, per tick. */
-	GATHERING(Signal.ON);
+	GATHERING(Signal.ON),
+	/** The star becomes something else. The value is the time left, in seconds. */
+	TURNING(Signal.ON),
+	/** The value is the time left, in seconds. */
+	ERUPTION_SOON(Signal.ON),
+	ERUPTING(Signal.ON),
+	/** Lenses that miss the beam of a pulsar: the value is how many. */
+	OUT_OF_TUNE(Signal.BLOCKED),
+	/** The value is the energy of the last beam. */
+	PULSE_CAUGHT(Signal.ON),
+	PULSE_BLIND(Signal.BLOCKED),
+	/** The value is how wrong the redstone was, in ticks. */
+	PULSE_EARLY(Signal.BLOCKED),
+	PULSE_LATE(Signal.BLOCKED),
+	PULSE_FULL(Signal.BLOCKED),
+	FORGE_READY(Signal.ON),
+	/** The value is the turn it is making. */
+	FORGE_LAP(Signal.ON),
+	/** The value is its stability, out of a hundred. */
+	STAR_TIRED(Signal.BLOCKED),
+	/** The pieces are on their way home. */
+	FORGE_BACK(Signal.ON),
+	/** What lies on the claws makes nothing yet. */
+	FORGE_MISSING(Signal.OFF),
+	STAR_TOO_YOUNG(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 

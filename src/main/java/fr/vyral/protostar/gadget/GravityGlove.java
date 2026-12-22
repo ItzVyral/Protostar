@@ -5,6 +5,7 @@ import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.registry.ModTags;
+import fr.vyral.protostar.star.StarDropEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -319,7 +320,7 @@ public final class GravityGlove {
 	}
 
 	private static boolean catchable(Entity entity) {
-		return entity.isAlive() && !entity.isSpectator() && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof PrimedTnt || entity instanceof LiftedBlockEntity);
+		return entity.isAlive() && !entity.isSpectator() && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof PrimedTnt || entity instanceof LiftedBlockEntity || entity instanceof StarDropEntity);
 	}
 
 	/** Why a player may not grab this creature or this item, or null. */

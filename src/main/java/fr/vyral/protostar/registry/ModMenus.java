@@ -4,6 +4,7 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.GloveActionPayload;
 import fr.vyral.protostar.gadget.GloveHoldPayload;
 import fr.vyral.protostar.gadget.ToggleHoverPayload;
+import fr.vyral.protostar.gadget.ToggleSailPayload;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineViewPayload;
 import fr.vyral.protostar.rail.ParcelView;
@@ -34,5 +35,6 @@ public final class ModMenus {
 		PayloadTypeRegistry.clientboundPlay().register(GloveHoldPayload.TYPE, GloveHoldPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GloveActionPayload.TYPE, GloveActionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHoverPayload.TYPE, ToggleHoverPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ToggleSailPayload.TYPE, ToggleSailPayload.CODEC);
 	}
 }

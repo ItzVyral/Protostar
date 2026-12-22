@@ -121,7 +121,7 @@ public final class JetpackFlight {
 		return true;
 	}
 
-	private static void slam(ServerPlayer player, float damage) {
+	static void slam(ServerPlayer player, float damage) {
 		ServerLevel level = player.level();
 		double radius = Math.min(7, 2.5 + damage * 0.25);
 		int thrown = 0;

@@ -116,7 +116,7 @@ public class MachineBlock extends BaseEntityBlock {
 
 	/** Fills a jetpack, or pours and fills buckets. */
 	private static boolean useOnTanks(ItemStack stack, MachineBlockEntity machine, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (stack.is(ModItems.JETPACK)) {
+		if (JetpackItem.flies(stack)) {
 			if (level.isClientSide()) {
 				return true;
 			}

@@ -30,11 +30,12 @@ public final class ModBlockItemIds {
 	public static final BlockItemId PYLON_MAST = create("pylon_mast");
 	public static final BlockItemId PYLON_HEAD = create("pylon_head");
 	public static final BlockItemId STAR_LENS = create("star_lens");
+	public static final BlockItemId STAR_FORGE = create("star_forge");
 
 	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE, FLUID_TANK, FLUID_PIPE,
 			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, MAGNETIC_RAIL, RESONANCE_SORTER,
 			PLASMA_CORE, CHAMBER_PORT, CONFINEMENT_COIL, CHAMBER_GLASS, RADIATOR, WATER_JACKET, THERMOPILE,
-			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS);
+			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS, STAR_FORGE);
 
 	private ModBlockItemIds() {
 	}

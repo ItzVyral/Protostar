@@ -26,6 +26,14 @@ public final class ModTags {
 	/** Items that a star spits back, on top of those that hold something. */
 	public static final TagKey<Item> STAR_SPITS_ITEMS = TagKey.create(Registries.ITEM, Protostar.id("star_spits"));
 
+	/** What is made of star steel for somebody, and remembers a star. */
+	public static final TagKey<Item> STELLAR = TagKey.create(Registries.ITEM, Protostar.id("stellar"));
+	public static final TagKey<Item> STAR_STEEL = TagKey.create(Registries.ITEM, Protostar.id("star_steel"));
+	/** The skin of the land, that the orbital hammer clears on top of what the lance melts. */
+	public static final TagKey<Block> HAMMER_CLEARS = TagKey.create(Registries.BLOCK, Protostar.id("hammer_clears"));
+	/** What proves that somebody lives there: the orbital hammer then leaves the ground alone. */
+	public static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, Protostar.id("built"));
+
 	private ModTags() {
 	}
 }

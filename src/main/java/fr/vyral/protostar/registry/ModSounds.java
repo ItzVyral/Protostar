@@ -58,6 +58,28 @@ public final class ModSounds {
 	public static final SoundEvent STAR_GULP = register("star.gulp");
 	public static final SoundEvent STAR_COLLAPSE = register("star.collapse");
 	public static final SoundEvent STAR_BURST = register("star.burst");
+	public static final SoundEvent STAR_DROP_CAUGHT = register("star.drop.caught");
+	public static final SoundEvent STAR_DROP_COLD = register("star.drop.cold");
+	/** The note that rises before an eruption. */
+	public static final SoundEvent STAR_RISING = register("star.rising");
+	public static final SoundEvent STAR_JET = register("star.jet");
+	public static final SoundEvent STAR_TURNING = register("star.turning");
+	/** One note for each direction of the beam, by its pitch. */
+	public static final SoundEvent STAR_NOTE = register("star.note");
+	public static final SoundEvent FORGE_LAUNCH = register("block.forge.launch");
+	public static final SoundEvent FORGE_LAP = register("block.forge.lap");
+	public static final SoundEvent FORGE_READY = register("block.forge.ready");
+	public static final SoundEvent FORGE_CALL = register("block.forge.call");
+	public static final SoundEvent FORGE_LANDING = register("block.forge.landing");
+	public static final SoundEvent SUIT_CUSHION = register("item.suit.cushion");
+	public static final SoundEvent SAIL_OPEN = register("item.sail.open");
+	public static final SoundEvent SAIL_CLOSE = register("item.sail.close");
+	public static final SoundEvent SAIL_WIND = register("item.sail.wind");
+	public static final SoundEvent SAIL_BANG = register("item.sail.bang");
+	public static final SoundEvent HAMMER_AIM = register("item.hammer.aim");
+	public static final SoundEvent HAMMER_READY = register("item.hammer.ready");
+	public static final SoundEvent HAMMER_FALL = register("item.hammer.fall");
+	public static final SoundEvent HAMMER_STRIKE = register("item.hammer.strike");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
 

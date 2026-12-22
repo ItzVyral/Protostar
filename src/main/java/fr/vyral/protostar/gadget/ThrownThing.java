@@ -2,6 +2,7 @@ package fr.vyral.protostar.gadget;
 
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.star.StarDropEntity;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,6 +50,9 @@ final class ThrownThing {
 		Vec3 path = thing.position().subtract(lastPosition);
 		double speed = Math.max(path.length(), 0.01);
 		strike(level, path, Math.max(speed, lastSpeed));
+		if (thing.isRemoved()) {
+			return false;
+		}
 		if ((thing.horizontalCollision || thing.verticalCollision) && lastSpeed > HARD_HIT) {
 			crash(level, lastSpeed);
 		}
@@ -67,6 +71,11 @@ final class ThrownThing {
 				continue;
 			}
 			DamageSource source = level.damageSources().thrown(thing, thrower);
+			if (thing instanceof StarDropEntity drop) {
+				drop.burst(level, victim, source);
+				ModCriteria.MACHINE_EVENT.trigger(thrower, "drop_thrown");
+				return;
+			}
 			if (victim.hurtServer(level, source, (float) Math.clamp(speed * 8 * mass, 1, 20))) {
 				Vec3 push = path.normalize().scale(Math.min(1.4, speed * mass * 0.6));
 				victim.push(push.x, 0.25 + Math.max(0, push.y), push.z);

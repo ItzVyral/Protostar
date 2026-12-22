@@ -17,6 +17,7 @@ import fr.vyral.protostar.rail.SorterBlock;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.StarAnchorBlock;
 import fr.vyral.protostar.star.StarAnchorItem;
+import fr.vyral.protostar.star.StarForgeBlock;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -83,6 +84,10 @@ public final class ModBlocks {
 	public static final Block PYLON_HEAD = register(ModBlockItemIds.PYLON_HEAD, PylonHeadBlock::new, metal().lightLevel(PylonHeadBlock::light), MachineBlockItem::new);
 	public static final MachineBlock STAR_LENS = machine(ModBlockItemIds.STAR_LENS, MachineKind.STAR_LENS, () -> ModBlockEntities.STAR_LENS, 8,
 			Shapes.or(Block.box(2, 0, 2, 14, 4, 14), Block.box(1, 4, 1, 15, 16, 15)));
+
+	public static final StarForgeBlock STAR_FORGE = register(ModBlockItemIds.STAR_FORGE, properties -> new StarForgeBlock(MachineKind.STAR_FORGE, () -> ModBlockEntities.STAR_FORGE,
+			Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(4, 6, 4, 12, 9, 12), Block.box(0.5, 6, 0.5, 4.5, 15, 4.5), Block.box(11.5, 6, 0.5, 15.5, 15, 4.5), Block.box(0.5, 6, 11.5, 4.5, 15, 15.5), Block.box(11.5, 6, 11.5, 15.5, 15, 15.5)), properties),
+			metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 10 : 0), MachineBlockItem::new);
 
 	private ModBlocks() {
 	}

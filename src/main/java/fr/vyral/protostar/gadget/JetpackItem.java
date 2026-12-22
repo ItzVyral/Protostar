@@ -28,10 +28,15 @@ public final class JetpackItem extends Item {
 		return stack.getOrDefault(ModComponents.JETPACK, JetpackState.EMPTY);
 	}
 
-	/** The jetpack worn on the back, or an empty stack. */
+	/** Whether an item flies: a jetpack, or a stellar chestplate that carries one. */
+	public static boolean flies(ItemStack stack) {
+		return stack.is(ModItems.JETPACK) || stack.is(ModItems.STELLAR_CHESTPLATE) && stack.has(ModComponents.JETPACK);
+	}
+
+	/** What holds the jetpack worn on the back, or an empty stack. */
 	public static ItemStack wornBy(LivingEntity entity) {
 		ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
-		return chest.is(ModItems.JETPACK) ? chest : ItemStack.EMPTY;
+		return flies(chest) ? chest : ItemStack.EMPTY;
 	}
 
 	/** Returns the hydrogen that went from the tank to the jetpack. */

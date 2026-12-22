@@ -101,7 +101,9 @@ public final class StarEater {
 			return false;
 		}
 		return entity instanceof ItemEntity ? !entity.entityTags().contains(KEEPSAKE)
-				: entity instanceof LivingEntity || entity instanceof PrimedTnt || entity instanceof Projectile || entity instanceof LiftedBlockEntity;
+				: entity instanceof LivingEntity || entity instanceof PrimedTnt || entity instanceof Projectile || entity instanceof LiftedBlockEntity
+				// A drop leaves its star for good, unless somebody brings it back.
+				|| entity instanceof StarDropEntity drop && drop.wasHandled();
 	}
 
 	/** Strong enough to win against the weight, so that what was thrown from the ground arrives. */

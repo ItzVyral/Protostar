@@ -2,6 +2,7 @@ package fr.vyral.protostar.star;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fr.vyral.protostar.gadget.OrbitalHammer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -77,6 +78,31 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 	/** Between 0 and 1, for the colours. */
 	public float heat() {
 		return (float) (kelvin / StarBalance.HOTTEST);
+	}
+
+	/** Which list of colours it takes: see {@link StarTint}. */
+	public int tint() {
+		return StarTint.HEAT;
+	}
+
+	/** How long a turn of the pieces of a forge lasts around it, in ticks. */
+	public int lapTicks() {
+		return 120;
+	}
+
+	/** The energy that an armour drinks under it during some ticks. */
+	public double suitLight(long time, int ticks) {
+		return (stage == StarStage.PROTOSTAR ? 250 : 1_000) * ticks;
+	}
+
+	/** What an orbital hammer calls down from it. */
+	public OrbitalHammer.Style hammer() {
+		return OrbitalHammer.Style.COLUMN;
+	}
+
+	/** Whether it gives twice as much to those who forge around it. */
+	public boolean generous() {
+		return false;
 	}
 
 	public boolean stands(int pylon) {
