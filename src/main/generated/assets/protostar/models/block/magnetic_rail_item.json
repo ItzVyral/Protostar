@@ -1,6 +1,25 @@
 {
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
+  "display": {
+    "gui": {
+      "rotation": [
+        30.0,
+        225.0,
+        0.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
   "elements": [
     {
       "faces": {

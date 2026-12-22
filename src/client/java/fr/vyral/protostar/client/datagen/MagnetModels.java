@@ -137,6 +137,8 @@ final class MagnetModels {
 		rods(model, 0, 16);
 		hoop(model, 1.5, 5);
 		hoop(model, 11, 14.5);
+		// Thin rods: larger than other blocks in the inventory, to stay readable.
+		model.display("gui", new double[] {30, 225, 0}, new double[] {0, 0, 0}, 0.78);
 		return model;
 	}
 
