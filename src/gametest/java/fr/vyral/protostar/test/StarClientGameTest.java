@@ -169,7 +169,11 @@ public class StarClientGameTest implements FabricClientGameTest {
 		server.runCommand("protostar star 0 -60 0 ignite");
 		onAnchor(server, anchor -> anchor.star().setAge(500));
 		context.waitTicks(58);
-		shot(context, "p5-calm-557", true);
+		// Three ticks before the birth, one point that hardly shines: too small to be counted, but it must be there.
+		if (context.computeOnClient(client -> StarRenderer.drawn()) == 0) {
+			throw new AssertionError("the point of the birth is not drawn");
+		}
+		shot(context, "p5-calm-557", false);
 		context.waitTicks(6);
 		shot(context, "p5-calm-564", true);
 		context.waitTicks(20);
