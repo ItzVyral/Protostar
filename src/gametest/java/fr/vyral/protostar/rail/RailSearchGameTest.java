@@ -149,4 +149,53 @@ public class RailSearchGameTest {
 		helper.assertTrue(searches < 100, "looks per tick on an idle network: " + searches);
 		helper.succeed();
 	}
+
+	/** A redstone clock beside a rail changes nothing to the ways: they must not be searched again. */
+	@GameTest(maxTicks = 100)
+	public void aClockBesideARailCostsNothing(GameTestHelper helper) {
+		Line line = new Line(helper, 110);
+		Container from = line.source(0, Direction.WEST);
+		Container to = line.barrel(LENGTH - 1, Direction.EAST);
+		from.setItem(0, new ItemStack(Items.DIAMOND, 64));
+		RailNetwork network = line.network();
+		BlockPos clock = line.start.offset(7, 1, 0);
+		int pulled = 0;
+		for (int tick = 0; tick < 40; tick++) {
+			line.level.setBlock(clock, (tick % 2 == 0 ? Blocks.REDSTONE_BLOCK : Blocks.STONE).defaultBlockState(), Block.UPDATE_ALL);
+			// The chest itself is next to a block that changes too.
+			RailNetworks.of(line.level).neighbourChanged(line.start);
+			network.tick();
+			pulled = 64 - from.countItem(Items.DIAMOND);
+		}
+		long explorations = network.explorations();
+		for (int tick = 0; tick < 200; tick++) {
+			network.tick();
+		}
+		int arrived = to.countItem(Items.DIAMOND);
+		// A real change must still be seen: the line is cut, then repaired by another way.
+		from.setItem(0, new ItemStack(Items.DIAMOND, 8));
+		line.level.setBlock(line.start.offset(10, 0, 0), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		for (int x = 9; x <= 11; x++) {
+			line.level.setBlock(line.start.offset(x, 0, 1), ModBlocks.MAGNETIC_RAIL.defaultBlockState(), Block.UPDATE_ALL);
+		}
+		network = line.network();
+		for (int tick = 0; tick < 200; tick++) {
+			network.tick();
+		}
+		int rerouted = to.countItem(Items.DIAMOND) - arrived;
+		// Closing a link by hand changes the ways without any rail appearing.
+		from.setItem(0, new ItemStack(Items.DIAMOND, 8));
+		RailBlock.tune(line.level, line.start.offset(10, 0, 1), Direction.EAST);
+		for (int tick = 0; tick < 200; tick++) {
+			network.tick();
+		}
+		int kept = from.countItem(Items.DIAMOND);
+		line.remove();
+		helper.assertValueEqual(64, arrived, "diamonds delivered beside the clock");
+		helper.assertTrue(explorations <= 1, "explorations with a clock beside the line: " + explorations);
+		helper.assertTrue(pulled <= 48, "a clock must not make the chest empty itself faster: " + pulled + " items in 40 ticks");
+		helper.assertValueEqual(8, rerouted, "diamonds delivered by the new way");
+		helper.assertValueEqual(8, kept, "diamonds that cannot leave once the way is closed");
+		helper.succeed();
+	}
 }

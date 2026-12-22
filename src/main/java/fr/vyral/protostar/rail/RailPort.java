@@ -36,6 +36,7 @@ final class RailPort {
 	final BlockPos pos;
 	final RailSide mode;
 	private final BlockApiCache<Storage<ItemVariant>, Direction> cache;
+	private final Object ledger;
 	private final Object2IntMap<ItemVariant> onTheWay;
 	/** Where to resume the search in a big chest. */
 	int cursor;
@@ -51,7 +52,13 @@ final class RailPort {
 		this.pos = rail.getBlockPos().relative(side);
 		this.mode = mode;
 		this.cache = BlockApiCache.create(ItemStorage.SIDED, level, pos);
-		this.onTheWay = ledgers.computeIfAbsent(ledgerKey(), key -> new Object2IntLinkedOpenHashMap<>());
+		this.ledger = ledgerKey();
+		this.onTheWay = ledgers.computeIfAbsent(ledger, key -> new Object2IntLinkedOpenHashMap<>());
+	}
+
+	/** Whether this is the right port for a side of a rail that was looked at again. */
+	boolean isStill(RailBlockEntity rail, Direction side, RailSide mode) {
+		return this.rail == rail && this.side == side && this.mode == mode && ledgerKey().equals(ledger);
 	}
 
 	/** Never reaches into a chunk that is not loaded: what would change there might not be saved. */

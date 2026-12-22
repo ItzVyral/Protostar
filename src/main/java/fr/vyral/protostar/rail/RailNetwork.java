@@ -66,8 +66,10 @@ public final class RailNetwork extends Cluster {
 	private final List<RailPort> deliveries = new ArrayList<>();
 	private final List<RailPort> pickups = new ArrayList<>();
 	private final Map<Object, Object2IntMap<ItemVariant>> ledgers = new HashMap<>();
-	/** For each destination rail, the way to go from every other rail. */
+	/** For each destination rail, the way to go from every other rail. Only the links between the rails matter for them. */
 	private final Long2ObjectMap<Long2ByteMap> routes = new Long2ObjectOpenHashMap<>();
+	/** For each rail, one bit for each side linked to another rail. */
+	private final Long2ByteMap links = new Long2ByteOpenHashMap();
 	private final Set<RailBlockEntity> busy = new LinkedHashSet<>();
 	/** Rails that arrived with parcels heading to the ports of a former network. */
 	private final List<RailBlockEntity> newcomers = new ArrayList<>();
@@ -137,22 +139,23 @@ public final class RailNetwork extends Cluster {
 		return Stream.concat(deliveries.stream(), pickups.stream()).map(port -> port.pos).distinct().toList();
 	}
 
+	/** Something changed beside these rails. Most of the time it is only a furnace or a redstone lamp, and nothing is to be done. */
 	private void refresh() {
-		routes.clear();
+		boolean samePorts = true;
 		for (long member : takeDirtyMembers()) {
 			RailBlockEntity rail = rails.get(member);
-			List<RailPort> ports = new ArrayList<>(1);
+			byte linked = 0;
 			for (Direction side : Direction.values()) {
-				RailSide mode = rail.side(side);
-				if (mode == RailSide.DELIVER || mode == RailSide.TAKE) {
-					ports.add(new RailPort(level, this, rail, side, mode, ledgers));
-				}
+				linked |= (byte) (rail.side(side) == RailSide.LINK ? 1 << side.ordinal() : 0);
 			}
-			if (ports.isEmpty()) {
-				portsByMember.remove(member);
-			} else {
-				portsByMember.put(member, ports);
+			if (!links.containsKey(member) || links.get(member) != linked) {
+				links.put(member, linked);
+				routes.clear();
 			}
+			samePorts &= !refreshPorts(member, rail);
+		}
+		if (samePorts) {
+			return;
 		}
 		deliveries.clear();
 		pickups.clear();
@@ -161,6 +164,27 @@ public final class RailNetwork extends Cluster {
 				(port.mode == RailSide.DELIVER ? deliveries : pickups).add(port);
 			}
 		}
+	}
+
+	/** Returns whether the ports of a rail changed. Those that did not are kept, with their place in the search. */
+	private boolean refreshPorts(long member, RailBlockEntity rail) {
+		List<RailPort> before = portsByMember.getOrDefault(member, List.of());
+		List<RailPort> after = new ArrayList<>(1);
+		for (Direction side : Direction.values()) {
+			RailSide mode = rail.side(side);
+			if (mode == RailSide.DELIVER || mode == RailSide.TAKE) {
+				after.add(before.stream().filter(port -> port.isStill(rail, side, mode)).findAny().orElseGet(() -> new RailPort(level, this, rail, side, mode, ledgers)));
+			}
+		}
+		if (after.equals(before)) {
+			return false;
+		}
+		if (after.isEmpty()) {
+			portsByMember.remove(member);
+		} else {
+			portsByMember.put(member, after);
+		}
+		return true;
 	}
 
 	/** Parcels keep their destination and their way when the network around them is rebuilt. */
