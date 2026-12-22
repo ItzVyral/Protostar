@@ -25,9 +25,9 @@ public final class SorterScreen extends AbstractContainerScreen<SorterMenu> {
 	private static final int WIDTH = 176;
 	private static final int HEIGHT = 178;
 	private static final int STATUS_Y = 76;
-	private static final int SWITCH_X = 26;
+	private static final int SWITCH_X = 8;
 	private static final int SWITCH_Y = 59;
-	private static final int HALF_WIDTH = 62;
+	private static final int HALF_WIDTH = 80;
 	private static final int SWITCH_HEIGHT = 13;
 	private static final int CRYSTAL_X = 80;
 	private static final int CRYSTAL_Y = 40;
@@ -97,12 +97,13 @@ public final class SorterScreen extends AbstractContainerScreen<SorterMenu> {
 		Theme.draw(graphics, Theme.WELL, 8, STATUS_Y, 160, 14);
 		graphics.fill(12, STATUS_Y + 4, 18, STATUS_Y + 10, signal() == Signal.ON ? Theme.MAGNETISM : signal().color());
 		graphics.fill(12, STATUS_Y + 4, 17, STATUS_Y + 5, 0x60FFFFFF);
-		graphics.text(font, Component.translatable(statusKey(), menu.kinds()), 22, STATUS_Y + 3, signal() == Signal.BLOCKED ? 0xFFFFA04A : Theme.TEXT, false);
+		graphics.text(font, Component.translatable(statusKey()), 22, STATUS_Y + 3, signal() == Signal.BLOCKED ? 0xFFFFA04A : Theme.TEXT, false);
 	}
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
 		graphics.text(font, title, 8, 7, Theme.TITLE, false);
+		graphics.text(font, Component.translatable("gui.protostar.sorter.examples"), 8, 22, Theme.DIM, false);
 	}
 
 	// ---- Explanations
@@ -116,8 +117,8 @@ public final class SorterScreen extends AbstractContainerScreen<SorterMenu> {
 			lines.add(Component.translatable(half == 0 ? "gui.protostar.sorter.exact" : "gui.protostar.sorter.family"));
 			gray(lines, half == 0 ? "gui.protostar.sorter.exact.hint" : "gui.protostar.sorter.family.hint");
 		} else if (isHovering(8, STATUS_Y, 160, 14, graphics.mouseX(), graphics.mouseY())) {
-			lines.add(Component.translatable(statusKey(), menu.kinds()));
-			gray(lines, statusKey() + ".hint");
+			lines.add(Component.translatable(statusKey()));
+			gray(lines, statusKey() + ".hint", menu.kinds());
 		} else if (getHoveredSlot() != null && getHoveredSlot().slot().index < SorterBlockEntity.SAMPLES) {
 			ItemStack example = getHoveredSlot().slot().getItem();
 			if (example.isEmpty()) {
@@ -139,8 +140,8 @@ public final class SorterScreen extends AbstractContainerScreen<SorterMenu> {
 		}
 	}
 
-	private void gray(List<Component> lines, String key) {
-		for (String line : Theme.wrap(font, Component.translatable(key).getString(), 180)) {
+	private void gray(List<Component> lines, String key, Object... values) {
+		for (String line : Theme.wrap(font, Component.translatable(key, values).getString(), 180)) {
 			lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
 		}
 	}
