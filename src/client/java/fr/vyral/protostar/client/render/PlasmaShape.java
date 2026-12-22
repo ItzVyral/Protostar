@@ -33,6 +33,11 @@ public final class PlasmaShape {
 			return (0.12F + 0.88F * born) * pinched;
 		}
 
+		/** The colour of the outer layers: cooler than the middle, except when everything turns white. */
+		private float rim(float cooler) {
+			return heat - cooler * (1 - Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
+		}
+
 		public boolean visible() {
 			return heat > 0.06F;
 		}
@@ -67,16 +72,16 @@ public final class PlasmaShape {
 
 	/** The body of the ring, a little transparent. */
 	public static void body(Look look, Sink sink) {
-		int dark = ARGB.color(0.5F, HeatColor.of(look.heat - 0.2F));
-		int bright = ARGB.color(0.62F, HeatColor.of(look.heat - 0.04F));
+		int dark = ARGB.color(0.5F, HeatColor.of(look.rim(0.2F)));
+		int bright = ARGB.color(0.62F, HeatColor.of(look.rim(0.04F)));
 		tube(look, sink, look.thickness(), 0.1F, 0.045F, dark, bright);
 	}
 
 	/** Loose flames around it, turning the other way. */
 	public static void veil(Look look, Sink sink) {
 		float alpha = 0.6F * Math.clamp(look.heat * 2.5F, 0F, 1F);
-		int color = ARGB.color(alpha, HeatColor.of(look.heat - 0.12F));
-		tube(look, sink, look.thickness() * 1.22F, 0.12F, -0.03F, color, ARGB.color(alpha * 0.5F, HeatColor.of(look.heat - 0.28F)));
+		int color = ARGB.color(alpha, HeatColor.of(look.rim(0.12F)));
+		tube(look, sink, look.thickness() * 1.22F, 0.12F, -0.03F, color, ARGB.color(alpha * 0.5F, HeatColor.of(look.rim(0.28F))));
 	}
 
 	/** A tube bent into a ring. Its surface swells here and there, and its colour with it. */

@@ -1,6 +1,7 @@
 package fr.vyral.protostar.remote;
 
 import fr.vyral.protostar.cable.CableNetworks;
+import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.pipe.PipeNetworks;
@@ -41,13 +42,13 @@ public final class LinkTabletItem extends Item {
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
-		boolean machine = level.getBlockEntity(pos) instanceof MachineBlockEntity;
+		MachineBlockEntity machine = MachineAccess.at(level, pos);
 		if (!(context.getPlayer() instanceof ServerPlayer player)) {
-			return machine ? InteractionResult.SUCCESS : InteractionResult.PASS;
+			return machine != null ? InteractionResult.SUCCESS : InteractionResult.PASS;
 		}
 		ItemStack tablet = context.getItemInHand();
-		if (machine) {
-			toggle(player, tablet, link(player.level(), pos));
+		if (machine != null) {
+			toggle(player, tablet, link(player.level(), machine.getBlockPos()));
 			return InteractionResult.SUCCESS;
 		}
 		Cluster network = networkAt(player.level(), pos);
@@ -56,8 +57,9 @@ public final class LinkTabletItem extends Item {
 		}
 		int before = RemoteAccess.links(tablet).size();
 		for (BlockPos touched : network.touched()) {
-			if (player.level().getBlockEntity(touched) instanceof MachineBlockEntity) {
-				add(tablet, link(player.level(), touched));
+			MachineBlockEntity fed = MachineAccess.at(player.level(), touched);
+			if (fed != null) {
+				add(tablet, link(player.level(), fed.getBlockPos()));
 			}
 		}
 		int added = RemoteAccess.links(tablet).size() - before;

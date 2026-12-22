@@ -40,6 +40,8 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 	private static final int MAGNETISM = 0x9D86FF;
 	/** From this heat on, 9,000 K, the water of the jackets boils. */
 	private static final float BOILING = 0.744F;
+	/** The light of a window fades towards its sides: it is drawn in slices. */
+	private static final int SLICES = 6;
 	private final ItemModelResolver itemModels;
 
 	public static final class State extends BlockEntityRenderState {
@@ -49,6 +51,8 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		/** How many of the eight coils are lit. The last one may be on its way. */
 		private float coils;
 		private float burst;
+		/** Seen from the middle of the core. */
+		private Vec3 camera = Vec3.ZERO;
 		private final List<BlockPos> radiators = new ArrayList<>();
 		private final List<BlockPos> thermopiles = new ArrayList<>();
 		private final List<ItemStackRenderState> items = new ArrayList<>();
@@ -84,6 +88,7 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		float strain = Math.clamp(chamber.shownDetail(partialTick) / 4, 0F, 1F);
 		boolean near = camera.closerThan(Vec3.atCenterOf(chamber.getBlockPos()), 40);
 		state.whole = chamber.isWhole();
+		state.camera = camera.subtract(Vec3.atCenterOf(chamber.getBlockPos()));
 		// Without its walls the plasma goes out: it shrinks with its heat.
 		state.look = new PlasmaShape.Look(time, heat, strain, state.animated && near);
 		state.coils = state.whole ? Math.clamp(heat * 40, 0F, 8F) : 0;
@@ -133,9 +138,42 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 
 	// ---- The plasma
 
-	private static PlasmaShape.Sink into(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite) {
-		return (x, y, z, u, v, color) -> buffer.addVertex(pose, x, y, z).setColor(color).setUv(sprite.getU(u / 16), sprite.getV(v / 16))
-				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+	/**
+	 * Writes the quads so that they all face the camera: the game darkens the back of what it draws, and light has no
+	 * dark side.
+	 */
+	private static PlasmaShape.Sink into(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Vec3 camera) {
+		float[] corners = new float[20];
+		int[] colors = new int[4];
+		int[] count = {0};
+		return (x, y, z, u, v, color) -> {
+			int at = count[0] * 5;
+			corners[at] = x;
+			corners[at + 1] = y;
+			corners[at + 2] = z;
+			corners[at + 3] = sprite.getU(u / 16);
+			corners[at + 4] = sprite.getV(v / 16);
+			colors[count[0]++] = color;
+			if (count[0] < 4) {
+				return;
+			}
+			count[0] = 0;
+			boolean front = facing(corners, camera);
+			for (int step = 0; step < 4; step++) {
+				int corner = front ? step : 3 - step;
+				at = corner * 5;
+				buffer.addVertex(pose, corners[at], corners[at + 1], corners[at + 2]).setColor(colors[corner]).setUv(corners[at + 3], corners[at + 4])
+						.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+			}
+		};
+	}
+
+	/** Whether the corners turn against the clock, seen from the camera. */
+	private static boolean facing(float[] corners, Vec3 camera) {
+		Vec3 first = new Vec3(corners[0], corners[1], corners[2]);
+		Vec3 diagonal = new Vec3(corners[10], corners[11], corners[12]).subtract(first);
+		Vec3 other = new Vec3(corners[15], corners[16], corners[17]).subtract(corners[5], corners[6], corners[7]);
+		return diagonal.cross(other).dot(camera.subtract(first)) > 0;
 	}
 
 	private static void plasma(State state, PoseStack pose, SubmitNodeCollector collector) {
@@ -143,14 +181,14 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		TextureAtlasSprite plasma = Shapes3D.sprite("plasma");
 		TextureAtlasSprite veil = Shapes3D.sprite("plasma_veil");
 		TextureAtlasSprite line = Shapes3D.sprite("magnet_beam");
-		collector.submitCustomGeometry(pose, Shapes3D.cutout(), (matrix, buffer) -> PlasmaShape.thread(look, into(matrix, buffer, plasma)));
+		collector.submitCustomGeometry(pose, Shapes3D.cutout(), (matrix, buffer) -> PlasmaShape.thread(look, into(matrix, buffer, plasma, state.camera)));
 		collector.submitCustomGeometry(pose, Shapes3D.glow(), (matrix, buffer) -> {
-			PlasmaShape.body(look, into(matrix, buffer, plasma));
-			PlasmaShape.veil(look, into(matrix, buffer, veil));
-			PlasmaShape.filaments(look, into(matrix, buffer, line));
+			PlasmaShape.body(look, into(matrix, buffer, plasma, state.camera));
+			PlasmaShape.veil(look, into(matrix, buffer, veil, state.camera));
+			PlasmaShape.filaments(look, into(matrix, buffer, line, state.camera));
 			if (look.strain() > 0.45F && look.fine()) {
 				for (int arc = 0; arc < 4; arc++) {
-					PlasmaShape.arc(look, into(matrix, buffer, line), arc, arc * 1.7F + (int) (look.time() / 6 + arc) * 2.4F, arc % 2 == 0);
+					PlasmaShape.arc(look, into(matrix, buffer, line, state.camera), arc, arc * 1.7F + (int) (look.time() / 6 + arc) * 2.4F, arc % 2 == 0);
 				}
 			}
 		});
@@ -162,16 +200,20 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 	/** The light that falls out of the four windows. */
 	private static void glare(PoseStack.Pose pose, VertexConsumer buffer, PlasmaShape.Look look) {
 		float breath = 0.9F + 0.1F * Mth.sin(look.time() * 0.13F);
-		int color = ARGB.color(Math.clamp(0.24F * look.heat() * breath, 0F, 0.3F), HeatColor.of(look.heat() - 0.05F));
-		int gone = ARGB.color(0, color);
+		float alpha = Math.clamp(0.26F * look.heat() * breath, 0F, 0.3F);
+		int color = HeatColor.of(look.heat() - 0.05F);
 		for (int side = 0; side < 4; side++) {
 			float sin = Mth.sin(side * Mth.HALF_PI);
 			float cos = Mth.cos(side * Mth.HALF_PI);
 			for (int half = -1; half <= 1; half += 2) {
-				light(pose, buffer, sin, cos, -1.4F, 0.36F * half, -2.01F, color);
-				light(pose, buffer, sin, cos, 1.4F, 0.36F * half, -2.01F, color);
-				light(pose, buffer, sin, cos, 2.1F, 1.05F * half, -3.7F, gone);
-				light(pose, buffer, sin, cos, -2.1F, 1.05F * half, -3.7F, gone);
+				for (int slice = 0; slice < SLICES; slice++) {
+					float from = 2F * slice / SLICES - 1;
+					float to = 2F * (slice + 1) / SLICES - 1;
+					light(pose, buffer, sin, cos, 1.45F * from, 0.36F * half, -2.01F, ARGB.color(alpha * (1 - from * from), color));
+					light(pose, buffer, sin, cos, 1.45F * to, 0.36F * half, -2.01F, ARGB.color(alpha * (1 - to * to), color));
+					light(pose, buffer, sin, cos, 2.2F * to, 1.05F * half, -3.7F, ARGB.color(0, color));
+					light(pose, buffer, sin, cos, 2.2F * from, 1.05F * half, -3.7F, ARGB.color(0, color));
+				}
 			}
 		}
 	}

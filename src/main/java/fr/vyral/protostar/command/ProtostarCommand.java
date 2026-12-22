@@ -5,7 +5,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
+import fr.vyral.protostar.plasma.HeatBalance;
 import java.util.Collection;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.advancements.AdvancementHolder;
@@ -15,12 +18,14 @@ import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Shortcuts for testing, reserved to operators: fill a machine, or light and put out the stars of a tier. */
 public final class ProtostarCommand {
 	private static final SimpleCommandExceptionType NOT_A_MACHINE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_machine"));
+	private static final SimpleCommandExceptionType NOT_A_CHAMBER = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_chamber"));
 	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma"};
 
 	private ProtostarCommand() {
@@ -31,6 +36,9 @@ public final class ProtostarCommand {
 				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("energy").then(Commands.argument("pos", BlockPosArgument.blockPos())
 						.then(Commands.argument("percent", IntegerArgument.integer(0, 100)).executes(ProtostarCommand::setEnergy))))
+				.then(Commands.literal("heat").then(Commands.argument("pos", BlockPosArgument.blockPos())
+						.then(Commands.argument("kelvin", IntegerArgument.integer((int) HeatBalance.COLD, (int) HeatBalance.HOTTEST)).executes(ProtostarCommand::setHeat))))
+				.then(Commands.literal("accident").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(ProtostarCommand::startAccident)))
 				.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, TIERS.length)).executes(ProtostarCommand::setTier)))));
 	}
 
@@ -41,6 +49,30 @@ public final class ProtostarCommand {
 		machine.energy().setAmount(machine.energy().capacity() * IntegerArgument.getInteger(context, "percent") / 100);
 		machine.setChanged();
 		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.energy", machine.energy().amount()), true);
+		return Command.SINGLE_SUCCESS;
+	}
+
+	private static PlasmaChamberBlockEntity chamber(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
+		if (MachineAccess.at(context.getSource().getLevel(), pos) instanceof PlasmaChamberBlockEntity chamber && chamber.isWhole()) {
+			return chamber;
+		}
+		throw NOT_A_CHAMBER.create();
+	}
+
+	private static int setHeat(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		int kelvin = IntegerArgument.getInteger(context, "kelvin");
+		chamber(context).setKelvin(kelvin);
+		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.heat", kelvin), true);
+		return Command.SINGLE_SUCCESS;
+	}
+
+	/** Pushes a chamber into the red, with the whole minute of warning. */
+	private static int startAccident(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		PlasmaChamberBlockEntity chamber = chamber(context);
+		chamber.setKelvin(HeatBalance.HOTTEST);
+		chamber.setLever(HeatBalance.NOTCHES);
+		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.accident"), true);
 		return Command.SINGLE_SUCCESS;
 	}
 

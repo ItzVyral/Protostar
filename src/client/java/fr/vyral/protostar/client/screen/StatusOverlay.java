@@ -4,6 +4,8 @@ import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.multiblock.CoreIndex;
+import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
 import java.util.List;
@@ -11,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -40,8 +43,17 @@ public final class StatusOverlay {
 		}
 	}
 
+	/** A wall speaks for its machine, even with holes in it: that is when the player most needs to know. */
+	private static @Nullable MachineBlockEntity machineAt(ClientLevel level, BlockPos pos) {
+		if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
+			return machine;
+		}
+		return level.getBlockState(pos).getBlock() instanceof PartBlock && CoreIndex.at(level, pos) instanceof MachineBlockEntity machine ? machine : null;
+	}
+
 	private static @Nullable Line describe(ClientLevel level, BlockHitResult hit) {
-		if (level.getBlockEntity(hit.getBlockPos()) instanceof MachineBlockEntity machine) {
+		MachineBlockEntity machine = machineAt(level, hit.getBlockPos());
+		if (machine != null) {
 			var status = machine.visual().status();
 			int value = machine.visual().statusValue();
 			boolean blocked = status.signal() == Signal.BLOCKED;

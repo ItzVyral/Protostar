@@ -75,7 +75,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             6.25,
             0.5,
@@ -84,7 +84,7 @@
           ]
         },
         "east": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             0.5,
             6.5,
@@ -93,7 +93,7 @@
           ]
         },
         "north": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             6.25,
             6.5,
@@ -102,7 +102,7 @@
           ]
         },
         "south": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             6.25,
             6.5,
@@ -111,7 +111,7 @@
           ]
         },
         "up": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             6.25,
             10.5,
@@ -120,7 +120,7 @@
           ]
         },
         "west": {
-          "texture": "#lance_barrel",
+          "texture": "#steel",
           "uv": [
             10.5,
             6.5,
