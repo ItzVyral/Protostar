@@ -13,11 +13,14 @@ import fr.vyral.protostar.machine.Visual;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The moving parts of the Pressure tier. */
 final class PressureRenderers {
@@ -75,22 +78,44 @@ final class PressureRenderers {
 			return true;
 		}
 
+		/** The hose goes down into the dark: each block of it takes the light found there, not the light of the pump. */
+		@Override
+		public void extractRenderState(HosePumpBlockEntity pump, MachineRenderState state, float partialTick, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
+			super.extractRenderState(pump, state, partialTick, camera, breaking);
+			state.depthLights = new int[Mth.ceil(state.detail)];
+			for (int block = 0; block < state.depthLights.length; block++) {
+				state.depthLights[block] = LightCoordsUtil.getLightCoords(pump.getLevel(), pump.getBlockPos().below(block + 1));
+			}
+		}
+
+		/** Two opposite sides of an octagon lying along the x axis. */
+		private static void side(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x1, float x2, float radius, int light) {
+			float half = radius * 0.414F;
+			box(pose, buffer, sprite, x1, 8 - radius, 8 - half, x2, 8 + radius, 8 + half, light, WHITE);
+		}
+
 		@Override
 		void draw(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector) {
 			float length = state.detail;
-			// The drum gets thinner as the hose goes down, and turns with it.
-			float radius = 3.2F - 1.4F * length / HosePumpBlockEntity.MAX_DEPTH;
-			for (int pass = 0; pass < 2; pass++) {
+			// The coil of hose gets thinner as it goes down, and turns with it. Two brass plates hold it.
+			float coil = 3.2F - 1.2F * length / HosePumpBlockEntity.MAX_DEPTH;
+			for (int pass = 0; pass < 4; pass++) {
 				pose.pushPose();
 				pose.translate(0, 8.3F / 16, 0.5F);
 				pose.rotateDegrees(Axis.XP, length * 140 + pass * 45);
+				// The ends of the four passes are not on the same plane: they would flicker.
+				float end = 0.02F * pass;
 				collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> {
 					PoseStack.Pose shifted = matrix.copy();
 					shifted.translate(0, -0.5F, -0.5F);
-					box(shifted, buffer, hose, 3.4F, 8 - radius, 8 - radius, 12.6F, 8 + radius, 8 + radius, state.lightCoords, WHITE);
+					side(shifted, buffer, hose, 4, 12, coil, state.lightCoords);
+					side(shifted, buffer, brass, 3.4F + end, 4.2F - end, 3.7F, state.lightCoords);
+					side(shifted, buffer, brass, 11.8F + end, 12.6F - end, 3.7F, state.lightCoords);
 				});
 				pose.popPose();
 			}
+			// From the coil to the hole in the floor.
+			collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> box(matrix, buffer, hose, 7, 4, 7, 9, 8, 9, state.lightCoords, WHITE));
 			if (length > 0) {
 				float gulp = state.signal == Signal.ON ? Mth.sin(state.spin * 0.5F) * 0.12F : 0;
 				collector.submitCustomGeometry(pose, cutout(), (matrix, buffer) -> {
@@ -99,11 +124,11 @@ final class PressureRenderers {
 						float bottom = -16F * Math.min(length, block + 1);
 						PoseStack.Pose shifted = matrix.copy();
 						shifted.translate(0, (top - 16) / 16, 0);
-						box(shifted, buffer, hose, 7 - gulp, 16 - (top - bottom), 7 - gulp, 9 + gulp, 16, 9 + gulp, state.lightCoords, WHITE);
+						box(shifted, buffer, hose, 7 - gulp, 16 - (top - bottom), 7 - gulp, 9 + gulp, 16, 9 + gulp, state.depthLights[block], WHITE);
 					}
 					PoseStack.Pose head = matrix.copy();
 					head.translate(0, -length - 0.2F, 0);
-					box(head, buffer, brass, 6.4F, 0, 6.4F, 9.6F, 3.2F, 9.6F, state.lightCoords, WHITE);
+					box(head, buffer, brass, 6.4F, 0, 6.4F, 9.6F, 3.2F, 9.6F, state.depthLights[Mth.ceil(length) - 1], WHITE);
 				});
 			}
 		}

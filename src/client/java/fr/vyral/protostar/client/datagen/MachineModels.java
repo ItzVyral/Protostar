@@ -345,10 +345,20 @@ final class MachineModels {
 		model.box(6, 0, 6, 10, 0.6, 10, "brass");
 		model.box(5.5, 4, 5.5, 10.5, 4.6, 10.5, "brass");
 		if (item) {
-			model.box(3.4, 5.2, 4.9, 12.6, 11.4, 11.1, "hose");
+			// Three crossed boxes stand for the octagon that the renderer can turn.
+			octagon(model, "hose", 4, 12, 3.2);
+			octagon(model, "brass", 3.4, 4.2, 3.7);
+			octagon(model, "brass", 11.8, 12.6, 3.7);
+			model.box(7, 4, 7, 9, 8, 9, "hose");
 		}
 		lamp(model, 7, 0.7, 0.5, signal);
 		return model;
+	}
+
+	private static void octagon(BoxModel model, String texture, double x1, double x2, double radius) {
+		for (double[] half : new double[][] {{1, 0.414}, {0.72, 0.72}, {0.414, 1}}) {
+			model.box(x1, 8.3 - radius * half[0], 8 - radius * half[1], x2, 8.3 + radius * half[0], 8 + radius * half[1], texture);
+		}
 	}
 
 	/** Two bubbling columns: hydrogen on the left, oxygen on the right. They rise through the lid, so the gases are seen from afar. */

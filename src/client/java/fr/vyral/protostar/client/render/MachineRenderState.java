@@ -20,4 +20,6 @@ public final class MachineRenderState extends BlockEntityRenderState {
 	List<Visual.Level> tanks = List.of();
 	/** The length of a hose, or whether something shakes. */
 	float detail;
+	/** The light in each block below the machine, as deep as its hose goes. */
+	int[] depthLights = {};
 }
