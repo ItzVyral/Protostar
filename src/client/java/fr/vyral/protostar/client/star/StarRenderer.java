@@ -84,8 +84,9 @@ public final class StarRenderer {
 			return;
 		}
 		float seconds = star.seconds(partialTick);
-		if (distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
-			lines(view, show, star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
+		float standing = pylonsSeen(view, camera.pos);
+		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
+			lines(view, show, standing, star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
 		}
 		// The first light of the star, or the last one.
 		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
@@ -159,10 +160,17 @@ public final class StarRenderer {
 
 	// ---- What holds it
 
+	/** The lines fade where the pylons do: past the end of the landscape, they would hang from nothing. */
+	private static float pylonsSeen(StarView view, Vec3 camera) {
+		double end = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+		double away = Vec3.atCenterOf(view.anchor()).subtract(camera).horizontalDistance();
+		return (float) Math.clamp((end - away) / 24, 0, 1);
+	}
+
 	/** The ring that links the heads, and the eight lines that rise from them to the star. */
-	private static void lines(StarView view, StarShow show, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void lines(StarView view, StarShow show, float strength, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		boolean igniting = view.phase() == StarPhase.IGNITING;
-		float beams = show.beams() * (view.asleep() ? 0.3F : 1);
+		float beams = strength * show.beams() * (view.asleep() ? 0.3F : 1);
 		if (beams <= 0) {
 			return;
 		}

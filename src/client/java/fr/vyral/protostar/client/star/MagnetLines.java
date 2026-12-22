@@ -19,12 +19,13 @@ final class MagnetLines {
 	private MagnetLines() {
 	}
 
-	/** One of the eight lines that hold a star: it rises from its pylon, bends, and closes around the star. */
+	/** One of the eight lines that hold a star: it rises from its pylon along the star, and joins the seven others above it. */
 	static void hold(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, Vec3 tip, Vec3 middle, float radius, float strength, float seconds, float strain) {
 		Vec3 outward = new Vec3(tip.x - middle.x, 0, tip.z - middle.z).normalize();
 		Vec3 end = middle.add(outward.scale(radius * CAGE));
-		Vec3 bend = new Vec3(end.x + outward.x * 2.5, Mth.lerp(0.78, tip.y, middle.y), end.z + outward.z * 2.5);
-		Vec3 over = middle.add(outward.scale(radius * 0.9)).add(0, radius * CAGE, 0);
+		// Straight up on both sides of the widest point, so that the two curves are only one.
+		Vec3 bend = end.add(0, -0.45 * (middle.y - tip.y), 0);
+		Vec3 top = middle.add(0, radius * CAGE, 0);
 		Vec3 before = null;
 		float lastWidth = 0.03F;
 		int lastColor = tint(0.24F * strength, 0);
@@ -34,15 +35,14 @@ final class MagnetLines {
 			if (step <= STEPS) {
 				point = curve(tip, bend, end, (float) step / STEPS);
 			} else {
-				// It goes on over the star, and fades there.
-				point = curve(end, end.add(0, radius * 0.9, 0), over, (float) (step - STEPS) / 8);
+				point = curve(end, end.add(0, radius * CAGE, 0), top, (float) (step - STEPS) / 8);
 			}
 			if (strain > 0.4F && step > 2) {
 				point = point.add(0.25 * strain * Mth.sin(seconds * 23 + step * 1.9F), 0, 0.25 * strain * Mth.sin(seconds * 19 + step * 2.3F));
 			}
 			if (before != null) {
 				float along = (float) step / steps;
-				float alpha = strength * (step > STEPS ? 0.5F * (1 - (float) (step - STEPS) / 8) : 0.24F + 0.26F * along);
+				float alpha = strength * (step > STEPS ? 0.5F - 0.35F * (step - STEPS) / 8 : 0.24F + 0.26F * along);
 				float spark = spark(along * 3 - seconds * 0.5F);
 				float width = 0.035F + 0.045F * spark;
 				int color = tint(alpha + 0.5F * spark * Math.min(1, alpha * 3), spark);
