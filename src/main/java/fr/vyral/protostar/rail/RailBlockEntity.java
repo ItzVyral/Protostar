@@ -83,7 +83,7 @@ public class RailBlockEntity extends BlockEntity {
 	}
 
 	/** The same as {@link #accepts}, but quick: it may be a second late. */
-	boolean seemsToAccept(ItemVariant item, Direction side, Storage<ItemVariant> container, long clock) {
+	boolean seemsToAccept(ItemVariant item, RailPort port, long clock) {
 		return true;
 	}
 

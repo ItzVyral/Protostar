@@ -77,7 +77,7 @@ final class RailPort {
 		if (rail instanceof SorterBlockEntity) {
 			return 0;
 		}
-		BlockEntity blockEntity = cache.getBlockEntity();
+		BlockEntity blockEntity = Cluster.isPresent(level, pos) ? cache.getBlockEntity() : null;
 		return blockEntity instanceof MachineBlockEntity || blockEntity instanceof AbstractFurnaceBlockEntity || blockEntity instanceof BrewingStandBlockEntity ? 1 : 2;
 	}
 

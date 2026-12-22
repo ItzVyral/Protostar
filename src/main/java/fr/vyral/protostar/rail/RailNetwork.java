@@ -238,9 +238,13 @@ public final class RailNetwork extends Cluster {
 			RailPort port = deliveries.get((start + index) % size);
 			workLeft--;
 			searches++;
+			// The cheapest questions first: most ports are no better than the one already found, or belong to a sorter that wants something else.
+			int rank = port.rank();
+			if (rank >= bestRank || !port.rail.seemsToAccept(item, port, clock) || port.leadsInto(origin)) {
+				continue;
+			}
 			Storage<ItemVariant> storage = port.storage();
-			int rank = storage == null ? bestRank : port.rank();
-			if (rank >= bestRank || port.leadsInto(origin) || !port.rail.seemsToAccept(item, port.side, storage, clock)) {
+			if (storage == null) {
 				continue;
 			}
 			workLeft -= TRY_COST;

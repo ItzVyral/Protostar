@@ -118,10 +118,14 @@ public final class SorterBlockEntity extends RailBlockEntity implements MenuProv
 
 	/** From memory, for the choice between many chests. {@link #accepts} has the last word when a parcel arrives. */
 	@Override
-	boolean seemsToAccept(ItemVariant variant, Direction side, Storage<ItemVariant> container, long clock) {
-		Taste taste = tastes[side.ordinal()];
+	boolean seemsToAccept(ItemVariant variant, RailPort port, long clock) {
+		Taste taste = tastes[port.side.ordinal()];
 		if (taste == null || clock >= taste.until) {
-			tastes[side.ordinal()] = taste = listenTo(container, clock + MEMORY);
+			Storage<ItemVariant> container = port.storage();
+			if (container == null) {
+				return false;
+			}
+			tastes[port.side.ordinal()] = taste = listenTo(container, clock + MEMORY);
 		}
 		return taste.includes(variant.getItem());
 	}

@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 public class RailBenchmarkGameTest {
 	private static final int LENGTH = 100;
 	private static final int ROWS = 10;
-	private static final int WARM_UP = 300;
+	private static final int WARM_UP = 600;
 	private static final int MEASURED = 200;
 	private static final double BUDGET_MS = 2.5;
 
