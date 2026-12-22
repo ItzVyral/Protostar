@@ -57,7 +57,7 @@ public class ChunkEdgeGameTest {
 		}
 	}
 
-	@GameTest(maxTicks = 400)
+	@GameTest(maxTicks = 600)
 	public void cablesLeaveSleepingChunksAlone(GameTestHelper helper) {
 		Row row = Row.create(helper, 0);
 		row.place(2, ModBlocks.FIREBOX_GENERATOR);
@@ -87,16 +87,15 @@ public class ChunkEdgeGameTest {
 			row.far(false);
 			row.near(false);
 		});
-		helper.runAfterDelay(220, () -> {
-			helper.assertTrue(generator.isRemoved(), "both chunks should be gone");
+		// How long the game takes to let them go depends on how busy it is.
+		helper.startSequence().thenIdle(85).thenWaitUntil(() -> helper.assertTrue(generator.isRemoved(), "both chunks should be gone")).thenExecute(() -> {
 			row.near(true);
 			row.far(true);
 			helper.assertTrue(row.machine(2) != generator, "the machines should have been read again");
 			helper.assertValueEqual(90_000L, row.machine(2).energy().amount() + row.machine(-3).energy().amount(), "total energy once read again");
 			row.far(false);
 			row.near(false);
-			helper.succeed();
-		});
+		}).thenSucceed();
 	}
 
 	/** The chunk at the end of the line falls asleep while a parcel is on its way: it waits, then goes on. */

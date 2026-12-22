@@ -27,6 +27,7 @@
 			"fr.vyral.protostar.gadget.GloveGameTest",
 			"fr.vyral.protostar.test.PlasmaGameTest",
 			"fr.vyral.protostar.gadget.LanceGameTest",
+			"fr.vyral.protostar.test.ChamberReviewGameTest",
 			"fr.vyral.protostar.cable.RailBenchmarkGameTest",
 			"fr.vyral.protostar.rail.RailSearchGameTest"
 		],
