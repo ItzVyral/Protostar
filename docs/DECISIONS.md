@@ -51,7 +51,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ### Accidents
 
-- **La même formule que la phase 5** (`StarFury`). La plus grosse géante creuse jusqu'à 39 blocs de l'ancre, après une implosion, puis douze gouttes pleuvent dans le trou.
+- **La même formule que la phase 5** (`StarFury`). La plus grosse géante creuse environ 35 blocs autour de l'ancre et 22 de profondeur, après une implosion, puis douze gouttes pleuvent dans le trou.
 - **Le pulsar creuse un petit cratère et trois tranchées**, avec des faisceaux que plus rien ne tient. La zone peinte au sol en a exactement la forme.
 
 ### Rendu
@@ -62,6 +62,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Pièges rencontrés
 
 - Le jeu dessine l'icône d'un casque sur la tête de son porteur, même avec un rendu maison : il faut refuser dans `shouldRenderDefaultHeadItem`.
+- Un cube lumineux qui tourne s'assombrit par moments : le jeu ombre aussi ce qui brille, d'après la normale. `glowingBox` écrit donc toujours une normale vers le haut.
 - Un joueur de test n'a pas de connexion qui tourne : ses attributs ne suivent son armure que si le test appelle `doTick`.
 
 ## Phase 5 : Allumage (22/12/2026)

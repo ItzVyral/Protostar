@@ -11,6 +11,7 @@ import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarTint;
 import fr.vyral.protostar.star.StarView;
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -103,6 +104,20 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 				int found = Math.round(Float.parseFloat(colours.group(channel + 1)) * 255);
 				if (Math.abs(found - (wanted >> 16 - channel * 8 & 0xFF)) > 1) {
 					throw new AssertionError("the colour " + step + " of the shader is not the one of HeatColor");
+				}
+			}
+		}
+		// Then the blues of the giant, and the violets of the pulsar.
+		for (int kind = StarTint.GIANT; kind <= StarTint.PULSAR; kind++) {
+			for (int wanted : StarTint.ramp(kind)) {
+				if (!colours.find()) {
+					throw new AssertionError("a colour of the ramp " + kind + " is missing in the shader");
+				}
+				for (int channel = 0; channel < 3; channel++) {
+					int found = Math.round(Float.parseFloat(colours.group(channel + 1)) * 255);
+					if (Math.abs(found - (wanted >> 16 - channel * 8 & 0xFF)) > 1) {
+						throw new AssertionError("a colour of the ramp " + kind + " is not the one of StarTint");
+					}
 				}
 			}
 		}

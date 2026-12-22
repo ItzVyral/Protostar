@@ -107,12 +107,12 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 	/** The same box made of light: all its faces are lit like the top one, because light has no dark side. */
 	static void glowingBox(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x1, float y1, float z1, float x2, float y2, float z2, int color) {
 		int light = LightCoordsUtil.FULL_BRIGHT;
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x2, y2, z1, x1, y2, z1, x1, y1, z1, x2, y1, z1, 16 - x2, 16 - y2, 16 - x1, 16 - y1);
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y2, z2, x2, y2, z2, x2, y1, z2, x1, y1, z2, x1, 16 - y2, x2, 16 - y1);
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y2, z1, x1, y2, z2, x1, y1, z2, x1, y1, z1, z1, 16 - y2, z2, 16 - y1);
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x2, y2, z2, x2, y2, z1, x2, y1, z1, x2, y1, z2, 16 - z2, 16 - y2, 16 - z1, 16 - y1);
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, x1, z1, x2, z2);
-		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, x1, 16 - z2, x2, 16 - z1);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x2, y2, z1, x1, y2, z1, x1, y1, z1, x2, y1, z1, 16 - x2, 16 - y2, 16 - x1, 16 - y1);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x1, y2, z2, x2, y2, z2, x2, y1, z2, x1, y1, z2, x1, 16 - y2, x2, 16 - y1);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x1, y2, z1, x1, y2, z2, x1, y1, z2, x1, y1, z1, z1, 16 - y2, z2, 16 - y1);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x2, y2, z2, x2, y2, z1, x2, y1, z1, x2, y1, z2, 16 - z2, 16 - y2, 16 - z1, 16 - y1);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, x1, z1, x2, z2);
+		quad(pose, buffer, sprite, light, color, 0, 0, 0, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, x1, 16 - z2, x2, 16 - z1);
 	}
 
 	/** Four corners, given clockwise from the top left as seen from outside, and a rectangle of the texture. */
@@ -125,12 +125,17 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 		vertex(pose, buffer, sprite, light, color, nx, ny, nz, bx, by, bz, u2, v1);
 	}
 
+	/** Without a side of its own (0, 0, 0), it is lit from above however it is turned: a tumbling light would blink otherwise. */
 	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int light, int color, float nx, float ny, float nz, float x, float y, float z, float u, float v) {
 		buffer.addVertex(pose, x / 16, y / 16, z / 16)
 				.setColor(color)
 				.setUv(sprite.getU(Math.clamp(u / 16, 0F, 1F)), sprite.getV(Math.clamp(v / 16, 0F, 1F)))
 				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(light)
-				.setNormal(pose, nx, ny, nz);
+				.setLight(light);
+		if (nx == 0 && ny == 0 && nz == 0) {
+			buffer.setNormal(0, 1, 0);
+		} else {
+			buffer.setNormal(pose, nx, ny, nz);
+		}
 	}
 }
