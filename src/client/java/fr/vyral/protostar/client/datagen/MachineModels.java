@@ -15,6 +15,9 @@ import net.minecraft.resources.Identifier;
  * Moving parts are left out: the block entity renderers draw them. The "item" variants show them standing still.
  */
 final class MachineModels {
+	/** What flows in a pipe can be read at night, without lighting the steel like a lamp. */
+	private static final int PIPE_GLOW = 6;
+
 	private MachineModels() {
 	}
 
@@ -444,7 +447,14 @@ final class MachineModels {
 
 	static BoxModel pipeCore(PipeContent content) {
 		String core = content == PipeContent.NONE ? "pipe_core" : "pipe_core_" + content.getSerializedName();
-		return start(core).box(4, 4, 4, 12, 12, 12, core);
+		BoxModel model = start(core).box(4, 4, 4, 12, 12, 12, core);
+		if (content != PipeContent.NONE) {
+			// The same drawing again, a hair in front of each window: only the fluid glows, not the steel around it.
+			model.box(6, 6, 3.95, 10, 10, 12.05, box -> box.face(Direction.NORTH, core).face(Direction.SOUTH, core).glowing(PIPE_GLOW));
+			model.box(3.95, 6, 6, 12.05, 10, 10, box -> box.face(Direction.WEST, core).face(Direction.EAST, core).glowing(PIPE_GLOW));
+			model.box(6, 3.95, 6, 10, 12.05, 10, box -> box.face(Direction.UP, core).face(Direction.DOWN, core).glowing(PIPE_GLOW));
+		}
+		return model;
 	}
 
 	/** Like the arms of a cable, but wider, and with a window on the real fluid. */
@@ -465,19 +475,20 @@ final class MachineModels {
 			model.texture("flow", block("pipe_flow_" + content.getSerializedName()));
 			model.box(7, 3.95, z1, 9, 12.05, z2, box -> {
 				alongRows(box, "flow", 0, 2, z1, z2);
-				box.without(Direction.WEST, Direction.EAST).glowing(10);
+				box.without(Direction.WEST, Direction.EAST).glowing(PIPE_GLOW);
 			});
 			model.box(3.95, 7, z1, 12.05, 9, z2, box -> {
 				alongRows(box, "flow", 0, 2, z1, z2);
-				box.without(Direction.UP, Direction.DOWN).glowing(10);
+				box.without(Direction.UP, Direction.DOWN).glowing(PIPE_GLOW);
 			});
 		}
-		double ring = south ? 14.8 : 0;
-		model.box(3.6, 3.6, ring, 12.4, 12.4, ring + 1.2, "brass");
+		// Thin collars: the window is what must be seen.
+		double ring = south ? 15.5 : 0;
+		model.box(3.6, 3.6, ring, 12.4, 12.4, ring + 0.5, "brass");
 	}
 
 	static BoxModel pipeItem() {
-		BoxModel model = start("pipe_arm", "pipe_core_hydrogen").box(4, 4, 4, 12, 12, 12, "pipe_core_hydrogen");
+		BoxModel model = pipeCore(PipeContent.HYDROGEN).texture("pipe_arm", block("pipe_arm"));
 		pipeArm(model, PipeContent.HYDROGEN, false);
 		pipeArm(model, PipeContent.HYDROGEN, true);
 		return model;
