@@ -52,9 +52,12 @@ public final class ChamberPortBlockEntity extends BlockEntity {
 		return owner != null && owner.isWhole() && Cluster.isPresent(serverLevel, owner.getBlockPos()) ? owner : null;
 	}
 
-	/** Read in the world: the state that a block entity remembers is late when the port is turned while it is being placed. */
+	/**
+	 * Read in the world: the state that a block entity remembers is late when the port is turned while it is being placed.
+	 * Not once the port is gone: its chunk may be asleep, and must stay so.
+	 */
 	public Direction outward() {
-		BlockState state = level == null ? getBlockState() : level.getBlockState(worldPosition);
+		BlockState state = level == null || isRemoved() ? getBlockState() : level.getBlockState(worldPosition);
 		return (state.getBlock() instanceof ChamberPortBlock ? state : getBlockState()).getValue(ChamberPortBlock.FACING);
 	}
 
