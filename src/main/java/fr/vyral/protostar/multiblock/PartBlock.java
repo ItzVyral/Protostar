@@ -1,6 +1,7 @@
 package fr.vyral.protostar.multiblock;
 
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,11 @@ public class PartBlock extends Block {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		MultiblockCore core = CoreIndex.at(level, pos);
 		InteractionResult placed = core == null ? null : PartPlacer.place(core, level, player, hand);
-		return placed == null ? super.useItemOn(stack, state, level, pos, player, hand, hit) : placed;
+		if (placed != null) {
+			return placed;
+		}
+		// Let the wrench and the tablet work instead of opening the interface.
+		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 
 	@Override

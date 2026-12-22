@@ -213,7 +213,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(45);
 		ProtostarClientGameTest.shot(context, "p4-lance-locked");
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		boolean holes = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(-30, -58, 4)).isAir());
+		boolean holes = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(-30, -59, 4)).isAir());
 		if (!holes) {
 			throw new AssertionError("the lance should have gone through the wall");
 		}

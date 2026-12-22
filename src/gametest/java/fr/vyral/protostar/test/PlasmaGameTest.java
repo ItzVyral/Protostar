@@ -1,5 +1,6 @@
 package fr.vyral.protostar.test;
 
+import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineBlock;
@@ -8,6 +9,7 @@ import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.machine.Signal;
+import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.PartPlacer;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
@@ -15,9 +17,12 @@ import fr.vyral.protostar.plasma.ChamberPortBlock;
 import fr.vyral.protostar.plasma.HeatBalance;
 import fr.vyral.protostar.plasma.HeatBalance.Load;
 import fr.vyral.protostar.plasma.PlasmaCoreBlock;
+import fr.vyral.protostar.rail.RailBlock;
+import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModRecipes;
+import fr.vyral.protostar.remote.RemoteAccess;
 import java.util.List;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -31,12 +36,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
 /** The plasma chamber: its walls, its heat, its dangers, and everything it must never lose. */
@@ -518,5 +526,253 @@ public class PlasmaGameTest {
 			helper.assertTrue(ModRecipes.canVaporize(helper.getLevel(), new ItemStack(Items.RAW_COPPER)), "raw copper");
 			helper.succeed();
 		});
+	}
+
+	private static int remaining(ServerLevel level, BlockPos core) {
+		int parts = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(core.offset(-14, -6, -14), core.offset(14, 14, 14))) {
+			Block block = level.getBlockState(pos).getBlock();
+			parts += block == ModBlocks.CHAMBER_GLASS ? 1 : 0;
+		}
+		AABB area = new AABB(core).inflate(14);
+		for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, area)) {
+			parts += entity.getItem().is(ModBlocks.CHAMBER_GLASS.asItem()) ? entity.getItem().getCount() : 0;
+		}
+		return parts + (int) level.getEntitiesOfClass(LiftedBlockEntity.class, area).stream().filter(pane -> pane.state().is(ModBlocks.CHAMBER_GLASS)).count();
+	}
+
+	/** Far above the other tests, so that nothing but its own panes is counted. */
+	@GameTest(maxTicks = 400)
+	public void theAccidentLosesNothing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos core = helper.absolutePos(CORE).above(60);
+		for (BlockPos pos : BlockPos.betweenClosed(core.offset(-12, -2, -12), core.offset(12, -2, 12))) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		PlasmaChamberBlockEntity chamber = ChamberKit.build(level, core, ModBlocks.RADIATOR);
+		ChamberKit.fill(chamber);
+		chamber.setItem(0, new ItemStack(Items.RAW_IRON, 20));
+		chamber.setLever(4);
+		chamber.setKelvin(11_900);
+		chamber.setStrain(0.99F);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(core.getX() + 4.5, core.getY() - 1, core.getZ() + 0.5);
+		helper.assertValueEqual(remaining(level, core), 20, "panes before the accident");
+		helper.runAfterDelay(2, () -> {
+			Held before = Held.of(chamber);
+			helper.startSequence().thenWaitUntil(() -> helper.assertValueEqual(chamber.status(), MachineStatus.RECOVERING, "status")).thenExecute(() -> {
+				helper.assertFalse(chamber.isWhole(), "the lid should be open");
+				helper.assertValueEqual(chamber.missingParts(), 4, "panes that flew off");
+				helper.assertValueEqual(chamber.countItem(Items.RAW_IRON), before.items(), "raw iron");
+				helper.assertTrue(chamber.energy().amount() > before.energy() - 20 * 160, "the energy should still be there");
+				helper.assertTrue(player.getHealth() >= 14 && player.isAlive(), "the wave should not take more than three hearts, health " + player.getHealth());
+				helper.assertValueEqual(remaining(level, core), 20, "panes during the accident");
+			}).thenExecuteAfter(200, () -> {
+				helper.assertValueEqual(level.getEntitiesOfClass(LiftedBlockEntity.class, new AABB(core).inflate(20)).size(), 0, "panes still in the air");
+				helper.assertValueEqual(remaining(level, core), 20, "panes after the accident");
+				helper.assertValueEqual(chamber.kelvin(), COLD, "temperature");
+				helper.assertValueEqual(chamber.lever(), 0, "lever");
+				level.getServer().getPlayerList().remove(player);
+				for (BlockPos pos : BlockPos.betweenClosed(core.offset(-14, -4, -14), core.offset(14, 6, 14))) {
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+			}).thenSucceed();
+		});
+	}
+
+	/** At the very worst heat, from the first alarm. */
+	@GameTest(maxTicks = 1_300)
+	public void theAlarmReallyLastsOneMinute(GameTestHelper helper) {
+		PlasmaChamberBlockEntity chamber = chamber(helper, ModBlocks.MACHINE_CASING);
+		ServerPlayer player = witness(helper);
+		player.setGameMode(GameType.CREATIVE);
+		int[] alarm = {0};
+		chamber.setLever(4);
+		helper.onEachTick(() -> {
+			ChamberKit.fill(chamber);
+			if (chamber.isWhole()) {
+				chamber.setKelvin(HeatBalance.HOTTEST);
+				alarm[0]++;
+			}
+		});
+		helper.runAfterDelay(1_190, () -> {
+			helper.assertTrue(chamber.isWhole() && alarm[0] >= 1_180, "the chamber should hold for a minute, it held " + alarm[0] + " ticks");
+			chamber.purge(helper.getLevel());
+			chamber.setLever(0);
+			level(helper).getServer().getPlayerList().remove(player);
+			helper.succeed();
+		});
+	}
+
+	private static ServerLevel level(GameTestHelper helper) {
+		return helper.getLevel();
+	}
+
+	// ---- Rails and sleeping chunks
+
+	@GameTest(maxTicks = 500)
+	public void railsNoticeTheChamber(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		PlasmaChamberBlockEntity chamber = chamber(helper, ModBlocks.WATER_JACKET);
+		setFace(chamber, Direction.SOUTH, FaceMode.OUTPUT);
+		BlockPos in = portPos(helper, Direction.NORTH).north();
+		BlockPos out = portPos(helper, Direction.SOUTH).south();
+		level.setBlock(in, ModBlocks.MAGNETIC_RAIL.defaultBlockState(), Block.UPDATE_ALL);
+		level.setBlock(in.east(), Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+		level.setBlock(out, ModBlocks.MAGNETIC_RAIL.defaultBlockState(), Block.UPDATE_ALL);
+		level.setBlock(out.east(), Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+		BaseContainerBlockEntity from = (BaseContainerBlockEntity) level.getBlockEntity(in.east());
+		BaseContainerBlockEntity to = (BaseContainerBlockEntity) level.getBlockEntity(out.east());
+		BlockPos wall = chamber.getBlockPos().offset(1, -1, -2);
+		helper.runAfterDelay(5, () -> {
+			helper.assertValueEqual(level.getBlockState(in).getValue(RailBlock.SIDES.get(Direction.SOUTH)), RailSide.DELIVER, "rail before the chamber");
+			helper.assertValueEqual(level.getBlockState(out).getValue(RailBlock.SIDES.get(Direction.NORTH)), RailSide.TAKE, "rail after the chamber");
+			level.setBlock(wall, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			helper.assertValueEqual(level.getBlockState(in).getValue(RailBlock.SIDES.get(Direction.SOUTH)), RailSide.NONE, "rail beside an open chamber");
+			from.setItem(0, new ItemStack(Items.RAW_GOLD, 6));
+			RailBlock.tune(level, in, Direction.EAST);
+		});
+		helper.runAfterDelay(40, () -> {
+			helper.assertValueEqual(from.countItem(Items.RAW_GOLD), 6, "raw gold that has nowhere to go");
+			level.setBlock(wall, ModBlocks.MACHINE_CASING.defaultBlockState(), Block.UPDATE_ALL);
+			chamber.setKelvin(9_400);
+			chamber.setLever(4);
+			helper.succeedWhen(() -> helper.assertValueEqual(to.countItem(Items.GOLD_INGOT), 24, "ingots delivered by rail"));
+		});
+	}
+
+	/** The core is awake, and its eastern port sleeps: nothing moves, then everything goes on. */
+	@GameTest(maxTicks = 300)
+	public void waitsForItsSleepingHalf(GameTestHelper helper) {
+		ChunkEdgeGameTest.Row row = ChunkEdgeGameTest.Row.create(helper, 3);
+		PlasmaChamberBlockEntity chamber = ChamberKit.build(row.level(), row.at(-2), ModBlocks.RADIATOR);
+		ChamberKit.fill(chamber);
+		helper.runAfterDelay(5, () -> {
+			helper.assertTrue(chamber.isWhole(), "whole at first");
+			chamber.setLever(2);
+			row.far(false);
+		});
+		long[] energy = {0};
+		float[] kelvin = {0};
+		helper.runAfterDelay(40, () -> {
+			helper.assertFalse(row.level().isLoaded(row.at(0)), "the last chunk should be asleep");
+			energy[0] = chamber.energy().amount();
+			kelvin[0] = chamber.kelvin();
+		});
+		helper.runAfterDelay(70, () -> {
+			helper.assertValueEqual(chamber.energy().amount(), energy[0], "energy of a chamber that waits");
+			helper.assertValueEqual(chamber.kelvin(), kelvin[0], "temperature of a chamber that waits");
+			row.far(true);
+		});
+		helper.runAfterDelay(110, () -> {
+			helper.assertTrue(chamber.isWhole() && chamber.energy().amount() < energy[0], "it should have gone on");
+			helper.assertTrue(EnergyStorage.SIDED.find(row.level(), row.at(0).below(), Direction.EAST) != null, "the port that slept should answer again");
+			row.far(false);
+			row.near(false);
+			helper.succeed();
+		});
+	}
+
+	/** The port is awake, and the core sleeps: what enters now might come back with the next loading. */
+	@GameTest(maxTicks = 200)
+	public void aPortRefusesEverythingWhileItsCoreSleeps(GameTestHelper helper) {
+		ChunkEdgeGameTest.Row row = ChunkEdgeGameTest.Row.create(helper, 4);
+		PlasmaChamberBlockEntity chamber = ChamberKit.build(row.level(), row.at(1), ModBlocks.RADIATOR);
+		EnergyStorage[] kept = {null};
+		helper.runAfterDelay(5, () -> {
+			kept[0] = EnergyStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST);
+			helper.assertTrue(kept[0] != null && kept[0].supportsInsertion(), "the port should accept energy");
+			row.far(false);
+		});
+		helper.runAfterDelay(45, () -> {
+			helper.assertFalse(row.level().isLoaded(row.at(1)), "the core should be asleep");
+			helper.assertFalse(kept[0].supportsInsertion(), "a port without its core");
+			try (var transaction = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+				helper.assertValueEqual(kept[0].insert(100, transaction), 0L, "energy accepted");
+				transaction.commit();
+			}
+			helper.assertTrue(ItemStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST) == null, "items through a port without its core");
+			helper.assertValueEqual(chamber.energy().amount(), 0L, "energy of the core");
+			row.far(true);
+		});
+		helper.runAfterDelay(80, () -> {
+			EnergyStorage again = EnergyStorage.SIDED.find(row.level(), row.at(-1).below(), Direction.WEST);
+			helper.assertTrue(again != null && again.supportsInsertion(), "the port should work again");
+			row.far(false);
+			row.near(false);
+			helper.succeed();
+		});
+	}
+
+	// ---- From afar
+
+	@GameTest(maxTicks = 60)
+	public void theLeverMovesFromTheTabletAndForgedButtonsAreRefused(GameTestHelper helper) {
+		PlasmaChamberBlockEntity chamber = chamber(helper, ModBlocks.RADIATOR);
+		ServerPlayer player = witness(helper);
+		helper.runAfterDelay(3, () -> {
+			ItemStack tablet = new ItemStack(ModItems.LINK_TABLET);
+			player.setItemInHand(InteractionHand.MAIN_HAND, tablet);
+			// Any wall links the whole chamber, and always the same one.
+			for (BlockPos wall : List.of(portPos(helper, Direction.EAST), chamber.getBlockPos().offset(2, 1, 0))) {
+				helper.assertValueEqual(0, RemoteAccess.links(tablet).size(), "links before the click");
+				tablet.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(wall), Direction.EAST, wall, false)));
+				helper.assertValueEqual(1, RemoteAccess.links(tablet).size(), "links after a click on a wall");
+				helper.assertValueEqual(chamber.getBlockPos(), RemoteAccess.links(tablet).getFirst().place().pos(), "the linked place");
+				if (wall.getY() < chamber.getBlockPos().getY()) {
+					tablet.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(wall), Direction.EAST, wall, false)));
+				}
+			}
+			var link = RemoteAccess.links(tablet).getFirst();
+			helper.assertTrue(RemoteAccess.find(player, link) == chamber, "the tablet should find the chamber");
+			MachineMenu menu = new MachineMenu(1, player.getInventory(), chamber, link);
+			helper.assertTrue(menu.clickMenuButton(player, MachineMenu.OWN_BUTTONS + 3), "the lever should answer from afar");
+			helper.assertValueEqual(3, chamber.lever(), "lever");
+			for (int button : new int[] {-1, 14, 31, MachineMenu.OWN_BUTTONS + PlasmaChamberBlockEntity.PURGE_BUTTON + 1, 5_000, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+				helper.assertFalse(menu.clickMenuButton(player, button), "the button " + button + " does not exist");
+			}
+			helper.assertValueEqual(3, chamber.lever(), "lever after the forged buttons");
+			helper.assertFalse(menu.getSlot(0).mayPickup(player), "items stay out of reach");
+			level(helper).getServer().getPlayerList().remove(player);
+			helper.succeed();
+		});
+	}
+
+	/** Twenty busy chambers, ticked by hand. */
+	@GameTest(maxTicks = 100)
+	public void twentyChambersAreCheap(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(CORE).above(140);
+		List<PlasmaChamberBlockEntity> chambers = new java.util.ArrayList<>();
+		for (int index = 0; index < 20; index++) {
+			PlasmaChamberBlockEntity chamber = ChamberKit.build(level, corner.offset(index % 5 * 6, 0, index / 5 * 6), ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE);
+			chamber.setLever(4);
+			chamber.setKelvin(9_000);
+			chambers.add(chamber);
+		}
+		long time = 0;
+		for (int tick = 0; tick < 400; tick++) {
+			for (PlasmaChamberBlockEntity chamber : chambers) {
+				ChamberKit.fill(chamber);
+				for (int lane = 0; lane < 4; lane++) {
+					chamber.setItem(lane, new ItemStack(Items.RAW_IRON, 64));
+					chamber.setItem(lane + 4, ItemStack.EMPTY);
+				}
+			}
+			long begin = System.nanoTime();
+			chambers.forEach(chamber -> chamber.serverTick(level));
+			time += tick >= 200 ? System.nanoTime() - begin : 0;
+		}
+		double perTick = time / 1e6 / 200;
+		fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: {} busy plasma chambers {} ms per tick", chambers.size(), String.format("%.3f", perTick));
+		for (PlasmaChamberBlockEntity chamber : chambers) {
+			helper.assertTrue(chamber.isWhole() && chamber.kelvin() > 7_000, "every chamber should be at work");
+			for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
+				level.setBlock(chamber.getBlockPos().offset(cell.offset()), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+		}
+		helper.assertTrue(perTick < 1.5, "twenty chambers took " + perTick + " ms");
+		helper.succeed();
 	}
 }

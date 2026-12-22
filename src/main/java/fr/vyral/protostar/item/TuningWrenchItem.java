@@ -3,6 +3,7 @@ package fr.vyral.protostar.item;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineBlock;
+import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.progress.ModCriteria;
@@ -40,7 +41,8 @@ public final class TuningWrenchItem extends Item {
 		if (level.getBlockEntity(context.getClickedPos()) instanceof RailBlockEntity rail) {
 			return tuneRail(context, rail);
 		}
-		if (!(level.getBlockEntity(context.getClickedPos()) instanceof MachineBlockEntity machine)) {
+		MachineBlockEntity machine = MachineAccess.at(level, context.getClickedPos());
+		if (machine == null) {
 			return InteractionResult.PASS;
 		}
 		if (!(context.getPlayer() instanceof ServerPlayer player)) {

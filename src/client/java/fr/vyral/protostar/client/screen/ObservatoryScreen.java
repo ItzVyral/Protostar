@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.ProtostarClient;
 import fr.vyral.protostar.client.screen.Constellation.Star;
+import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.Arrays;
 import java.util.List;
@@ -46,6 +47,8 @@ public final class ObservatoryScreen extends Screen {
 	private @Nullable Star selected;
 	private int left;
 	private int top;
+	/** Where the plan of a multiblock starts in the page of a star. */
+	private int blueprintTop;
 
 	private enum State {
 		LIT, NEXT, FAR
@@ -283,7 +286,26 @@ public final class ObservatoryScreen extends Screen {
 		y = paragraph(graphics, complete && star.goal() ? Component.translatable("screen.protostar.observatory.complete." + constellation.name()) : star.description(), x, y, Theme.TEXT) + 4;
 		if (star.recipe() != null) {
 			drawRecipe(graphics, star.recipe(), x, Math.max(y, top + HEIGHT - 8 - star.recipe().rows().size() * 17));
+		} else if (star.blueprint() != null) {
+			drawBlueprint(graphics, star.blueprint(), y);
 		}
+	}
+
+	/** The plan turns by itself. A click opens it for real. */
+	private void drawBlueprint(GuiGraphicsExtractor graphics, Blueprint blueprint, int y) {
+		blueprintTop = Math.max(y, top + HEIGHT - 8 - DETAIL_WIDTH);
+		int height = top + HEIGHT - 8 - blueprintTop;
+		boolean hovered = overBlueprint(graphics.mouseX(), graphics.mouseY());
+		Theme.draw(graphics, Theme.WELL, left + DETAIL_X, blueprintTop, DETAIL_WIDTH, height);
+		BlueprintPicture.draw(graphics, blueprint, 35 + Util.getMillis() / 60F % 360, 28, BlueprintPicture.ALL_LAYERS, left + DETAIL_X + 2, blueprintTop + 2, DETAIL_WIDTH - 4, height - 4);
+		if (hovered) {
+			graphics.outline(left + DETAIL_X, blueprintTop, DETAIL_WIDTH, height, 0xFFFFF7DC);
+			graphics.setTooltipForNextFrame(Component.translatable("screen.protostar.observatory.blueprint"), graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	private boolean overBlueprint(double mouseX, double mouseY) {
+		return selected != null && selected.recipe() == null && selected.blueprint() != null && mouseX >= left + DETAIL_X && mouseX < left + DETAIL_X + DETAIL_WIDTH && mouseY >= blueprintTop && mouseY < top + HEIGHT - 8;
 	}
 
 	private String goalTitle(int tier) {
@@ -343,6 +365,10 @@ public final class ObservatoryScreen extends Screen {
 				turnTo(tier() + 1);
 				return true;
 			}
+		}
+		if (overBlueprint(event.x(), event.y())) {
+			minecraft.gui.setScreen(new BlueprintScreen(this, selected.blueprint()));
+			return true;
 		}
 		Star star = starAt(event.x(), event.y());
 		if (star != null) {

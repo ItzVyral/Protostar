@@ -1,6 +1,6 @@
 package fr.vyral.protostar.rail;
 
-import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.network.Cluster;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -69,7 +69,7 @@ final class RailPort {
 	/** Machines and hoppers push by themselves. Chests must be emptied. */
 	boolean pushesByItself() {
 		BlockState state = level.getBlockState(pos);
-		return state.getBlock() instanceof HopperBlock || state.getBlock() instanceof DropperBlock || cache.getBlockEntity() instanceof MachineBlockEntity;
+		return state.getBlock() instanceof HopperBlock || state.getBlock() instanceof DropperBlock || MachineAccess.through(cache.getBlockEntity(), side.getOpposite()) != null;
 	}
 
 	/** A sorter that recognises the items comes first, then the machines, and the chests get what is left. */
@@ -78,7 +78,7 @@ final class RailPort {
 			return 0;
 		}
 		BlockEntity blockEntity = Cluster.isPresent(level, pos) ? cache.getBlockEntity() : null;
-		return blockEntity instanceof MachineBlockEntity || blockEntity instanceof AbstractFurnaceBlockEntity || blockEntity instanceof BrewingStandBlockEntity ? 1 : 2;
+		return MachineAccess.through(blockEntity, side.getOpposite()) != null || blockEntity instanceof AbstractFurnaceBlockEntity || blockEntity instanceof BrewingStandBlockEntity ? 1 : 2;
 	}
 
 	/** How many of these items would still fit, once everything on its way has arrived. */

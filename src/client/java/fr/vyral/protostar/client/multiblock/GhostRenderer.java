@@ -43,7 +43,9 @@ public final class GhostRenderer {
 	private static final int MOST_MODELS = 64;
 	/** How long each choice of a socket is shown. */
 	private static final int CHOICE_TICKS = 30;
-	private static final int GHOST = 0xBFE9FF;
+	/** A ghost closer than this would hide everything else. */
+	private static final double IN_THE_FACE = 1.6;
+	private static final int GHOST = 0x9FDCFF;
 	private static final int OUTLINE = 0x9D86FF;
 	private static final int WRONG = 0xFF4B3A;
 
@@ -136,6 +138,9 @@ public final class GhostRenderer {
 			List<Ghost> models = List.copyOf(MODELS);
 			collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS), (matrix, buffer) -> {
 				for (Ghost ghost : models) {
+					if (camera.closerThan(Vec3.atCenterOf(ghost.pos), IN_THE_FACE)) {
+						continue;
+					}
 					PoseStack.Pose place = matrix.copy();
 					place.translate((float) (ghost.pos.getX() - camera.x), (float) (ghost.pos.getY() - camera.y), (float) (ghost.pos.getZ() - camera.z));
 					model(place, buffer, PartLook.of(ghost.cell, clock / CHOICE_TICKS), color);

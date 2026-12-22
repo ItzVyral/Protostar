@@ -91,6 +91,24 @@ public final class LiftedBlockEntity extends Entity {
 		return entity;
 	}
 
+	/** Throws a block of the world in the air, with nobody behind it. Returns whether it left: otherwise it has not moved. */
+	public static boolean launch(ServerLevel level, BlockPos pos, Vec3 speed) {
+		BlockState state = level.getBlockState(pos);
+		if (state.hasBlockEntity()) {
+			return false;
+		}
+		LiftedBlockEntity entity = new LiftedBlockEntity(ModEntities.LIFTED_BLOCK, level);
+		entity.entityData.set(STATE, state);
+		entity.home = GlobalPos.of(level.dimension(), pos.immutable());
+		entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		entity.setDeltaMovement(speed);
+		if (!level.addFreshEntity(entity)) {
+			return false;
+		}
+		level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+		return true;
+	}
+
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(STATE, Blocks.STONE.defaultBlockState());

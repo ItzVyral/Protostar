@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -151,7 +152,7 @@ public final class LanceClient {
 		if (player == client.player && client.options.getCameraType().isFirstPerson()) {
 			// The hand is always drawn at the same place on the screen, whatever the field of view.
 			double spread = Math.tan(Math.toRadians(client.options.fov().get()) / 2);
-			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.5 * spread)).add(player.getUpVector(partialTick).scale(-0.34 * spread));
+			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.7 * spread)).add(player.getUpVector(partialTick).scale(-0.45 * spread));
 		}
 		return player.getEyePosition(partialTick).add(look.scale(1.2)).add(aside.scale(0.3)).add(0, -0.25, 0);
 	}
@@ -173,22 +174,68 @@ public final class LanceClient {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		TextureAtlasSprite band = Shapes3D.sprite("plasma_beam");
 		TextureAtlasSprite thread = Shapes3D.sprite("magnet_beam");
-		TextureAtlasSprite glow = Shapes3D.sprite("plasma_veil");
 		for (Beam beam : List.copyOf(BEAMS)) {
 			float heat = 0.45F + 0.55F * beam.heat;
 			float throb = 1 + 0.12F * Mth.sin(beam.time * 1.9F) + 0.3F * beam.heat;
+			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
+				halo(pose, buffer, beam, camera, 0.34F * throb, ARGB.color(0.42F, HeatColor.of(0.4F + 0.2F * beam.heat)));
+				if (beam.hits) {
+					scorch(pose, buffer, beam, camera, 0.75F * throb, HeatColor.of(0.42F + 0.2F * beam.heat));
+				}
+			});
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Shapes3D.glow(), (pose, buffer) -> {
-				line(pose, buffer, band, beam, camera, 0.15F * throb, ARGB.color(0.5F, HeatColor.of(heat - 0.12F)));
-				line(pose, buffer, band, beam, camera, 0.075F * throb, ARGB.color(0.9F, HeatColor.of(heat + 0.15F)));
-				line(pose, buffer, thread, beam, camera, 0.045F * throb, 0xFFFFFFFF);
+				line(pose, buffer, band, beam, camera, 0.1F * throb, ARGB.color(0.95F, HeatColor.of(heat)));
+				line(pose, buffer, thread, beam, camera, 0.06F * throb, ARGB.opaque(HeatColor.of(heat + 0.35F)));
 				for (int spiral = 0; spiral < SPIRALS; spiral++) {
-					spiral(pose, buffer, thread, beam, camera, spiral * Mth.PI, ARGB.color(0.9F, HeatColor.of(heat + 0.25F)));
+					spiral(pose, buffer, thread, beam, camera, spiral * Mth.PI, ARGB.color(0.95F, HeatColor.of(heat + 0.1F)));
 				}
 				if (beam.hits) {
-					impact(pose, buffer, thread, glow, beam, camera, heat);
+					impact(pose, buffer, thread, beam, camera, heat);
 				}
 			});
 		}
+	}
+
+	/** The air that glows around the beam: light added to what is behind, fading to nothing on both sides. */
+	private static void halo(PoseStack.Pose pose, VertexConsumer buffer, Beam beam, Vec3 camera, float halfWidth, int color) {
+		Vec3 path = beam.to.subtract(beam.from);
+		int pieces = Math.max(1, (int) path.length());
+		int gone = ARGB.color(0, color);
+		for (int piece = 0; piece < pieces; piece++) {
+			Vec3 from = beam.from.add(path.scale((double) piece / pieces));
+			Vec3 to = beam.from.add(path.scale((double) (piece + 1) / pieces));
+			Vec3 fromSide = side(camera, from, path, halfWidth * swell(piece, pieces));
+			Vec3 toSide = side(camera, to, path, halfWidth * swell(piece + 1, pieces));
+			for (int half = -1; half <= 1; half += 2) {
+				glow(pose, buffer, from.subtract(camera), color);
+				glow(pose, buffer, from.add(fromSide.scale(half)).subtract(camera), gone);
+				glow(pose, buffer, to.add(toSide.scale(half)).subtract(camera), gone);
+				glow(pose, buffer, to.subtract(camera), color);
+			}
+		}
+	}
+
+	/** The surface that heats up around the impact. In the air or on a creature, a ball of light facing the camera. */
+	private static void scorch(PoseStack.Pose pose, VertexConsumer buffer, Beam beam, Vec3 camera, float radius, int color) {
+		Vec3 normal = beam.face == null ? camera.subtract(beam.to).normalize() : beam.face.getUnitVec3();
+		Vec3 along = Math.abs(normal.y) > 0.7 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+		Vec3 across = normal.cross(along).normalize();
+		along = across.cross(normal);
+		Vec3 center = beam.to.add(normal.scale(0.015)).subtract(camera);
+		int hot = ARGB.color(0.85F, color);
+		int gone = ARGB.color(0, color);
+		int parts = 12;
+		for (int part = 0; part < parts; part += 2) {
+			glow(pose, buffer, center, hot);
+			for (int step = 0; step < 3; step++) {
+				double angle = Math.PI * 2 * (part + step) / parts;
+				glow(pose, buffer, center.add(along.scale(Math.cos(angle) * radius)).add(across.scale(Math.sin(angle) * radius)), gone);
+			}
+		}
+	}
+
+	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Vec3 point, int color) {
+		buffer.addVertex(pose, (float) point.x, (float) point.y, (float) point.z).setColor(color);
 	}
 
 	/** A straight band that always faces the camera, narrow at the muzzle. */
@@ -225,14 +272,15 @@ public final class LanceClient {
 			double radius = 0.11 * Math.min(1, 4 * t) * (1 + 0.5 * beam.heat);
 			Vec3 point = beam.from.add(path.scale(t)).add(first.scale(Math.cos(angle) * radius)).add(second.scale(Math.sin(angle) * radius));
 			if (before != null) {
-				Shapes3D.ribbon(pose, buffer, sprite, before.subtract(camera), side(camera, before, path, 0.022F), point.subtract(camera), side(camera, point, path, 0.022F), color);
+				Vec3 piece = point.subtract(before);
+				Shapes3D.ribbon(pose, buffer, sprite, before.subtract(camera), side(camera, before, piece, 0.024F), point.subtract(camera), side(camera, point, piece, 0.024F), color);
 			}
 			before = point;
 		}
 	}
 
-	/** A star of light where the beam ends, and on a block, a patch that glows. */
-	private static void impact(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite thread, TextureAtlasSprite glow, Beam beam, Vec3 camera, float heat) {
+	/** A star of light where the beam ends. */
+	private static void impact(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite thread, Beam beam, Vec3 camera, float heat) {
 		Vec3 center = beam.to.add(beam.from.subtract(beam.to).normalize().scale(0.03));
 		Vec3 view = camera.subtract(center).normalize();
 		Vec3 right = view.cross(new Vec3(0, 1, 0));
@@ -246,18 +294,6 @@ public final class LanceClient {
 			Vec3 tip = center.add(right.scale(Math.cos(angle) * length)).add(above.scale(Math.sin(angle) * length));
 			Vec3 along = tip.subtract(center);
 			Shapes3D.ribbon(pose, buffer, thread, center.subtract(camera), side(camera, center, along, 0.06F), tip.subtract(camera), side(camera, tip, along, 0.005F), color);
-		}
-		if (beam.face != null) {
-			Vec3 normal = beam.face.getUnitVec3();
-			Vec3 along = Math.abs(normal.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-			Vec3 across = normal.cross(along);
-			Vec3 flat = beam.to.add(normal.scale(0.012)).subtract(camera);
-			for (int layer = 0; layer < 2; layer++) {
-				double size = layer == 0 ? 0.34 + 0.12 * beam.heat : 0.17 + 0.06 * beam.heat;
-				int tint = layer == 0 ? ARGB.color(0.75F, HeatColor.of(heat - 0.2F)) : ARGB.color(1F, HeatColor.of(heat + 0.2F));
-				Shapes3D.ribbon(pose, buffer, layer == 0 ? glow : thread, flat.subtract(along.scale(size)), across.scale(size), flat.add(along.scale(size)), across.scale(size), tint);
-				flat = flat.add(normal.scale(0.004));
-			}
 		}
 	}
 

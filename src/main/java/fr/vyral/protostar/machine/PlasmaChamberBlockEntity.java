@@ -534,6 +534,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		// It was not a rescue.
 		wasAlarmed = false;
 		PlasmaAccident.burst(level, worldPosition);
+		reportNow(level, MachineStatus.RECOVERING, seconds(recovery));
 		celebrate(level, "chamber_burst");
 	}
 

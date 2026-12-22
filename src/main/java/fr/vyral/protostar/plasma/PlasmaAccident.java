@@ -1,12 +1,18 @@
 package fr.vyral.protostar.plasma;
 
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModDamageTypes;
 import fr.vyral.protostar.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,7 +74,19 @@ public final class PlasmaAccident {
 		}
 	}
 
+	/** Some panes of the lid pop off like corks. They fall outside, as blocks. */
 	private static void throwPanes(ServerLevel level, BlockPos core) {
+		List<BlockPos> panes = new ArrayList<>();
+		for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
+			if (cell.part() == ChamberBlueprint.GLASS && cell.offset().getY() == ChamberBlueprint.PLAN.top() && level.getBlockState(core.offset(cell.offset())).is(ModBlocks.CHAMBER_GLASS)) {
+				panes.add(cell.offset());
+			}
+		}
+		Util.shuffle(panes, level.getRandom());
+		for (BlockPos pane : panes.subList(0, Math.min(FLYING_PANES, panes.size()))) {
+			Vec3 away = new Vec3(pane.getX(), 0, pane.getZ()).normalize().scale(0.16 + level.getRandom().nextDouble() * 0.06);
+			LiftedBlockEntity.launch(level, core.offset(pane), new Vec3(away.x, 1.07 + level.getRandom().nextDouble() * 0.15, away.z));
+		}
 	}
 
 	/** A tall column of steam above the chamber. */

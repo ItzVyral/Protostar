@@ -40,6 +40,9 @@ final class ModObservatoryProvider implements DataProvider {
 			if (star.recipe() != null) {
 				json.add("recipe", recipe(Crafting.SHAPED.get(star.recipe())));
 			}
+			if (Stars.BLUEPRINTS.containsKey(star.path())) {
+				json.addProperty("blueprint", Stars.BLUEPRINTS.get(star.path()));
+			}
 			stars.add(json);
 		}
 		JsonObject root = new JsonObject();

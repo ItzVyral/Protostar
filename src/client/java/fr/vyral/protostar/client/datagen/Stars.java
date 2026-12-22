@@ -104,6 +104,9 @@ final class Stars {
 		return List.of(spark, PRESSURE, MAGNETISM, PLASMA);
 	}
 
+	/** The stars whose page shows the plan of a multiblock, and its name. */
+	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber");
+
 	private Stars() {
 	}
 

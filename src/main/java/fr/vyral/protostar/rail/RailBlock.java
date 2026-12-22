@@ -2,6 +2,7 @@ package fr.vyral.protostar.rail;
 
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineBlock;
+import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.machine.SlotSpec;
@@ -134,7 +135,8 @@ public class RailBlock extends Block implements EntityBlock {
 			return setting(level, neighbourPos, side.getOpposite()) == RailBlockEntity.Setting.CLOSED ? RailSide.NONE : RailSide.LINK;
 		}
 		BlockEntity blockEntity = level.getBlockEntity(neighbourPos);
-		if (blockEntity instanceof MachineBlockEntity machine) {
+		MachineBlockEntity machine = MachineAccess.through(blockEntity, side.getOpposite());
+		if (machine != null) {
 			return besideMachine(machine, side.getOpposite());
 		}
 		Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, neighbourPos, neighbour, blockEntity, side.getOpposite());
@@ -222,7 +224,8 @@ public class RailBlock extends Block implements EntityBlock {
 		}
 		BlockPos neighbourPos = pos.relative(side);
 		BlockState neighbour = level.getBlockState(neighbourPos);
-		if (level.getBlockEntity(neighbourPos) instanceof MachineBlockEntity machine) {
+		MachineBlockEntity machine = MachineAccess.through(level.getBlockEntity(neighbourPos), side.getOpposite());
+		if (machine != null) {
 			// The rail hides this side of the machine: turn the setting of the machine itself.
 			RelativeSide face = RelativeSide.of(machine.getBlockState().getValue(MachineBlock.FACING), side.getOpposite());
 			machine.setFaces(machine.faces().with(face, machine.kind().nextMode(machine.faces().get(face), false)));

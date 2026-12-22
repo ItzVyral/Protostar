@@ -227,6 +227,14 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		}
 	}
 
+	/** For what players must see at the very moment it happens, without the usual delay of the lamp. */
+	protected final void reportNow(ServerLevel level, MachineStatus newStatus, int value) {
+		candidateStatus = newStatus;
+		candidateAge = STATUS_DELAY;
+		report(newStatus, value);
+		syncVisual(level);
+	}
+
 	private void ejectItems(ServerLevel level) {
 		for (Direction side : Direction.values()) {
 			BlockPos wall = facePos(side);
