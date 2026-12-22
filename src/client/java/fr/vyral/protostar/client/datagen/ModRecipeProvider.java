@@ -84,6 +84,7 @@ final class ModRecipeProvider extends FabricRecipeProvider {
 				vaporize("quartz", Ingredient.of(items.getOrThrow(ConventionalItemTags.QUARTZ_ORES)), Items.QUARTZ, 4, 160, 7_000);
 				vaporize("plasma_ampoule", Ingredient.of(ModItems.EMPTY_AMPOULE), ModItems.PLASMA_AMPOULE, 1, 400, 8_500);
 				vaporize("netherite_scrap", Ingredient.of(Items.ANCIENT_DEBRIS), Items.NETHERITE_SCRAP, 2, 640, 9_000);
+				Forging.WORKS.forEach((name, work) -> output.accept(ResourceKey.create(Registries.RECIPE, Protostar.id("forging/" + name)), work.recipe(items), null));
 				mill("cobblestone", Ingredient.of(Items.STONE), Items.COBBLESTONE, 1, 60);
 				mill("gravel", Ingredient.of(Items.COBBLESTONE), Items.GRAVEL, 1, 60);
 				mill("sand", Ingredient.of(Items.GRAVEL), Items.SAND, 1, 60);

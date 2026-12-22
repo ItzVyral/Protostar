@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.machine.UpgradeType;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.star.StarSeed;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,10 @@ final class Crafting {
 			entry('V', null, ModBlocks.CHAMBER_GLASS),
 			entry('a', null, ModItems.PLASMA_AMPOULE),
 			entry('C', null, ModBlocks.ENERGY_CABLE),
-			entry('X', null, Items.END_CRYSTAL));
+			entry('X', null, Items.END_CRYSTAL),
+			entry('B', null, Items.DRAGON_BREATH),
+			entry('e', null, Items.ECHO_SHARD),
+			entry('n', ConventionalItemTags.NETHERITE_INGOTS, Items.NETHERITE_INGOT));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
 
@@ -92,6 +96,9 @@ final class Crafting {
 		shaped("pylon_head", ModBlocks.PYLON_HEAD, 1, "VDV", "mMm", "AoA");
 		shaped("star_anchor", ModBlocks.STAR_ANCHOR, 1, "aXa", "SMS", "mom");
 		shaped("star_lens", ModBlocks.STAR_LENS, 2, "VAV", "dmd", "iMi");
+		shaped("star_forge", ModBlocks.STAR_FORGE, 1, "mVm", "DSD", "MoM");
+		shaped("giant_seed", ModItems.SEEDS.get(StarSeed.GIANT), 1, "aBa", "BXB", "aBa");
+		shaped("pulsar_seed", ModItems.SEEDS.get(StarSeed.PULSAR), 1, "mem", "ene", "mem");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

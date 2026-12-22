@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -35,6 +36,13 @@ final class ModItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 		builder(ConventionalItemTags.DUSTS).addTag(dusts("iron")).addTag(dusts("copper")).addTag(dusts("gold"));
 		builder(ModTags.METAL_DUSTS).addTag(dusts("iron")).addTag(dusts("copper")).addTag(dusts("gold"));
 		builder(ConventionalItemTags.WRENCH_TOOLS).add(key(ModItems.TUNING_WRENCH));
-		builder(ModTags.CHARGEABLE).add(key(ModItems.GRAVITY_GLOVE)).add(key(ModItems.PLASMA_LANCE));
+		builder(ModTags.CHARGEABLE).add(key(ModItems.GRAVITY_GLOVE)).add(key(ModItems.PLASMA_LANCE)).add(key(ModItems.STELLAR_CHESTPLATE)).add(key(ModItems.ORBITAL_HAMMER));
+		builder(ModTags.STELLAR).add(key(ModItems.STELLAR_HELMET)).add(key(ModItems.STELLAR_CHESTPLATE)).add(key(ModItems.STELLAR_LEGGINGS)).add(key(ModItems.STELLAR_BOOTS)).add(key(ModItems.ORBITAL_HAMMER));
+		builder(ModTags.STAR_STEEL).add(key(ModItems.STAR_STEEL));
+		builder(ConventionalItemTags.INGOTS).add(key(ModItems.STAR_STEEL));
+		builder(ItemTags.HEAD_ARMOR).add(key(ModItems.STELLAR_HELMET));
+		builder(ItemTags.CHEST_ARMOR).add(key(ModItems.STELLAR_CHESTPLATE));
+		builder(ItemTags.LEG_ARMOR).add(key(ModItems.STELLAR_LEGGINGS));
+		builder(ItemTags.FOOT_ARMOR).add(key(ModItems.STELLAR_BOOTS));
 	}
 }

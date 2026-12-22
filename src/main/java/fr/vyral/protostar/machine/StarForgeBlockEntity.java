@@ -91,11 +91,13 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	private @Nullable BlockPos anchor;
 	private StarSight.Found seen = new StarSight.Found(null, 0, false);
 	private Plan plan = Plan.no(MachineStatus.WAITING_INPUT, 0);
+	/** Where it was when it was called back: in turns, or below 0 for the part of the way up. */
+	private float left;
 	private Flight shown = Flight.NONE;
 
 	/** Only for the clients: the picture of what flies. @param since when this phase started, in the time of the game */
-	public record Flight(int phase, long since, int needed, int lapTicks, @Nullable BlockPos anchor, int turns) {
-		static final Flight NONE = new Flight(IDLE, 0, 0, 120, null, 0);
+	public record Flight(int phase, long since, int needed, int lapTicks, @Nullable BlockPos anchor, int turns, float left) {
+		static final Flight NONE = new Flight(IDLE, 0, 0, 120, null, 0, 0);
 	}
 
 	public StarForgeBlockEntity(BlockPos pos, BlockState state) {
@@ -276,6 +278,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	}
 
 	private void turnBack(ServerLevel level) {
+		left = phase == RISING ? -(float) age / TRIP : laps + (float) age / lapTicks(level);
 		enter(level, FALLING);
 		reportNow(level, MachineStatus.FORGE_BACK, 0);
 		sound(level, ModSounds.FORGE_CALL, 1.5F, 1);
@@ -568,6 +571,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			output.putInt("needed", needed);
 			output.putInt("lap_ticks", lapTicks(serverLevel));
 			output.putInt("turns", laps);
+			output.putFloat("left", left);
 			output.storeNullable("anchor", BlockPos.CODEC, anchor);
 		}
 	}
@@ -575,6 +579,6 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	@Override
 	protected void readMore(ValueInput input) {
 		shown = new Flight(input.getIntOr("phase", IDLE), input.getLongOr("since", 0), input.getIntOr("needed", 0), Math.max(1, input.getIntOr("lap_ticks", 120)),
-				input.read("anchor", BlockPos.CODEC).orElse(null), input.getIntOr("turns", 0));
+				input.read("anchor", BlockPos.CODEC).orElse(null), input.getIntOr("turns", 0), input.getFloatOr("left", 0));
 	}
 }

@@ -8,12 +8,17 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 
 /** The ground that trembles. Only the picture moves: where the player aims does not change. */
-final class StarShake {
+public final class StarShake {
 	private static final float MOST_DEGREES = 0.6F;
 	private static final double FELT = 128;
 	private static float strength;
 
 	private StarShake() {
+	}
+
+	/** One shock from something else than a star, between 0 and 1. It obeys the same option. */
+	public static void jolt(float shock) {
+		strength = Math.max(strength, Math.clamp(shock, 0F, 1F));
 	}
 
 	static void feel(ClientStar star, StarShow show, long gameTime, float partialTick, CameraRenderState camera) {

@@ -25,5 +25,6 @@ public final class MachineRenderers {
 		BlockEntityRenderers.register(registry, ModBlockEntities.RESONANCE_SORTER, SorterRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.PLASMA_CORE, PlasmaChamberRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.STAR_LENS, StarLensRenderer::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.STAR_FORGE, StarForgeRenderer::new);
 	}
 }

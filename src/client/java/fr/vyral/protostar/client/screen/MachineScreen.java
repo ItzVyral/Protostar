@@ -62,11 +62,13 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	/** Only for the plasma chamber, which has a lever and a thermometer of its own. */
 	private final @Nullable PlasmaPanel plasma;
 	private final @Nullable StarPanel star;
+	private final @Nullable ForgePanel forge;
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		plasma = menu.kind() == MachineKind.PLASMA_CHAMBER ? new PlasmaPanel(this::press) : null;
 		star = menu.kind() == MachineKind.STAR_ANCHOR ? new StarPanel(this::press) : null;
+		forge = menu.kind() == MachineKind.STAR_FORGE ? new ForgePanel(this::press) : null;
 	}
 
 	@Override
@@ -110,6 +112,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case PLASMA_CHAMBER -> plasma.draw(graphics, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_ANCHOR -> star.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_LENS -> drawLens(graphics, view);
+			case STAR_FORGE -> forge.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
 		drawStatus(graphics, view);
 		drawSides(graphics, view);
@@ -435,6 +438,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			}
 			case STAR_ANCHOR -> star.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case STAR_FORGE -> forge.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case BATTERY, FLUID_TANK, ELECTROLYZER, STAR_LENS -> {
 			}
 		}
@@ -463,6 +467,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 				return true;
 			}
 			if (star != null && star.click(event.x() - leftPos, event.y() - topPos, menu.view())) {
+				return true;
+			}
+			if (forge != null && forge.click(event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
 			if (isHovering(RESET_X, RESET_Y, 9, 9, event.x(), event.y())) {

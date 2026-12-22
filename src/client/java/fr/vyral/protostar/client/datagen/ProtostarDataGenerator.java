@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.datagen;
 
+import fr.vyral.protostar.client.render.StarTintSource;
 import fr.vyral.protostar.star.StarFoods;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -8,6 +9,7 @@ import net.minecraft.core.RegistrySetBuilder;
 public final class ProtostarDataGenerator implements DataGeneratorEntrypoint {
 	@Override
 	public void onInitializeDataGenerator(FabricDataGenerator generator) {
+		StarTintSource.register();
 		FabricDataGenerator.Pack pack = generator.createPack();
 		pack.addProvider(ModModelProvider::new);
 		pack.addProvider(ModBlockLootProvider::new);

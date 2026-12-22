@@ -128,6 +128,12 @@ final class BoxModel implements ModelInstance {
 			return this;
 		}
 
+		/** The first colour of the item is painted over these faces. */
+		Box tinted() {
+			faces.values().forEach(face -> face.addProperty("tintindex", 0));
+			return this;
+		}
+
 		/** Leaves out faces that can never be seen. */
 		Box without(Direction... directions) {
 			for (Direction direction : directions) {

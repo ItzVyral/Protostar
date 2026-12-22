@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.cable.CableBlock;
 import fr.vyral.protostar.cable.Flow;
+import fr.vyral.protostar.client.render.StarTintSource;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
@@ -19,6 +20,7 @@ import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.minecraft.client.color.item.Constant;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
@@ -29,6 +31,7 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -81,6 +84,7 @@ final class ModModelProvider extends FabricModelProvider {
 				.generate((burning, signal) -> part(generators, anchor, (burning ? "burning_" : "") + signal.getSerializedName(), StarModels.anchor(burning, signal)))));
 		generators.registerSimpleItemModel(anchor, ModelLocationUtils.getModelLocation(anchor, "_on"));
 		machine(generators, ModBlocks.STAR_LENS, StarModels::lens);
+		machine(generators, ModBlocks.STAR_FORGE, StellarModels::forge);
 	}
 
 	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
@@ -279,6 +283,16 @@ final class ModModelProvider extends FabricModelProvider {
 				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF), flat)));
 	}
 
+	/** The same, with the light in the colour of its star. */
+	private static void hammer(ItemModelGenerators generators) {
+		Item item = ModItems.ORBITAL_HAMMER;
+		Identifier relief = ModelLocationUtils.getModelLocation(item, "_in_hand");
+		generators.modelOutput.accept(relief, StellarModels.hammer());
+		Identifier flat = generators.generateLayeredItem(item, TextureMapping.getItemTexture(item), TextureMapping.getItemTexture(item, "_glow"));
+		generators.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.tintedModel(relief, StarTintSource.INSTANCE),
+				ItemModelUtils.when(List.of(ItemDisplayContext.GUI, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF), ItemModelUtils.tintedModel(flat, new Constant(-1), StarTintSource.INSTANCE))));
+	}
+
 	@Override
 	public void generateItemModels(ItemModelGenerators generators) {
 		generators.generateFlatItem(ModItems.STAR_CHART, ModelTemplates.FLAT_ITEM);
@@ -294,6 +308,18 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.IRON_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_DUST, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.GOLD_DUST, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.STAR_AMPOULE, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.STAR_STEEL, ModelTemplates.FLAT_ITEM);
+		for (Item part : ModItems.SUIT_MODULES.values()) {
+			generators.generateFlatItem(part, ModelTemplates.FLAT_ITEM);
+		}
+		for (Item seed : ModItems.SEEDS.values()) {
+			generators.generateFlatItem(seed, ModelTemplates.FLAT_ITEM);
+		}
+		for (Item piece : List.of(ModItems.STELLAR_HELMET, ModItems.STELLAR_CHESTPLATE, ModItems.STELLAR_LEGGINGS, ModItems.STELLAR_BOOTS)) {
+			generators.generateItemWithTintedOverlay(piece, "_glow", StarTintSource.INSTANCE);
+		}
+		hammer(generators);
 		for (Item module : ModItems.MODULES.values()) {
 			generators.generateFlatItem(module, ModelTemplates.FLAT_ITEM);
 		}

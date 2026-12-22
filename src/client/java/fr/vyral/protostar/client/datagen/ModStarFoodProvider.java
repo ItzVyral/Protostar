@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarFoods;
 import java.util.Optional;
@@ -65,6 +66,7 @@ final class ModStarFoodProvider extends FabricDynamicRegistryProvider {
 		creatures(context, "primed_tnt", 0, 80, -0.08, StarFood.Show.BOOM, EntityTypes.TNT);
 		creatures(context, "blaze", 0.02, 60, 0, StarFood.Show.FLARE, EntityTypes.BLAZE);
 		creatures(context, "iron_golem", 0.04, -100, -0.008, StarFood.Show.SMOTHER, EntityTypes.IRON_GOLEM);
+		creatures(context, "star_drop", 0.5, 100, 0, StarFood.Show.FLARE, ModEntities.STAR_DROP);
 	}
 
 	private static void items(BootstrapContext<StarFood> context, String name, double mass, double kelvin, double stability, StarFood.Show show, int count, Item... items) {

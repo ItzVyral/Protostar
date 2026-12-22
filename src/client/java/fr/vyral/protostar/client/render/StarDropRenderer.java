@@ -1,0 +1,90 @@
+package fr.vyral.protostar.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import fr.vyral.protostar.client.gadget.SuitClient;
+import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.StarDropEntity;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** A knot of living fire: two cubes that turn inside each other, a glow, and a tail that says where it comes from. */
+public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarDropRenderer.State> {
+	private static final float MIDDLE = 0.25F;
+
+	public static final class State extends EntityRenderState {
+		private float warmth;
+		private float time;
+		private final Vec3[] tail = new Vec3[StarDropEntity.TAIL + 1];
+		private Vec3 place = Vec3.ZERO;
+	}
+
+	public StarDropRenderer(EntityRendererProvider.Context context) {
+		super(context);
+		shadowRadius = 0;
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(StarDropEntity drop, State state, float partialTick) {
+		super.extractRenderState(drop, state, partialTick);
+		state.warmth = drop.warmth(partialTick);
+		state.time = ProtostarConfig.get().animations() ? drop.tickCount + partialTick + drop.getId() * 13 % 100 : 0;
+		state.place = new Vec3(state.x, state.y, state.z);
+		state.tail[0] = Vec3.ZERO;
+		for (int step = 0; step < StarDropEntity.TAIL; step++) {
+			Vec3 past = drop.tail()[step];
+			state.tail[step + 1] = past == null ? null : past.subtract(state.place);
+		}
+	}
+
+	/** White, golden, then red. In its last seconds, it blinks. */
+	static int color(float warmth, float time) {
+		float heat = 0.26F + 0.7F * warmth;
+		return HeatColor.of(warmth < 0.2F ? heat + 0.07F * Mth.sin(time * (1.4F - 4 * warmth)) : heat);
+	}
+
+	@Override
+	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		TextureAtlasSprite fire = Shapes3D.sprite("star_glow");
+		int color = color(state.warmth, state.time);
+		int pale = ARGB.linearLerp(0.55F * state.warmth, color, 0xFFFFFFFF);
+		float size = (0.8F + 0.2F * state.warmth) * (1 + 0.06F * Mth.sin(state.time * 0.35F));
+		pose.pushPose();
+		pose.translate(0, MIDDLE, 0);
+		for (int layer = 0; layer < 2; layer++) {
+			int shade = layer == 0 ? ARGB.color(200, color) : pale;
+			float half = (layer == 0 ? 3.1F : 2.3F) * size;
+			pose.pushPose();
+			pose.rotateDegrees(Axis.YP, state.time * (layer == 0 ? 5.1F : -7.7F));
+			pose.rotateDegrees(Axis.XP, 35 + state.time * (layer == 0 ? 3.3F : 4.9F));
+			pose.rotateDegrees(Axis.ZP, layer * 45);
+			pose.translate(-0.5F, -0.5F, -0.5F);
+			collector.submitCustomGeometry(pose, MachineRenderer.glow(), (matrix, buffer) -> MachineRenderer.glowingBox(matrix, buffer, fire, 8 - half, 8 - half, 8 - half, 8 + half, 8 + half, 8 + half, shade));
+			pose.popPose();
+		}
+		pose.popPose();
+		// Its light is drawn from the camera, so that it always faces it.
+		Vec3 seen = state.place.subtract(camera.pos).add(0, MIDDLE, 0);
+		double far = 1 + Math.max(0, seen.length() - 12) / 30;
+		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
+			StellarLight.glow(matrix, buffer, seen, (0.75 + 0.1 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.35F + 0.35F * state.warmth);
+			StellarLight.tail(matrix, buffer, state.tail.length, step -> state.tail[step] == null ? null : state.tail[step].add(seen), 0.2 * Math.sqrt(far), color, 0.7F);
+		});
+		if (SuitClient.seesThroughWalls()) {
+			collector.submitCustomGeometry(new PoseStack(), StellarPipelines.THROUGH_WALLS, (matrix, buffer) -> StellarLight.glow(matrix, buffer, seen, 0.32 * far, color, 0.6F));
+		}
+		super.submit(state, pose, collector, camera);
+	}
+}

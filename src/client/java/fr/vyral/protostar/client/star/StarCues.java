@@ -65,7 +65,7 @@ public final class StarCues {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, Protostar.id("star_flash"), StarCues::drawFlash);
 	}
 
-	static boolean flashesAllowed() {
+	public static boolean flashesAllowed() {
 		return ProtostarConfig.get().flashes() && !Minecraft.getInstance().options.hideLightningFlash().get();
 	}
 

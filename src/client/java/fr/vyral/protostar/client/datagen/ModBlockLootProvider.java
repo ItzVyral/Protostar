@@ -36,7 +36,7 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 			dropSelf(part);
 		}
 		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY,
-				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE, ModBlocks.STAR_ANCHOR, ModBlocks.STAR_LENS)) {
+				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE, ModBlocks.STAR_ANCHOR, ModBlocks.STAR_LENS, ModBlocks.STAR_FORGE)) {
 			add(machine, dropWithContent(machine));
 		}
 		add(ModBlocks.PYLON_HEAD, createSingleItemTable(ModBlocks.PYLON_HEAD).withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.PLASMA_AMPOULE))
