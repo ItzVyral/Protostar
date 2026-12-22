@@ -95,7 +95,8 @@ public final class StarRenderer {
 		}
 		if (show.radius() <= 0) {
 			if (show.halo() > 0) {
-				halo(show, star, gameTime, partialTick, seconds, middle, 2, 1, 1, simplified(), pose, collector);
+				// What is left of it closes on itself, like an ember.
+				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(0.15F, 2 - 0.11F * born), 1, 1, simplified(), pose, collector);
 			}
 			return;
 		}
