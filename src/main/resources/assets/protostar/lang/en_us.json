@@ -698,7 +698,7 @@
 	"gui.protostar.danger.hint": "If it escapes, everything is destroyed up to there, except what holds something. The heavier it is, the wider it gets.",
 	"gui.protostar.ignite.danger": "If it ever escapes, it will dig a crater, up to %s blocks from the anchor.",
 	"title.protostar.star_alarm": "It is escaping!",
-	"title.protostar.star_alarm.hint": "In the red zone, the ground will be destroyed",
+	"title.protostar.star_alarm.hint": "The red zone will be destroyed",
 	"message.protostar.star_burst": "Summary: one star less, one hole more. The pylons have landed around it.",
 	"message.protostar.star_burst.gentle": "Summary: one star less. The anchor is fine, thanks for asking.",
 	"subtitles.protostar.star.crack": "The sky tears open",

@@ -698,7 +698,7 @@
 	"gui.protostar.danger.hint": "Si elle s'échappe, tout est détruit jusque-là, sauf ce qui contient quelque chose. Plus elle est lourde, plus c'est grand.",
 	"gui.protostar.ignite.danger": "Si elle s'échappe un jour, elle creusera un cratère, jusqu'à %s blocs de l'ancre.",
 	"title.protostar.star_alarm": "Elle s'échappe !",
-	"title.protostar.star_alarm.hint": "Dans la zone rouge, le sol sera détruit",
+	"title.protostar.star_alarm.hint": "La zone rouge va être détruite",
 	"message.protostar.star_burst": "Bilan : une étoile en moins, un trou en plus. Les pylônes sont tombés autour.",
 	"message.protostar.star_burst.gentle": "Bilan : une étoile en moins. L'ancre va bien, merci de demander.",
 	"subtitles.protostar.star.crack": "Le ciel se déchire",

@@ -394,7 +394,7 @@ final class StarBlast {
 		Vec3 right = forward.cross(Math.abs(forward.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
 		Vec3 up = right.cross(forward);
 		// Smoke never puts its whole self in the player's face: it opens before them.
-		float gone = Math.max(puffs[at + 5], 0.75F * (1 - StarShow.smooth((float) middle.length(), size * 0.8F, size * 1.8F)));
+		float gone = Math.max(puffs[at + 5], 0.92F * (1 - StarShow.smooth((float) middle.length(), size, size * 3.2F)));
 		// Pixels of the same size as those of the blocks up close, and never too many.
 		float pixels = Math.clamp(Math.round(size * 5), 5, 22);
 		Vec3 fire = heart.subtract(middle).normalize();

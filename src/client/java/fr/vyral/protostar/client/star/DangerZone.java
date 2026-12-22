@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
@@ -47,9 +48,14 @@ final class DangerZone {
 		List<Cell> seen = cells;
 		float place = age % 40 / 40;
 		boolean last = star.phase() == StarPhase.COLLAPSING;
+		// It goes out with all the rest, just before the end.
+		float lit = last ? 1 - StarShow.smooth(age, Collapse.TICKS - Collapse.HELD - 8, Collapse.TICKS - Collapse.HELD) : 1;
+		if (lit <= 0) {
+			return;
+		}
 		collector.submitCustomGeometry(pose, StarPipelines.PAINT, (matrix, buffer) -> {
 			for (Cell cell : seen) {
-				paint(matrix, buffer, cell, camera, place, last, flashes);
+				paint(matrix, buffer, cell, camera, place, last, flashes, lit);
 			}
 		});
 	}
@@ -75,20 +81,20 @@ final class DangerZone {
 		return found;
 	}
 
-	private static void paint(PoseStack.Pose pose, VertexConsumer buffer, Cell cell, Vec3 camera, float place, boolean last, boolean flashes) {
+	private static void paint(PoseStack.Pose pose, VertexConsumer buffer, Cell cell, Vec3 camera, float place, boolean last, boolean flashes, float lit) {
 		float x = (float) (cell.x - camera.x);
 		float y = (float) (cell.y - camera.y) + ABOVE;
 		float z = (float) (cell.z - camera.z);
 		// A wave leaves the anchor with each call of the siren, over stripes like those of a building site.
 		float wave = flashes ? Math.max(0, 1 - Math.abs(cell.out - place) * 5) * 0.3F : 0.05F;
 		float stripe = Math.floorMod(cell.x + cell.z, 4) < 2 ? 0.17F : 0.07F;
-		int fill = ARGB.color(Math.min(0.75F, stripe + wave + (last ? 0.2F : 0)), RED);
+		int fill = ARGB.color(lit * Math.min(0.75F, stripe + wave + (last ? 0.2F : 0)), RED);
 		flat(pose, buffer, x, y, z, x + 1, z + 1, fill);
 		if (cell.sides == 0) {
 			return;
 		}
-		int bar = ARGB.color(0.92F, BRIGHT);
-		int glow = ARGB.color(0.45F, RED);
+		int bar = ARGB.color(0.92F * lit, BRIGHT);
+		int glow = ARGB.color(0.45F * lit, RED);
 		int gone = ARGB.color(0, RED);
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			if ((cell.sides >> side.get2DDataValue() & 1) == 0) {
