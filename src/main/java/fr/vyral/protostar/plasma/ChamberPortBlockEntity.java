@@ -52,8 +52,10 @@ public final class ChamberPortBlockEntity extends BlockEntity {
 		return owner != null && owner.isWhole() && Cluster.isPresent(serverLevel, owner.getBlockPos()) ? owner : null;
 	}
 
+	/** Read in the world: the state that a block entity remembers is late when the port is turned while it is being placed. */
 	public Direction outward() {
-		return getBlockState().getValue(ChamberPortBlock.FACING);
+		BlockState state = level == null ? getBlockState() : level.getBlockState(worldPosition);
+		return (state.getBlock() instanceof ChamberPortBlock ? state : getBlockState()).getValue(ChamberPortBlock.FACING);
 	}
 
 	private @Nullable PlasmaChamberBlockEntity chamberFrom(@Nullable Direction side) {
