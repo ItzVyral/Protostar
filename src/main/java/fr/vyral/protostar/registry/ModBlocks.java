@@ -79,7 +79,7 @@ public final class ModBlocks {
 	/** It resists any explosion: what it holds must never be lost with it. */
 	public static final StarAnchorBlock STAR_ANCHOR = register(ModBlockItemIds.STAR_ANCHOR, properties -> new StarAnchorBlock(MachineKind.STAR_ANCHOR, () -> ModBlockEntities.STAR_ANCHOR,
 			Shapes.or(Block.box(0, 0, 0, 16, 7, 16), Block.box(3, 7, 3, 13, 12, 13)), properties),
-			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(StarAnchorBlock.BURNING) ? 12 : state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 7 : 0), StarAnchorItem::new);
+			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(StarAnchorBlock.BURNING) ? 4 : state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 7 : 0), StarAnchorItem::new);
 	public static final Block PYLON_MAST = register(ModBlockItemIds.PYLON_MAST, PartBlock::new, metal(), MachineBlockItem::new);
 	public static final Block PYLON_HEAD = register(ModBlockItemIds.PYLON_HEAD, PylonHeadBlock::new, metal().lightLevel(PylonHeadBlock::light), MachineBlockItem::new);
 	public static final MachineBlock STAR_LENS = machine(ModBlockItemIds.STAR_LENS, MachineKind.STAR_LENS, () -> ModBlockEntities.STAR_LENS, 8,

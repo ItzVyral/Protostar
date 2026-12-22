@@ -15,6 +15,7 @@ public final class ClientStar {
 	private static final int CREEPER_DELAY = 30;
 	private static final float SMOOTHING = 0.12F;
 
+	final DangerZone zone = new DangerZone();
 	private StarView view;
 	private float mass;
 	private float kelvin;

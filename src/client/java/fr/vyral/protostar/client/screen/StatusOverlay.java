@@ -24,6 +24,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
@@ -82,25 +83,27 @@ public final class StatusOverlay {
 		int width = Math.max(96, font.width(name));
 		int x = graphics.guiWidth() / 2 - width / 2;
 		int y = graphics.guiHeight() / 2 + 14;
-		graphics.fill(x - 5, y - 4, x + width + 5, y + 34, 0xC0141A2E);
+		graphics.fill(x - 5, y - 4, x + width + 5, y + 37, 0xC0141A2E);
 		graphics.fill(x - 5, y - 4, x + width + 5, y - 3, 0xFF3B4A66);
 		graphics.text(font, name, graphics.guiWidth() / 2 - font.width(name) / 2, y, Theme.TITLE, false);
 		int left = graphics.guiWidth() / 2 - 48;
-		gauge(graphics, left, y + 12, star.mass() / 100, place -> 0xFFC9D3E0);
-		gauge(graphics, left, y + 19, star.heat(), HeatColor::of);
+		gauge(graphics, Theme.MASS_ICON, left, y + 12, star.mass() / 100, place -> 0xFFC9D3E0);
+		gauge(graphics, Theme.HEAT_ICON, left, y + 20, star.heat(), HeatColor::of);
 		boolean blink = star.stability() < 0.25F && Util.getMillis() / 300 % 2 == 0;
-		gauge(graphics, left, y + 26, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
+		gauge(graphics, Theme.STABILITY_ICON, left, y + 28, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
 	}
 
 	private interface Paint {
 		int at(float place);
 	}
 
-	private static void gauge(GuiGraphicsExtractor graphics, int x, int y, float filled, Paint paint) {
-		graphics.fill(x, y, x + 96, y + 5, 0xFF090C18);
-		int end = Math.round(94 * Math.clamp(filled, 0F, 1F));
+	private static void gauge(GuiGraphicsExtractor graphics, Identifier icon, int left, int y, float filled, Paint paint) {
+		Theme.draw(graphics, icon, left, y - 1, Theme.ICON, Theme.ICON);
+		int x = left + Theme.ICON + 3;
+		graphics.fill(x, y, x + 86, y + 5, 0xFF090C18);
+		int end = Math.round(84 * Math.clamp(filled, 0F, 1F));
 		for (int column = 0; column < end; column += 2) {
-			graphics.fill(x + 1 + column, y + 1, x + 1 + Math.min(column + 2, end), y + 4, paint.at(column / 94F));
+			graphics.fill(x + 1 + column, y + 1, x + 1 + Math.min(column + 2, end), y + 4, paint.at(column / 84F));
 		}
 	}
 

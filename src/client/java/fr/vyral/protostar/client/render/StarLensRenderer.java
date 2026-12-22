@@ -74,7 +74,7 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		eye(state, pose, collector);
-		int color = HeatColor.of(state.heat + 0.05F);
+		int color = HeatColor.of(state.heat - 0.03F);
 		// The light arrives thin, and leaves gathered.
 		if (state.star != null && inSight(camera, state.star, state.eye)) {
 			LightBeams.beam(collector, camera.pos, state.star, state.eye, 0.05F, color, 0.22F, state.time);

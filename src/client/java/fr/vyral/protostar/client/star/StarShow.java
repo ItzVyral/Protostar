@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import net.minecraft.util.Mth;
 
@@ -22,6 +23,8 @@ import net.minecraft.util.Mth;
  */
 public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark) {
 	private static final StarShow NOTHING = new StarShow(0, 0, 0, 0, 0, 0, 0, 0, 0);
+	/** How long an explosion lights the land, in ticks. */
+	private static final float LAST_LIGHT = 330;
 	/** The knot of plasma before the birth, in blocks. */
 	private static final float KNOT = 0.75F;
 
@@ -31,8 +34,17 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			case IGNITING -> igniting(age);
 			case BURNING, ALARM -> burning(star, gameTime, partialTick, age);
 			case COLLAPSING -> collapsing(star, partialTick, age);
-			case BURST -> burst(age);
+			case BURST -> burst(StarFury.of(star.view()), age);
 			case FADING -> fading(star, partialTick, age);
+		};
+	}
+
+	/** How much the red of the danger colours what is around the star, between 0 and 1. */
+	static float alert(ClientStar star, long gameTime, float partialTick) {
+		return switch (star.view().phase()) {
+			case ALARM -> star.view().asleep() ? 0 : smooth(star.age(gameTime, partialTick), 0, 30);
+			case COLLAPSING -> 1;
+			default -> 0;
 		};
 	}
 
@@ -50,7 +62,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			// One white point, that hardly dares to shine.
 			float held = 1 - (age - Ignition.SILENCE) / (Ignition.BIRTH - Ignition.SILENCE);
 			float point = 0.13F + 0.05F * Mth.sin(age * 0.9F) * held;
-			return new StarShow(age < Ignition.BIRTH ? point : 0.02F, 1, 0, 1, 0.55F, 0.2F, beams, 0, dark);
+			return new StarShow(age < Ignition.BIRTH ? point : 0.02F, 1, 0, 1, 1, 0.2F, beams, 0, dark);
 		}
 		if (gathered <= 0) {
 			return new StarShow(0, 0, 0, 0, 0, 0, beams, 0, dark);
@@ -58,7 +70,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		float beat = age < Ignition.COUNTDOWN ? 0 : pulse((age - Ignition.COUNTDOWN) % Ignition.HEARTBEAT);
 		float squeezed = 1 - 0.55F * smooth(age, Ignition.COUNTDOWN, Ignition.SILENCE);
 		float radius = KNOT * gathered * squeezed * (1 + 0.6F * beat + 0.06F * Mth.sin(age * 0.8F));
-		return new StarShow(radius, 0.95F, 0.6F * gathered, 0.25F + 0.5F * beat, 0.6F + 0.5F * gathered + 0.7F * beat, 1 - 0.3F * beat, beams, 0, dark * (1 - 0.35F * beat));
+		return new StarShow(radius, 0.95F, 0.6F * gathered, 0.25F + 0.5F * beat, 0.6F + 0.5F * gathered + 0.7F * beat, 1 - 0.3F * beat, beams, 0.35F * beat, dark * (1 - 0.35F * beat));
 	}
 
 	private static StarShow burning(ClientStar star, long gameTime, float partialTick, float age) {
@@ -95,18 +107,26 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 	}
 
 	private static StarShow collapsing(ClientStar star, float partialTick, float age) {
-		float done = Math.clamp(age / Collapse.TICKS, 0F, 1F);
+		if (age >= Collapse.TICKS - Collapse.HELD) {
+			// Everything is inside. One black breath.
+			return new StarShow(0.14F, 1, 0, 1, 1, 0, 0, 0, 0.97F);
+		}
+		float done = Math.clamp(age / (Collapse.TICKS - Collapse.HELD), 0F, 1F);
 		float radius = (float) StarBalance.radius(star.mass(partialTick)) * (1 - 0.86F * done * done) * (1 + 0.05F * Mth.sin(age * 1.7F));
 		float heat = Mth.lerp(done, (float) (star.kelvin(partialTick) / StarBalance.HOTTEST), 1);
 		return new StarShow(radius, heat, 1, done * done, 1 + 0.5F * done, 0, Mth.sin(age * 1.3F) > done * 2 - 1 ? 1 - 0.5F * done : 0, 1 - 0.7F * done, 0.5F * done);
 	}
 
-	private static StarShow burst(float age) {
-		if (age >= Collapse.BURST_TICKS) {
+	/** The heart of the fire, soon hidden by it, and its light on the land: white, then blood orange. */
+	private static StarShow burst(StarFury fury, float age) {
+		if (age >= LAST_LIGHT) {
 			return NOTHING;
 		}
-		float done = age / Collapse.BURST_TICKS;
-		return new StarShow(age < 6 ? 0.8F + age * 0.9F : 0, 1, 0, 1, 3 * (1 - done), 0, 0, 2.2F * (1 - done) * (1 - done), 0);
+		float radius = age < 18 ? (float) fury.fireball() * 0.6F * (1 - (float) Math.exp(-age / 5)) : 0;
+		float glare = (float) Math.exp(-age / 16);
+		float flicker = 1 + 0.07F * Mth.sin(age * 1.3F) + 0.05F * Mth.sin(age * 2.9F);
+		float light = (2 * (float) Math.exp(-age / 24) + 1.15F * (float) Math.exp(-age / 95)) * flicker * (1 - smooth(age, LAST_LIGHT - 80, LAST_LIGHT));
+		return new StarShow(radius, 0.26F + 0.74F * (float) Math.exp(-age / 45), 0.5F, glare, radius > 0 ? 1.6F : 0, 0, 0, light, 0);
 	}
 
 	private static StarShow fading(ClientStar star, float partialTick, float age) {

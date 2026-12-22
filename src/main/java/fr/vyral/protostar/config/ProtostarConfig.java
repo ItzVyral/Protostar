@@ -25,8 +25,8 @@ public final class ProtostarConfig {
 	private boolean accidentDamage = true;
 	/** Without them, a star that nobody holds goes out quietly. */
 	private boolean starAccidents = true;
-	/** Real craters. Off by default: the accident only destroys what holds the star. */
-	private boolean starTerrainDamage = false;
+	/** Real craters, as big as the star was. Without them, an accident only destroys what held the star. */
+	private boolean starTerrainDamage = true;
 	/** The most stars in one dimension. */
 	private int starLimit = 8;
 	/** The bursts of fire of the giants, and those of the meals that provoke them. */

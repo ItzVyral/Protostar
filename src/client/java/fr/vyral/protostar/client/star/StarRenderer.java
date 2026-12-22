@@ -6,6 +6,7 @@ import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -34,7 +35,7 @@ public final class StarRenderer {
 	/** The ring and its lines are part of the base: nobody needs them from the horizon. */
 	private static final double LINES_SEEN = 224;
 	/** The ring of light of the birth, in blocks for each tick. */
-	private static final float SWEEP = 4;
+	static final float SWEEP = 4;
 	private static final float SWEEP_REACH = 160;
 
 	/** How many stars were drawn in the last picture, for the tests: a star must never be missing without a reason. */
@@ -49,6 +50,10 @@ public final class StarRenderer {
 
 	public static void initialize() {
 		LevelRenderEvents.COLLECT_SUBMITS.register(StarRenderer::submit);
+	}
+
+	private static ClientLevel level() {
+		return Minecraft.getInstance().level;
 	}
 
 	/** Whether the player, or a fast machine, wants the plain look. */
@@ -84,13 +89,25 @@ public final class StarRenderer {
 			return;
 		}
 		float seconds = star.seconds(partialTick);
-		if (distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
-			lines(view, show, star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
+		float standing = pylonsSeen(view, camera.pos);
+		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
+			lines(view, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
+		}
+		if (DangerZone.shown(view) && distance < LINES_SEEN) {
+			star.zone.draw(level(), view, star.age(gameTime, partialTick), StarCues.flashesAllowed(), camera.pos, pose, collector);
 		}
 		// The first light of the star, or the last one.
 		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
-		if (born * SWEEP < SWEEP_REACH && distance < LINES_SEEN) {
-			sweep(view.centre(), born * SWEEP, show.heat(), camera.pos, pose, collector);
+		boolean over = view.phase() == StarPhase.BURST;
+		float far = over ? (float) StarFury.of(view).wave() : SWEEP_REACH;
+		if (born * SWEEP < far && distance < Math.max(LINES_SEEN, far)) {
+			float strength = StarComfort.sweep(StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
+			sweep(view.centre(), born * SWEEP, far, show.heat(), over ? strength * 1.5F : strength, over ? 7 : 3, camera.pos, pose, collector);
+		}
+		if (view.phase() == StarPhase.COLLAPSING) {
+			StarBlast.swallow(view, star.age(gameTime, partialTick), camera.pos, pose, collector);
+		} else if (over) {
+			StarBlast.draw(star, born, camera, level(), pose, collector);
 		}
 		if (show.radius() <= 0) {
 			if (show.halo() > 0) {
@@ -133,7 +150,7 @@ public final class StarRenderer {
 		// From very far, a dot that keeps shining: never smaller than three pixels.
 		float size = Math.max(radius, radius * 3 / Math.max(pixels, 0.2F));
 		float strength = Mth.lerp(night, 0.8F, 0.95F) * faded * (view.asleep() ? 0.5F : 1);
-		halo(show, star, gameTime, partialTick, seconds, middle, size, strength, Mth.lerp(night, 0.35F, 1), simple, pose, collector);
+		halo(show, star, gameTime, partialTick, seconds, middle, size, strength, Mth.lerp(night, 0.1F, 1), simple, pose, collector);
 		int flames = simple || !view.phase().alight() ? 0 : pixels >= 120 ? 5 : pixels >= 30 ? 3 : 0;
 		if (flames > 0) {
 			collector.submitCustomGeometry(pose, StarPipelines.FLAMES, (matrix, buffer) -> StarMesh.flames(matrix, buffer, look, place, ball, flames));
@@ -159,10 +176,17 @@ public final class StarRenderer {
 
 	// ---- What holds it
 
+	/** The lines fade where the pylons do: past the end of the landscape, they would hang from nothing. */
+	private static float pylonsSeen(StarView view, Vec3 camera) {
+		double end = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+		double away = Vec3.atCenterOf(view.anchor()).subtract(camera).horizontalDistance();
+		return (float) Math.clamp((end - away) / 24, 0, 1);
+	}
+
 	/** The ring that links the heads, and the eight lines that rise from them to the star. */
-	private static void lines(StarView view, StarShow show, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void lines(StarView view, StarShow show, float strength, float alert, float age, float seconds, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		boolean igniting = view.phase() == StarPhase.IGNITING;
-		float beams = show.beams() * (view.asleep() ? 0.3F : 1);
+		float beams = strength * show.beams() * (view.asleep() ? 0.3F : 1);
 		if (beams <= 0) {
 			return;
 		}
@@ -177,32 +201,41 @@ public final class StarRenderer {
 				if (igniting) {
 					MagnetLines.beam(matrix, buffer, camera, tip, middle, lit * beams, age, age > Ignition.CONVERGENCE);
 				} else {
-					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()), seconds, show.strain());
+					MagnetLines.hold(matrix, buffer, camera, tip, middle, show.radius(), lit * beams * (1 - 0.35F * show.strain()) * (1 + 0.7F * alert), seconds, show.strain(), alert);
 				}
 				if (view.stands((pylon + 1) % Pylons.COUNT) && (!igniting || age > (pylon + 1) * Ignition.PYLON_STEP)) {
-					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds);
+					MagnetLines.ring(matrix, buffer, camera, view.anchor(), pylon, beams, seconds, alert);
 				}
 			}
 		});
 	}
 
 	/** The first light of the star runs over the ground, up to the horizon. */
-	private static void sweep(Vec3 middle, float reach, float heat, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
+	private static void sweep(Vec3 middle, float reach, float far, float heat, float strength, float high, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || reach < 1) {
 			return;
 		}
 		int steps = 96;
-		float left = 1 - reach / SWEEP_REACH;
-		int color = ARGB.color(0.8F * left, HeatColor.of(Math.max(heat, 0.6F)));
+		float left = 1 - reach / far;
+		int color = ARGB.color(strength * left, HeatColor.of(Math.max(heat, 0.6F)));
 		int gone = ARGB.color(0, color);
+		int[] heights = new int[steps];
+		for (int step = 0; step < steps; step++) {
+			float angle = Mth.TWO_PI * step / steps;
+			heights[step] = Math.max(level.getMinY(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(middle.x + Mth.cos(angle) * reach), Mth.floor(middle.z + Mth.sin(angle) * reach)));
+		}
+		// Wide enough to look past a house on both sides.
+		int sides = Math.clamp(Math.round(5 / (Mth.TWO_PI * reach / steps)), 2, 12);
 		Vec3[] ground = new Vec3[steps + 1];
 		for (int step = 0; step <= steps; step++) {
 			float angle = Mth.TWO_PI * (step % steps) / steps;
-			double x = middle.x + Mth.cos(angle) * reach;
-			double z = middle.z + Mth.sin(angle) * reach;
-			int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
-			ground[step] = new Vec3(x, Math.max(y, level.getMinY()) + 0.05, z).subtract(camera);
+			// It flows around a house or a trunk, and never climbs it.
+			int y = heights[step % steps];
+			for (int beside = -sides; beside <= sides; beside++) {
+				y = Math.min(y, heights[Math.floorMod(step + beside, steps)]);
+			}
+			ground[step] = new Vec3(middle.x + Mth.cos(angle) * reach, y + 0.05, middle.z + Mth.sin(angle) * reach).subtract(camera);
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
 			for (int step = 0; step < steps; step++) {
@@ -211,8 +244,10 @@ public final class StarRenderer {
 				// A curtain that leans back towards the star.
 				Vec3 backA = middle.subtract(camera).subtract(a).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
 				Vec3 backB = middle.subtract(camera).subtract(b).multiply(1, 0, 1).normalize().scale(5 + reach * 0.05);
-				quad(matrix, buffer, a, color, b, color, b.add(0, 7, 0).add(backB.scale(0.4)), gone, a.add(0, 7, 0).add(backA.scale(0.4)), gone);
+				quad(matrix, buffer, a, color, b, color, b.add(0, high, 0).add(backB.scale(0.4)), gone, a.add(0, high, 0).add(backA.scale(0.4)), gone);
 				quad(matrix, buffer, a, color, b, color, b.add(backB), gone, a.add(backA), gone);
+				// Its front is soft too: a light has no lip.
+				quad(matrix, buffer, a, color, b, color, b.subtract(backB.normalize().scale(2.5)), gone, a.subtract(backA.normalize().scale(2.5)), gone);
 			}
 		});
 	}

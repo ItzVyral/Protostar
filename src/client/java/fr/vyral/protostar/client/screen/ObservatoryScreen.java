@@ -45,6 +45,10 @@ public final class ObservatoryScreen extends Screen {
 	private static final Identifier SLEEPING_STAR = Theme.sprite("sleeping_star");
 	private static final Identifier STAR_FIRE = Theme.sprite("sleeping_star_fire");
 	private static final int STAR_SIZE = 56;
+	/** Awake, it is as big as it was in its sleep: its glow comes on top. */
+	private static final float LIVING_RADIUS = STAR_SIZE * 0.47F;
+	/** Between the living star and the links that leave it. */
+	private static final int LINK_GAP = 4;
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = 7;
 
@@ -80,7 +84,9 @@ public final class ObservatoryScreen extends Screen {
 	}
 
 	private void selectNext() {
+		// A complete constellation opens on its goal, which tells how the tier ends.
 		selected = constellation.stars().stream().filter(star -> state(star) == State.NEXT).findFirst()
+					.or(() -> constellation.stars().stream().filter(star -> star.goal() && constellation.stars().stream().allMatch(this::lit)).findFirst())
 					.orElse(constellation.stars().isEmpty() ? null : constellation.stars().getLast());
 	}
 
@@ -175,7 +181,7 @@ public final class ObservatoryScreen extends Screen {
 		int y = starY() - STAR_SIZE / 2;
 		if (awake()) {
 			// The same star as in the sky, in the colour it has right now.
-			StarPicture.draw(graphics, StarPicture.look(livingStar()), STAR_SIZE * 0.36F, 0.95F, starX() - 74, starY() - 64, 148, 128);
+			StarPicture.draw(graphics, StarPicture.look(livingStar()), LIVING_RADIUS, 0.95F, starX() - 92, starY() - 70, 184, 140);
 			return;
 		}
 		Theme.draw(graphics, SLEEPING_STAR, x, y, STAR_SIZE, STAR_SIZE);
@@ -191,11 +197,16 @@ public final class ObservatoryScreen extends Screen {
 		return constellations.stream().filter(tier -> tier.name().equals("ignition")).flatMap(tier -> tier.stars().stream()).filter(Star::goal).anyMatch(this::lit);
 	}
 
+	/** The goal in the middle of the map becomes the living star itself: no small mark on top of it. */
+	private boolean living(Star star) {
+		return star.goal() && lit(star) && awake() && Math.abs(mapX(star) - starX()) < 3 && Math.abs(mapY(star) - starY()) < 3;
+	}
+
 	/** The closest one, or the memory of a young one when none is in this world. */
 	private StarView livingStar() {
 		ClientStar nearest = minecraft.player == null ? null : ClientStars.nearest(minecraft.player.position());
 		return nearest != null && nearest.view().phase().alight() ? nearest.view()
-				: new StarView(BlockPos.ZERO, "", StarStage.PROTOSTAR, (float) StarBalance.BIRTH_MASS, (float) StarBalance.BIRTH_KELVIN, 1, StarPhase.BURNING, 0, 417, StarView.ALL_PYLONS, 0, false);
+				: new StarView(BlockPos.ZERO, "", StarStage.PROTOSTAR, (float) StarBalance.BIRTH_MASS, (float) StarBalance.BIRTH_KELVIN, 1, StarPhase.BURNING, 0, 417, StarView.ALL_PYLONS, 0, false, 0);
 	}
 
 	private List<Component> explainLivingStar() {
@@ -239,17 +250,22 @@ public final class ObservatoryScreen extends Screen {
 		boolean open = lit(from) && state(to) == State.NEXT;
 		float dx = mapX(to) - mapX(from);
 		float dy = mapY(to) - mapY(from);
-		int length = Math.round(Mth.sqrt(dx * dx + dy * dy));
+		int away = Math.round(LIVING_RADIUS) + LINK_GAP;
+		int start = living(from) ? away : 0;
+		int length = Math.round(Mth.sqrt(dx * dx + dy * dy)) - (living(to) ? away : 0);
+		if (length <= start) {
+			return;
+		}
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(mapX(from) + 0.5F, mapY(from) + 0.5F);
 		graphics.pose().rotate((float) Mth.atan2(dy, dx));
 		if (bright) {
-			graphics.fill(0, -1, length, 1, 0x40D8A24A);
-			graphics.fill(0, 0, length, 1, 0xFFD8A24A);
+			graphics.fill(start, -1, length, 1, 0x40D8A24A);
+			graphics.fill(start, 0, length, 1, 0xFFD8A24A);
 		} else {
 			int shift = open ? (int) (Util.getMillis() / 120 % 6) : 0;
-			for (int step = shift - 6; step < length; step += 6) {
-				graphics.fill(Math.max(0, step), 0, Math.clamp(step + 3, 0, length), 1, open ? 0xFF2BA9D1 : 0xFF5B7090);
+			for (int step = start + shift - 6; step < length; step += 6) {
+				graphics.fill(Math.max(start, step), 0, Math.clamp(step + 3, start, length), 1, open ? 0xFF2BA9D1 : 0xFF5B7090);
 			}
 		}
 		graphics.pose().popMatrix();
@@ -257,6 +273,7 @@ public final class ObservatoryScreen extends Screen {
 
 	private void drawStar(GuiGraphicsExtractor graphics, Star star) {
 		State state = state(star);
+		boolean living = living(star);
 		float scale = star.goal() ? 1.6F : 1;
 		if (state == State.NEXT) {
 			scale *= 1.1F + 0.12F * Mth.sin(Util.getMillis() / 250F);
@@ -265,16 +282,19 @@ public final class ObservatoryScreen extends Screen {
 		graphics.pose().translate(mapX(star) + 0.5F, mapY(star) + 0.5F);
 		if (star == selected) {
 			float turn = Util.getMillis() / 900F;
+			int around = living ? -Math.round(LIVING_RADIUS) - 7 : Math.round(-9 * Math.max(1, scale * 0.9F));
 			for (int corner = 0; corner < 4; corner++) {
 				graphics.pose().pushMatrix();
 				graphics.pose().rotate(turn + corner * Mth.HALF_PI);
-				graphics.fill(-3, Math.round(-9 * Math.max(1, scale * 0.9F)), 3, Math.round(-9 * Math.max(1, scale * 0.9F)) + 1, 0xFFF6D88A);
+				graphics.fill(-3, around, 3, around + 1, 0xFFF6D88A);
 				graphics.pose().popMatrix();
 			}
 		}
-		graphics.pose().scale(scale, scale);
-		graphics.pose().translate(-6.5F, -6.5F);
-		Theme.draw(graphics, state == State.LIT ? STAR_LIT : state == State.NEXT ? STAR_NEXT : STAR_OFF, 0, 0, 13, 13);
+		if (!living) {
+			graphics.pose().scale(scale, scale);
+			graphics.pose().translate(-6.5F, -6.5F);
+			Theme.draw(graphics, state == State.LIT ? STAR_LIT : state == State.NEXT ? STAR_NEXT : STAR_OFF, 0, 0, 13, 13);
+		}
 		graphics.pose().popMatrix();
 	}
 
@@ -292,7 +312,7 @@ public final class ObservatoryScreen extends Screen {
 			drawDetail(graphics, selected, done == total);
 		}
 		Star hovered = starAt(graphics.mouseX(), graphics.mouseY());
-		if (hovered != null) {
+		if (hovered != null && !living(hovered)) {
 			graphics.setTooltipForNextFrame(hovered.title(), graphics.mouseX(), graphics.mouseY());
 		} else if (overSleepingStar(graphics.mouseX(), graphics.mouseY())) {
 			graphics.setTooltipForNextFrame(font, awake() ? explainLivingStar() : explainSleepingStar(), Optional.empty(), graphics.mouseX(), graphics.mouseY());

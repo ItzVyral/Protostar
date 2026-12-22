@@ -3,6 +3,8 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
+import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
@@ -23,17 +25,27 @@ public final class StarShake {
 
 	static void feel(ClientStar star, StarShow show, long gameTime, float partialTick, CameraRenderState camera) {
 		double distance = star.view().centre().distanceTo(camera.pos);
-		if (distance > FELT) {
+		boolean over = star.view().phase() == StarPhase.BURST;
+		double range = over ? Math.max(FELT, StarFury.of(star.view()).wave() * 1.2) : FELT;
+		if (distance > range) {
 			return;
 		}
 		float age = star.age(gameTime, partialTick);
 		float felt = 0;
 		if (star.view().phase() == StarPhase.IGNITING) {
 			felt = age >= Ignition.SILENCE ? 0 : 0.3F * StarShow.smooth(age, Ignition.CONVERGENCE, Ignition.SILENCE);
+		} else if (star.view().phase() == StarPhase.ALARM) {
+			// The ground starts to tremble under a big one, long before the end.
+			float gone = star.view().asleep() ? 0 : age / StarBalance.ALARM_TICKS;
+			felt = 0.3F * gone * gone * (float) Math.min(1.6, StarFury.of(star.view()).scale());
 		} else if (star.view().phase() == StarPhase.COLLAPSING) {
-			felt = 0.25F + 0.5F * age / Collapse.TICKS;
+			felt = age >= Collapse.TICKS - Collapse.HELD ? 0 : 0.25F + 0.75F * age / Collapse.TICKS;
 		} else if (star.view().phase() == StarPhase.BURST) {
-			felt = 1 - StarShow.smooth(age, 0, Collapse.BURST_TICKS);
+			// Nothing in the mod shakes more: a blow when the wave passes, then the ground that grumbles.
+			float since = age - (float) distance / StarRenderer.SWEEP;
+			if (since >= 0) {
+				felt = Math.clamp(1.4F + 1.5F * (float) StarFury.of(star.view()).scale(), 1.4F, 4) * (float) Math.exp(-since / 26) + 0.45F * (float) Math.exp(-since / 110);
+			}
 		} else {
 			// The shock of the birth arrives with its noise.
 			float since = star.sinceBirth(gameTime, partialTick) - (float) distance / StarCues.SOUND_SPEED;
@@ -41,7 +53,7 @@ public final class StarShake {
 				felt = 1 - StarShow.smooth(since, 0, 70);
 			}
 		}
-		strength = Math.max(strength, felt * (float) (1 - 0.6 * distance / FELT));
+		strength = Math.max(strength, felt * (float) (1 - 0.7 * distance / range));
 	}
 
 	static void apply(CameraRenderState camera, float time) {

@@ -33,6 +33,11 @@ final class Theme {
 	static final Identifier FLAME_OFF = sprite("flame_off");
 	static final Identifier GEAR = sprite("gear");
 	static final Identifier RESET = sprite("reset");
+	/** The same small marks wherever a star is described. */
+	static final Identifier MASS_ICON = sprite("icon_mass");
+	static final Identifier HEAT_ICON = sprite("icon_heat");
+	static final Identifier STABILITY_ICON = sprite("icon_stability");
+	static final int ICON = 7;
 
 	private Theme() {
 	}

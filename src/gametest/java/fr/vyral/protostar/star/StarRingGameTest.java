@@ -7,6 +7,7 @@ import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.multiblock.PartPlacer;
 import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -339,8 +340,9 @@ public class StarRingGameTest {
 	// ---- The end
 
 	@GameTest(maxTicks = 160)
-	public void theAccidentOnlyBreaksTheRing(GameTestHelper helper) {
+	public void withoutCratersTheAccidentOnlyBreaksTheRing(GameTestHelper helper) {
 		StarArena.set("starAccidents", true);
+		StarArena.set("starTerrainDamage", false);
 		StarArena arena = StarArena.open(helper, true);
 		ServerLevel level = arena.level();
 		arena.ground();
@@ -372,28 +374,26 @@ public class StarRingGameTest {
 			check(helper, core.star() == null, "the star should be gone");
 			List<String> changed = new ArrayList<>();
 			int heads = 0;
-			int coils = 0;
-			int found = 0;
+			int torn = 0;
 			for (Map.Entry<BlockPos, BlockState> entry : before.entrySet()) {
 				BlockState now = level.getBlockState(entry.getKey());
-				if (now.is(ModBlocks.CONFINEMENT_COIL) && !entry.getValue().is(ModBlocks.CONFINEMENT_COIL)) {
-					found++;
-				} else if (now.getBlock() != entry.getValue().getBlock()) {
+				if (now.getBlock() != entry.getValue().getBlock() && !(now.getBlock() instanceof PartBlock && entry.getValue().isAir())) {
 					if (entry.getValue().is(ModBlocks.PYLON_HEAD)) {
 						heads++;
-					} else if (entry.getValue().is(ModBlocks.CONFINEMENT_COIL)) {
-						coils++;
+					} else if (entry.getValue().getBlock() instanceof PartBlock) {
+						torn++;
 					} else {
 						changed.add(entry.getKey() + " " + entry.getValue().getBlock() + " -> " + now.getBlock());
 					}
 				}
 			}
-			check(helper, heads == 8 && coils == 8, "eight heads and eight coils should be off: " + heads + ", " + coils);
+			check(helper, heads == 8 && torn > 24 && torn <= 32, "the upper half of the pylons should be off: " + heads + ", " + torn);
+			StarArena.set("starTerrainDamage", true);
 			check(helper, changed.isEmpty(), "nothing else may change: " + changed);
 			check(helper, core.energy().amount() > 3_900_000 && core.tanks().get(1).amount == 8 * BUCKET, "the anchor keeps what it holds");
 			check(helper, frame.isAlive() && frame.getItem().is(Items.DIAMOND), "the frame should still hang");
 			check(helper, player.isAlive(), "nobody dies of it");
-			check(helper, StarIndex.of(level).at(arena.anchor()) == null, "the sky should be empty again");
+			check(helper, StarIndex.of(level).at(arena.anchor()).phase() == StarPhase.BURST, "the players should still see its smoke");
 			frame.discard();
 			arena.leave(player);
 			arena.close();
@@ -412,9 +412,7 @@ public class StarRingGameTest {
 		BlockPos chestPos = arena.anchor().offset(3, 0, 3);
 		level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
 		((ChestBlockEntity) level.getBlockEntity(chestPos)).setItem(4, new ItemStack(Items.EMERALD, 9));
-		StarArena.set("starTerrainDamage", true);
-		StarAccident.burst(level, arena.anchor());
-		StarArena.set("starTerrainDamage", false);
+		StarAccident.burst(level, arena.last(StarStage.PROTOSTAR, 40, true));
 		helper.runAfterDelay(90, () -> {
 			int holes = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-14, -1, -14), arena.anchor().offset(14, -1, 14))) {
@@ -423,7 +421,7 @@ public class StarRingGameTest {
 			check(helper, holes > 10, "the ground should be damaged: " + holes);
 			check(helper, level.getBlockEntity(chestPos) instanceof ChestBlockEntity chest && chest.countItem(Items.EMERALD) == 9, "the chest should keep everything");
 			check(helper, arena.core() == core && core.energy().amount() == 4_000_000, "so should the anchor");
-			check(helper, level.getBlockState(arena.anchor().offset(16, 3, 0)).is(ModBlocks.PYLON_MAST), "and the pylons should stand");
+			check(helper, level.getBlockState(arena.anchor().offset(16, 3, 0)).is(ModBlocks.PYLON_MAST), "and the lower half of the pylons should stand");
 			level.getEntitiesOfClass(ItemEntity.class, new AABB(arena.anchor()).inflate(30)).forEach(Entity::discard);
 			arena.close();
 			helper.succeed();

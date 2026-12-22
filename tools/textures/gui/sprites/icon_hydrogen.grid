@@ -1,0 +1,12 @@
+// The hydrogen valve.
+color h #F08CB4
+color H #FFD0E0
+color l #B8557F
+grid
+___h___
+__hhh__
+__hhh__
+_hHhhl_
+_hHhhl_
+_hhhll_
+__lll__

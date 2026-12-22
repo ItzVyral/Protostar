@@ -1,0 +1,5 @@
+// The helium switch.
+like gui/sprites/icon_hydrogen
+color h #F6C96B
+color H #FFF1C4
+color l #B37A36

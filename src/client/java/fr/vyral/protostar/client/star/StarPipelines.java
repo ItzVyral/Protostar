@@ -63,6 +63,24 @@ public final class StarPipelines {
 			.withFragmentShader("core/position_color")
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR));
 
+	/** Plain colours too, but laid over what is behind them: a red that stays red in full daylight. */
+	public static final RenderType PAINT = seeThrough("star_paint", BlendFunction.TRANSLUCENT, false, builder -> builder
+			.withVertexShader("core/position_color")
+			.withFragmentShader("core/position_color")
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR));
+
+	/** The fire and the smoke of an explosion: balls painted on flat squares. They hide what is behind them, so their order does not matter. */
+	public static final RenderType PUFFS = RenderType.create("protostar_star_puffs", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(Protostar.id("pipeline/star_puffs"))
+			.withVertexShader(Protostar.id("core/star"))
+			.withFragmentShader(Protostar.id("core/star_puff"))
+			.withVertexBinding(0, FORMAT)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withCull(false)
+			.withColorTargetState(ColorTargetState.DEFAULT)
+			.withDepthStencilState(DepthStencilState.DEFAULT)
+			.build()).createRenderSetup());
+
 	/** The ball of the simplified mode, painted corner by corner with a shader of the game. */
 	public static final RenderType SIMPLE_SURFACE = RenderType.create("protostar_simple_star", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 			.withLocation(Protostar.id("pipeline/simple_star"))

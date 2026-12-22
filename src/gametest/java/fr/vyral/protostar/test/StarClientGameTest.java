@@ -50,7 +50,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 			}
 			server.runCommand("time set 2000");
 			server.runCommand("gamemode spectator @a");
-			server.runOnServer(running -> landscape(running.overworld()));
+			server.runOnServer(running -> landscape(running.overworld(), -60));
 			server.runCommand("protostar star 0 -60 0 build");
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
@@ -89,8 +89,10 @@ public class StarClientGameTest implements FabricClientGameTest {
 		show(server, 55, 7_600, 1);
 		picture(context, server, "p5-dwarf-night-near", NEAR);
 		picture(context, server, "p5-dwarf-night", AROUND);
+		// The one of the README: the star, its ring and the land it lights.
+		picture(context, server, "p5-portrait", "-10.6 -59 -26.3 -23 -20");
 		picture(context, server, "p5-dwarf-under", "0.5 -60 -4.5 0 -80");
-		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "8.5 -60 9.5 160 -8");
+		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "13.3 -60 6.3 114 -52");
 		picture(context, server, "p5-dwarf-night-100", "-70.5 -56 -70.5 -45 -8");
 		picture(context, server, "p5-dwarf-night-300", "0.5 -40 -300.5 0 -2");
 		server.runCommand("time set 13200");
@@ -126,12 +128,13 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(25);
 		server.runCommand("protostar star 0 -60 0 ignite");
 		for (int age : new int[] {90, 190, 330, 441, 480, 530}) {
-			onAnchor(server, anchor -> anchor.star().setAge(age - 6));
-			context.waitTicks(6);
-			shot(context, "p5-ignition-" + age, age > Ignition.CONVERGENCE + 20);
+			// The players hear of a jump in time within half a second.
+			onAnchor(server, anchor -> anchor.star().setAge(age - 14));
+			context.waitTicks(14);
+			shot(context, "p5-ignition-" + age, age > Ignition.CONVERGENCE + 20 && age < Ignition.SILENCE);
 		}
-		onAnchor(server, anchor -> anchor.star().setAge(Ignition.BIRTH - 6));
-		int[] after = {8, 9, 18, 50, 160};
+		onAnchor(server, anchor -> anchor.star().setAge(Ignition.BIRTH - 14));
+		int[] after = {16, 9, 18, 50, 160};
 		int[] names = {563, 572, 590, 640, 800};
 		for (int step = 0; step < after.length; step++) {
 			context.waitTicks(after[step]);
@@ -140,6 +143,8 @@ public class StarClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void accident(ClientGameTestContext context, TestServerContext server) {
+		// A world that keeps its land: the other test shows the crater.
+		setting("starTerrainDamage", false);
 		// Somebody who is really there: the countdown waits for a witness.
 		server.runCommand("gamemode creative @a");
 		ProtostarClientGameTest.view(context, server, "-24.5 -60 -30.5 -38 -16");
@@ -153,10 +158,12 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(68);
 		shot(context, "p5-collapse-130", true);
 		context.waitTicks(24);
-		shot(context, "p5-collapse-156", true);
-		context.waitTicks(8);
+		shot(context, "p5-collapse-156", false);
+		context.waitTicks(16);
 		shot(context, "p5-burst", false);
 		context.waitTicks(90);
+		shot(context, "p5-burst-gentle", false);
+		setting("starTerrainDamage", true);
 		server.runCommand("protostar star 0 -60 0 build");
 		server.runCommand("gamemode spectator @a");
 		context.waitTicks(25);
@@ -168,8 +175,12 @@ public class StarClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, AROUND);
 		server.runCommand("protostar star 0 -60 0 ignite");
 		onAnchor(server, anchor -> anchor.star().setAge(500));
-		context.waitTicks(58);
-		shot(context, "p5-calm-557", true);
+		context.waitTicks(56);
+		// Three ticks before the birth, one point that hardly shines: too small to be counted, but it must be there.
+		if (context.computeOnClient(client -> StarRenderer.drawn()) == 0) {
+			throw new AssertionError("the point of the birth is not drawn");
+		}
+		shot(context, "p5-calm-557", false);
 		context.waitTicks(6);
 		shot(context, "p5-calm-564", true);
 		context.waitTicks(20);
@@ -207,8 +218,8 @@ public class StarClientGameTest implements FabricClientGameTest {
 		server.runCommand("protostar star 0 -60 0 build");
 		context.waitTicks(25);
 		server.runCommand("protostar star 0 -60 0 ignite");
-		onAnchor(server, anchor -> anchor.star().setAge(458));
-		context.waitTicks(6);
+		onAnchor(server, anchor -> anchor.star().setAge(450));
+		context.waitTicks(14);
 		shot(context, "p5-fabulous-ignition", true);
 		quality("simple");
 		context.runOnClient(client -> client.options.improvedTransparency().set(false));
@@ -231,7 +242,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 		setting("starQuality", quality);
 	}
 
-	private static void setting(String name, Object value) {
+	static void setting(String name, Object value) {
 		try {
 			Field field = ProtostarConfig.class.getDeclaredField(name);
 			field.setAccessible(true);
@@ -263,19 +274,19 @@ public class StarClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Grass, a wood, a pond and a small house, so that the light has something to fall on. */
-	private static void landscape(ServerLevel level) {
+	static void landscape(ServerLevel level, int floor) {
 		for (int x = 6; x <= 11; x++) {
 			for (int z = 3; z <= 8; z++) {
 				boolean wall = x == 6 || x == 11 || z == 3 || z == 8;
 				for (int y = 0; y < 4 && wall; y++) {
-					set(level, new BlockPos(x, -60 + y, z), y == 1 && (x + z) % 2 == 0 ? Blocks.GLASS.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState());
+					set(level, new BlockPos(x, floor + y, z), y == 1 && (x + z) % 2 == 0 ? Blocks.GLASS.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState());
 				}
-				set(level, new BlockPos(x, -56, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+				set(level, new BlockPos(x, floor + 4, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
 			}
 		}
 		for (int x = -12; x <= -5; x++) {
 			for (int z = 2; z <= 9; z++) {
-				set(level, new BlockPos(x, -61, z), Blocks.WATER.defaultBlockState());
+				set(level, new BlockPos(x, floor - 1, z), Blocks.WATER.defaultBlockState());
 			}
 		}
 		for (int tree = 0; tree < 26; tree++) {
@@ -283,13 +294,13 @@ public class StarClientGameTest implements FabricClientGameTest {
 			int z = 24 + tree * 53 % 50;
 			int height = 4 + tree % 3;
 			for (int y = 0; y < height; y++) {
-				set(level, new BlockPos(x, -60 + y, z), Blocks.OAK_LOG.defaultBlockState());
+				set(level, new BlockPos(x, floor + y, z), Blocks.OAK_LOG.defaultBlockState());
 			}
 			for (int dx = -2; dx <= 2; dx++) {
 				for (int dz = -2; dz <= 2; dz++) {
 					for (int dy = 0; dy < 3; dy++) {
 						if (Math.abs(dx) + Math.abs(dz) + dy < 5 && (dx != 0 || dz != 0 || dy > 0)) {
-							set(level, new BlockPos(x + dx, -61 + height + dy, z + dz), Blocks.OAK_LEAVES.defaultBlockState());
+							set(level, new BlockPos(x + dx, floor - 1 + height + dy, z + dz), Blocks.OAK_LEAVES.defaultBlockState());
 						}
 					}
 				}

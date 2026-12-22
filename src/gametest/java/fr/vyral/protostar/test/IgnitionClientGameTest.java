@@ -125,10 +125,13 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		server.runCommand("protostar star 0 -60 0 build");
 		context.waitTicks(30);
 		shot(context, "p5-ring");
+		// Up there, only a spectator does not fall.
+		server.runCommand("gamemode spectator @a");
 		ProtostarClientGameTest.view(context, server, "3.4 -50.2 -19.6 44 16");
 		context.waitTicks(10);
 		shot(context, "p5-ring-head");
-		ProtostarClientGameTest.view(context, server, "2.3 -60 -1.6 52 34");
+		server.runCommand("gamemode survival @a");
+		ProtostarClientGameTest.view(context, server, "2.3 -60 -1.6 41 26");
 		context.waitTicks(10);
 		shot(context, "p5-anchor-overlay");
 		open(context, server);
@@ -163,17 +166,28 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		shot(context, "p5-real-540");
 		context.waitTicks(28);
 		shot(context, "p5-real-568");
+		honours(context, server, false);
 		context.waitTicks(20);
 		shot(context, "p5-real-588");
 		context.waitTicks(70);
 		shot(context, "p5-real-658");
 		context.waitTicks(180);
 		shot(context, "p5-real-838");
+		honours(context, server, true);
 		onAnchor(server, anchor -> {
 			if (anchor.star() == null) {
 				throw new AssertionError("the star should burn, the anchor says " + anchor.status());
 			}
 		});
+	}
+
+	/** The advancement of the birth waits for the end of the show. */
+	private static void honours(ClientGameTestContext context, TestServerContext server, boolean wanted) {
+		boolean done = server.computeOnServer(running -> running.getPlayerList().getPlayers().getFirst().getAdvancements()
+				.getOrStartProgress(running.getAdvancements().get(Protostar.id("ignition/lit"))).isDone());
+		if (done != wanted) {
+			throw new AssertionError(wanted ? "the birth should have been honoured by now" : "the honours should wait for the end of the show");
+		}
 	}
 
 	private static void life(ClientGameTestContext context, TestServerContext server) {
@@ -283,7 +297,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		shot(context, "p5-real-after");
 		boolean whole = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(0, -56, 25)).is(Blocks.MOSSY_COBBLESTONE));
 		if (!whole) {
-			throw new AssertionError("the landscape should be as before");
+			throw new AssertionError("beyond the red line, nothing should have changed");
 		}
 	}
 

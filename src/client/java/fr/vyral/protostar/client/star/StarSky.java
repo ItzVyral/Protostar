@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
+import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -26,6 +27,15 @@ public final class StarSky {
 	private static final float NIGHT_LIGHT = 0.24F;
 	/** What a star gives to the night. Daylight is 1. */
 	private static final float STAR_LIGHT = 0.88F;
+	/** How dark the world is just before a birth, and just before an end. */
+	private static final float BIRTH_DARK = 0.94F;
+	private static final float LAST_DARK = 0.97F;
+	/** The sky of an explosion, once the white has gone. */
+	private static final Vector3fc BLOOD = new Vector3f(0.6F, 0.17F, 0.06F);
+	/** An alarm is seen on the grass, before it is heard. */
+	private static final Vector3fc DANGER = new Vector3f(1, 0.3F, 0.18F);
+	/** Even white hot, a star gives a warm light. */
+	private static final int WHITE_HOT = 0xFFFFD890;
 	private static final double WHOLE = 48;
 	private static final double REACH = 224;
 
@@ -36,6 +46,7 @@ public final class StarSky {
 	private static Vector3fc ambient = LightmapRenderStateExtractor.WHITE;
 	private static boolean changed;
 	private static Vector3f lastColor = new Vector3f(1, 1, 1);
+	private static float lastHeat;
 	private static final StarComfort COMFORT = new StarComfort();
 
 	private StarSky() {
@@ -63,20 +74,36 @@ public final class StarSky {
 		long gameTime = context.level().getGameTime();
 		float weight = 0;
 		float dark = 0;
+		float heat = 0;
 		Vector3f color = new Vector3f();
 		boolean playing = false;
+		float white = 0;
+		float blood = 0;
 		for (ClientStar star : ClientStars.all()) {
-			float near = 1 - StarShow.smooth((float) star.view().centre().distanceTo(camera.pos), (float) WHOLE, (float) REACH);
+			double distance = star.view().centre().distanceTo(camera.pos);
+			boolean over = star.view().phase() == StarPhase.BURST;
+			// The end of a big star is seen from the whole country.
+			float reach = over ? (float) Math.max(REACH, 3 * StarFury.of(star.view()).wave()) : (float) REACH;
+			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE, reach);
 			if (near <= 0) {
 				continue;
 			}
 			StarShow show = StarShow.of(star, gameTime, partialTick);
 			playing |= star.view().phase() != StarPhase.BURNING || star.sinceBirth(gameTime, partialTick) < Ignition.SETTLED;
-			dark = Math.max(dark, show.dark() * near);
-			float own = near * show.light() * (star.view().asleep() ? 0.4F : 1);
+			float arrived = arrived(star, gameTime, partialTick, distance);
+			float before = star.view().phase() == StarPhase.BURST ? LAST_DARK : BIRTH_DARK;
+			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
+			float own = near * arrived * show.light() * (star.view().asleep() ? 0.4F : 1);
 			if (own > 0) {
-				color.add(softened(show).mul(own));
+				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
+				heat += show.heat() * own;
 				weight += own;
+			}
+			if (over) {
+				float age = star.age(gameTime, partialTick);
+				boolean flashes = StarCues.flashesAllowed();
+				white = Math.max(white, flashes ? near * ProtostarConfig.get().flashStrength() * StarShow.smooth(age, 0, 3) * (float) Math.exp(-age / 11) : 0);
+				blood = Math.max(blood, near * StarShow.smooth(age, 3, flashes ? 24 : 70) * (1 - StarShow.smooth(age, 150, 270)));
 			}
 			StarShake.feel(star, show, gameTime, partialTick, camera);
 		}
@@ -84,6 +111,7 @@ public final class StarSky {
 		if (weight > 0) {
 			color.div(weight);
 			lastColor = color;
+			lastHeat = heat / weight;
 		}
 		COMFORT.follow(gameTime + partialTick, weight, dark, StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
 		boolean moving = weight != COMFORT.light() || dark != COMFORT.dark();
@@ -91,7 +119,7 @@ public final class StarSky {
 		dark = COMFORT.dark();
 		// A light that fades keeps the colour it had.
 		color = new Vector3f(lastColor);
-		boolean touched = weight > 0.001F || dark > 0.001F;
+		boolean touched = weight > 0.001F || dark > 0.001F || white > 0.001F || blood > 0.001F;
 		if (!touched && !changed) {
 			return;
 		}
@@ -110,14 +138,45 @@ public final class StarSky {
 			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
 		}
 		sky(context, camera, color, shown, dark);
+		if (white > 0.001F || blood > 0.001F) {
+			burning(context, camera, white, blood);
+		}
 	}
 
-	/** Brighter and paler than the star itself: it must light the grass, not dye it. */
+	/**
+	 * The first light, or the last one, comes with the wave that runs over the ground: until it is there, the world stays
+	 * as dark as it was.
+	 */
+	private static float arrived(ClientStar star, long gameTime, float partialTick, double distance) {
+		float since = switch (star.view().phase()) {
+			case BURNING, ALARM -> star.sinceBirth(gameTime, partialTick);
+			case BURST -> star.age(gameTime, partialTick);
+			default -> Float.MAX_VALUE;
+		};
+		return StarShow.smooth(since, 0, Math.max(6, (float) distance / StarRenderer.SWEEP));
+	}
+
+	/** The colour of the star, hardly paler: gold on the grass under a dwarf, embers under a protostar. */
 	private static Vector3f softened(StarShow show) {
-		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() + 0.08F), 0xFFFFFFFF);
+		int heat = ARGB.linearLerp(show.glare(), HeatColor.of(show.heat() - 0.03F), WHITE_HOT);
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
-		return color.lerp(new Vector3f(1, 1, 1), 0.4F);
+		return color.lerp(new Vector3f(1, 1, 1), 0.12F);
+	}
+
+	/** The whole sky goes white, then the colour of blood, before the night comes back. */
+	private static void burning(LevelExtractionContext context, CameraRenderState camera, float white, float blood) {
+		if (camera.fogType != FogType.NONE) {
+			return;
+		}
+		SkyRenderState sky = context.levelState().skyRenderState;
+		Vector3f pale = new Vector3f(1, 0.95F, 0.84F);
+		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(BLOOD, 0.72F * blood).lerp(pale, white);
+			sky.starBrightness *= (1 - 0.9F * blood) * (1 - white);
+		}
+		Vector4f fog = camera.fogData.color;
+		camera.fogData.color = new Vector4f(new Vector3f(fog.x, fog.y, fog.z).lerp(BLOOD, 0.8F * blood).lerp(pale, white), fog.w);
 	}
 
 	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
@@ -126,7 +185,8 @@ public final class StarSky {
 		}
 		SkyRenderState sky = context.levelState().skyRenderState;
 		float dusk = 0.2F * shown * night();
-		Vector3f glow = new Vector3f(color).mul(0.75F, 0.55F, 0.5F);
+		// Red smoke above an ember, but a plum sky above gold: brown would look dirty.
+		Vector3f glow = new Vector3f(color).mul(new Vector3f(0.75F, 0.55F, 0.5F).lerp(new Vector3f(0.5F, 0.42F, 0.95F), StarShow.smooth(lastHeat, 0.34F, 0.54F)));
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
 			// Deep above, warm at the horizon: the night stays a night.
 			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.3F).mul(1 - dark);

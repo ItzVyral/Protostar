@@ -40,8 +40,8 @@ public final class LightBeams {
 		Vec3 side = to.subtract(from).cross(from).normalize();
 		Vec3 core = side.scale(width);
 		Vec3 soft = side.scale(width * 3.5);
-		int bright = ARGB.color(alphaFrom, ARGB.linearLerp(0.5F, color, -1));
-		int brightTo = ARGB.color(alphaTo, ARGB.linearLerp(0.5F, color, -1));
+		int bright = ARGB.color(alphaFrom, ARGB.linearLerp(0.2F, color, -1));
+		int brightTo = ARGB.color(alphaTo, ARGB.linearLerp(0.2F, color, -1));
 		int dim = ARGB.color(alphaFrom * 0.45F, color);
 		int dimTo = ARGB.color(alphaTo * 0.45F, color);
 		int gone = ARGB.color(0, color);

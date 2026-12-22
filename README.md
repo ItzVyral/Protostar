@@ -64,7 +64,9 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Ton étoile est vivante** : nourris-la d'hydrogène, serre-la pour la chauffer, jette-lui ce que tu veux. Le charbon la nourrit, l'or la calme, le fer l'étouffe. Les creepers passent très bien.
 - **De la braise à la naine jaune** : sa couleur éclaire tout le paysage, et aucun monstre ne naît sous une étoile dorée.
 - **Les lentilles stellaires** changent sa lumière en énergie et l'envoient en rayon, sans câble.
-- **Et si elle s'échappe ?** 75 secondes d'alarme, trois façons de la rattraper. Sinon, seul l'anneau casse.
+- **Et si elle s'échappe ?** 75 secondes d'alarme, la zone de danger peinte en rouge au sol, et trois façons de la rattraper. Sinon : boule de feu, onde de choc et cratère, d'autant plus grands que l'étoile était lourde. Tes coffres, tes machines et toi, vous survivez. Le terrain peut aussi être épargné, avec l'option `starTerrainDamage`.
+
+![La même étoile, deux secondes après qu'on l'a oubliée](docs/images/star_burst.png)
 
 ## Versions
 

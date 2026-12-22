@@ -309,17 +309,24 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.shot(context, name);
 	}
 
+	/** The chamber has already burnt in this test, so the map opens one tier further: back with the arrow. */
+	private static void plasmaPage(ClientGameTestContext context) {
+		context.setScreen(ObservatoryScreen::new);
+		context.waitTicks(10);
+		context.getInput().setCursorPos(210, 138);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+	}
+
 	private static void guide(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("execute as @a run protostar tier 3");
 		context.waitTicks(60);
-		context.setScreen(ObservatoryScreen::new);
-		context.waitTicks(10);
+		plasmaPage(context);
 		shot(context, "observatory-plasma");
 		server.runCommand("advancement grant @a only protostar:plasma/core");
 		server.runCommand("advancement grant @a only protostar:plasma/port");
 		context.waitTicks(20);
-		context.setScreen(ObservatoryScreen::new);
-		context.waitTicks(10);
+		plasmaPage(context);
 		context.getInput().setCursorPos(379, 257);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);

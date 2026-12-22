@@ -38,6 +38,11 @@ public final class StarComfort {
 		return dark;
 	}
 
+	/** How bright the wave of light on the ground is: without flashes, a veil that passes. */
+	static float sweep(boolean flashes, float strength) {
+		return flashes ? 0.15F + 0.35F * strength : 0.12F;
+	}
+
 	/** The star itself, less white and with a glow that opens slowly. */
 	static StarShow calm(StarShow show) {
 		return new StarShow(show.radius(), show.heat(), show.strain(), show.glare() * 0.35F, Math.min(1.15F, show.halo()), show.violet(), show.beams(), show.light(), show.dark());
