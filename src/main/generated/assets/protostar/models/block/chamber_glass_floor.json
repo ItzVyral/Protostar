@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            3.0,
+            4.0,
+            13.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        1.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "glass": "protostar:block/chamber_glass",
+    "lamps": "protostar:block/lamps",
+    "particle": "protostar:block/machine_casing",
+    "rim": "protostar:block/chamber_glass_rim",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel"
+  }
+}
