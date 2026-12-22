@@ -112,6 +112,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private int ampoules;
 	private int retry;
 	private int heliumRest;
+	private boolean wasReady;
 
 	private int valve = 1;
 	private int squeeze;
@@ -331,6 +332,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private void prepare(ServerLevel level) {
 		countAmpoules(level);
 		Obstacle obstacle = obstacle(level);
+		if (obstacle == null && !wasReady) {
+			honour(level, "anchor_ready");
+		}
+		wasReady = obstacle == null;
 		report(obstacle == null ? MachineStatus.STAR_READY : obstacle.reason, obstacle == null ? 0 : obstacle.value);
 	}
 
@@ -402,7 +407,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Something has just gone missing: nothing was paid yet, so nothing is lost. */
 	private void fail(ServerLevel level, @Nullable Obstacle reason) {
-		endStar(level, false);
+		endStar(level);
 		retry = RETRY_TICKS;
 		sound(level, ModSounds.STAR_FAILED, 3, 1);
 		tellAround(level, reason == null ? Component.translatable("message.protostar.ignition_stopped") : Component.translatable("message.protostar.ignition_failed", reason.reason.text(reason.value)));
@@ -511,7 +516,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		int standing = standingPylons();
 		StarView last = view(level, star);
-		endStar(level, false);
+		endStar(level);
 		StarAccident.burst(level, worldPosition, standing);
 		StarIndex.farewell(level, last, StarPhase.BURST);
 		honour(level, "star_burst");
@@ -523,14 +528,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		StarView last = view(level, star);
-		endStar(level, false);
+		endStar(level);
 		StarIndex.farewell(level, last, StarPhase.FADING);
 		sound(level, ModSounds.STAR_FAILED, 4, 0.6F);
 		tellAround(level, Component.translatable("message.protostar.star_out"));
 		honour(level, "star_out");
 	}
 
-	private void endStar(ServerLevel level, boolean lit) {
+	private void endStar(ServerLevel level) {
 		star = null;
 		shown = null;
 		lenses.clear();

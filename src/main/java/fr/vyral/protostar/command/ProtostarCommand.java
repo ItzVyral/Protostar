@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ProtostarCommand {
 	private static final SimpleCommandExceptionType NOT_A_MACHINE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_machine"));
 	private static final SimpleCommandExceptionType NOT_A_CHAMBER = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_chamber"));
-	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma"};
+	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma", "ignition"};
 
 	private ProtostarCommand() {
 	}
@@ -39,6 +39,7 @@ public final class ProtostarCommand {
 				.then(Commands.literal("heat").then(Commands.argument("pos", BlockPosArgument.blockPos())
 						.then(Commands.argument("kelvin", IntegerArgument.integer((int) HeatBalance.COLD, (int) HeatBalance.HOTTEST)).executes(ProtostarCommand::setHeat))))
 				.then(Commands.literal("accident").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(ProtostarCommand::startAccident)))
+				.then(StarCommand.create())
 				.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, TIERS.length)).executes(ProtostarCommand::setTier)))));
 	}
 
