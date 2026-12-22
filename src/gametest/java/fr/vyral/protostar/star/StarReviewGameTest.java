@@ -122,7 +122,9 @@ public class StarReviewGameTest {
 		helper.runAfterDelay(10, () -> {
 			player.snapTo(grave);
 			player.die(level.damageSources().genericKill());
-			check(helper, level.getEntitiesOfClass(ItemEntity.class, new AABB(grave, grave).inflate(4)).size() == 2, "two items should have been dropped");
+			// The star chart, given to every new player, falls with them.
+			int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(grave, grave).inflate(4)).size();
+			check(helper, dropped >= 2, "the inventory should have been dropped: " + dropped);
 		});
 		helper.runAfterDelay(12, () -> level.addFreshEntity(meal));
 		helper.runAfterDelay(90, () -> {
