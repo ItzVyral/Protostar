@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/rail",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "parcel_delivered"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.delivered.description"
+    },
+    "icon": {
+      "id": "minecraft:raw_iron"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.delivered"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

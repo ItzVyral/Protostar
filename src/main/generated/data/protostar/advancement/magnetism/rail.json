@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:magnetism/magnet",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:magnetic_rail"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.rail.description"
+    },
+    "icon": {
+      "id": "protostar:magnetic_rail"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.rail"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

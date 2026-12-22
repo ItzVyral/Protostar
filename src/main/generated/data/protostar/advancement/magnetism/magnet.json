@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:pressure/flight",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:magnet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.magnet.description"
+    },
+    "icon": {
+      "id": "protostar:magnet"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.magnet"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

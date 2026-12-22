@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "E": "#c:ender_pearls",
+    "g": "#c:glass_blocks",
+    "i": "#c:ingots/iron",
+    "m": "protostar:magnet",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "igi",
+    "mEm",
+    "iri"
+  ],
+  "result": {
+    "id": "protostar:link_tablet"
+  }
+}

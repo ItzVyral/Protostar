@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/sorter",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "parcel_sorted"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.sorted.description"
+    },
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.sorted"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,248 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:magnet",
+      "name": "magnet",
+      "parents": [],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:magnet",
+        "rows": [
+          [
+            "minecraft:redstone",
+            "",
+            "minecraft:redstone"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "protostar:copper_coil",
+            "minecraft:iron_ingot",
+            "protostar:copper_coil"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 128
+    },
+    {
+      "goal": false,
+      "icon": "protostar:magnetic_rail",
+      "name": "rail",
+      "parents": [
+        "magnet"
+      ],
+      "recipe": {
+        "count": 8,
+        "result": "protostar:magnetic_rail",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "protostar:magnet",
+            "minecraft:redstone",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 78,
+      "y": 114
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:raw_iron",
+      "name": "delivered",
+      "parents": [
+        "rail"
+      ],
+      "x": 58,
+      "y": 90
+    },
+    {
+      "goal": false,
+      "icon": "protostar:tuning_wrench",
+      "name": "takes",
+      "parents": [
+        "rail"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:tuning_wrench",
+        "rows": [
+          [
+            "",
+            "minecraft:iron_ingot",
+            ""
+          ],
+          [
+            "",
+            "minecraft:copper_ingot",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:copper_ingot",
+            "",
+            ""
+          ]
+        ]
+      },
+      "x": 38,
+      "y": 104
+    },
+    {
+      "goal": false,
+      "icon": "protostar:resonance_sorter",
+      "name": "sorter",
+      "parents": [
+        "delivered"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:resonance_sorter",
+        "rows": [
+          [
+            "",
+            "minecraft:amethyst_shard",
+            ""
+          ],
+          [
+            "protostar:magnet",
+            "protostar:magnetic_rail",
+            "protostar:magnet"
+          ],
+          [
+            "",
+            "minecraft:amethyst_shard",
+            ""
+          ]
+        ]
+      },
+      "x": 58,
+      "y": 60
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:amethyst_shard",
+      "name": "sorted",
+      "parents": [
+        "sorter"
+      ],
+      "x": 58,
+      "y": 30
+    },
+    {
+      "goal": false,
+      "icon": "protostar:link_tablet",
+      "name": "tablet",
+      "parents": [
+        "magnet"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:link_tablet",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "minecraft:glass",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "protostar:magnet",
+            "minecraft:ender_pearl",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "minecraft:redstone",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 110,
+      "y": 92
+    },
+    {
+      "goal": false,
+      "icon": "protostar:link_tablet",
+      "name": "remote",
+      "parents": [
+        "tablet"
+      ],
+      "x": 110,
+      "y": 66
+    },
+    {
+      "goal": false,
+      "icon": "protostar:gravity_glove",
+      "name": "glove",
+      "parents": [
+        "magnet"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:gravity_glove",
+        "rows": [
+          [
+            "protostar:magnet",
+            "minecraft:diamond",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:leather",
+            "minecraft:ender_pearl",
+            "minecraft:leather"
+          ],
+          [
+            "protostar:copper_coil",
+            "protostar:machine_casing",
+            "protostar:copper_coil"
+          ]
+        ]
+      },
+      "x": 142,
+      "y": 114
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:chest",
+      "name": "lifted",
+      "parents": [
+        "glove"
+      ],
+      "x": 162,
+      "y": 90
+    },
+    {
+      "goal": false,
+      "icon": "protostar:gravity_glove",
+      "name": "thrown",
+      "parents": [
+        "lifted"
+      ],
+      "x": 162,
+      "y": 60
+    },
+    {
+      "goal": true,
+      "icon": "minecraft:creeper_head",
+      "name": "creeper",
+      "parents": [
+        "thrown"
+      ],
+      "x": 162,
+      "y": 30
+    }
+  ]
+}

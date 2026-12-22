@@ -58,11 +58,30 @@ final class Stars {
 		return new Star("pressure", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw a horseshoe magnet: the factory on the left arm, the glove on the right one. */
+	static final List<Star> MAGNETISM = List.of(
+			magnetism("magnet", 110, 128, ModItems.MAGNET, null, false, "magnet"),
+			magnetism("rail", 78, 114, ModBlocks.MAGNETIC_RAIL, null, false, "magnetic_rail", "magnet"),
+			magnetism("delivered", 58, 90, Items.RAW_IRON, "parcel_delivered", false, null, "rail"),
+			magnetism("takes", 38, 104, ModItems.TUNING_WRENCH, "rail_takes", false, "tuning_wrench", "rail"),
+			magnetism("sorter", 58, 60, ModBlocks.RESONANCE_SORTER, null, false, "resonance_sorter", "delivered"),
+			magnetism("sorted", 58, 30, Items.AMETHYST_SHARD, "parcel_sorted", false, null, "sorter"),
+			magnetism("tablet", 110, 92, ModItems.LINK_TABLET, null, false, "link_tablet", "magnet"),
+			magnetism("remote", 110, 66, ModItems.LINK_TABLET, "remote_opened", false, null, "tablet"),
+			magnetism("glove", 142, 114, ModItems.GRAVITY_GLOVE, null, false, "gravity_glove", "magnet"),
+			magnetism("lifted", 162, 90, Items.CHEST, "block_lifted", false, null, "glove"),
+			magnetism("thrown", 162, 60, ModItems.GRAVITY_GLOVE, "thing_hit", false, null, "lifted"),
+			magnetism("creeper", 162, 30, Items.CREEPER_HEAD, "creeper_thrown", true, null, "thrown"));
+
+	private static Star magnetism(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("magnetism", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE);
+		return List.of(spark, PRESSURE, MAGNETISM);
 	}
 
 	private Stars() {

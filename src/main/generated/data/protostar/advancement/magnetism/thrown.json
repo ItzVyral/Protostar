@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/lifted",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "thing_hit"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.thrown.description"
+    },
+    "icon": {
+      "id": "protostar:gravity_glove"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.thrown"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
