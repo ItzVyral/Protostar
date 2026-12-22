@@ -1,12 +1,19 @@
 package fr.vyral.protostar.test;
 
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.rail.RailBlock;
+import fr.vyral.protostar.rail.RailBlockEntity;
+import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -90,5 +97,43 @@ public class ChunkEdgeGameTest {
 			row.near(false);
 			helper.succeed();
 		});
+	}
+
+	/** The chunk at the end of the line falls asleep while a parcel is on its way: it waits, then goes on. */
+	@GameTest(maxTicks = 500)
+	public void parcelsWaitInFrontOfSleepingChunks(GameTestHelper helper) {
+		Row row = Row.create(helper, 1);
+		row.place(-14, Blocks.BARREL);
+		for (int x = -13; x <= 3; x++) {
+			row.place(x, ModBlocks.MAGNETIC_RAIL);
+		}
+		row.place(4, Blocks.BARREL);
+		Container from = (Container) row.level.getBlockEntity(row.at(-14));
+		Container to = (Container) row.level.getBlockEntity(row.at(4));
+		from.setItem(0, new ItemStack(Items.RAW_GOLD, 24));
+		helper.assertValueEqual(RailSide.TAKE, RailBlock.tune(row.level, row.at(-13), Direction.WEST), "side of the first rail");
+		helper.runAfterDelay(12, () -> row.far(false));
+		helper.runAfterDelay(140, () -> {
+			helper.assertFalse(row.level.isLoaded(row.at(0)), "the last chunk should be asleep");
+			helper.assertValueEqual(0, to.countItem(Items.RAW_GOLD), "raw gold delivered to a sleeping chest");
+			helper.assertValueEqual(24, from.countItem(Items.RAW_GOLD) + onRails(row, -13, -1), "raw gold on the awake side");
+			helper.assertTrue(onRails(row, -13, -1) > 0, "a parcel should be waiting");
+			row.far(true);
+		});
+		helper.runAfterDelay(320, () -> {
+			helper.assertValueEqual(24, ((Container) row.level.getBlockEntity(row.at(4))).countItem(Items.RAW_GOLD), "raw gold delivered in the end");
+			helper.assertValueEqual(0, onRails(row, -13, 3), "raw gold left on the rails");
+			row.far(false);
+			row.near(false);
+			helper.succeed();
+		});
+	}
+
+	private static int onRails(Row row, int from, int to) {
+		int sum = 0;
+		for (int x = from; x <= to; x++) {
+			sum += ((RailBlockEntity) row.level.getBlockEntity(row.at(x))).parcels().stream().mapToInt(parcel -> parcel.stack().getCount()).sum();
+		}
+		return sum;
 	}
 }
