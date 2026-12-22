@@ -13,6 +13,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Les ports sont les faces de la machine**, portées sur ses murs. Clé, copie, tablette, rails et panneau des faces marchent sans rien de spécial (`MachineBlockEntity.facePos`, `MachineAccess`).
 - **Le fantôme ne demande aucun paquet** : le client compare lui-même le plan et le monde.
 - **Clic avec une pièce en main sur le cœur ou sur un mur de la chambre incomplète : la pièce va à sa place.** Accroupi, le clic garde son effet habituel.
+- **Un port cherche sa chambre une fois par tick au plus, tant qu'elle n'est pas complète.** Deux cœurs trop proches se disputent les mêmes murs : c'est la chambre complète qui gagne. Avant de se fermer, elle relit toutes ses cases.
+- **Cœur en main, seul l'étage du bas est montré en blocs**, le reste en contours : sinon on construit dans le brouillard. Un bloc gênant est entouré de rouge, et dit ce qu'il faut à sa place quand on le vise.
 
 ### Chaleur (`HeatBalance`)
 
@@ -27,8 +29,10 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Accident
 
 - **Jamais moins de 60 secondes entre la première alarme et la rupture**, même au plus chaud. Cinq façons de s'en sortir : manette, minerai, eau, redstone, purge.
+- **La tension des aimants n'est pas sauvegardée.** Quitter le jeu trois secondes avant la rupture, puis revenir, redonne la minute entière.
 - **Quatre vitres s'envolent et retombent en blocs**, avec l'entité du gant. Rien d'autre n'est touché. L'onde de choc prend trois cœurs au plus, jamais le dernier.
-- **Sans joueur à moins de 48 blocs, la chambre se purge seule** : personne ne pourrait répondre à l'alarme.
+- **Sans joueur à moins de 48 blocs, la chambre se purge seule**, même si le dernier témoin part pendant l'alarme : personne ne pourrait y répondre.
+- **L'onde de choc ne touche pas ce qui est accroché aux murs** : pour le jeu, pousser un cadre ou un tableau, c'est l'arracher.
 - **Réglages :** `chamberAccidents`, `accidentDamage`, et `flashes` côté joueur.
 
 ### Lance à plasma
@@ -37,12 +41,19 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La roche ordinaire disparaît, le reste tombe fondu, sans jamais doubler** (tags `lance_vaporizes` et `lance_melts`) : la chambre garde son intérêt. Ce qui n'est dans aucun tag ne risque rien.
 - **Elle met le feu avant de blesser** : c'est le jeu qui donne alors la viande cuite. Elle ne pose jamais de feu et épargne les animaux apprivoisés.
 - **Ses dégâts ne comptent pas comme du feu** : un blaze les sent aussi.
+- **La cadence appartient au joueur, pas à l'appui** : cliquer très vite ne cuit pas plus que rester appuyé.
+- **Elle demande la permission avant de changer quoi que ce soit**, même pour allumer une TNT, et une seule fois par bloc visé : les mods qui protègent un terrain sont respectés.
+- **Elle épargne les objets exposés** (ceux que personne ne peut ramasser), et ne fait fondre que la glace ordinaire et givrée. La glace compacte ou bleue disparaîtrait pour rien.
 
 ### Rendu
 
 - **Le verre n'a que des pixels pleins ou vides** : un verre translucide masquerait le plasma derrière lui.
 - **Tout ce qui est lumière est tourné vers la caméra** avant d'être dessiné : le jeu assombrit le dos des surfaces.
 - **La lumière du cœur suit sa température**, pas le voyant.
+- **L'anneau est torsadé et penche un peu**, avec des bords plus sombres que son cœur : vu par une fenêtre, on voit qu'il tourne et qu'il est creux.
+- **Les cadres des vitres sont en acier discret**, le laiton reste aux coins : l'œil doit aller au plasma.
+- **La lumière a son propre rendu, prêt pour l'option « Transparence améliorée »**, qui dessine en trois étapes ce qui est transparent.
+- **Une chambre hors du champ de vision n'est pas dessinée**, et les filaments s'arrêtent à 28 blocs.
 
 ## Phase 3 : Magnétisme (22/12/2026)
 
