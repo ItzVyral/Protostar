@@ -89,6 +89,8 @@ public class StarClientGameTest implements FabricClientGameTest {
 		show(server, 55, 7_600, 1);
 		picture(context, server, "p5-dwarf-night-near", NEAR);
 		picture(context, server, "p5-dwarf-night", AROUND);
+		// The one of the README: the star, its ring and the land it lights.
+		picture(context, server, "p5-portrait", "-14.5 -59 -20.5 -36 -21");
 		picture(context, server, "p5-dwarf-under", "0.5 -60 -4.5 0 -80");
 		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "8.5 -60 9.5 160 -8");
 		picture(context, server, "p5-dwarf-night-100", "-70.5 -56 -70.5 -45 -8");
