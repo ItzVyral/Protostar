@@ -37,9 +37,9 @@ public final class PlasmaShape {
 			return (0.12F + 0.88F * born) * pinched;
 		}
 
-		/** The colour of the outer layers: cooler than the middle. Close to the limit only half as much, so that the edges stay gold around a white middle. */
+		/** The colour of the outer layers: cooler than the middle. A little less close to the limit, where the edges must stay gold around a white middle. */
 		private float rim(float cooler) {
-			return heat - cooler * (1 - 0.5F * Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
+			return heat - cooler * (1 - 0.2F * Math.clamp((heat - 0.78F) / 0.14F, 0F, 1F));
 		}
 
 		public boolean visible() {
