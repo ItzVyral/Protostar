@@ -134,5 +134,57 @@
 	"ui.observatory": {
 		"subtitle": "subtitles.protostar.ui.observatory",
 		"sounds": [{"name": "minecraft:block/amethyst/shimmer", "volume": 0.6}]
+	},
+	"star.pylon": {
+		"subtitle": "subtitles.protostar.star.pylon",
+		"sounds": [{"name": "minecraft:note/icechime", "volume": 0.9, "pitch": 1}]
+	},
+	"star.flow": {
+		"subtitle": "subtitles.protostar.star.flow",
+		"sounds": [{"name": "minecraft:block/conduit/activate", "volume": 1, "pitch": 0.7}]
+	},
+	"star.heartbeat": {
+		"subtitle": "subtitles.protostar.star.heartbeat",
+		"sounds": [{"name": "minecraft:mob/warden/heartbeat_1", "volume": 1, "pitch": 0.8}]
+	},
+	"star.birth": {
+		"subtitle": "subtitles.protostar.star.birth",
+		"sounds": [{"name": "minecraft:item/trident/thunder1", "volume": 1, "pitch": 0.6}, {"name": "minecraft:item/trident/thunder2", "volume": 1, "pitch": 0.6}]
+	},
+	"star.choir": {
+		"subtitle": "subtitles.protostar.star.choir",
+		"sounds": [{"name": "minecraft:block/end_portal/endportal", "volume": 0.55, "pitch": 1.2}]
+	},
+	"star.hum": {
+		"subtitle": "subtitles.protostar.star.hum",
+		"sounds": [{"name": "minecraft:block/beacon/ambient", "volume": 0.7, "pitch": 0.6}]
+	},
+	"star.failed": {
+		"subtitle": "subtitles.protostar.star.failed",
+		"sounds": [{"name": "minecraft:block/beacon/deactivate", "volume": 0.9, "pitch": 0.7}]
+	},
+	"star.puff": {
+		"subtitle": "subtitles.protostar.star.puff",
+		"sounds": [{"name": "minecraft:random/fizz", "volume": 0.35, "pitch": 1.4}]
+	},
+	"star.flare": {
+		"subtitle": "subtitles.protostar.star.flare",
+		"sounds": [{"name": "minecraft:mob/ghast/fireball4", "volume": 0.6, "pitch": 0.7}]
+	},
+	"star.chime": {
+		"subtitle": "subtitles.protostar.star.chime",
+		"sounds": [{"name": "minecraft:block/amethyst/resonate1", "volume": 1, "pitch": 1}, {"name": "minecraft:block/amethyst/resonate3", "volume": 1, "pitch": 1}]
+	},
+	"star.gulp": {
+		"subtitle": "subtitles.protostar.star.gulp",
+		"sounds": [{"name": "minecraft:random/burp", "volume": 0.7, "pitch": 0.5}]
+	},
+	"star.collapse": {
+		"subtitle": "subtitles.protostar.star.collapse",
+		"sounds": [{"name": "minecraft:block/respawn_anchor/deplete1", "volume": 1, "pitch": 0.4}]
+	},
+	"star.burst": {
+		"subtitle": "subtitles.protostar.star.burst",
+		"sounds": [{"name": "minecraft:random/explode1", "volume": 1, "pitch": 0.6}, {"name": "minecraft:random/explode2", "volume": 1, "pitch": 0.6}]
 	}
 }

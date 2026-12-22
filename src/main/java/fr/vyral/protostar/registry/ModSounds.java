@@ -44,6 +44,20 @@ public final class ModSounds {
 	public static final SoundEvent LANCE_OVERHEAT = register("item.lance.overheat");
 	public static final SoundEvent LANCE_READY = register("item.lance.ready");
 	public static final SoundEvent LANCE_MELT = register("item.lance.melt");
+	/** One note for each pylon, by its pitch. */
+	public static final SoundEvent STAR_PYLON = register("star.pylon");
+	public static final SoundEvent STAR_FLOW = register("star.flow");
+	public static final SoundEvent STAR_HEARTBEAT = register("star.heartbeat");
+	public static final SoundEvent STAR_BIRTH = register("star.birth");
+	public static final SoundEvent STAR_CHOIR = register("star.choir");
+	public static final SoundEvent STAR_HUM = register("star.hum");
+	public static final SoundEvent STAR_FAILED = register("star.failed");
+	public static final SoundEvent STAR_PUFF = register("star.puff");
+	public static final SoundEvent STAR_FLARE = register("star.flare");
+	public static final SoundEvent STAR_CHIME = register("star.chime");
+	public static final SoundEvent STAR_GULP = register("star.gulp");
+	public static final SoundEvent STAR_COLLAPSE = register("star.collapse");
+	public static final SoundEvent STAR_BURST = register("star.burst");
 	/** Played by the interface, which asks for a holder. */
 	public static final Holder<SoundEvent> OBSERVATORY = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(register("ui.observatory"));
 
