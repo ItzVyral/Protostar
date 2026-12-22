@@ -1,19 +1,26 @@
 package fr.vyral.protostar.test;
 
+import fr.vyral.protostar.client.star.StarRenderer;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
+import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
-import fr.vyral.protostar.star.Pylons;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
-import fr.vyral.protostar.star.StarPhase;
-import fr.vyral.protostar.star.StarStage;
-import fr.vyral.protostar.star.StarView;
+import fr.vyral.protostar.star.StarState;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Path;
+import java.util.function.Consumer;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -21,7 +28,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** The look of the stars, from views that no anchor stands behind: near and far, by day and by night, and every phase. */
+/** The look of a star, over its real ring: near and far, by day and by night, in every phase and in every mode of the game. */
 @SuppressWarnings("UnstableApiUsage")
 public class StarClientGameTest implements FabricClientGameTest {
 	private static final BlockPos ANCHOR = new BlockPos(0, -60, 0);
@@ -40,11 +47,7 @@ public class StarClientGameTest implements FabricClientGameTest {
 			server.runCommand("time set 2000");
 			server.runCommand("gamemode spectator @a");
 			server.runOnServer(running -> landscape(running.overworld()));
-			// The mark of an anchor, without the anchor itself: it would say that it holds no star.
-			server.runOnServer(running -> {
-				running.overworld().setBlock(ANCHOR, fr.vyral.protostar.registry.ModBlocks.STAR_ANCHOR.defaultBlockState(), Block.UPDATE_CLIENTS);
-				running.overworld().removeBlockEntity(ANCHOR);
-			});
+			server.runCommand("protostar star 0 -60 0 build");
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
 			context.runOnClient(client -> client.options.fov().set(70));
@@ -60,14 +63,14 @@ public class StarClientGameTest implements FabricClientGameTest {
 	private static void looks(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("time set 18000");
 		ProtostarClientGameTest.picture(context, server, "p5-base-without", AROUND);
-		show(server, 14, 3_300, 0.9F, StarPhase.BURNING);
+		show(server, 14, 3_300, 0.9F);
 		picture(context, server, "p5-proto-night-near", NEAR);
 		picture(context, server, "p5-proto-night", AROUND);
-		show(server, 55, 7_600, 1, StarPhase.BURNING);
+		show(server, 55, 7_600, 1);
 		picture(context, server, "p5-dwarf-night-near", NEAR);
 		picture(context, server, "p5-dwarf-night", AROUND);
 		picture(context, server, "p5-dwarf-under", "0.5 -60 -4.5 0 -80");
-		picture(context, server, "p5-dwarf-roof", "8.5 -60 9.5 160 -8");
+		ProtostarClientGameTest.picture(context, server, "p5-dwarf-roof", "8.5 -60 9.5 160 -8");
 		picture(context, server, "p5-dwarf-night-100", "-70.5 -56 -70.5 -45 -8");
 		picture(context, server, "p5-dwarf-night-300", "0.5 -40 -300.5 0 -2");
 		server.runCommand("time set 13200");
@@ -77,89 +80,103 @@ public class StarClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		picture(context, server, "p5-dwarf-day-near", NEAR);
 		picture(context, server, "p5-dwarf-day", AROUND);
-		show(server, 14, 3_300, 0.9F, StarPhase.BURNING);
+		show(server, 14, 3_300, 0.9F);
 		picture(context, server, "p5-proto-day-near", NEAR);
 		server.runCommand("time set 18000");
-		show(server, 55, 7_300, 1, StarPhase.BURNING);
+		show(server, 55, 7_300, 1);
 		context.waitTicks(20);
 		ProtostarClientGameTest.view(context, server, NEAR);
 		eat(server, StarFood.Show.SMOTHER);
 		context.waitTicks(20);
-		shot(context, "p5-iron");
+		shot(context, "p5-iron", true);
 		context.waitTicks(150);
 		eat(server, StarFood.Show.CREEPER);
 		context.waitTicks(42);
-		shot(context, "p5-creeper");
-		show(server, 55, 7_300, 0.05F, StarPhase.BURNING);
+		shot(context, "p5-creeper", true);
+		show(server, 55, 7_300, 0.05F);
 		context.waitTicks(40);
 		picture(context, server, "p5-slipping", NEAR);
 	}
 
 	private static void ignition(ClientGameTestContext context, TestServerContext server) {
-		server.runOnServer(running -> StarIndex.remove(running.overworld(), ANCHOR));
-		context.waitTicks(5);
+		server.runCommand("protostar star 0 -60 0 extinguish");
+		context.waitTicks(Collapse.FADING_TICKS + 10);
+		server.runCommand("protostar star 0 -60 0 build");
+		ProtostarClientGameTest.view(context, server, AROUND);
+		context.waitTicks(25);
+		server.runCommand("protostar star 0 -60 0 ignite");
 		for (int age : new int[] {90, 190, 330, 441, 480, 530}) {
-			start(server, StarPhase.IGNITING, age - 3);
-			context.waitTicks(3);
-			shot(context, "p5-ignition-" + age);
+			onAnchor(server, anchor -> anchor.star().setAge(age - 6));
+			context.waitTicks(6);
+			shot(context, "p5-ignition-" + age, age > Ignition.CONVERGENCE + 20);
 		}
-		start(server, StarPhase.IGNITING, Ignition.BIRTH - 1);
-		context.waitTicks(2);
-		start(server, StarPhase.BURNING, 0);
-		context.waitTicks(3);
-		shot(context, "p5-ignition-563");
-		context.waitTicks(9);
-		shot(context, "p5-ignition-572");
-		context.waitTicks(18);
-		shot(context, "p5-ignition-590");
-		context.waitTicks(50);
-		shot(context, "p5-ignition-640");
-		context.waitTicks(160);
-		shot(context, "p5-ignition-800");
+		onAnchor(server, anchor -> anchor.star().setAge(Ignition.BIRTH - 6));
+		int[] after = {8, 9, 18, 50, 160};
+		int[] names = {563, 572, 590, 640, 800};
+		for (int step = 0; step < after.length; step++) {
+			context.waitTicks(after[step]);
+			shot(context, "p5-ignition-" + names[step], true);
+		}
 	}
 
 	private static void accident(ClientGameTestContext context, TestServerContext server) {
-		show(server, 60, 7_800, 0, StarPhase.ALARM);
+		// Somebody who is really there: the countdown waits for a witness.
+		server.runCommand("gamemode creative @a");
+		ProtostarClientGameTest.view(context, server, "-24.5 -60 -30.5 -38 -16");
+		show(server, 60, 7_800, 0);
+		onAnchor(server, anchor -> anchor.setSqueeze(4));
 		context.waitTicks(30);
-		shot(context, "p5-alarm");
-		for (int age : new int[] {60, 130, 156}) {
-			start(server, StarPhase.COLLAPSING, age - 3);
-			context.waitTicks(3);
-			shot(context, "p5-collapse-" + age);
-		}
-		start(server, StarPhase.BURST, 0);
-		context.waitTicks(4);
-		shot(context, "p5-burst");
-		start(server, StarPhase.FADING, 50);
-		context.waitTicks(3);
-		shot(context, "p5-fading");
+		shot(context, "p5-alarm", true);
+		onAnchor(server, anchor -> anchor.star().setAge(StarBalance.ALARM_TICKS - 2));
+		context.waitTicks(60);
+		shot(context, "p5-collapse-60", true);
+		context.waitTicks(68);
+		shot(context, "p5-collapse-130", true);
+		context.waitTicks(24);
+		shot(context, "p5-collapse-156", true);
+		context.waitTicks(8);
+		shot(context, "p5-burst", false);
+		context.waitTicks(90);
+		server.runCommand("protostar star 0 -60 0 build");
+		server.runCommand("gamemode spectator @a");
+		context.waitTicks(25);
 	}
 
 	private static void plainModes(ClientGameTestContext context, TestServerContext server) {
+		ProtostarClientGameTest.view(context, server, NEAR);
 		quality("simple");
-		show(server, 55, 7_600, 1, StarPhase.BURNING);
+		show(server, 55, 7_600, 1);
 		context.waitTicks(20);
-		picture(context, server, "p5-simple-dwarf", NEAR);
-		show(server, 14, 3_300, 1, StarPhase.BURNING);
-		context.waitTicks(20);
-		shot(context, "p5-simple-proto");
-		start(server, StarPhase.IGNITING, 460);
-		context.waitTicks(3);
-		shot(context, "p5-simple-ignition");
+		shot(context, "p5-simple-dwarf", true);
+		show(server, 14, 3_300, 1);
+		context.waitTicks(40);
+		shot(context, "p5-simple-proto", true);
 		quality("full");
 		context.runOnClient(client -> client.options.improvedTransparency().set(true));
-		show(server, 55, 7_600, 1, StarPhase.BURNING);
+		show(server, 55, 7_600, 1);
 		context.waitTicks(40);
-		shot(context, "p5-fabulous");
-		start(server, StarPhase.IGNITING, 460);
-		context.waitTicks(3);
-		shot(context, "p5-fabulous-ignition");
+		shot(context, "p5-fabulous", true);
+		// With a hole in the ring, its ghosts are drawn through the same transparency.
+		server.runCommand("setblock 16 -57 0 air");
+		server.runCommand("setblock 16 -55 0 air");
+		context.waitTicks(20);
+		shot(context, "p5-fabulous-ghosts", true);
 		quality("simple");
-		show(server, 55, 7_600, 1, StarPhase.BURNING);
-		context.waitTicks(10);
-		shot(context, "p5-fabulous-simple");
+		context.waitTicks(5);
+		shot(context, "p5-fabulous-simple", true);
+		quality("full");
+		server.runCommand("protostar star 0 -60 0 extinguish");
+		context.waitTicks(Collapse.FADING_TICKS + 10);
+		server.runCommand("protostar star 0 -60 0 build");
+		context.waitTicks(25);
+		server.runCommand("protostar star 0 -60 0 ignite");
+		onAnchor(server, anchor -> anchor.star().setAge(458));
+		context.waitTicks(6);
+		shot(context, "p5-fabulous-ignition", true);
+		quality("simple");
 		context.runOnClient(client -> client.options.improvedTransparency().set(false));
-		context.waitTicks(10);
+		context.waitTicks(6);
+		shot(context, "p5-simple-ignition", true);
 	}
 
 	static void quality(String quality) {
@@ -172,19 +189,21 @@ public class StarClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void show(TestServerContext server, float mass, float kelvin, float stability, StarPhase phase) {
-		server.runOnServer(running -> put(running.overworld(), mass, kelvin, stability, phase, running.overworld().getGameTime()));
+	private static void onAnchor(TestServerContext server, Consumer<StarAnchorBlockEntity> action) {
+		server.runOnServer(running -> action.accept((StarAnchorBlockEntity) running.overworld().getBlockEntity(ANCHOR)));
 	}
 
-	private static void start(TestServerContext server, StarPhase phase, int age) {
+	/** The real star of the real anchor, brought where the picture needs it. */
+	private static void show(TestServerContext server, float mass, float kelvin, float stability) {
 		server.runOnServer(running -> {
-			boolean young = phase == StarPhase.IGNITING || phase == StarPhase.BURNING;
-			put(running.overworld(), young ? 12 : 60, young ? 3_200 : 7_800, young ? 0.6F : 0, phase, running.overworld().getGameTime() - age);
+			StarAnchorBlockEntity anchor = (StarAnchorBlockEntity) running.overworld().getBlockEntity(ANCHOR);
+			StarState star = anchor.star() != null ? anchor.star() : anchor.bear(running.overworld());
+			anchor.fillUp();
+			anchor.setSqueeze(0);
+			// A dwarf becomes an ember again only below a certain mass.
+			star.set(kelvin < 5_000 ? 6 : mass, kelvin, stability);
+			star.set(mass, kelvin, stability);
 		});
-	}
-
-	private static void put(ServerLevel level, float mass, float kelvin, float stability, StarPhase phase, long since) {
-		StarIndex.put(level, new StarView(ANCHOR, "", kelvin > 5_000 ? StarStage.YELLOW_DWARF : StarStage.PROTOSTAR, mass, kelvin, stability, phase, since, 417, StarView.ALL_PYLONS, 0, false));
 	}
 
 	private static void eat(TestServerContext server, StarFood.Show show) {
@@ -193,12 +212,6 @@ public class StarClientGameTest implements FabricClientGameTest {
 
 	/** Grass, a wood, a pond and a small house, so that the light has something to fall on. */
 	private static void landscape(ServerLevel level) {
-		for (int pylon = 0; pylon < Pylons.COUNT; pylon++) {
-			BlockPos foot = ANCHOR.offset(Pylons.FEET.get(pylon));
-			for (int y = 0; y < Pylons.HEIGHT; y++) {
-				set(level, foot.above(y), y % 3 == 1 ? fr.vyral.protostar.registry.ModBlocks.CONFINEMENT_COIL.defaultBlockState() : fr.vyral.protostar.registry.ModBlocks.MACHINE_CASING.defaultBlockState());
-			}
-		}
 		for (int x = 6; x <= 11; x++) {
 			for (int z = 3; z <= 8; z++) {
 				boolean wall = x == 6 || x == 11 || z == 3 || z == 8;
@@ -239,11 +252,38 @@ public class StarClientGameTest implements FabricClientGameTest {
 	private static void picture(ClientGameTestContext context, TestServerContext server, String name, String place) {
 		ProtostarClientGameTest.view(context, server, place);
 		context.waitTicks(4);
-		shot(context, name);
+		shot(context, name, true);
 	}
 
-	private static void shot(ClientGameTestContext context, String name) {
+	/** @param star whether the picture is worth nothing without a star in it */
+	static void shot(ClientGameTestContext context, String name, boolean star) {
 		context.runOnClient(client -> client.gui.toastManager().clear());
-		ProtostarClientGameTest.shot(context, name);
+		context.waitTicks(1);
+		if (star && context.computeOnClient(client -> StarRenderer.drawn()) == 0) {
+			throw new AssertionError(name + ": no star is drawn");
+		}
+		Path file = context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
+		if (star && brightPixels(file) < 40) {
+			throw new AssertionError(name + ": the star cannot be seen");
+		}
+	}
+
+	/** Pixels that only a star gives: brighter than any lit block of these pictures. */
+	private static int brightPixels(Path file) {
+		try {
+			BufferedImage image = ImageIO.read(file.toFile());
+			int bright = 0;
+			for (int y = 0; y < image.getHeight(); y++) {
+				for (int x = 0; x < image.getWidth(); x++) {
+					int color = image.getRGB(x, y);
+					int red = color >> 16 & 0xFF;
+					int blue = color & 0xFF;
+					bright += red > 215 && (red > blue + 60 || red + (color >> 8 & 0xFF) + blue > 700) ? 1 : 0;
+				}
+			}
+			return bright;
+		} catch (IOException exception) {
+			throw new AssertionError(exception);
+		}
 	}
 }

@@ -197,10 +197,11 @@ public final class GhostRenderer {
 		PartLook.quads(state).forEach(quad -> buffer.putBakedQuad(pose, quad, instance));
 	}
 
+	/** The other translucent lines of the game stop it when its improved transparency is on. */
 	private static void outline(PoseStack pose, SubmitNodeCollector collector, Vec3 camera, BlockPos pos, int color, float width) {
 		pose.pushPose();
 		pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-		collector.submitShapeOutline(pose, Shapes.block(), RenderTypes.linesTranslucent(), color, width, true);
+		collector.submitShapeOutline(pose, Shapes.block(), RenderTypes.linesTranslucentNoDepthWrite(), color, width, true);
 		pose.popPose();
 	}
 }

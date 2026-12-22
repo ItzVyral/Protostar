@@ -37,7 +37,14 @@ public final class StarRenderer {
 	private static final float SWEEP = 4;
 	private static final float SWEEP_REACH = 160;
 
+	/** How many stars were drawn in the last picture, for the tests: a star must never be missing without a reason. */
+	private static int drawn;
+
 	private StarRenderer() {
+	}
+
+	public static int drawn() {
+		return drawn;
 	}
 
 	public static void initialize() {
@@ -55,6 +62,7 @@ public final class StarRenderer {
 
 	private static void submit(LevelSubmitContext context) {
 		ClientLevel level = Minecraft.getInstance().level;
+		drawn = 0;
 		if (level == null || ClientStars.all().isEmpty()) {
 			return;
 		}
@@ -107,6 +115,7 @@ public final class StarRenderer {
 		if (!camera.cullFrustum.isVisible(new AABB(camera.pos.add(middle), camera.pos.add(middle)).inflate(reach))) {
 			return;
 		}
+		drawn++;
 		double inside = Math.max(0.1, Math.sqrt(Math.max(0.01, distance * distance - radius * radius)));
 		float pixels = (float) (radius / inside * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2);
 		boolean simple = simplified();

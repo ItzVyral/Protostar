@@ -382,9 +382,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			fail(level, obstacle);
 			return;
 		}
-		if (age % Ignition.PYLON_STEP == 1 && age / Ignition.PYLON_STEP < Pylons.COUNT) {
-			setHead(level, age / Ignition.PYLON_STEP, true, true);
-		}
+		lightHeads(level, Math.min(Pylons.COUNT, 1 + age / Ignition.PYLON_STEP));
 		if (age >= Ignition.BIRTH) {
 			birth(level, star);
 			return;
@@ -561,6 +559,16 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		BlockState state = getBlockState();
 		if (state.hasProperty(StarAnchorBlock.BURNING) && state.getValue(StarAnchorBlock.BURNING) != burning) {
 			level.setBlock(worldPosition, state.setValue(StarAnchorBlock.BURNING, burning), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/** The first heads of the round shine, whatever they hold. */
+	private void lightHeads(ServerLevel level, int count) {
+		for (int pylon = 0; pylon < count; pylon++) {
+			BlockPos head = Pylons.head(worldPosition, pylon);
+			if (Cluster.isPresent(level, head) && level.getBlockState(head).getBlock() instanceof PylonHeadBlock) {
+				setHead(level, head, level.getBlockState(head).getValue(PylonHeadBlock.PRIMED), true);
+			}
 		}
 	}
 
