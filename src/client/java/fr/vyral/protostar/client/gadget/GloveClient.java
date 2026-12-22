@@ -184,7 +184,8 @@ public final class GloveClient {
 			double spread = Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get()) / 2);
 			return player.getEyePosition(partialTick).add(look).add(aside.scale(0.63 * spread)).add(player.getUpVector(partialTick).scale(-0.37 * spread));
 		}
-		return player.getEyePosition(partialTick).add(look.scale(0.85)).add(aside.scale(0.3)).add(0, -0.25, 0);
+		// The arm leans inwards while it reaches out: the fingers end almost in front of the chin, a little lower.
+		return player.getEyePosition(partialTick).add(look.scale(0.66)).add(aside.scale(-0.09)).add(0, -0.4, 0);
 	}
 
 	private static void submit(LevelSubmitContext context) {
