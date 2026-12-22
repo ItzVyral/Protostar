@@ -773,6 +773,15 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		return obstacle == null ? null : obstacle.reason.text(obstacle.value);
 	}
 
+	/** For the tests: a young star at once, without paying for it. */
+	public StarState bear(ServerLevel level) {
+		star = StarState.igniting(level.getRandom().nextInt());
+		star.enter(StarPhase.BURNING);
+		setBurning(level, true);
+		setChanged();
+		return star;
+	}
+
 	/** For the commands: out, without a noise. */
 	public void extinguish(ServerLevel level) {
 		if (star != null && star.phase() == StarPhase.IGNITING) {
