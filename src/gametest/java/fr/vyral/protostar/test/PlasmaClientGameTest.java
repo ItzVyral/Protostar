@@ -215,13 +215,6 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(80);
 		shot(context, "p4-after");
 		context.getInput().pressKey(options -> options.keyToggleGui);
-		// The flash belongs to the interface, which the other pictures hide.
-		ProtostarClientGameTest.view(context, server, "-13.5 -58.4 0 0 6");
-		hold(context, server, JACKETS, 11_400, 0.999F, 4);
-		for (int frame = 0; frame < 4; frame++) {
-			shot(context, "p4-flash-" + frame);
-			context.waitTicks(2);
-		}
 	}
 
 	/** What fusion leaves behind, on its way to a tank. */

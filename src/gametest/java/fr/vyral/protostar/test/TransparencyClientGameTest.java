@@ -107,7 +107,10 @@ public class TransparencyClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void shot(ClientGameTestContext context, String name) {
-		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.runOnClient(client -> {
+			client.gui.toastManager().clear();
+			client.gui.hud.getChat().clearMessages(false);
+		});
 		context.waitTicks(1);
 		ProtostarClientGameTest.shot(context, name);
 	}
