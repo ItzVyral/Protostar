@@ -131,6 +131,9 @@ public class StarBlastGameTest {
 		villager.setHealth(1);
 		List<Entity> kept = List.of(frame, dropped, cow, villager);
 		kept.forEach(level::addFreshEntity);
+		// Somebody lives far above.
+		BlockPos skyBuild = anchor.offset(1, StarView.HEIGHT + fury.danger() + 4, 1);
+		level.setBlock(skyBuild, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
 		int parts = count(arena, depth, state -> state.getBlock() instanceof PartBlock);
 		int stone = count(arena, depth, state -> state.is(Blocks.STONE));
 		Map<BlockPos, BlockState> outside = new HashMap<>();
@@ -161,6 +164,8 @@ public class StarBlastGameTest {
 				check(helper, entity.isAlive(), entity.getName().getString() + " should still be there");
 			}
 			check(helper, frame.getItem().is(Items.DIAMOND), "the frame too, with its diamond");
+			check(helper, level.getBlockState(skyBuild).is(Blocks.GOLD_BLOCK), "what was built far above the star is out of the zone");
+			level.setBlock(skyBuild, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 			// Eight heads are lost. Everything else of the ring is somewhere.
 			int partsNow = count(arena, depth, state -> state.getBlock() instanceof PartBlock) + flying(arena, state -> state.getBlock() instanceof PartBlock) + items(arena, item -> item instanceof BlockItem block && block.getBlock() instanceof PartBlock);
 			check(helper, partsNow == parts - 8, "every torn part should be found again: " + parts + ", then " + partsNow);

@@ -168,7 +168,8 @@ final class Crater {
 		int x = anchor.getX() + column.x;
 		int z = anchor.getZ() + column.z;
 		int floor = floors[index(column.x, column.z)];
-		int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+		// What was built far above the star is out of the zone that the player was told about.
+		int surface = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, anchor.getY() + StarView.HEIGHT + size);
 		BlockPos top = new BlockPos(x, Math.max(surface, floor), z);
 		if (!allowed(top)) {
 			return;
