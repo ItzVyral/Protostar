@@ -2,6 +2,43 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 3 : Magnétisme (22/12/2026)
+
+### Rails
+
+- **Contrairement aux câbles, les objets sont vraiment sur le rail.** Un colis (`Parcel`, 8 objets au plus) appartient à un seul bloc de rail, qui le sauvegarde et le fait tomber s'il casse. Il passe d'un rail au suivant en une seule étape : ni perte, ni copie.
+- **Rien ne part sans destination.** Un colis ne quitte un coffre que si un autre en veut et a de la place, en comptant ce qui est déjà en route. Si la place disparaît pendant le trajet, il cherche ailleurs, sinon il attend au milieu du rail.
+- **Ordre des destinations :** trieur qui reconnaît l'objet, puis machines, puis coffres. À égalité, chacun son tour.
+- **Une face en Sortie pousse vers les rails, une face Libre ou Entrée reçoit.** Un coffre reçoit par défaut. Un coup de clé sur l'embout l'inverse (bleu : dépose, orange : prend), le ferme, ou sépare deux rails voisins.
+- **Le chemin n'est cherché qu'au départ**, une fois par destination et par changement du réseau, avec un plafond de travail par tick (`RailNetwork`).
+- **Un seul message réseau par trajet** : le client reçoit tout le chemin et anime le colis seul. Un second part seulement si le colis change de chunk ou de route.
+- **Mesure :** 1 000 rails et 200 coffres très actifs coûtent entre 1,2 et 1,7 ms par tick (`RailBenchmarkGameTest`), en plus de 0,6 ms environ pour les 200 machines et 2 025 câbles.
+
+### Trieur, tablette
+
+- **Le semblable attire le semblable.** Sans réglage, chaque coffre collé au trieur attire ce qu'il contient déjà. Des exemples remplacent cette règle, et une famille (tous les lingots) peut répondre à un seul exemple (`ItemFamily`, à base de tags communs).
+- **La tablette lie une machine, ou tout un réseau en un clic sur un câble, un tuyau ou un rail.** Portée de 128 blocs, chunks chargés seulement.
+- **De loin, on règle mais on ne touche pas aux objets** : sinon les rails ne serviraient à rien.
+- **Aucun paquet propre à la tablette ne va vers le serveur** : elle passe par les boutons de menu du jeu, et chaque clic est revérifié par `RemoteAccess`.
+
+### Gant à gravité
+
+- **Le serveur décide de tout.** Le client dit seulement « je tiens le bouton », « lance », « plus loin », « tourne ». Jamais ce qui est visé.
+- **Garder le bouton enfoncé, comme pour un arc.** Le jeu gère alors seul le relâchement, le changement d'objet et la pose du bras.
+- **Un bloc soulevé est une entité sauvegardée avec le monde** (`LiftedBlockEntity`), avec son contenu. Déconnexion, mort ou arrêt du serveur : il retombe et redevient un bloc. Sans aucune place, il tombe en objets, contenu compris.
+- **Le mouvement est un ressort** : plus c'est lourd, plus ça traîne. L'élan est gardé quand on lâche.
+- **Un creeper tenu n'explose pas.** Lancé contre quelque chose, il s'allume.
+- **Refusés :** joueurs, boss, animaux des autres, portes, lits, générateurs de monstres, blocs incassables (tags `protostar:glove_immune`), zones protégées, mode aventure.
+
+### Réseaux, deux corrections valables aussi pour les câbles et les tuyaux
+
+- **Un chunk peut rester en mémoire sans être sauvegardé.** Le réseau y prenait de l'énergie, qui revenait au chargement suivant. Il écoute maintenant `FULL_CHUNK_STATUS_CHANGE` et n'y touche plus.
+- **Une machine qui s'annonçait pendant la recherche des voisins était oubliée** : la liste est maintenant vidée avant d'être lue.
+
+### Rendu
+
+- **Le magnétisme est violet partout** (`u U V Y` dans la palette) : rails, trieur, tablette, gant.
+
 ## Phase 2 : Pression (22/12/2026)
 
 - **Un seul moteur pour câbles et tuyaux** (`BlockNetwork`, `NetworkManager`, `ConduitBlock`). Un nouveau réseau dit seulement ce qu'il déplace. Rien n'est stocké dedans.
