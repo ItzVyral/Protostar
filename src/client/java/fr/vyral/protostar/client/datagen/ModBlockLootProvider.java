@@ -2,10 +2,13 @@ package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
+import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.star.PylonHeadBlock;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.level.block.Block;
@@ -14,6 +17,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import team.reborn.energy.api.EnergyStorage;
 
 final class ModBlockLootProvider extends FabricBlockLootSubProvider {
@@ -28,13 +32,15 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 		dropSelf(ModBlocks.FLUID_PIPE);
 		dropSelf(ModBlocks.MAGNETIC_RAIL);
 		dropSelf(ModBlocks.RESONANCE_SORTER);
-		for (Block part : List.of(ModBlocks.CHAMBER_PORT, ModBlocks.CONFINEMENT_COIL, ModBlocks.CHAMBER_GLASS, ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE)) {
+		for (Block part : List.of(ModBlocks.CHAMBER_PORT, ModBlocks.CONFINEMENT_COIL, ModBlocks.CHAMBER_GLASS, ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE, ModBlocks.PYLON_MAST)) {
 			dropSelf(part);
 		}
 		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY,
-				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE)) {
+				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE, ModBlocks.STAR_ANCHOR, ModBlocks.STAR_LENS)) {
 			add(machine, dropWithContent(machine));
 		}
+		add(ModBlocks.PYLON_HEAD, createSingleItemTable(ModBlocks.PYLON_HEAD).withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.PLASMA_AMPOULE))
+				.when(MatchBlock.blockMatches(blocks, ModBlocks.PYLON_HEAD, StatePropertiesPredicate.Builder.properties().hasProperty(PylonHeadBlock.PRIMED, true)))));
 	}
 
 	/** Without the usual explosion condition: a creeper must not destroy the content of a machine. */

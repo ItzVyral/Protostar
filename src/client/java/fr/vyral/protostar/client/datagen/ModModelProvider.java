@@ -12,6 +12,8 @@ import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.star.PylonHeadBlock;
+import fr.vyral.protostar.star.StarAnchorBlock;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
@@ -64,6 +66,20 @@ final class ModModelProvider extends FabricModelProvider {
 		rail(generators);
 		sorter(generators);
 		chamber(generators);
+		star(generators);
+	}
+
+	private static void star(BlockModelGenerators generators) {
+		simplePart(generators, ModBlocks.PYLON_MAST, StarModels.mast());
+		Block head = ModBlocks.PYLON_HEAD;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(head).with(PropertyDispatch.initial(PylonHeadBlock.PRIMED, PylonHeadBlock.LIT)
+				.generate((primed, lit) -> part(generators, head, lit ? "lit" : primed ? "primed" : "empty", StarModels.head(primed, lit)))));
+		generators.registerSimpleItemModel(head, ModelLocationUtils.getModelLocation(head, "_primed"));
+		Block anchor = ModBlocks.STAR_ANCHOR;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(anchor).with(PropertyDispatch.initial(StarAnchorBlock.BURNING, MachineBlock.SIGNAL)
+				.generate((burning, signal) -> part(generators, anchor, (burning ? "burning_" : "") + signal.getSerializedName(), StarModels.anchor(burning, signal)))));
+		generators.registerSimpleItemModel(anchor, ModelLocationUtils.getModelLocation(anchor, "_on"));
+		machine(generators, ModBlocks.STAR_LENS, StarModels::lens);
 	}
 
 	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
