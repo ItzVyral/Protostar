@@ -7,6 +7,7 @@ import fr.vyral.protostar.machine.menu.MachineView;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
+import fr.vyral.protostar.remote.MachineLink;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -719,12 +720,32 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	@Override
 	public MachineMenu.OpenData getScreenOpeningData(ServerPlayer player) {
-		return new MachineMenu.OpenData(kind, view());
+		return new MachineMenu.OpenData(kind, view(), false);
 	}
 
 	@Override
 	public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
 		return new MachineMenu(containerId, inventory, this);
+	}
+
+	/** The interface seen through a tablet: everything can be read and set, but no item can be reached. */
+	public void openFromAfar(ServerPlayer player, MachineLink link) {
+		player.openMenu(new ExtendedMenuProvider<MachineMenu.OpenData>() {
+			@Override
+			public MachineMenu.OpenData getScreenOpeningData(ServerPlayer viewer) {
+				return new MachineMenu.OpenData(kind, view(), true);
+			}
+
+			@Override
+			public Component getDisplayName() {
+				return MachineBlockEntity.this.getDisplayName();
+			}
+
+			@Override
+			public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player viewer) {
+				return new MachineMenu(containerId, inventory, MachineBlockEntity.this, link);
+			}
+		});
 	}
 
 	public MachineView view() {

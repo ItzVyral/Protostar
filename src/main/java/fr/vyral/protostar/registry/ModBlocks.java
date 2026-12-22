@@ -7,6 +7,8 @@ import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
+import fr.vyral.protostar.rail.RailBlock;
+import fr.vyral.protostar.rail.SorterBlock;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -48,6 +50,9 @@ public final class ModBlocks {
 			Shapes.or(Block.box(0, 0, 0, 16, 13, 16), Block.box(2, 13, 2, 14, 16, 8)));
 	public static final MachineBlock CENTRIFUGE = machine(ModBlockItemIds.CENTRIFUGE, MachineKind.CENTRIFUGE, () -> ModBlockEntities.CENTRIFUGE, 0, Shapes.block());
 
+	public static final Block MAGNETIC_RAIL = register(ModBlockItemIds.MAGNETIC_RAIL, properties -> new RailBlock(5, properties), rail(), MachineBlockItem::new);
+	public static final Block RESONANCE_SORTER = register(ModBlockItemIds.RESONANCE_SORTER, SorterBlock::new, rail().lightLevel(state -> 5), MachineBlockItem::new);
+
 	private ModBlocks() {
 	}
 
@@ -57,6 +62,10 @@ public final class ModBlocks {
 
 	private static BlockBehaviour.Properties metal() {
 		return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(3.5F, 6).sound(BlockSoundSets.COPPER).noOcclusion();
+	}
+
+	private static BlockBehaviour.Properties rail() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion();
 	}
 
 	/** Machines drop whatever the tool: they carry energy and items that must never be lost. */

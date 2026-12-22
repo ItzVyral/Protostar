@@ -5,6 +5,8 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.JetpackState;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.MachineMemory;
+import fr.vyral.protostar.remote.MachineLink;
+import java.util.List;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,6 +19,8 @@ public final class ModComponents {
 
 	/** The fuel of a jetpack, and what it is doing. */
 	public static final DataComponentType<JetpackState> JETPACK = register("jetpack", JetpackState.CODEC);
+	/** The machines that a tablet watches. */
+	public static final DataComponentType<List<MachineLink>> MACHINE_LINKS = register("machine_links", MachineLink.LIST_CODEC);
 
 	private ModComponents() {
 	}

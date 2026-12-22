@@ -1,0 +1,265 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            1.75,
+            3.0,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#rod",
+          "uv": [
+            13.0,
+            11.75,
+            16.0,
+            13.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rod",
+          "uv": [
+            11.75,
+            11.75,
+            13.0,
+            13.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            1.25
+          ]
+        },
+        "west": {
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            11.75,
+            3.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        3.0,
+        3.0,
+        0.0
+      ],
+      "to": [
+        4.25,
+        4.25,
+        3.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            1.75,
+            3.0,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#rod",
+          "uv": [
+            13.0,
+            11.75,
+            16.0,
+            13.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rod",
+          "uv": [
+            3.0,
+            11.75,
+            4.25,
+            13.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            1.25
+          ]
+        },
+        "west": {
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            11.75,
+            3.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        11.75,
+        3.0,
+        0.0
+      ],
+      "to": [
+        13.0,
+        4.25,
+        3.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            1.75,
+            3.0,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#rod",
+          "uv": [
+            13.0,
+            3.0,
+            16.0,
+            4.25
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rod",
+          "uv": [
+            11.75,
+            3.0,
+            13.0,
+            4.25
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            1.25
+          ]
+        },
+        "west": {
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            3.0,
+            3.0,
+            4.25
+          ]
+        }
+      },
+      "from": [
+        3.0,
+        11.75,
+        0.0
+      ],
+      "to": [
+        4.25,
+        13.0,
+        3.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            1.75,
+            3.0,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#rod",
+          "uv": [
+            13.0,
+            3.0,
+            16.0,
+            4.25
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rod",
+          "uv": [
+            3.0,
+            3.0,
+            4.25,
+            4.25
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            1.25
+          ]
+        },
+        "west": {
+          "texture": "#rod",
+          "uv": [
+            0.0,
+            3.0,
+            3.0,
+            4.25
+          ]
+        }
+      },
+      "from": [
+        11.75,
+        11.75,
+        0.0
+      ],
+      "to": [
+        13.0,
+        13.0,
+        3.0
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "coil": "protostar:block/magnet_coil",
+    "lamps": "protostar:block/lamps",
+    "light": "protostar:block/magnet_light",
+    "particle": "protostar:block/machine_casing",
+    "rod": "protostar:block/rail_rod",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel"
+  }
+}

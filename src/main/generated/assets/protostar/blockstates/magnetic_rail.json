@@ -1,0 +1,874 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_straight"
+      },
+      "when": {
+        "down": "none",
+        "east": "none",
+        "north": "!none",
+        "south": "!none",
+        "up": "none",
+        "west": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_straight",
+        "y": 90
+      },
+      "when": {
+        "down": "none",
+        "east": "!none",
+        "north": "none",
+        "south": "none",
+        "up": "none",
+        "west": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_straight",
+        "x": 270
+      },
+      "when": {
+        "down": "!none",
+        "east": "none",
+        "north": "none",
+        "south": "none",
+        "up": "!none",
+        "west": "none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_node"
+      },
+      "when": {
+        "OR": [
+          {
+            "down": "!none",
+            "up": "none"
+          },
+          {
+            "down": "!none",
+            "north": "!none"
+          },
+          {
+            "down": "!none",
+            "south": "!none"
+          },
+          {
+            "down": "none",
+            "up": "!none"
+          },
+          {
+            "north": "!none",
+            "up": "!none"
+          },
+          {
+            "south": "!none",
+            "up": "!none"
+          },
+          {
+            "north": "!none",
+            "south": "none"
+          },
+          {
+            "north": "none",
+            "south": "!none"
+          },
+          {
+            "east": "none",
+            "west": "!none"
+          },
+          {
+            "down": "!none",
+            "west": "!none"
+          },
+          {
+            "up": "!none",
+            "west": "!none"
+          },
+          {
+            "north": "!none",
+            "west": "!none"
+          },
+          {
+            "south": "!none",
+            "west": "!none"
+          },
+          {
+            "east": "!none",
+            "west": "none"
+          },
+          {
+            "down": "!none",
+            "east": "!none"
+          },
+          {
+            "east": "!none",
+            "up": "!none"
+          },
+          {
+            "east": "!none",
+            "north": "!none"
+          },
+          {
+            "east": "!none",
+            "south": "!none"
+          },
+          {
+            "down": "none",
+            "east": "none",
+            "north": "none",
+            "south": "none",
+            "up": "none",
+            "west": "none"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad",
+        "x": 90
+      },
+      "when": {
+        "AND": [
+          {
+            "down": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm",
+        "x": 270
+      },
+      "when": {
+        "up": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad",
+        "x": 270
+      },
+      "when": {
+        "AND": [
+          {
+            "up": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm"
+      },
+      "when": {
+        "north": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad"
+      },
+      "when": {
+        "AND": [
+          {
+            "north": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad",
+        "y": 180
+      },
+      "when": {
+        "AND": [
+          {
+            "south": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad",
+        "y": 270
+      },
+      "when": {
+        "AND": [
+          {
+            "west": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_pad",
+        "y": 90
+      },
+      "when": {
+        "AND": [
+          {
+            "east": "none"
+          },
+          {
+            "OR": [
+              {
+                "down": "!none",
+                "up": "none"
+              },
+              {
+                "down": "!none",
+                "north": "!none"
+              },
+              {
+                "down": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "up": "!none"
+              },
+              {
+                "south": "!none",
+                "up": "!none"
+              },
+              {
+                "north": "!none",
+                "south": "none"
+              },
+              {
+                "north": "none",
+                "south": "!none"
+              },
+              {
+                "east": "none",
+                "west": "!none"
+              },
+              {
+                "down": "!none",
+                "west": "!none"
+              },
+              {
+                "up": "!none",
+                "west": "!none"
+              },
+              {
+                "north": "!none",
+                "west": "!none"
+              },
+              {
+                "south": "!none",
+                "west": "!none"
+              },
+              {
+                "east": "!none",
+                "west": "none"
+              },
+              {
+                "down": "!none",
+                "east": "!none"
+              },
+              {
+                "east": "!none",
+                "up": "!none"
+              },
+              {
+                "east": "!none",
+                "north": "!none"
+              },
+              {
+                "east": "!none",
+                "south": "!none"
+              },
+              {
+                "down": "none",
+                "east": "none",
+                "north": "none",
+                "south": "none",
+                "up": "none",
+                "west": "none"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver",
+        "x": 90
+      },
+      "when": {
+        "down": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take",
+        "x": 90
+      },
+      "when": {
+        "down": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver",
+        "x": 270
+      },
+      "when": {
+        "up": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take",
+        "x": 270
+      },
+      "when": {
+        "up": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver"
+      },
+      "when": {
+        "north": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take"
+      },
+      "when": {
+        "north": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver",
+        "y": 180
+      },
+      "when": {
+        "south": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take",
+        "y": 180
+      },
+      "when": {
+        "south": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver",
+        "y": 270
+      },
+      "when": {
+        "west": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take",
+        "y": 270
+      },
+      "when": {
+        "west": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_deliver",
+        "y": 90
+      },
+      "when": {
+        "east": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/magnetic_rail_take",
+        "y": 90
+      },
+      "when": {
+        "east": "take"
+      }
+    }
+  ]
+}

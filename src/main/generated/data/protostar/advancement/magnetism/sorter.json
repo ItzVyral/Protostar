@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:magnetism/delivered",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:resonance_sorter"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.sorter.description"
+    },
+    "icon": {
+      "id": "protostar:resonance_sorter"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.sorter"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

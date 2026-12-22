@@ -6,10 +6,14 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.progress.ModCriteria;
+import fr.vyral.protostar.rail.RailBlock;
+import fr.vyral.protostar.rail.RailBlockEntity;
+import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +37,9 @@ public final class TuningWrenchItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Level level = context.getLevel();
+		if (level.getBlockEntity(context.getClickedPos()) instanceof RailBlockEntity rail) {
+			return tuneRail(context, rail);
+		}
 		if (!(level.getBlockEntity(context.getClickedPos()) instanceof MachineBlockEntity machine)) {
 			return InteractionResult.PASS;
 		}
@@ -58,6 +65,25 @@ public final class TuningWrenchItem extends Item {
 			ModCriteria.MACHINE_EVENT.trigger(player, "side_tuned");
 		}
 		level.playSound(null, context.getClickedPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
+		return InteractionResult.SUCCESS;
+	}
+
+	/** Points at one end of a rail to change what it does there. */
+	private static InteractionResult tuneRail(UseOnContext context, RailBlockEntity rail) {
+		if (!(context.getPlayer() instanceof ServerPlayer player)) {
+			return InteractionResult.SUCCESS;
+		}
+		Direction side = RailBlock.pointedSide(rail.getBlockState(), rail.getBlockPos(), context.getClickLocation(), context.getClickedFace());
+		RailSide now = RailBlock.tune(player.level(), rail.getBlockPos(), side);
+		if (now == null) {
+			player.sendOverlayMessage(Component.translatable("message.protostar.rail_nothing"));
+			return InteractionResult.SUCCESS;
+		}
+		player.sendOverlayMessage(Component.translatable("message.protostar.rail_side", Component.translatable(now.translationKey()).withColor(now == RailSide.NONE ? 0x8FA3BD : now == RailSide.LINK ? 0xA58BFF : now.asFaceMode().color() & 0xFFFFFF)));
+		if (now == RailSide.TAKE) {
+			ModCriteria.MACHINE_EVENT.trigger(player, "rail_takes");
+		}
+		player.level().playSound(null, rail.getBlockPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 1.1F);
 		return InteractionResult.SUCCESS;
 	}
 

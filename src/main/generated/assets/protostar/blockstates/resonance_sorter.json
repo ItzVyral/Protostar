@@ -1,0 +1,168 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_cube"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm",
+        "x": 270
+      },
+      "when": {
+        "up": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm"
+      },
+      "when": {
+        "north": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver",
+        "x": 90
+      },
+      "when": {
+        "down": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take",
+        "x": 90
+      },
+      "when": {
+        "down": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver",
+        "x": 270
+      },
+      "when": {
+        "up": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take",
+        "x": 270
+      },
+      "when": {
+        "up": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver"
+      },
+      "when": {
+        "north": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take"
+      },
+      "when": {
+        "north": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver",
+        "y": 180
+      },
+      "when": {
+        "south": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take",
+        "y": 180
+      },
+      "when": {
+        "south": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver",
+        "y": 270
+      },
+      "when": {
+        "west": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take",
+        "y": 270
+      },
+      "when": {
+        "west": "take"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_deliver",
+        "y": 90
+      },
+      "when": {
+        "east": "deliver"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/resonance_sorter_take",
+        "y": 90
+      },
+      "when": {
+        "east": "take"
+      }
+    }
+  ]
+}

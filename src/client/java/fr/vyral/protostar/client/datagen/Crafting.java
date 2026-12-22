@@ -44,7 +44,12 @@ final class Crafting {
 			entry('l', null, Items.LEATHER),
 			entry('z', null, Items.BLAZE_ROD),
 			entry('T', null, ModBlocks.FLUID_TANK),
-			entry('t', null, ModBlocks.FLUID_PIPE));
+			entry('t', null, ModBlocks.FLUID_PIPE),
+			entry('m', null, ModItems.MAGNET),
+			entry('k', null, ModBlocks.MAGNETIC_RAIL),
+			entry('A', ConventionalItemTags.AMETHYST_GEMS, Items.AMETHYST_SHARD),
+			entry('E', ConventionalItemTags.ENDER_PEARLS, Items.ENDER_PEARL),
+			entry('D', ConventionalItemTags.DIAMOND_GEMS, Items.DIAMOND));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
 
@@ -62,6 +67,11 @@ final class Crafting {
 		shaped("electrolyzer", ModBlocks.ELECTROLYZER, 1, "ToT", "oMo", "rRr");
 		shaped("centrifuge", ModBlocks.CENTRIFUGE, 1, "bib", "oMo", "dRd");
 		shaped("jetpack", ModItems.JETPACK, 1, "TlT", "oMo", "z z");
+		shaped("magnet", ModItems.MAGNET, 2, "r r", "i i", "oio");
+		shaped("magnetic_rail", ModBlocks.MAGNETIC_RAIL, 8, "i i", "mrm", "i i");
+		shaped("resonance_sorter", ModBlocks.RESONANCE_SORTER, 1, " A ", "mkm", " A ");
+		shaped("link_tablet", ModItems.LINK_TABLET, 1, "igi", "mEm", "iri");
+		shaped("gravity_glove", ModItems.GRAVITY_GLOVE, 1, "mDm", "lEl", "oMo");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "E": "#c:ender_pearls",
+    "M": "protostar:machine_casing",
+    "l": "minecraft:leather",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "mDm",
+    "lEl",
+    "oMo"
+  ],
+  "result": {
+    "id": "protostar:gravity_glove"
+  }
+}

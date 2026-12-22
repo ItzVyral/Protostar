@@ -9,9 +9,13 @@ import fr.vyral.protostar.machine.SlotSpec;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModMenus;
 import fr.vyral.protostar.registry.ModRecipes;
+import fr.vyral.protostar.remote.MachineLink;
+import fr.vyral.protostar.remote.RemoteAccess;
+import fr.vyral.protostar.remote.TabletMenu;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -35,6 +39,8 @@ public final class MachineMenu extends AbstractContainerMenu {
 	/** Buttons 0 to 5 change a side forwards, 6 to 11 backwards, 12 opens every side again. */
 	private static final int SIDES = 6;
 	public static final int RESET_BUTTON = SIDES * 2;
+	/** Goes back to the list of the tablet. */
+	public static final int BACK_BUTTON = RESET_BUTTON + 1;
 
 	private final MachineKind kind;
 	private final Container items;
@@ -42,22 +48,31 @@ public final class MachineMenu extends AbstractContainerMenu {
 	private final Player player;
 	private final @Nullable MachineBlockEntity machine;
 	private MachineView view;
+	private final boolean remote;
+	private final @Nullable MachineLink link;
 
-	public record OpenData(MachineKind kind, MachineView view) {
+	/** @param remote opened through a tablet */
+	public record OpenData(MachineKind kind, MachineView view, boolean remote) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenData> STREAM_CODEC =
-				StreamCodec.composite(MachineKind.STREAM_CODEC, OpenData::kind, MachineView.STREAM_CODEC, OpenData::view, OpenData::new);
+				StreamCodec.composite(MachineKind.STREAM_CODEC, OpenData::kind, MachineView.STREAM_CODEC, OpenData::view, ByteBufCodecs.BOOL, OpenData::remote, OpenData::new);
 	}
 
 	/** Client side: the containers are filled by the server. */
 	public MachineMenu(int containerId, Inventory inventory, OpenData data) {
-		this(containerId, inventory, data.kind, new SimpleContainer(data.kind.slots().size()), new SimpleContainer(MachineKind.UPGRADE_SLOTS), null, data.view);
+		this(containerId, inventory, data.kind, new SimpleContainer(data.kind.slots().size()), new SimpleContainer(MachineKind.UPGRADE_SLOTS), null, data.view, data.remote, null);
 	}
 
 	public MachineMenu(int containerId, Inventory inventory, MachineBlockEntity machine) {
-		this(containerId, inventory, machine.kind(), machine, machine.modules(), machine, machine.view());
+		this(containerId, inventory, machine.kind(), machine, machine.modules(), machine, machine.view(), false, null);
 	}
 
-	private MachineMenu(int containerId, Inventory inventory, MachineKind kind, Container items, Container modules, @Nullable MachineBlockEntity machine, MachineView view) {
+	/** Through a tablet, for as long as it may reach this machine. */
+	public MachineMenu(int containerId, Inventory inventory, MachineBlockEntity machine, MachineLink link) {
+		this(containerId, inventory, machine.kind(), machine, machine.modules(), machine, machine.view(), true, link);
+	}
+
+	private MachineMenu(int containerId, Inventory inventory, MachineKind kind, Container items, Container modules, @Nullable MachineBlockEntity machine, MachineView view,
+			boolean remote, @Nullable MachineLink link) {
 		super(ModMenus.MACHINE, containerId);
 		this.kind = kind;
 		this.items = items;
@@ -65,6 +80,8 @@ public final class MachineMenu extends AbstractContainerMenu {
 		this.player = inventory.player;
 		this.machine = machine;
 		this.view = view;
+		this.remote = remote;
+		this.link = link;
 		for (int index = 0; index < kind.slots().size(); index++) {
 			addSlot(new MachineSlot(items, index, kind.slots().get(index)));
 		}
@@ -88,13 +105,18 @@ public final class MachineMenu extends AbstractContainerMenu {
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			return switch (spec.role()) {
+			return !remote && switch (spec.role()) {
 				case OUTPUT -> false;
 				case FUEL -> stack.has(DataComponents.COOKING_FUEL);
 				case INPUT -> kind == MachineKind.ROLLER_MILL ? ModRecipes.canMill(player.level(), stack)
 						: kind == MachineKind.CENTRIFUGE ? ModRecipes.canCentrifuge(player.level(), stack)
 						: player.level().recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack);
 			};
+		}
+
+		@Override
+		public boolean mayPickup(Player taker) {
+			return !remote;
 		}
 
 		@Override
@@ -113,7 +135,12 @@ public final class MachineMenu extends AbstractContainerMenu {
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			return stack.getItem() instanceof ModuleItem module && kind.supports(module.type());
+			return !remote && stack.getItem() instanceof ModuleItem module && kind.supports(module.type());
+		}
+
+		@Override
+		public boolean mayPickup(Player taker) {
+			return !remote;
 		}
 
 		@Override
@@ -132,6 +159,10 @@ public final class MachineMenu extends AbstractContainerMenu {
 
 	public MachineKind kind() {
 		return kind;
+	}
+
+	public boolean remote() {
+		return remote;
 	}
 
 	public MachineView view() {
@@ -161,6 +192,10 @@ public final class MachineMenu extends AbstractContainerMenu {
 	/** Vanilla already checked that this menu is the one the player has open, and that the machine is within reach. */
 	@Override
 	public boolean clickMenuButton(Player clicker, int button) {
+		if (remote && button == BACK_BUTTON && clicker instanceof ServerPlayer serverPlayer) {
+			TabletMenu.open(serverPlayer);
+			return true;
+		}
 		if (machine == null || button < 0 || button > RESET_BUTTON) {
 			return false;
 		}
@@ -180,7 +215,7 @@ public final class MachineMenu extends AbstractContainerMenu {
 	@Override
 	public ItemStack quickMoveStack(Player mover, int index) {
 		Slot slot = slots.get(index);
-		if (!slot.hasItem()) {
+		if (!slot.hasItem() || remote && index < kind.slots().size() + MachineKind.UPGRADE_SLOTS) {
 			return ItemStack.EMPTY;
 		}
 		ItemStack stack = slot.getItem();
@@ -212,6 +247,9 @@ public final class MachineMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player viewer) {
+		if (link != null) {
+			return viewer instanceof ServerPlayer serverPlayer && RemoteAccess.find(serverPlayer, link) == machine;
+		}
 		return items.stillValid(viewer);
 	}
 }

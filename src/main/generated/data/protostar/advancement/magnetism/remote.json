@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/tablet",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "remote_opened"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.remote.description"
+    },
+    "icon": {
+      "id": "protostar:link_tablet"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.remote"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

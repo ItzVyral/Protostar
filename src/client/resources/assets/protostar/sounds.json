@@ -39,6 +39,42 @@
 		"subtitle": "subtitles.protostar.item.jetpack.refuel",
 		"sounds": [{"name": "minecraft:block/beacon/activate", "volume": 0.5, "pitch": 1.8}]
 	},
+	"block.rail": {
+		"subtitle": "subtitles.protostar.block.rail",
+		"sounds": [{"name": "minecraft:block/copper_bulb/step1", "volume": 0.5, "pitch": 1.7}, {"name": "minecraft:block/copper_bulb/step4", "volume": 0.5, "pitch": 1.8}]
+	},
+	"item.tablet": {
+		"subtitle": "subtitles.protostar.item.tablet",
+		"sounds": [{"name": "minecraft:block/vault/activate", "volume": 0.4, "pitch": 1.6}]
+	},
+	"item.glove.grab": {
+		"subtitle": "subtitles.protostar.item.glove.grab",
+		"sounds": [{"name": "minecraft:block/respawn_anchor/charge1", "volume": 0.6, "pitch": 1.5}, {"name": "minecraft:block/respawn_anchor/charge2", "volume": 0.6, "pitch": 1.5}]
+	},
+	"item.glove.hold": {
+		"subtitle": "subtitles.protostar.item.glove.hold",
+		"sounds": [{"name": "minecraft:block/conduit/ambient", "volume": 0.6, "pitch": 1.4}]
+	},
+	"item.glove.throw": {
+		"subtitle": "subtitles.protostar.item.glove.throw",
+		"sounds": [{"name": "minecraft:block/respawn_anchor/deplete1", "volume": 0.7, "pitch": 1.5}, {"name": "minecraft:block/respawn_anchor/deplete2", "volume": 0.7, "pitch": 1.5}]
+	},
+	"item.glove.release": {
+		"subtitle": "subtitles.protostar.item.glove.release",
+		"sounds": [{"name": "minecraft:block/beacon/deactivate", "volume": 0.4, "pitch": 1.8}]
+	},
+	"item.glove.fail": {
+		"subtitle": "subtitles.protostar.item.glove.fail",
+		"sounds": [{"name": "minecraft:block/vault/insert_fail", "volume": 0.6, "pitch": 1.2}]
+	},
+	"item.glove.impact": {
+		"subtitle": "subtitles.protostar.item.glove.impact",
+		"sounds": [{"name": "minecraft:block/heavy_core/break1", "volume": 0.9, "pitch": 0.7}, {"name": "minecraft:block/heavy_core/break3", "volume": 0.9, "pitch": 0.7}]
+	},
+	"item.charge": {
+		"subtitle": "subtitles.protostar.item.charge",
+		"sounds": [{"name": "minecraft:block/beacon/power1", "volume": 0.5, "pitch": 1.6}]
+	},
 	"item.wrench": {
 		"subtitle": "subtitles.protostar.item.wrench",
 		"sounds": [{"name": "minecraft:block/copper_bulb/toggle", "volume": 0.7, "pitch": 1.4}]

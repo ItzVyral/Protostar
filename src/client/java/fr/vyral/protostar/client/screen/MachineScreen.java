@@ -307,7 +307,12 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor graphics) {
-		graphics.text(font, title, 8, 7, Theme.TITLE, false);
+		graphics.text(font, title, menu.remote() ? 18 : 8, 7, Theme.TITLE, false);
+		if (menu.remote()) {
+			graphics.text(font, "‹", 9, 7, over(graphics, 5, 4, 12, 12) ? 0xFFFFF7DC : Theme.MAGNETISM, false);
+			Component afar = Component.translatable("gui.protostar.remote");
+			graphics.text(font, afar, WIDTH - 9 - font.width(afar), 7 + (menu.view().rate() == 0 ? 0 : 10), Theme.MAGNETISM, false);
+		}
 		MachineView view = menu.view();
 		if (view.rate() != 0) {
 			Component rate = Component.translatable("gui.protostar.rate", view.rate() > 0 ? "+" + view.rate() : Integer.toString(view.rate()));
@@ -342,9 +347,13 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			lines.add(Component.translatable("gui.protostar.rate", view.rate() > 0 ? "+" + view.rate() : Integer.toString(view.rate())).withStyle(ChatFormatting.GRAY));
 		} else if (over(graphics, 8, STATUS_Y, 160, 14)) {
 			lines.add(view.status().text(view.statusValue()));
-			for (String line : wrap(view.status().hint(view.statusValue()).getString())) {
+			for (String line : Theme.wrap(font, view.status().hint(view.statusValue()).getString(), 180)) {
 				lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
 			}
+		} else if (menu.remote() && over(graphics, 5, 4, 12, 12)) {
+			lines.add(Component.translatable("gui.protostar.remote.back"));
+		} else if (menu.remote() && getHoveredSlot() != null && !(getHoveredSlot().slot().container instanceof Inventory)) {
+			lines.add(Component.translatable("gui.protostar.remote.locked"));
 		} else if (over(graphics, RESET_X, RESET_Y, 9, 9)) {
 			lines.add(Component.translatable("gui.protostar.reset_sides"));
 		} else if (over(graphics, MachineMenu.MODULES_X - 1, MachineMenu.MODULES_Y - 1, 36, 36)) {
@@ -364,21 +373,6 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 				}
 			}
 		}
-		return lines;
-	}
-
-	/** Cuts a long hint at the spaces, since tooltips do not wrap. */
-	private List<String> wrap(String text) {
-		List<String> lines = new ArrayList<>();
-		StringBuilder line = new StringBuilder();
-		for (String word : text.split(" ")) {
-			if (!line.isEmpty() && font.width(line + " " + word) > 180) {
-				lines.add(line.toString());
-				line.setLength(0);
-			}
-			line.append(line.isEmpty() ? "" : " ").append(word);
-		}
-		lines.add(line.toString());
 		return lines;
 	}
 
@@ -426,6 +420,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.isLeftMouse() || event.isRightMouse()) {
+			if (menu.remote() && isHovering(5, 4, 12, 12, event.x(), event.y())) {
+				press(MachineMenu.BACK_BUTTON);
+				return true;
+			}
 			for (Cell cell : Cell.values()) {
 				if (isHovering(cell.x, cell.y, CELL, CELL, event.x(), event.y())) {
 					press(MachineMenu.buttonFor(cell.side, event.isRightMouse()));

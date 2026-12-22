@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/thrown",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "creeper_thrown"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.magnetism.creeper.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:creeper_head"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.creeper"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

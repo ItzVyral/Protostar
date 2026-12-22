@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "i": "#c:ingots/iron",
+    "m": "protostar:magnet",
+    "r": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "i i",
+    "mrm",
+    "i i"
+  ],
+  "result": {
+    "count": 8,
+    "id": "protostar:magnetic_rail"
+  }
+}

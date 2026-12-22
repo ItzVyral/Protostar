@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.render;
 
+import fr.vyral.protostar.client.rail.SorterRenderer;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -21,5 +22,6 @@ public final class MachineRenderers {
 		BlockEntityRenderers.register(registry, ModBlockEntities.HOSE_PUMP, PressureRenderers.Pump::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.ELECTROLYZER, PressureRenderers.Electrolyzer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.CENTRIFUGE, PressureRenderers.Centrifuge::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.RESONANCE_SORTER, SorterRenderer::new);
 	}
 }

@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:magnetism/magnet",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:gravity_glove"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.glove.description"
+    },
+    "icon": {
+      "id": "protostar:gravity_glove"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.glove"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

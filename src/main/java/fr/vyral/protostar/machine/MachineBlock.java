@@ -1,5 +1,6 @@
 package fr.vyral.protostar.machine;
 
+import fr.vyral.protostar.gadget.GloveCharging;
 import fr.vyral.protostar.gadget.JetpackItem;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
@@ -8,6 +9,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -98,11 +100,17 @@ public final class MachineBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(ModItems.GRAVITY_GLOVE) && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && machine.kind().maxExtract() > 0) {
+			if (player instanceof ServerPlayer serverPlayer) {
+				GloveCharging.charge(serverPlayer, hand, machine);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!stack.isEmpty() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && !machine.tanks().isEmpty() && useOnTanks(stack, machine, level, player, hand, hit)) {
 			return InteractionResult.SUCCESS;
 		}
-		// Let the wrench work instead of opening the interface.
-		return stack.is(ModItems.TUNING_WRENCH) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
+		// Let the wrench and the tablet work instead of opening the interface.
+		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/** Fills a jetpack, or pours and fills buckets. */

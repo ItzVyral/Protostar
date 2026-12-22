@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "k": "protostar:magnetic_rail",
+    "m": "protostar:magnet"
+  },
+  "pattern": [
+    " A ",
+    "mkm",
+    " A "
+  ],
+  "result": {
+    "id": "protostar:resonance_sorter"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:magnetism/magnet",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:link_tablet"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.tablet.description"
+    },
+    "icon": {
+      "id": "protostar:link_tablet"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.tablet"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

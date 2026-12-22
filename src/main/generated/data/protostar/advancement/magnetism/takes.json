@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/rail",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "rail_takes"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.takes.description"
+    },
+    "icon": {
+      "id": "protostar:tuning_wrench"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.takes"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

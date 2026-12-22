@@ -10,6 +10,8 @@
     "protostar:fluid_pipe",
     "protostar:hose_pump",
     "protostar:electrolyzer",
-    "protostar:centrifuge"
+    "protostar:centrifuge",
+    "protostar:magnetic_rail",
+    "protostar:resonance_sorter"
   ]
 }

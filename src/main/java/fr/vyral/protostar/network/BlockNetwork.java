@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -123,6 +124,11 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 			refreshEndpoints();
 		}
 		return endpoints;
+	}
+
+	@Override
+	public final Collection<BlockPos> touched() {
+		return endpoints().stream().map(Endpoint::pos).distinct().toList();
 	}
 
 	/** The machines, starting from another one each tick, so that rounding never favours the same one. */

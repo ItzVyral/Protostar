@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:magnetism/glove",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "block_lifted"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.magnetism.lifted.description"
+    },
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "star.protostar.magnetism.lifted"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -2,20 +2,28 @@ package fr.vyral.protostar.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.client.gadget.GloveClient;
 import fr.vyral.protostar.client.gadget.JetpackClient;
+import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.client.render.JetpackRenderer;
+import fr.vyral.protostar.client.render.LiftedBlockRenderer;
 import fr.vyral.protostar.client.render.MachineEffects;
 import fr.vyral.protostar.client.render.MachineRenderers;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
+import fr.vyral.protostar.client.screen.SorterScreen;
 import fr.vyral.protostar.client.screen.StatusOverlay;
+import fr.vyral.protostar.client.screen.TabletScreen;
 import fr.vyral.protostar.client.sound.MachineSounds;
 import fr.vyral.protostar.item.StarChartItem;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineViewPayload;
+import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
+import fr.vyral.protostar.remote.TabletMenu;
+import fr.vyral.protostar.remote.TabletView;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -28,6 +36,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.WritableRegistry;
 
 public final class ProtostarClient implements ClientModInitializer {
@@ -41,10 +50,20 @@ public final class ProtostarClient implements ClientModInitializer {
 		MachineRenderers.register();
 		ArmorRenderer.register(JetpackRenderer::new, ModItems.JETPACK);
 		JetpackClient.initialize(CATEGORY);
+		RailParcels.initialize();
+		GloveClient.initialize(CATEGORY);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.LIFTED_BLOCK, LiftedBlockRenderer::new);
 		MachineBlockEntity.clientEffects = MachineEffects::tick;
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.MACHINE, MachineScreen::new);
+		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.SORTER, SorterScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(MachineViewPayload.TYPE, (payload, context) -> {
 			if (context.player().containerMenu instanceof MachineMenu menu && menu.containerId == payload.containerId()) {
+				menu.receive(payload.view());
+			}
+		});
+		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.TABLET, TabletScreen::new);
+		ClientPlayNetworking.registerGlobalReceiver(TabletView.Payload.TYPE, (payload, context) -> {
+			if (context.player().containerMenu instanceof TabletMenu menu && menu.containerId == payload.containerId()) {
 				menu.receive(payload.view());
 			}
 		});

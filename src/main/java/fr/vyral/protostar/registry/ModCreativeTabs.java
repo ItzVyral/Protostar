@@ -1,6 +1,7 @@
 package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.gadget.GravityGloveItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,9 +27,15 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.CENTRIFUGE);
 						output.accept(ModBlocks.FLUID_TANK);
 						output.accept(ModBlocks.FLUID_PIPE);
+						output.accept(ModBlocks.MAGNETIC_RAIL);
+						output.accept(ModBlocks.RESONANCE_SORTER);
+						output.accept(ModItems.LINK_TABLET);
 						output.accept(ModItems.JETPACK);
+						output.accept(ModItems.GRAVITY_GLOVE);
+						output.accept(GravityGloveItem.charged());
 						output.accept(ModBlocks.MACHINE_CASING);
 						output.accept(ModItems.COPPER_COIL);
+						output.accept(ModItems.MAGNET);
 						ModItems.MODULES.values().forEach(output::accept);
 						output.accept(ModItems.IRON_DUST);
 						output.accept(ModItems.COPPER_DUST);

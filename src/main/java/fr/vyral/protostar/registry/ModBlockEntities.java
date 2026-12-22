@@ -12,9 +12,12 @@ import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
 import fr.vyral.protostar.pipe.FluidPipeBlockEntity;
+import fr.vyral.protostar.rail.RailBlockEntity;
+import fr.vyral.protostar.rail.SorterBlockEntity;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -33,6 +36,8 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<HosePumpBlockEntity> HOSE_PUMP = register("hose_pump", HosePumpBlockEntity::new, ModBlocks.HOSE_PUMP);
 	public static final BlockEntityType<ElectrolyzerBlockEntity> ELECTROLYZER = register("electrolyzer", ElectrolyzerBlockEntity::new, ModBlocks.ELECTROLYZER);
 	public static final BlockEntityType<CentrifugeBlockEntity> CENTRIFUGE = register("centrifuge", CentrifugeBlockEntity::new, ModBlocks.CENTRIFUGE);
+	public static final BlockEntityType<RailBlockEntity> MAGNETIC_RAIL = register("magnetic_rail", RailBlockEntity::new, ModBlocks.MAGNETIC_RAIL);
+	public static final BlockEntityType<SorterBlockEntity> RESONANCE_SORTER = register("resonance_sorter", SorterBlockEntity::new, ModBlocks.RESONANCE_SORTER);
 
 	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE);
 
@@ -46,6 +51,8 @@ public final class ModBlockEntities {
 		}
 		EnergyStorage.SIDED.registerForBlockEntity((cable, side) -> cable.entrance(), ENERGY_CABLE);
 		FluidStorage.SIDED.registerForBlockEntity((pipe, side) -> pipe.entrance(), FLUID_PIPE);
+		ItemStorage.SIDED.registerForBlockEntity(RailBlockEntity::entrance, MAGNETIC_RAIL);
+		ItemStorage.SIDED.registerForBlockEntity(RailBlockEntity::entrance, RESONANCE_SORTER);
 	}
 
 	private static <T extends BlockEntity> BlockEntityType<T> register(String name, BlockEntityType.BlockEntitySupplier<T> factory, Block block) {
