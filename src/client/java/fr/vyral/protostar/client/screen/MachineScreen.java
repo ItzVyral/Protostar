@@ -61,10 +61,12 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private long lastFrame = Util.getMillis();
 	/** Only for the plasma chamber, which has a lever and a thermometer of its own. */
 	private final @Nullable PlasmaPanel plasma;
+	private final @Nullable StarPanel star;
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		plasma = menu.kind() == MachineKind.PLASMA_CHAMBER ? new PlasmaPanel(this::press) : null;
+		star = menu.kind() == MachineKind.STAR_ANCHOR ? new StarPanel(this::press) : null;
 	}
 
 	@Override
@@ -106,6 +108,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case ELECTROLYZER -> graphics.text(font, "→", 85, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
 			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
 			case PLASMA_CHAMBER -> plasma.draw(graphics, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case STAR_ANCHOR -> star.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case STAR_LENS -> drawLens(graphics, view);
 		}
 		drawStatus(graphics, view);
 		drawSides(graphics, view);
@@ -122,6 +126,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case HOSE_PUMP -> List.of(new Gauge(138, 18, 30, 54));
 			case ELECTROLYZER -> List.of(new Gauge(40, 18, 26, 54), new Gauge(110, 18, 26, 54), new Gauge(142, 18, 26, 54));
 			case CENTRIFUGE -> List.of(new Gauge(30, 18, 16, 54));
+			case STAR_ANCHOR -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54));
 			case PLASMA_CHAMBER -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54), new Gauge(53, 18, 12, 54));
 			default -> List.of();
 		};
@@ -280,6 +285,23 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 		return Component.translatable(rate > 0 ? "gui.protostar.battery_time_full" : "gui.protostar.battery_time_empty", text);
 	}
 
+	/** What a lens gathers, what it sends on, and how to aim it. */
+	private void drawLens(GuiGraphicsExtractor graphics, MachineView view) {
+		int distance = view.dial(2);
+		graphics.text(font, distance == 0 ? Component.translatable("gui.protostar.lens.blind") : Component.translatable("gui.protostar.lens.star", distance), 34, 20, distance == 0 ? Theme.DIM : Theme.TITLE, false);
+		graphics.text(font, Component.translatable("gui.protostar.lens.gathers", view.rate()), 34, 32, view.rate() > 0 ? Theme.ENERGY : Theme.DIM, false);
+		Component beam = switch (view.dial(1)) {
+			case 0 -> Component.translatable("gui.protostar.lens.no_target");
+			case 1 -> Component.translatable("gui.protostar.lens.sends", view.dial(0));
+			default -> Component.translatable("gui.protostar.lens.hidden");
+		};
+		int y = 46;
+		for (var line : font.split(beam, 132)) {
+			graphics.text(font, line, 34, y, view.dial(1) == 2 ? 0xFFFFA04A : Theme.DIM, false);
+			y += 10;
+		}
+	}
+
 	private void drawStatus(GuiGraphicsExtractor graphics, MachineView view) {
 		Theme.draw(graphics, Theme.WELL, 8, STATUS_Y, 160, 14);
 		Signal signal = view.status().signal();
@@ -411,8 +433,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 					lines.add(Component.translatable("gui.protostar.progress", Theme.percent(view.progress()[0])).withStyle(ChatFormatting.GRAY));
 				}
 			}
+			case STAR_ANCHOR -> star.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
-			case BATTERY, FLUID_TANK, ELECTROLYZER -> {
+			case BATTERY, FLUID_TANK, ELECTROLYZER, STAR_LENS -> {
 			}
 		}
 	}
@@ -439,6 +462,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			if (plasma != null && plasma.click(event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
+			if (star != null && star.click(event.x() - leftPos, event.y() - topPos, menu.view())) {
+				return true;
+			}
 			if (isHovering(RESET_X, RESET_Y, 9, 9, event.x(), event.y())) {
 				press(MachineMenu.RESET_BUTTON);
 				return true;
@@ -449,7 +475,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-		return plasma != null && plasma.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+		return plasma != null && plasma.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical)
+				|| star != null && star.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
 	}
 
 	private void press(int button) {

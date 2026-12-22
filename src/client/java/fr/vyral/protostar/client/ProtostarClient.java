@@ -22,6 +22,7 @@ import fr.vyral.protostar.client.screen.TabletScreen;
 import fr.vyral.protostar.client.sound.MachineSounds;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.StarCues;
+import fr.vyral.protostar.client.star.StarPicture;
 import fr.vyral.protostar.client.star.StarRenderer;
 import fr.vyral.protostar.client.star.StarSky;
 import fr.vyral.protostar.item.StarChartItem;
@@ -68,6 +69,7 @@ public final class ProtostarClient implements ClientModInitializer {
 		PlasmaEffects.initialize();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> PlasmaPanel.explainItem(stack, lines));
 		PictureInPictureRendererRegistry.register(context -> new BlueprintPicture());
+		PictureInPictureRendererRegistry.register(context -> new StarPicture());
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.LIFTED_BLOCK, LiftedBlockRenderer::new);
 		MachineBlockEntity.clientEffects = MachineEffects::tick;
 		MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN, ModMenus.MACHINE, MachineScreen::new);
