@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "e": "minecraft:echo_shard",
+    "m": "protostar:magnet",
+    "n": "#c:ingots/netherite"
+  },
+  "pattern": [
+    "mem",
+    "ene",
+    "mem"
+  ],
+  "result": {
+    "id": "protostar:pulsar_seed"
+  }
+}

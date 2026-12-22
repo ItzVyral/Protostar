@@ -1,0 +1,19 @@
+{
+  "type": "protostar:forging",
+  "laps": 4,
+  "pieces": [
+    {
+      "ingredient": "minecraft:diamond_helmet"
+    },
+    {
+      "count": 3,
+      "ingredient": "protostar:star_steel"
+    },
+    {
+      "ingredient": "protostar:star_ampoule"
+    }
+  ],
+  "result": {
+    "id": "protostar:stellar_helmet"
+  }
+}

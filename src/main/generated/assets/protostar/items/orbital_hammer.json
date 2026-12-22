@@ -1,0 +1,38 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "protostar:item/orbital_hammer",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "protostar:star"
+            }
+          ]
+        },
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ]
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "protostar:item/orbital_hammer_in_hand",
+      "tints": [
+        {
+          "type": "protostar:star"
+        }
+      ]
+    },
+    "property": "minecraft:display_context"
+  }
+}

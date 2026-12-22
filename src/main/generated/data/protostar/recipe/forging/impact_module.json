@@ -1,0 +1,16 @@
+{
+  "type": "protostar:forging",
+  "pieces": [
+    {
+      "count": 2,
+      "ingredient": "minecraft:breeze_rod"
+    },
+    {
+      "count": 2,
+      "ingredient": "protostar:star_steel"
+    }
+  ],
+  "result": {
+    "id": "protostar:impact_module"
+  }
+}

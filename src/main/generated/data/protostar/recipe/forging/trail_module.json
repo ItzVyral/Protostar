@@ -1,0 +1,18 @@
+{
+  "type": "protostar:forging",
+  "pieces": [
+    {
+      "ingredient": "minecraft:shulker_shell"
+    },
+    {
+      "count": 4,
+      "ingredient": "protostar:magnet"
+    },
+    {
+      "ingredient": "protostar:star_steel"
+    }
+  ],
+  "result": {
+    "id": "protostar:trail_module"
+  }
+}

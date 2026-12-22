@@ -1,0 +1,20 @@
+{
+  "type": "protostar:forging",
+  "laps": 4,
+  "pieces": [
+    {
+      "ingredient": "minecraft:elytra"
+    },
+    {
+      "count": 4,
+      "ingredient": "minecraft:phantom_membrane"
+    },
+    {
+      "count": 2,
+      "ingredient": "protostar:star_steel"
+    }
+  ],
+  "result": {
+    "id": "protostar:sail_module"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "protostar:item/orbital_hammer",
+    "layer1": "protostar:item/orbital_hammer_glow"
+  }
+}

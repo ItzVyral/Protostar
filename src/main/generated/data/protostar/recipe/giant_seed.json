@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:dragon_breath",
+    "X": "minecraft:end_crystal",
+    "a": "protostar:plasma_ampoule"
+  },
+  "pattern": [
+    "aBa",
+    "BXB",
+    "aBa"
+  ],
+  "result": {
+    "id": "protostar:giant_seed"
+  }
+}

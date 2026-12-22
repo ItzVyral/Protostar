@@ -1,0 +1,20 @@
+{
+  "type": "protostar:forging",
+  "doubled": true,
+  "pieces": [
+    {
+      "ingredient": "minecraft:netherite_scrap"
+    },
+    {
+      "count": 4,
+      "ingredient": "#c:ingots/iron"
+    },
+    {
+      "ingredient": "protostar:star_ampoule"
+    }
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:star_steel"
+  }
+}

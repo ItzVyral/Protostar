@@ -1,0 +1,24 @@
+{
+  "type": "protostar:forging",
+  "laps": 5,
+  "pieces": [
+    {
+      "count": 6,
+      "ingredient": "protostar:star_steel"
+    },
+    {
+      "ingredient": "minecraft:end_crystal"
+    },
+    {
+      "count": 2,
+      "ingredient": "minecraft:breeze_rod"
+    },
+    {
+      "count": 2,
+      "ingredient": "protostar:star_ampoule"
+    }
+  ],
+  "result": {
+    "id": "protostar:orbital_hammer"
+  }
+}

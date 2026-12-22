@@ -23,6 +23,7 @@
     "protostar:star_anchor",
     "protostar:pylon_mast",
     "protostar:pylon_head",
-    "protostar:star_lens"
+    "protostar:star_lens",
+    "protostar:star_forge"
   ]
 }

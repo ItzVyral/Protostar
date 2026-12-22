@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "M": "protostar:machine_casing",
+    "S": "minecraft:netherite_scrap",
+    "V": "protostar:chamber_glass",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "mVm",
+    "DSD",
+    "MoM"
+  ],
+  "result": {
+    "id": "protostar:star_forge"
+  }
+}

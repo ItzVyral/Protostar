@@ -1,0 +1,17 @@
+{
+  "type": "protostar:forging",
+  "pieces": [
+    {
+      "ingredient": "minecraft:spyglass"
+    },
+    {
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "ingredient": "protostar:star_steel"
+    }
+  ],
+  "result": {
+    "id": "protostar:gaze_module"
+  }
+}

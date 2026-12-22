@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "protostar:item/stellar_chestplate",
+    "layer1": "protostar:item/stellar_chestplate_glow"
+  }
+}
