@@ -101,8 +101,8 @@ public final class MachineBlock extends BaseEntityBlock {
 		if (!stack.isEmpty() && level.getBlockEntity(pos) instanceof MachineBlockEntity machine && !machine.tanks().isEmpty() && useOnTanks(stack, machine, level, player, hand, hit)) {
 			return InteractionResult.SUCCESS;
 		}
-		// Let the wrench work instead of opening the interface.
-		return stack.is(ModItems.TUNING_WRENCH) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
+		// Let the wrench and the tablet work instead of opening the interface.
+		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/** Fills a jetpack, or pours and fills buckets. */
