@@ -69,7 +69,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 
 	private static void ghosts(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("item replace entity @a weapon.mainhand with protostar:plasma_core");
-		ProtostarClientGameTest.view(context, server, "0.5 -60 1.5 0 21");
+		ProtostarClientGameTest.view(context, server, "0.5 -60 1.5 0 24");
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "p4-ghost-hand");
 		server.runOnServer(running -> {
@@ -206,11 +206,18 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		ProtostarClientGameTest.shot(context, "p4-lance-ready");
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		context.waitTicks(8);
+		context.waitTicks(6);
 		ProtostarClientGameTest.shot(context, "p4-lance-cold");
-		context.waitTicks(100);
-		ProtostarClientGameTest.shot(context, "p4-lance-hot");
-		context.waitTicks(45);
+		context.waitTicks(24);
+		// Cuts a slit in the wall, by turning the head like a player.
+		for (int step = 0; step < 24; step++) {
+			context.getInput().moveCursor(-9, 0);
+			context.waitTicks(4);
+			if (step == 19) {
+				ProtostarClientGameTest.shot(context, "p4-lance-hot");
+			}
+		}
+		context.waitTicks(20);
 		ProtostarClientGameTest.shot(context, "p4-lance-locked");
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		boolean holes = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(-30, -59, 4)).isAir());
@@ -218,11 +225,20 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("the lance should have gone through the wall");
 		}
 		context.waitTicks(80);
-		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-		ProtostarClientGameTest.view(context, server, "-24.5 -60 6.5 100 0");
+		ProtostarClientGameTest.view(context, server, "-24.5 -60 6.5 90 0");
+		// Seen by somebody else, from the side.
+		server.runCommand("summon minecraft:armor_stand -25.5 -60.4 2.5 {NoGravity:1b,Invisible:1b,Rotation:[15f,2f],Tags:[\"camera\"]}");
+		context.waitTicks(10);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-		context.waitTicks(12);
+		context.waitTicks(3);
+		context.runOnClient(client -> client.level.entitiesForRendering().forEach(entity -> {
+			if (entity instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+				client.setCameraEntity(entity);
+			}
+		}));
+		context.waitTicks(5);
 		ProtostarClientGameTest.shot(context, "p4-lance-third-person");
+		context.runOnClient(client -> client.setCameraEntity(client.player));
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 		context.waitTicks(6);
 		ProtostarClientGameTest.shot(context, "p4-lance-front");
@@ -233,7 +249,7 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 
 	private static void guide(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("execute as @a run protostar tier 3");
-		context.waitTicks(200);
+		context.waitTicks(420);
 		context.setScreen(ObservatoryScreen::new);
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "observatory-plasma");
@@ -242,8 +258,11 @@ public class PlasmaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(120);
 		context.setScreen(ObservatoryScreen::new);
 		context.waitTicks(10);
+		context.getInput().setCursorPos(379, 257);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
 		ProtostarClientGameTest.shot(context, "observatory-blueprint");
-		context.getInput().setCursorPos(1010, 480);
+		context.getInput().setCursorPos(950, 520);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(10);
 		ProtostarClientGameTest.shot(context, "p4-blueprint");
