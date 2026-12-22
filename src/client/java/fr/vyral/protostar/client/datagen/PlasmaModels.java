@@ -24,6 +24,13 @@ final class PlasmaModels {
 		return model;
 	}
 
+	/** What one sees through the window at its foot: a plain steel sill, over the frames of the wall below. */
+	static BoxModel glassFloor() {
+		BoxModel model = glass();
+		model.box(0, 1, 0, 16, 1, 16, box -> box.face(Direction.UP, "steel", 3, 4, 13, 13));
+		return model;
+	}
+
 	/** The rim between two sides that touch no other glass. */
 	static BoxModel glassRim(Direction first, Direction second) {
 		BoxModel model = glass();
@@ -205,7 +212,11 @@ final class PlasmaModels {
 		for (int plate = 0; plate < 5; plate++) {
 			double y = 0.5 + plate * 3.25;
 			double inset = plate == 0 ? 0.5 : 1;
-			model.box(inset, y, inset, 16 - inset, y + 1, 16 - inset, "radiator_fin");
+			model.box(inset, y, inset, 16 - inset, y + 1, 16 - inset, box -> {
+				box.all("radiator_fin");
+				// Whatever its height, the edge of a plate is the first row of the drawing.
+				Direction.Plane.HORIZONTAL.forEach(side -> box.face(side, "radiator_fin", 0, 0, 16, 1));
+			});
 		}
 		posts(model, 2, 1, 15, "steel");
 		model.box(4, 14.5, 4, 12, 15.5, 12, "brass");

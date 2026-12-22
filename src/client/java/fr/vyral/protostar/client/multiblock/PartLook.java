@@ -1,7 +1,9 @@
 package fr.vyral.protostar.client.multiblock;
 
 import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.multiblock.Part;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
+import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PipeBlock;
@@ -40,8 +43,15 @@ public final class PartLook {
 				Blueprint.Cell neighbour = ChamberBlueprint.PLAN.at(cell.offset().relative(side));
 				state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), neighbour != null && neighbour.part() == ChamberBlueprint.GLASS);
 			}
+			Blueprint.Cell below = ChamberBlueprint.PLAN.at(cell.offset().below());
+			state = state.setValue(ChamberGlassBlock.FLOOR, below != null && (below.part() == ChamberBlueprint.CASING || below.part() == ChamberBlueprint.PORT));
 		}
 		return state;
+	}
+
+	/** The name of a part, or of the family when the player may choose. */
+	public static Component name(Part part) {
+		return part == ChamberBlueprint.SOCKET ? Component.translatable("screen.protostar.blueprint.socket") : part.options().getFirst().getName();
 	}
 
 	/** Every face of a block, kept until the resource packs change. */

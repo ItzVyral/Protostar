@@ -6,6 +6,7 @@ import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
 import fr.vyral.protostar.pipe.PipeContent;
+import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
@@ -236,6 +237,7 @@ final class ModModelProvider extends FabricModelProvider {
 		for (List<Direction> sides : PlasmaModels.corners()) {
 			parts.with(free(sides), part(generators, block, "corner_" + names(sides), PlasmaModels.glassCorner(sides.get(0), sides.get(1), sides.get(2))));
 		}
+		parts.with(new ConditionBuilder().term(ChamberGlassBlock.FLOOR, true).build(), part(generators, block, "floor", PlasmaModels.glassFloor()));
 		generators.blockStateOutput.accept(parts);
 		part(generators, block, "item", PlasmaModels.glassItem());
 		generators.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_item"));
