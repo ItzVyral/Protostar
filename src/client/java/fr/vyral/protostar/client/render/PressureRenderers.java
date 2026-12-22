@@ -21,6 +21,7 @@ import net.minecraft.world.level.material.Fluids;
 /** The moving parts of the Pressure tier. */
 final class PressureRenderers {
 	private static final Visual.Level EMPTY = new Visual.Level(FluidVariant.blank(), 0);
+	private static final int WATER_LIGHT = 10;
 
 	private PressureRenderers() {
 	}
@@ -38,7 +39,8 @@ final class PressureRenderers {
 		int color = FluidColors.of(content.fluid());
 		if (liquid) {
 			float top = y1 + (y2 - y1) * content.fill();
-			int shade = content.fluid().isOf(Fluids.LAVA) ? LightCoordsUtil.FULL_BRIGHT : light;
+			// Lava lights itself. Water keeps a faint light, so that a tank can still be read at night.
+			int shade = content.fluid().isOf(Fluids.LAVA) ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.withBlock(light, Math.max(WATER_LIGHT, LightCoordsUtil.block(light)));
 			collector.submitCustomGeometry(pose, MachineRenderer.cutout(), (matrix, buffer) -> MachineRenderer.box(matrix, buffer, sprite, x1, y1, z1, x2, top, z2, shade, color));
 		} else {
 			int misty = ARGB.color(0.25F + 0.7F * content.fill(), color);
@@ -124,7 +126,7 @@ final class PressureRenderers {
 		private void column(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector, Visual.Level water, Visual.Level gas, float x, int bubbles) {
 			float surface = 4.7F + (water.fill() > 0 ? 1 + 4.2F * water.fill() : 0);
 			if (water.fill() > 0) {
-				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), Math.max(state.lightCoords, 0), x, 4.7F, 3.4F, x + 4, surface, 7.4F);
+				fill(collector, pose, swirl, new Visual.Level(water.fluid(), 1), state.lightCoords, x, 4.7F, 3.4F, x + 4, surface, 7.4F);
 			}
 			fill(collector, pose, swirl, gas, state.lightCoords, x, surface, 3.4F, x + 4, 11.8F, 7.4F);
 			if (state.signal != Signal.ON || state.intensity < 0.05F || water.fill() <= 0) {
