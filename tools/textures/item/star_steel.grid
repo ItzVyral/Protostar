@@ -1,0 +1,22 @@
+// Steel that has gone around a star. The light has stayed inside.
+color A #FFF7DC
+color B #FFC65A
+color C #C9782E
+color D #7A4A3A
+grid
+________________
+________________
+____ggGGGGGGGGg_
+___ggfffffffffgd
+__ggfffffffffgdd
+_ggfffffffffgddc
+gGGGGGGGGGGgdddc
+feeeeeeeeeefddcb
+feDCBAAABCDfdccb
+fDCBAAAAABCfdccb
+feDCBAAABCDfdcb_
+feeeeeeeeeefcb__
+eddddddddddec___
+cbbbbbbbbbbb____
+________________
+________________

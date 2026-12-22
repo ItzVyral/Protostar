@@ -1,0 +1,22 @@
+// Two folded wings around a hinge of brass.
+color A #FFF7DC
+color B #FFDB7D
+color C #FFA04A
+color D #B3562E
+grid
+________________
+_A____________A_
+_BA__________AB_
+_BBA________ABC_
+_CBBA__kj__ABBC_
+_CBBBAkjihABBBD_
+_CCBBBjgfhBBBCD_
+_CCBBCjfehCBBCD_
+_DCCBCjfehCBCCD_
+__DCCDjedhDCCD__
+__DCCDjedhDCD___
+___DCDjedhDCD___
+____DDjiihDD____
+_____DkjihD_____
+______jihh______
+_______hh_______

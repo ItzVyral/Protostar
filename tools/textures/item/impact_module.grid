@@ -1,0 +1,20 @@
+// A piston that waits for the ground.
+color A #C4F7FF
+color B #4DE1FF
+grid
+________________
+_____gffffe_____
+____gfeeeeed____
+____kjjjjjih____
+_____GgffeG_____
+______GgfeG_____
+_____GgffeG_____
+______GgfeG_____
+_____GgffeG_____
+____kjjjjjih____
+___gffeeeeeedc__
+__gfeeedddddddc_
+__kjjjjjjjjjjih_
+_A_BAB_AA_BAB_A_
+B_A___B__B___A_B
+________________
