@@ -34,8 +34,10 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -187,7 +189,7 @@ public final class StarAccident {
 			return;
 		}
 		if (level.getBlockState(head).is(ModBlocks.PYLON_HEAD)) {
-			level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, head, Block.getId(level.getBlockState(head)));
+			level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, head, Block.getId(level.getBlockState(head)));
 			level.setBlock(head, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
 		BlockPos coil = head.below();
@@ -221,7 +223,7 @@ public final class StarAccident {
 
 	private static final ExplosionDamageCalculator SPARING = new ExplosionDamageCalculator() {
 		@Override
-		public Optional<Float> getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, net.minecraft.world.level.material.FluidState fluid) {
+		public Optional<Float> getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, FluidState fluid) {
 			return spared(level, pos, block) ? Optional.of(3_600_000F) : super.getBlockExplosionResistance(explosion, level, pos, block, fluid);
 		}
 

@@ -3,6 +3,7 @@ package fr.vyral.protostar.star;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -169,7 +170,7 @@ public class StarModelGameTest {
 	@GameTest
 	public void theViewTravelsWhole(GameTestHelper helper) {
 		StarView view = new StarView(new BlockPos(-300, 70, 12), "Sirius", StarStage.YELLOW_DWARF, 55, 7_600, 0.8F, StarPhase.ALARM, 123_456_789L, -42, 0b1011_0111, 3, true);
-		RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+		RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
 		StarView.STREAM_CODEC.encode(buffer, view);
 		helper.assertTrue(StarView.STREAM_CODEC.decode(buffer).equals(view), "the packet must carry everything");
 		helper.assertTrue(StarView.CODEC.parse(JsonOps.INSTANCE, StarView.CODEC.encodeStart(JsonOps.INSTANCE, view).getOrThrow()).getOrThrow().equals(view), "so must the save");

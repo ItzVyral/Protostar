@@ -1,6 +1,7 @@
 package fr.vyral.protostar.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
@@ -58,7 +59,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 	/** The shader has its own copy of the colours of the heat: they must stay the same. */
 	private static void shaderColours(ClientGameTestContext context) {
 		String source = context.computeOnClient(client -> {
-			try (var reader = client.getResourceManager().openAsReader(fr.vyral.protostar.Protostar.id("shaders/include/star.glsl"))) {
+			try (var reader = client.getResourceManager().openAsReader(Protostar.id("shaders/include/star.glsl"))) {
 				return String.join("\n", reader.lines().toList());
 			} catch (IOException exception) {
 				throw new AssertionError(exception);

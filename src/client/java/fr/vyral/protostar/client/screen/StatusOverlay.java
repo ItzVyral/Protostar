@@ -25,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -87,7 +88,7 @@ public final class StatusOverlay {
 		int left = graphics.guiWidth() / 2 - 48;
 		gauge(graphics, left, y + 12, star.mass() / 100, place -> 0xFFC9D3E0);
 		gauge(graphics, left, y + 19, star.heat(), HeatColor::of);
-		boolean blink = star.stability() < 0.25F && net.minecraft.util.Util.getMillis() / 300 % 2 == 0;
+		boolean blink = star.stability() < 0.25F && Util.getMillis() / 300 % 2 == 0;
 		gauge(graphics, left, y + 26, star.stability(), place -> blink ? 0xFFFF6A3D : Theme.MAGNETISM);
 	}
 

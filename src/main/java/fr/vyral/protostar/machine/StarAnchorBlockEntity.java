@@ -7,6 +7,7 @@ import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlockEntities;
+import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
@@ -27,6 +28,7 @@ import fr.vyral.protostar.star.StarView;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -821,8 +823,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** For the commands and the tests: fills everything that the ignition needs. */
 	public void fillUp() {
 		energy.setAmount(kind().capacity());
-		tanks.get(HYDROGEN).setContent(new MachineTank.Content(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(fr.vyral.protostar.registry.ModFluids.HYDROGEN), 64 * FluidConstants.BUCKET));
-		tanks.get(HELIUM).setContent(new MachineTank.Content(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(fr.vyral.protostar.registry.ModFluids.HELIUM), 8 * FluidConstants.BUCKET));
+		tanks.get(HYDROGEN).setContent(new MachineTank.Content(FluidVariant.of(ModFluids.HYDROGEN), 64 * FluidConstants.BUCKET));
+		tanks.get(HELIUM).setContent(new MachineTank.Content(FluidVariant.of(ModFluids.HELIUM), 8 * FluidConstants.BUCKET));
 		setChanged();
 	}
 

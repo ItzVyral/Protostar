@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
 
 /** Under a calm golden star, the night is as bright as the day: no monster is born there. It never chases those who come. */
 public final class QuietNights {
@@ -21,7 +22,7 @@ public final class QuietNights {
 	public static boolean isLit(ServerLevel level, BlockPos pos) {
 		for (StarView star : StarIndex.of(level).stars()) {
 			if (star.stage() != StarStage.PROTOSTAR && !star.asleep() && star.phase() == StarPhase.BURNING && star.stability() > LEAST_STABILITY
-					&& star.centre().closerThan(net.minecraft.world.phys.Vec3.atCenterOf(pos), RANGE) && level.canSeeSky(pos)) {
+					&& star.centre().closerThan(Vec3.atCenterOf(pos), RANGE) && level.canSeeSky(pos)) {
 				return true;
 			}
 		}

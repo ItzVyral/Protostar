@@ -4,6 +4,7 @@ import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.StarPicture;
+import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
@@ -11,6 +12,7 @@ import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -18,6 +20,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 /** The controls of a star: what is missing before it, then the star itself, its three values, and the hands that hold it. */
@@ -93,8 +97,8 @@ final class StarPanel {
 			// Nothing yet: only the mark of what will be there.
 			int middleX = WINDOW_X + WINDOW / 2;
 			int middleY = WINDOW_Y + WINDOW / 2;
-			float breath = 0.5F + 0.5F * net.minecraft.util.Mth.sin(Util.getMillis() / 700F);
-			int color = net.minecraft.util.ARGB.color(0.3F + 0.4F * breath, 0x9D86FF);
+			float breath = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 700F);
+			int color = ARGB.color(0.3F + 0.4F * breath, 0x9D86FF);
 			graphics.outline(middleX - 11, middleY - 11, 23, 23, color);
 			graphics.fill(middleX, middleY, middleX + 1, middleY + 1, 0xFFFFF7DC);
 			return;
@@ -128,7 +132,7 @@ final class StarPanel {
 
 	private void drawButton(GuiGraphicsExtractor graphics, MachineView view, Font font, boolean hovered) {
 		StarPhase phase = phase(view);
-		boolean ready = phase == null && view.status() == fr.vyral.protostar.machine.MachineStatus.STAR_READY;
+		boolean ready = phase == null && view.status() == MachineStatus.STAR_READY;
 		boolean urgent = phase == StarPhase.ALARM;
 		boolean useful = ready || phase != null && phase != StarPhase.COLLAPSING;
 		boolean bright = (ready || urgent) && Util.getMillis() / 350 % 2 == 0;
@@ -146,7 +150,7 @@ final class StarPanel {
 			float filled = stock(view, stock);
 			graphics.fill(GAUGE_X, y, GAUGE_X + GAUGE_WIDTH, y + 6, 0xFF090C18);
 			int end = Math.round((GAUGE_WIDTH - 2) * filled);
-			graphics.fill(GAUGE_X + 1, y + 1, GAUGE_X + 1 + end, y + 5, filled >= 1 ? STOCKS[stock] : net.minecraft.util.ARGB.linearLerp(0.45F, STOCKS[stock], 0xFF1D2540));
+			graphics.fill(GAUGE_X + 1, y + 1, GAUGE_X + 1 + end, y + 5, filled >= 1 ? STOCKS[stock] : ARGB.linearLerp(0.45F, STOCKS[stock], 0xFF1D2540));
 			if (filled >= 1) {
 				graphics.fill(GAUGE_X + 1, y + 1, GAUGE_X + 1 + end, y + 2, 0x70FFFFFF);
 			}
@@ -290,7 +294,7 @@ final class StarPanel {
 
 	private static void explainGauges(List<Component> lines, MachineView view, double mouseX, double mouseY) {
 		if (over(mouseX, mouseY, GAUGE_X, GAUGES_Y[0], GAUGE_WIDTH, GAUGE_HEIGHT)) {
-			lines.add(Component.translatable("gui.protostar.mass", String.format(java.util.Locale.ROOT, "%.1f", dial(view, StarAnchorBlockEntity.DIAL_MASS) / 10F)));
+			lines.add(Component.translatable("gui.protostar.mass", String.format(Locale.ROOT, "%.1f", dial(view, StarAnchorBlockEntity.DIAL_MASS) / 10F)));
 			hint(lines, Component.translatable("gui.protostar.mass.hint", dial(view, StarAnchorBlockEntity.DIAL_SETTLED_MASS)));
 		} else if (over(mouseX, mouseY, GAUGE_X, GAUGES_Y[1], GAUGE_WIDTH, GAUGE_HEIGHT)) {
 			lines.add(Component.translatable("gui.protostar.kelvin", Theme.number(dial(view, StarAnchorBlockEntity.DIAL_KELVIN))));

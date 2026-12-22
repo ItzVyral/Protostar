@@ -1,6 +1,8 @@
 package fr.vyral.protostar.star;
 
+import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
@@ -32,12 +34,12 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The ring, the great moment, what a star eats, how it ends, and the light it gives. */
@@ -192,7 +194,7 @@ public class StarRingGameTest {
 				check(helper, !head.getValue(PylonHeadBlock.PRIMED) && head.getValue(PylonHeadBlock.LIT), "each ampoule should be used");
 			}
 			check(helper, StarIndex.of(arena.level()).at(arena.anchor()).phase() == StarPhase.BURNING, "everybody should see it");
-			check(helper, arena.level().getBlockState(arena.anchor()).getDestroyProgress(helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL), arena.level(), arena.anchor()) == 0, "nobody may mine the anchor now");
+			check(helper, arena.level().getBlockState(arena.anchor()).getDestroyProgress(helper.makeMockPlayer(GameType.SURVIVAL), arena.level(), arena.anchor()) == 0, "nobody may mine the anchor now");
 			arena.close();
 			helper.succeed();
 		});
@@ -459,7 +461,7 @@ public class StarRingGameTest {
 			double most = core.light() * 40;
 			check(helper, gained > 0, "the lenses should gather something");
 			check(helper, gained <= most * 1.01 + 8, "never more than the star gives: " + gained + " for " + most);
-			long stored = ((fr.vyral.protostar.machine.MachineBlockEntity) level.getBlockEntity(battery)).energy().amount();
+			long stored = ((MachineBlockEntity) level.getBlockEntity(battery)).energy().amount();
 			check(helper, stored > 500, "the battery should be fed by the beam: " + stored);
 			StarLensBlockEntity hidden = (StarLensBlockEntity) level.getBlockEntity(blind);
 			check(helper, hidden.energy().amount() == 0 && hidden.status() == MachineStatus.LINE_BLOCKED, "a hidden lens gathers nothing, it says " + hidden.status());
@@ -469,7 +471,7 @@ public class StarRingGameTest {
 	}
 
 	private static long total(List<StarLensBlockEntity> lenses, ServerLevel level, BlockPos battery) {
-		return lenses.stream().mapToLong(lens -> lens.energy().amount()).sum() + ((fr.vyral.protostar.machine.MachineBlockEntity) level.getBlockEntity(battery)).energy().amount();
+		return lenses.stream().mapToLong(lens -> lens.energy().amount()).sum() + ((MachineBlockEntity) level.getBlockEntity(battery)).energy().amount();
 	}
 
 	@GameTest(maxTicks = 60)
@@ -519,7 +521,7 @@ public class StarRingGameTest {
 				}
 				each = Math.min(each, (System.nanoTime() - start) / 1.0E6 / 200);
 			}
-			fr.vyral.protostar.Protostar.LOGGER.info("One star and 8 lenses: {} ms per tick, so {} ms for 8 stars and 64 lenses", String.format("%.4f", each), String.format("%.3f", each * 8));
+			Protostar.LOGGER.info("One star and 8 lenses: {} ms per tick, so {} ms for 8 stars and 64 lenses", String.format("%.4f", each), String.format("%.3f", each * 8));
 			check(helper, each * 8 < 1, "8 stars and 64 lenses must cost less than 1 ms per tick: " + each * 8);
 			arena.close();
 			helper.succeed();
