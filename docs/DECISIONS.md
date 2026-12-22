@@ -13,6 +13,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La pompe n'épuise pas l'eau qui se renouvelle**, et prend la lave bloc par bloc, le plus loin d'abord (256 blocs explorés au maximum).
 - **La centrifugeuse déséquilibrée est trois fois plus lente.** Les entonnoirs servent d'abord le bras le plus léger, donc une usine automatique s'équilibre seule.
 - **Jetpack :** le client déplace le joueur, le serveur brûle le carburant à partir des touches qu'il reçoit déjà. Le carburant est écrit toutes les 10 ticks pour limiter le réseau.
+- **Sensations du jetpack validées en jeu le 22/12/2026** : ne plus toucher à la poussée, à la vitesse ni à l'inertie sans demande.
 - **Vol stationnaire :** la vitesse lue en fin de tick a déjà subi la gravité et le frottement. Il faut les annuler avant de corriger, sinon le joueur dérive vers le haut.
 
 ## Phase 1 : Étincelle (22/12/2026)
