@@ -66,7 +66,7 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			ProtostarClientGameTest.view(context, server, NEAR);
 			game.getConnection().waitForChunksRender();
 			context.runOnClient(client -> client.options.fov().set(70));
-			context.getInput().pressKey(options -> options.keyToggleGui);
+			interfaceShown(context, false);
 			String only = System.getProperty("protostar.pictures", "");
 			if (only.isEmpty() || only.contains("giant")) {
 				giant(context, server);
@@ -90,13 +90,21 @@ public class StellarClientGameTest implements FabricClientGameTest {
 				panels(context, server);
 			}
 			if (only.isEmpty() || only.contains("accident")) {
-				if (only.isEmpty() || only.contains("panel")) {
-					context.getInput().pressKey(options -> options.keyToggleGui);
-				}
+				interfaceShown(context, false);
 				accident(context, server, ANCHOR, StarStage.BLUE_GIANT, 100, "giant");
 				accident(context, server, new BlockPos(-200, -60, 0), StarStage.PULSAR, 80, "pulsar");
 			}
+			interfaceShown(context, true);
 		}
+	}
+
+	/** Whatever another test left behind. */
+	private static void interfaceShown(ClientGameTestContext context, boolean shown) {
+		context.runOnClient(client -> {
+			if (client.gui.hud.isHidden() == shown) {
+				client.gui.hud.toggle();
+			}
+		});
 	}
 
 	private static void star(TestServerContext server, StarStage stage, double mass) {
@@ -403,13 +411,13 @@ public class StellarClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(10);
 			String name = "p6-hammer-" + stage.id();
-			context.getInput().pressKey(options -> options.keyToggleGui);
+			interfaceShown(context, true);
 			context.getInput().holdKey(options -> options.keyUse);
 			context.waitTicks(16);
 			StarClientGameTest.shot(context, name + "-aim", false);
 			context.waitTicks(24);
 			context.getInput().releaseKey(options -> options.keyUse);
-			context.getInput().pressKey(options -> options.keyToggleGui);
+			interfaceShown(context, false);
 			context.waitTicks(OrbitalHammer.FALL - 8);
 			StarClientGameTest.shot(context, name + "-call", false);
 			context.waitTicks(11);
@@ -517,7 +525,7 @@ public class StellarClientGameTest implements FabricClientGameTest {
 
 	private static void panels(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode creative @a");
-		context.getInput().pressKey(options -> options.keyToggleGui);
+		interfaceShown(context, true);
 		for (StarStage stage : new StarStage[] {StarStage.BLUE_GIANT, StarStage.PULSAR}) {
 			star(server, stage, 80);
 			ProtostarClientGameTest.view(context, server, "2.5 -60 -2.5 45 20");
