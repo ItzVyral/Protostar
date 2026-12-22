@@ -61,6 +61,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -531,7 +532,7 @@ public final class OrbitalHammer {
 		}
 		BlockState state = level.getBlockState(pos);
 		boolean vaporizes = state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS);
-		if (!vaporizes && !state.is(ModTags.LANCE_MELTS) || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || !owner.mayBuild() || !level.mayInteract(owner, pos)) {
+		if (!vaporizes && !state.is(ModTags.LANCE_MELTS) || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || state.getValueOrElse(BlockStateProperties.PERSISTENT, false) || !owner.mayBuild() || !level.mayInteract(owner, pos)) {
 			return false;
 		}
 		if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, owner, pos, state, null)) {
