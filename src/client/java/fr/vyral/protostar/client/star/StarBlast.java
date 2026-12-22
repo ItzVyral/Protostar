@@ -28,13 +28,13 @@ import net.minecraft.world.phys.Vec3;
  * card skips what they hide.
  */
 final class StarBlast {
-	private static final int MOST = 900;
+	private static final int MOST = 1_400;
 	/** From here on, only what smokes and burns on the ground is left. */
 	private static final float CLOUD_GONE = 430;
 	private static final double SEEN = 640;
-	private static final int FIELDS = 9;
+	private static final int FIELDS = 10;
 
-	/** One picture at a time: x, y and z from the camera, size, heat, what is gone of it, how it is lit, how far it rolled, seed. */
+	/** One picture at a time: x, y and z from the camera, size, heat, what is gone of it, how it is lit, how far it rolled, seed, and dust. */
 	private static final float[] PUFFS = new float[MOST * FIELDS];
 	private static final long[] ORDER = new long[MOST];
 	private static int count;
@@ -59,6 +59,11 @@ final class StarBlast {
 	}
 
 	private static void puff(Scene scene, double x, double y, double z, float size, float heat, float gone, float lit, float roll, int seed) {
+		puff(scene, x, y, z, size, heat, gone, lit, roll, seed, 0);
+	}
+
+	/** @param dust 0 for the smoke of the fire, 1 for the dust of the ground */
+	private static void puff(Scene scene, double x, double y, double z, float size, float heat, float gone, float lit, float roll, int seed, float dust) {
 		if (count >= MOST || size < 0.04F || gone >= 0.95F) {
 			return;
 		}
@@ -72,6 +77,7 @@ final class StarBlast {
 		PUFFS[at + 6] = lit;
 		PUFFS[at + 7] = roll;
 		PUFFS[at + 8] = seed & 0x3FF;
+		PUFFS[at + 9] = dust;
 		count++;
 	}
 
@@ -142,7 +148,7 @@ final class StarBlast {
 			float size = Mth.lerp(ring, fire * (0.34F + 0.2F * own) * (0.35F + 0.65F * swollen), fire * (0.36F + 0.2F * own) * (1 + 0.2F * StarShow.smooth(t, 90, 380)));
 			// The inside of the ring keeps its fire much longer.
 			float inner = 0.5F - 0.5F * Mth.cos(roll);
-			float heat = 1.45F * (float) Math.exp(-t / 36) * (0.8F + 0.35F * other) + 0.62F * inner * (float) Math.exp(-t / 120) * StarShow.smooth(t, 6, 40);
+			float heat = 1.4F * (float) Math.exp(-t / 44) * (0.8F + 0.35F * other) + 0.45F * inner * (float) Math.exp(-t / 120) * StarShow.smooth(t, 6, 40);
 			float gone = StarShow.smooth(t, 235 + 70 * own, 420);
 			puff(scene, scene.middle.x + Mth.lerp(ring, ballX, ringX), Mth.lerp(ring, scene.middle.y + ballY, high + ringY), scene.middle.z + Mth.lerp(ring, ballZ, ringZ), size, heat, gone,
 					1.15F * (float) Math.exp(-t / 95), 0.8F * turned * (0.6F + 0.4F * own), ball * 13);
@@ -153,7 +159,7 @@ final class StarBlast {
 			float around = ball * 2.39996F;
 			float out = wide * 0.75F * Mth.sqrt((ball + 0.5F) / 16);
 			puff(scene, scene.middle.x + Mth.cos(around) * out, high + thick * (0.75F + 0.25F * own) - out * 0.12F, scene.middle.z + Mth.sin(around) * out, fire * (0.4F + 0.14F * own) * ring,
-					1.1F * (float) Math.exp(-t / 34), StarShow.smooth(t, 230 + 60 * own, 410), 0.9F * (float) Math.exp(-t / 80), t * 0.02F, 500 + ball * 17);
+					1.25F * (float) Math.exp(-t / 46), StarShow.smooth(t, 230 + 60 * own, 410), 0.9F * (float) Math.exp(-t / 80), t * 0.02F, 500 + ball * 17);
 		}
 	}
 
@@ -183,7 +189,7 @@ final class StarBlast {
 			float size = fire * (0.17F + 0.08F * own) * (1 + 0.55F * foot + 0.6F * head) * ends * StarShow.smooth(climbed - (float) (y - scene.ground.y), 0, 8);
 			float heat = 1.05F * (float) Math.exp(-(t - 6) / 40) * (1 - 0.2F * along) + 0.4F * head * (float) Math.exp(-t / 100);
 			puff(scene, scene.ground.x + Mth.cos(around) * out, y, scene.ground.z + Mth.sin(around) * out, size, heat, StarShow.smooth(t, 215 + 60 * own + 40 * along, 390), 0.8F * (float) Math.exp(-t / 90),
-					t * 0.035F + own * 6, 200 + ball * 7);
+					t * 0.035F + own * 6, 200 + ball * 7, 0.6F * foot);
 		}
 	}
 
@@ -203,7 +209,7 @@ final class StarBlast {
 			float reach = out * (0.45F + 0.55F * own);
 			float size = scene.hole * (0.2F + 0.16F * own) * (0.3F + 0.7F * grow(t, 7)) * (1 + 0.4F * StarShow.smooth(t, 20, 150));
 			puff(scene, scene.ground.x + Mth.cos(around) * flat * reach, scene.ground.y + up * reach * 0.8F + Math.max(0, t - 14) * 0.07F * (0.5F + own), scene.ground.z + Mth.sin(around) * flat * reach, size,
-					1.35F * (float) Math.exp(-t / 24) * (0.8F + 0.4F * own), StarShow.smooth(t, 60 + 50 * own, 160), 0.9F * (float) Math.exp(-t / 45), t * 0.05F, 330 + ball * 11);
+					1.35F * (float) Math.exp(-t / 24) * (0.8F + 0.4F * own), StarShow.smooth(t, 60 + 50 * own, 160), 0.9F * (float) Math.exp(-t / 45), t * 0.05F, 330 + ball * 11, 0.45F * StarShow.smooth(t, 20, 60));
 		}
 	}
 
@@ -213,17 +219,19 @@ final class StarBlast {
 		if (t < 0 || t > 230) {
 			return;
 		}
-		int balls = 84;
+		int balls = 150;
 		float far = (float) scene.fury.wave() * 0.42F;
 		for (int ball = 0; ball < balls; ball++) {
 			float own = random(scene.star.seed(), ball, 7);
-			float around = Mth.TWO_PI * (ball + 0.6F * own) / balls;
-			float out = 3 + far * grow(t, 38) * (0.72F + 0.28F * random(scene.star.seed(), ball, 8));
+			float around = ball * 2.39996F;
+			// Dense at the front, and thinner behind it.
+			float behind = random(scene.star.seed(), ball, 8);
+			float out = 3 + far * grow(t, 38) * (1 - 0.45F * behind * behind);
 			double x = scene.ground.x + Mth.cos(around) * out;
 			double z = scene.ground.z + Mth.sin(around) * out;
-			float size = (1.6F + 1.5F * own) * Math.max(0.75F, scene.scale) * (0.5F + 1.1F * grow(t, 55));
-			puff(scene, x, height(scene, x, z) + size * (0.3F + 0.5F * random(scene.star.seed(), ball, 9)), z, size, 0.75F * (float) Math.exp(-t / 20) * (0.5F + own), StarShow.smooth(t, 80 + 60 * own, 215),
-					0.6F * (float) Math.exp(-t / 50), t * 0.07F, 610 + ball * 5);
+			float size = (0.8F + 1.3F * own) * Math.max(0.75F, (float) Math.sqrt(scene.scale)) * (0.6F + 1.2F * grow(t, 55));
+			puff(scene, x, height(scene, x, z) + size * (0.2F + 1.1F * random(scene.star.seed(), ball, 9) * grow(t, 40)), z, size, 0.8F * (float) Math.exp(-t / 17) * (0.4F + own), 0.1F + 0.85F * StarShow.smooth(t, 30 + 50 * own, 200),
+					0.7F * (float) Math.exp(-t / 50), t * 0.07F, 610 + ball * 5, StarShow.smooth(t, 4, 26));
 		}
 	}
 
@@ -236,6 +244,7 @@ final class StarBlast {
 	// ---- Burning pieces
 
 	private static final float PULL = 0.045F;
+	private static final int TRAIL = 12;
 
 	/** Thrown in every direction, with their trails. They bounce twice, then go out where they lie. */
 	private static void pieces(Scene scene) {
@@ -246,14 +255,14 @@ final class StarBlast {
 		for (int piece = 0; piece < pieces; piece++) {
 			float own = random(scene.star.seed(), piece, 10);
 			float size = (0.45F + 0.75F * own) * Math.clamp(scene.scale, 0.7F, 1.6F);
-			for (int trail = 0; trail < 8; trail++) {
-				float t = scene.t - trail * 1.5F;
+			for (int trail = 0; trail < TRAIL; trail++) {
+				float t = scene.t - trail * 0.85F;
 				if (t < 0.5F) {
 					break;
 				}
 				Vec3 place = thrown(scene, piece, t);
-				float cooled = (1.15F - 0.13F * trail) * (float) Math.exp(-t / 95);
-				puff(scene, place.x, place.y + size * 0.3F, place.z, size * (1 - trail * 0.09F) * (1 - StarShow.smooth(scene.t, 170, 255)), cooled, trail * 0.075F, 0.2F, t * 0.12F, 50 + piece * 19 + trail);
+				float cooled = (1.15F - 0.085F * trail) * (float) Math.exp(-t / 95);
+				puff(scene, place.x, place.y + size * 0.3F, place.z, size * (1 - trail * 0.065F) * (1 - StarShow.smooth(scene.t, 170, 255)), cooled, trail * 0.05F, 0.2F, t * 0.12F, 50 + piece * 19 + trail);
 			}
 		}
 	}
@@ -328,10 +337,10 @@ final class StarBlast {
 			double x = scene.ground.x + Mth.cos(around) * out;
 			double z = scene.ground.z + Mth.sin(around) * out;
 			double y = height(scene, x, z);
-			float big = (0.55F + 0.6F * random(scene.star.seed(), fire, 17)) * life;
+			float big = (0.9F + 0.9F * random(scene.star.seed(), fire, 17)) * life;
 			for (int tongue = 0; tongue < 4; tongue++) {
 				float along = Mth.frac(tongue / 4F + t * (0.045F + 0.015F * own) + own * 3);
-				puff(scene, x + 0.25F * Mth.sin(t * 0.21F + tongue * 2 + fire), y + along * 1.7F * big, z + 0.25F * Mth.cos(t * 0.17F + tongue * 3 + fire), big * (0.62F - 0.5F * along), 0.98F - 0.62F * along,
+				puff(scene, x + 0.25F * Mth.sin(t * 0.21F + tongue * 2 + fire), y + along * 1.7F * big, z + 0.25F * Mth.cos(t * 0.17F + tongue * 3 + fire), big * (0.62F - 0.5F * along), 0.86F - 0.52F * along,
 						StarShow.smooth(along, 0.75F, 1.1F), 0, t * 0.12F, 860 + fire * 5 + tongue);
 			}
 		}
@@ -389,11 +398,12 @@ final class StarBlast {
 		// Pixels of the same size as those of the blocks up close, and never too many.
 		float pixels = Math.clamp(Math.round(size * 5), 5, 22);
 		Vec3 fire = heart.subtract(middle).normalize();
+		int light = ARGB.color(puffs[at + 9], sky);
 		for (int corner = 0; corner < 4; corner++) {
 			float x = corner == 0 || corner == 3 ? -1 : 1;
 			float y = corner < 2 ? -1 : 1;
 			Vec3 place = middle.add(right.scale(x * size)).add(up.scale(y * size)).scale(shrunk);
-			buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(sky).setUv(x, y).setUv1(Math.round(puffs[at + 4] * 1_000), Math.round(gone * 1_000))
+			buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(light).setUv(x, y).setUv1(Math.round(puffs[at + 4] * 1_000), Math.round(gone * 1_000))
 					.setUv2((int) puffs[at + 8], Math.round(puffs[at + 6] * 1_000)).setUv3(puffs[at + 7], pixels).setNormal((float) fire.x, (float) fire.y, (float) fire.z).setLineWidth(time);
 		}
 	}
@@ -411,8 +421,10 @@ final class StarBlast {
 		float heat = puffs[at + 4];
 		float burning = StarShow.smooth(heat, 0.12F, 0.35F);
 		int seed = (int) puffs[at + 8];
-		int dark = ARGB.linearLerp(burning, ARGB.multiply(0xFF000000 | 0x2A2329 + (seed % 3) * 0x040404, sky), HeatColor.of(heat * 0.8F));
-		int pale = ARGB.linearLerp(burning, ARGB.multiply(0xFF000000 | 0x5A5152 + (seed % 3) * 0x050505, sky), HeatColor.of(heat));
+		int shadow = ARGB.linearLerp(puffs[at + 9], 0xFF2A2329, 0xFF6B5A48) + (seed % 3) * 0x040404;
+		int smoke = ARGB.linearLerp(puffs[at + 9], 0xFF5A5152, 0xFF9C876C) + (seed % 3) * 0x050505;
+		int dark = ARGB.linearLerp(burning, ARGB.multiply(shadow, sky), HeatColor.of(Math.min(0.8F, heat * 0.8F)));
+		int pale = ARGB.linearLerp(burning, ARGB.multiply(smoke, sky), HeatColor.of(Math.min(0.86F, heat)));
 		disc(pose, buffer, middle, right, up, size, dark, shrunk);
 		disc(pose, buffer, middle.add(up.scale(size * 0.22)).subtract(right.scale(size * 0.18)).subtract(forward.scale(size * 0.05)), right, up, size * 0.6F, pale, shrunk);
 	}

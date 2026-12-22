@@ -50,6 +50,8 @@ final class Crater {
 	private static final long BUDGET_NANOS = 6_000_000;
 	/** The light needs this long to come down. */
 	private static final int FIRST_TICK = 3;
+	/** Blocks travelled for each block per tick of speed, before it lands. */
+	private static final double THROW = 22;
 	private static final int UNKNOWN = Integer.MAX_VALUE;
 
 	private record Column(int x, int z, double out, double away) {
@@ -109,8 +111,17 @@ final class Crater {
 		// The middle resists: the anchor stays on a peak, as in the great craters of the Moon.
 		bowl = Math.max(bowl, ground - Math.max(0, away - 0.9) * 2.4);
 		double rim = Mth.smoothstep((float) Math.clamp((out - 0.7) / 0.3, 0, 1));
-		double rough = (random(x, z, 1) - 0.5) * (out > 0.55 ? 2.6 : 1.4);
+		double rough = (hills(x / 3.6, z / 3.6) - 0.5) * 3.4 + (random(x, z, 1) - 0.5) * 0.9;
 		return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl + rough, surface)));
+	}
+
+	/** Soft bumps, about four blocks wide: a floor that was melted, not a heap of single blocks. */
+	private double hills(double x, double z) {
+		int cellX = Mth.floor(x);
+		int cellZ = Mth.floor(z);
+		float inX = Mth.smoothstep((float) (x - cellX));
+		float inZ = Mth.smoothstep((float) (z - cellZ));
+		return Mth.lerp(inZ, Mth.lerp(inX, random(cellX, cellZ, 5), random(cellX + 1, cellZ, 5)), Mth.lerp(inX, random(cellX, cellZ + 1, 5), random(cellX + 1, cellZ + 1, 5)));
 	}
 
 	private double random(int x, int z, int salt) {
@@ -272,9 +283,10 @@ final class Crater {
 			return false;
 		}
 		RandomSource random = level.getRandom();
-		double strength = Math.clamp(fury.scale(), 0.6, 1.8);
-		Vec3 away = away(column.x, column.z).scale((0.3 + 0.5 * random.nextDouble()) * strength);
-		return LiftedBlockEntity.launch(level, pos, new Vec3(away.x, 0.7 + 0.5 * random.nextDouble() * strength, away.z));
+		// Out of the hole, whatever it takes: what falls back into it would fill it again.
+		double far = fury.reach() - column.away + 3 + 14 * random.nextDouble() * Math.clamp(fury.scale(), 0.6, 1.6);
+		Vec3 away = away(column.x, column.z).scale(far / THROW);
+		return LiftedBlockEntity.launch(level, pos, new Vec3(away.x, 0.8 + 0.4 * random.nextDouble(), away.z), 1.1);
 	}
 
 	private Vec3 away(int x, int z) {
@@ -291,7 +303,7 @@ final class Crater {
 			}
 			return;
 		}
-		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || random(column.x, column.z, 3) > 1.25 - 0.95 * column.out) {
+		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || random(column.x, column.z, 3) > 1.25 - 0.65 * column.out) {
 			return;
 		}
 		collect(pos, state);

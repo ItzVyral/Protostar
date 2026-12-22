@@ -7,7 +7,7 @@
 // A ball of fire or of smoke, painted on a flat square. See star.vsh for the names; here they mean:
 // sheet: the place on the square, how far it has rolled, and the pixels of its radius.
 // look: heat, how much of it is gone, seed, and how strong the light of the fire is on it.
-// mealColor: the light of the sky. mealSide: where the fire is.
+// mealColor: the light of the sky, and how much of it is dust of the ground. mealSide: where the fire is.
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec4 sheet;
 layout(location = 2) flat in vec4 look;
@@ -37,7 +37,9 @@ void main() {
     float fine = valueNoise(folded * 2.7 + 4.0);
     // High on the bulges, low in the creases between them.
     float relief = (1.0 - abs(2.0 * wide - 1.0)) * 0.6 + fine * 0.4;
-    if (fine * 0.5 + wide * 0.25 + seen.z * 0.25 < gone) {
+    // Smoke has torn edges, fire a sharp one.
+    float torn = max(gone, (0.2 + 0.12 * mealColor.a) * clamp(1.0 - heat * 1.6, 0.0, 1.0));
+    if (fine * 0.5 + wide * 0.25 + seen.z * 0.25 < torn) {
         discard;
     }
 
@@ -45,9 +47,11 @@ void main() {
     float fire = heat * 1.12 - relief * 0.42 * clamp(1.25 - heat, 0.0, 1.0) - (1.0 - seen.z) * 0.16;
     float shade = clamp(0.28 + 0.36 * normal.y + 0.5 * (relief - 0.4) + 0.12 * seen.z, 0.0, 1.0);
     shade = floor(shade * 5.0 + 0.5) / 5.0;
-    vec3 smoke = mix(vec3(0.085, 0.07, 0.09), vec3(0.47, 0.42, 0.42), shade) * mealColor.rgb;
+    vec3 dark = mix(vec3(0.085, 0.07, 0.09), vec3(0.25, 0.2, 0.16), mealColor.a);
+    vec3 pale = mix(vec3(0.47, 0.42, 0.42), vec3(0.78, 0.68, 0.56), mealColor.a);
+    vec3 smoke = mix(dark, pale, shade) * mealColor.rgb;
     float lit = look.w * pow(clamp(dot(normal, mealSide) * 0.5 + 0.5, 0.0, 1.0), 2.0);
     smoke += vec3(1.0, 0.4, 0.15) * floor(lit * (0.35 + 0.65 * relief) * 6.0 + 0.5) / 6.0 * 0.75;
-    vec3 color = mix(smoke, heatStep(clamp(fire, 0.0, 1.0)), smoothstep(0.1, 0.2, fire));
+    vec3 color = mix(smoke, heatStep(clamp(fire, 0.0, 0.88 - 0.1 * relief)), smoothstep(0.1, 0.2, fire));
     fragColor = vec4(color, 1.0) * ColorModulator;
 }

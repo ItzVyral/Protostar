@@ -83,7 +83,7 @@ public final class StarSky {
 			double distance = star.view().centre().distanceTo(camera.pos);
 			boolean over = star.view().phase() == StarPhase.BURST;
 			// The end of a big star is seen from the whole country.
-			float reach = over ? (float) Math.max(REACH, 1.6 * StarFury.of(star.view()).wave()) : (float) REACH;
+			float reach = over ? (float) Math.max(REACH, 3 * StarFury.of(star.view()).wave()) : (float) REACH;
 			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE, reach);
 			if (near <= 0) {
 				continue;
@@ -172,7 +172,7 @@ public final class StarSky {
 		SkyRenderState sky = context.levelState().skyRenderState;
 		Vector3f pale = new Vector3f(1, 0.95F, 0.84F);
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
-			sky.skyColor = new Vector3f(sky.skyColor).lerp(BLOOD, 0.62F * blood).lerp(pale, white);
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(BLOOD, 0.72F * blood).lerp(pale, white);
 			sky.starBrightness *= (1 - 0.9F * blood) * (1 - white);
 		}
 		Vector4f fog = camera.fogData.color;

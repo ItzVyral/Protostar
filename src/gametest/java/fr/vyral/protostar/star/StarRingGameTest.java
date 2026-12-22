@@ -393,7 +393,7 @@ public class StarRingGameTest {
 			check(helper, core.energy().amount() > 3_900_000 && core.tanks().get(1).amount == 8 * BUCKET, "the anchor keeps what it holds");
 			check(helper, frame.isAlive() && frame.getItem().is(Items.DIAMOND), "the frame should still hang");
 			check(helper, player.isAlive(), "nobody dies of it");
-			check(helper, StarIndex.of(level).at(arena.anchor()) == null, "the sky should be empty again");
+			check(helper, StarIndex.of(level).at(arena.anchor()).phase() == StarPhase.BURST, "the players should still see its smoke");
 			frame.discard();
 			arena.leave(player);
 			arena.close();

@@ -191,7 +191,7 @@ public final class StarCues {
 			title(Component.translatable("title.protostar.star_alarm").withStyle(ChatFormatting.RED), Component.translatable("title.protostar.star_alarm.hint"), 5, 90, 20);
 		}
 		if (tick % BREATH == 0) {
-			play(ModSounds.KLAXON, star.view().centre(), 7, 0.8F);
+			play(ModSounds.KLAXON, star.view().centre(), 7, (float) Math.clamp(0.95 - 0.2 * StarFury.of(star.view()).scale(), 0.6, 0.9));
 		}
 		if (tick % 10 == 0) {
 			int left = Math.max(0, (StarBalance.ALARM_TICKS - tick + 19) / 20);
@@ -378,8 +378,10 @@ public final class StarCues {
 				target = 0.4F + 4.5F * rising;
 				pitch = 0.5F + 1.4F * rising * rising;
 			} else {
-				target = (star.view().asleep() ? 0.3F : 1.6F) * ProtostarConfig.get().machineVolume();
-				pitch = 0.5F + 0.12F * star.view().heat() + (star.view().phase() == StarPhase.ALARM ? 0.35F : 0);
+				// A heavy star has a deep voice, that is heard from further away: one knows what one has above one's head.
+				float big = (float) Math.clamp((StarFury.of(star.view()).scale() - 0.45) / 1.05, 0, 1);
+				target = (star.view().asleep() ? 0.3F : 1.3F + 0.9F * big) * ProtostarConfig.get().machineVolume();
+				pitch = 0.72F - 0.22F * big + 0.1F * star.view().heat() + (star.view().phase() == StarPhase.ALARM ? 0.3F : 0);
 			}
 			volume += (target - volume) * 0.1F;
 		}

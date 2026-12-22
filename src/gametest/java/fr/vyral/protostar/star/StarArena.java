@@ -23,6 +23,9 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	private static final int RADIUS = 3;
 	/** Wide enough for the biggest crater of the tests. */
 	static final int LAND = 26;
+	/** Further than anything can be thrown. */
+	static final int APRON = 72;
+	private static final int WIDE_RADIUS = 6;
 
 	/** @param awake whether the whole ring is there, or only the chunk of the anchor */
 	static StarArena open(GameTestHelper helper, boolean awake) {
@@ -83,6 +86,35 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	void ground() {
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-20, -1, -20), anchor.offset(20, -1, 20))) {
 			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/** A floor all around the land, to catch everything that flies away. */
+	void apron() {
+		ChunkPos middle = ChunkPos.containing(anchor);
+		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, middle, WIDE_RADIUS);
+		for (int x = -4; x <= 4; x++) {
+			for (int z = -4; z <= 4; z++) {
+				level.getChunk(SectionPos.blockToSectionCoord(anchor.getX()) + x, SectionPos.blockToSectionCoord(anchor.getZ()) + z);
+			}
+		}
+		edge(Blocks.GLASS.defaultBlockState());
+	}
+
+	void removeApron() {
+		edge(Blocks.AIR.defaultBlockState());
+		level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(anchor), WIDE_RADIUS);
+	}
+
+	/** The floor beyond the land, and nothing on it. */
+	private void edge(BlockState floor) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-APRON, -1, -APRON), anchor.offset(APRON, 8, APRON))) {
+			if (Math.max(Math.abs(pos.getX() - anchor.getX()), Math.abs(pos.getZ() - anchor.getZ())) > LAND) {
+				BlockState wanted = pos.getY() < anchor.getY() ? floor : Blocks.AIR.defaultBlockState();
+				if (level.getBlockState(pos) != wanted) {
+					level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+				}
+			}
 		}
 	}
 

@@ -37,7 +37,7 @@ public class BlastClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(1280, 720);
 		context.runOnClient(client -> {
 			client.options.fov().set(70);
-			client.options.renderDistance().set(14);
+			client.options.renderDistance().set(8);
 		});
 		try (TestSingleplayerContext game = context.worldBuilder().adjustSettings(BlastClientGameTest::deepLand).create()) {
 			TestServerContext server = game.getServer();
@@ -48,7 +48,7 @@ public class BlastClientGameTest implements FabricClientGameTest {
 			server.runCommand("gamemode spectator @a");
 			server.runOnServer(running -> StarClientGameTest.landscape(running.overworld(), FLOOR));
 			view(context, server, 40, 4, -38, -14);
-			game.getConnection().waitForChunksRender();
+			context.waitTicks(80);
 			context.getInput().pressKey(options -> options.keyToggleGui);
 			theEnd(context, server);
 			fromFar(context, server);
@@ -99,23 +99,34 @@ public class BlastClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		shot(context, "zone-day");
 		server.runCommand("time set 18000");
-		server.runCommand("gamemode spectator @a");
 		view(context, server, 44, 6, -38, -16);
+		// The countdown wants somebody who is really there. The collapse no longer does.
 		onAnchor(server, anchor -> anchor.star().setAge(StarBalance.ALARM_TICKS + 5));
-		context.waitTicks(100);
+		context.waitTicks(10);
+		server.runCommand("gamemode spectator @a");
+		context.waitTicks(90);
 		shot(context, "collapse-100");
 		context.waitTicks(40);
 		shot(context, "collapse-140");
 		// The world is black for half a second, then it is not.
-		context.waitFor(client -> server.computeOnServer(running -> {
+		for (int tick = 0; server.computeOnServer(running -> {
 			StarView star = StarIndex.of(running.overworld()).at(ANCHOR);
-			return star != null && star.phase() == StarPhase.BURST;
-		}), 200);
+			return star == null || star.phase() != StarPhase.BURST;
+		}); tick++) {
+			if (tick > 200) {
+				throw new AssertionError("the star should have burst by now");
+			}
+			context.waitTick();
+		}
 		int before = 0;
 		for (int age : new int[] {2, 5, 9, 15, 25, 40, 65, 100, 150, 220, 320, 450, 700}) {
 			context.waitTicks(age - before - 1);
 			before = age;
 			shot(context, "real-" + age);
+			if (age == 100) {
+				long longest = server.computeOnServer(running -> java.util.Arrays.stream(running.getTickTimesNanos()).max().orElse(0));
+				fr.vyral.protostar.Protostar.LOGGER.info("The longest tick of the server during the explosion: {} ms", longest / 1.0E6F);
+			}
 		}
 		view(context, server, 24, 14, -38, 32);
 		shot(context, "crater-night");
@@ -152,7 +163,11 @@ public class BlastClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.options.improvedTransparency().set(true));
 		context.waitTicks(20);
 		moment(context, server, StarStage.YELLOW_DWARF, 50, 40, "fabulous-40");
-		context.runOnClient(client -> client.options.improvedTransparency().set(false));
+		context.runOnClient(client -> {
+			client.options.improvedTransparency().set(false);
+			client.options.renderDistance().set(12);
+		});
+		cost(context, server);
 		view(context, server, 200, 10, -38, -14);
 		context.waitTicks(20);
 		for (int age : new int[] {12, 40, 130, 260}) {
@@ -169,6 +184,27 @@ public class BlastClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(2);
 		shot(context, name);
+	}
+
+	/** What a picture costs with the cloud in front of the player, and without. */
+	private static void cost(ClientGameTestContext context, TestServerContext server) {
+		view(context, server, 44, 6, -38, -16);
+		float[] without = frames(context);
+		moment(context, server, StarStage.YELLOW_DWARF, 100, 30, "cost");
+		float[] with = frames(context);
+		fr.vyral.protostar.Protostar.LOGGER.info("A picture takes {} ms without the explosion and {} ms with it (longest {} and {})", without[0], with[0], without[1], with[1]);
+	}
+
+	private static float[] frames(ClientGameTestContext context) {
+		float sum = 0;
+		float longest = 0;
+		for (int frame = 0; frame < 40; frame++) {
+			context.waitTick();
+			float millis = context.computeOnClient(client -> client.getFrameTimeNs() / 1.0E6F);
+			sum += millis;
+			longest = Math.max(longest, millis);
+		}
+		return new float[] {sum / 40, longest};
 	}
 
 	private static void shot(ClientGameTestContext context, String name) {

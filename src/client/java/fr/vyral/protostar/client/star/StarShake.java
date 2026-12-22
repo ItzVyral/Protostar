@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -28,6 +29,10 @@ final class StarShake {
 		float felt = 0;
 		if (star.view().phase() == StarPhase.IGNITING) {
 			felt = age >= Ignition.SILENCE ? 0 : 0.3F * StarShow.smooth(age, Ignition.CONVERGENCE, Ignition.SILENCE);
+		} else if (star.view().phase() == StarPhase.ALARM) {
+			// The ground starts to tremble under a big one, long before the end.
+			float gone = star.view().asleep() ? 0 : age / StarBalance.ALARM_TICKS;
+			felt = 0.3F * gone * gone * (float) Math.min(1.6, StarFury.of(star.view()).scale());
 		} else if (star.view().phase() == StarPhase.COLLAPSING) {
 			felt = age >= Collapse.TICKS - Collapse.HELD ? 0 : 0.25F + 0.75F * age / Collapse.TICKS;
 		} else if (star.view().phase() == StarPhase.BURST) {

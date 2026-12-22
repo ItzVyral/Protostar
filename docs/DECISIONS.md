@@ -41,9 +41,16 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **75 secondes d'alarme, toujours entières** : elles repartent de zéro si l'anneau dort, si personne n'est à moins de 96 blocs, ou après un rechargement. La purge marche jusqu'au bout.
 - **Une alarme sans témoin attend, muette et sans éclairer** : ni compte à rebours, ni sirène, ni énergie gratuite.
-- **L'onde de choc épargne** objets au sol, cadres, porte-armures, véhicules et animaux apprivoisés. Avec `accidentDamage` désactivé, elle ne blesse personne.
-- **Les blocs qui s'envolent n'ont jamais quitté le monde.** Seules les images des joueurs le montrent. Un arrêt en plein milieu n'a donc rien à réparer.
-- **Par défaut, seuls les 8 têtes et les 8 bobines du haut sautent.** L'ancre garde tout. Les vrais cratères sont une option (`starTerrainDamage`), qui épargne les blocs à contenu.
+- **Un vrai chaos, qui grandit avec l'étoile** (choix du joueur, 22/12/2026) : le terrain est vraiment détruit par défaut, `starTerrainDamage` l'interdit. Une seule formule, `StarFury`, donne le cratère, le feu, l'onde et le bruit à partir du rayon et du stade (`StarStage.temper`). Une étoile neuve creuse environ 12 blocs de large, la plus lourde naine 39.
+- **Juste, parce que ça coûte cher** : la zone est chiffrée dans l'ancre avant l'allumage et pendant toute la vie de l'étoile, puis peinte en rouge au sol pendant l'alarme. Client et serveur suivent la même ligne (`StarFury.edge`) : rien n'est détruit au-delà. Des blocs arrachés peuvent y retomber.
+- **Jamais détruits** : ce qui a un contenu, l'ancre, les pièces de multibloc, les blocs incassables, ce qui porte un cadre, les objets, les animaux apprivoisés. Une colonne s'arrête au premier bloc protégé : un coffre finit donc en haut de son pilier.
+- **Creusé du centre vers le bord, et du haut vers le bas** (`Crater`) : rien ne reste suspendu. 6 ms par tick au plus, le reste attend. Les blocs rendent leurs objets en piles entières. Un arrêt au milieu pose d'abord ce qui est en main.
+- **Les droits sont demandés** pour chaque bloc avec un joueur factice, et une fois par colonne à l'événement de casse de Fabric. Fabric n'a pas d'événement d'explosion à interroger.
+- **Personne n'en meurt** (`Survivors`) : l'onde prend cinq cœurs au plus, jamais le dernier. Pendant 15 secondes, une chute ne blesse pas et le décor ne tue pas. Un monstre ou un autre joueur le peuvent encore. Personne n'est lancé vers le vide.
+- **Les flammes du cratère sont des images.** De vraies flammes se seraient propagées hors de la zone, et auraient brûlé les objets à ramasser.
+- **L'onde de choc épargne** objets au sol, cadres, porte-armures, véhicules, villageois et animaux apprivoisés. Avec `accidentDamage` désactivé, elle ne blesse personne et ne bouscule pas ceux qui sont à l'abri.
+- **Les blocs qui s'envolent pendant l'effondrement n'ont pas quitté le monde.** Seules les images des joueurs le montrent, comme pour le sol qui se soulève autour du cratère. Un arrêt à ce moment-là n'a donc rien à réparer.
+- **Les 8 têtes sont perdues, le haut des pylônes est arraché** et retombe en blocs autour. Un pylône au bord du trou part en entier.
 
 ### Rendu
 
@@ -51,6 +58,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La lumière sur le paysage remplace la couleur du ciel** dans la table de lumière du jeu (`StarSky`), sans mixin et sans recalculer un seul chunk. Les grottes restent noires. Les monstres ne la voient pas, d'où `QuietNights`.
 - **Au-delà de la distance d'affichage, l'étoile est dessinée plus près et plus petite** : à l'œil, c'est la même chose.
 - **Mode simplifié** (`starQuality`) : aucun de nos shaders, choisi seul avec les graphismes rapides du jeu.
+- **L'explosion suit seulement l'heure et l'étoile** (`StarBlast`) : aucune particule à retenir, et celui qui arrive au milieu voit la même chose. Le feu et la fumée sont des boules peintes sur des carrés, qui se cachent entre elles : pas de tri de transparence, et un seul dessin.
 - **Confort** : `flashes`, `flashStrength`, `shakes`, `starLight`, et l'option du jeu qui cache les éclairs. Sans flashs, le spectacle est le même, mais la lumière met toujours au moins deux secondes à monter ou à descendre (`StarComfort`).
 - **Les contours du fantôme ont leur version pour « Transparence améliorée »** : les lignes translucides du jeu n'en ont pas, et le jeu s'arrêtait en les dessinant.
 - **Mesure :** une étoile et 8 lentilles coûtent 0,03 à 0,05 ms par tick, donc moins de 0,5 ms pour 8 étoiles et 64 lentilles. 200 objets posés à côté d'une étoile : 0,06 ms (`StarRingGameTest`, `StarReviewGameTest`).
