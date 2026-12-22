@@ -22,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -250,6 +251,13 @@ public class GloveGameTest {
 	@GameTest(maxTicks = 120)
 	public void leavingLetsGo(GameTestHelper helper) {
 		survives(helper, player -> helper.getLevel().getServer().getPlayerList().remove(player));
+	}
+
+	@GameTest(maxTicks = 120)
+	public void changingDimensionLetsGo(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		helper.assertTrue(nether != null, "the Nether should exist in the test world");
+		survives(helper, player -> player.teleportTo(nether, 0.5, 100, 0.5, java.util.Set.of(), 0, 0, true));
 	}
 
 	@GameTest(maxTicks = 120)
