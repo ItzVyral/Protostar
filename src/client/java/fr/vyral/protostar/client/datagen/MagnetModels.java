@@ -100,7 +100,7 @@ final class MagnetModels {
 				model.box(a, low + thick, b, a + thick, high - thick, b + thick, box -> box.all(edge).without(Direction.UP, Direction.DOWN));
 				model.box(a, b, low + thick, a + thick, b + thick, high - thick, box -> box.all(edge).without(Direction.NORTH, Direction.SOUTH));
 				for (double c : starts) {
-					model.box(a - 0.25, b - 0.25, c - 0.25, a + thick + 0.25, b + thick + 0.25, c + thick + 0.25, box -> box.all("steel").drawnAt(-a, -b, -c));
+					model.box(a - 0.25, b - 0.25, c - 0.25, a + thick + 0.25, b + thick + 0.25, c + thick + 0.25, box -> box.all("steel").drawnAt(-a, 13.5 - b, -c));
 				}
 			}
 		}
@@ -150,7 +150,7 @@ final class MagnetModels {
 			double x = (corner & 1) == 0 ? 0.5 : 13;
 			double y = (corner & 2) == 0 ? 0.5 : 13;
 			double z = (corner & 4) == 0 ? 0.5 : 13;
-			model.box(x, y, z, x + 2.5, y + 2.5, z + 2.5, box -> box.all("brass").drawnAt(-x, -y, -z));
+			model.box(x, y, z, x + 2.5, y + 2.5, z + 2.5, box -> box.all("brass").drawnAt(-x, 13.5 - y, -z));
 		}
 		if (item) {
 			ring(model, 3.6, 7.4, 8.6);
@@ -201,8 +201,8 @@ final class MagnetModels {
 		light(model, 6.75, 7.1, 3.2, 9.25, 9, 4.1);
 		model.box(3.6, 6.4, 5, 4.6, 8.4, 8.6, "coil");
 		model.box(11.4, 6.4, 5, 12.4, 8.4, 8.6, "coil");
-		model.display("firstperson_righthand", new double[] {8, 10, 0}, new double[] {1.4, 2.6, -4.5}, 0.62);
-		model.display("firstperson_lefthand", new double[] {8, -10, 0}, new double[] {1.4, 2.6, -4.5}, 0.62);
+		model.display("firstperson_righthand", new double[] {12, 13, 0}, new double[] {2.6, 1.8, -2.6}, 0.68);
+		model.display("firstperson_lefthand", new double[] {12, -13, 0}, new double[] {2.6, 1.8, -2.6}, 0.68);
 		model.display("thirdperson_righthand", new double[] {90, 0, 0}, new double[] {0, 0.5, 1}, 0.62);
 		model.display("thirdperson_lefthand", new double[] {90, 0, 0}, new double[] {0, 0.5, 1}, 0.62);
 		return model;
