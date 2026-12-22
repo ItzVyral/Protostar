@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "lit=false,primed=false": {
+      "model": "protostar:block/pylon_head_empty"
+    },
+    "lit=false,primed=true": {
+      "model": "protostar:block/pylon_head_primed"
+    },
+    "lit=true,primed=false": {
+      "model": "protostar:block/pylon_head_lit"
+    },
+    "lit=true,primed=true": {
+      "model": "protostar:block/pylon_head_lit"
+    }
+  }
+}

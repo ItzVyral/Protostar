@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "protostar:machine_casing",
+    "S": "minecraft:netherite_scrap",
+    "X": "minecraft:end_crystal",
+    "a": "protostar:plasma_ampoule",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "aXa",
+    "SMS",
+    "mom"
+  ],
+  "result": {
+    "id": "protostar:star_anchor"
+  }
+}

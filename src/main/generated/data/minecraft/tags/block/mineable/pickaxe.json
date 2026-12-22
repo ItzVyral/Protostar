@@ -19,6 +19,10 @@
     "protostar:chamber_glass",
     "protostar:radiator",
     "protostar:water_jacket",
-    "protostar:thermopile"
+    "protostar:thermopile",
+    "protostar:star_anchor",
+    "protostar:pylon_mast",
+    "protostar:pylon_head",
+    "protostar:star_lens"
   ]
 }

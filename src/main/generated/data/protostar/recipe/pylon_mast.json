@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "protostar:energy_cable",
+    "i": "#c:ingots/iron",
+    "m": "protostar:magnet"
+  },
+  "pattern": [
+    "iCi",
+    "imi",
+    "iCi"
+  ],
+  "result": {
+    "count": 4,
+    "id": "protostar:pylon_mast"
+  }
+}

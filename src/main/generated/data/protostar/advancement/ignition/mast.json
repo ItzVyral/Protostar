@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:ignition/anchor",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:pylon_mast"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.mast.description"
+    },
+    "icon": {
+      "id": "protostar:pylon_mast"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.mast"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

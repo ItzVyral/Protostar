@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/ring",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "anchor_ready"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.ready.description"
+    },
+    "icon": {
+      "id": "protostar:plasma_ampoule"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.ready"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

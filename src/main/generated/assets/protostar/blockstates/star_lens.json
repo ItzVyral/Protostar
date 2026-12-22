@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=east,signal=blocked": {
+      "model": "protostar:block/star_lens_blocked",
+      "y": 90
+    },
+    "facing=east,signal=off": {
+      "model": "protostar:block/star_lens",
+      "y": 90
+    },
+    "facing=east,signal=on": {
+      "model": "protostar:block/star_lens_on",
+      "y": 90
+    },
+    "facing=north,signal=blocked": {
+      "model": "protostar:block/star_lens_blocked"
+    },
+    "facing=north,signal=off": {
+      "model": "protostar:block/star_lens"
+    },
+    "facing=north,signal=on": {
+      "model": "protostar:block/star_lens_on"
+    },
+    "facing=south,signal=blocked": {
+      "model": "protostar:block/star_lens_blocked",
+      "y": 180
+    },
+    "facing=south,signal=off": {
+      "model": "protostar:block/star_lens",
+      "y": 180
+    },
+    "facing=south,signal=on": {
+      "model": "protostar:block/star_lens_on",
+      "y": 180
+    },
+    "facing=west,signal=blocked": {
+      "model": "protostar:block/star_lens_blocked",
+      "y": 270
+    },
+    "facing=west,signal=off": {
+      "model": "protostar:block/star_lens",
+      "y": 270
+    },
+    "facing=west,signal=on": {
+      "model": "protostar:block/star_lens_on",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/head",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "ring_built"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.ring.description"
+    },
+    "icon": {
+      "id": "protostar:star_anchor"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.ring"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

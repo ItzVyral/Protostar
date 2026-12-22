@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "D": "#c:gems/diamond",
+    "M": "protostar:machine_casing",
+    "V": "protostar:chamber_glass",
+    "m": "protostar:magnet",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    "VDV",
+    "mMm",
+    "AoA"
+  ],
+  "result": {
+    "id": "protostar:pylon_head"
+  }
+}

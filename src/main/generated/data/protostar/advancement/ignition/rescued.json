@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "star_rescued"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.rescued.description"
+    },
+    "icon": {
+      "id": "protostar:magnet"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.rescued"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

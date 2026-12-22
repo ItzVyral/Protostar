@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:ignition/lit",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:star_lens"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.lens.description"
+    },
+    "icon": {
+      "id": "protostar:star_lens"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.lens"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

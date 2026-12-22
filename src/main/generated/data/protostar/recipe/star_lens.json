@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "M": "protostar:machine_casing",
+    "V": "protostar:chamber_glass",
+    "d": "#c:ingots/gold",
+    "i": "#c:ingots/iron",
+    "m": "protostar:magnet"
+  },
+  "pattern": [
+    "VAV",
+    "dmd",
+    "iMi"
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:star_lens"
+  }
+}

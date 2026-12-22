@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/ready",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "star_lit"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.ignition.lit.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:fire_charge"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.lit"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

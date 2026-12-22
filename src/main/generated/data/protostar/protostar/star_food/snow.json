@@ -1,0 +1,12 @@
+{
+  "items": [
+    "minecraft:snowball",
+    "minecraft:snow_block",
+    "minecraft:snow",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice"
+  ],
+  "kelvin": -5.0,
+  "show": "steam"
+}

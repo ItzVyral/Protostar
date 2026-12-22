@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/lens",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "lens_aimed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.aimed.description"
+    },
+    "icon": {
+      "id": "protostar:tuning_wrench"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.aimed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

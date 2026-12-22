@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:plasma/helium",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:star_anchor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.anchor.description"
+    },
+    "icon": {
+      "id": "protostar:star_anchor"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.anchor"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

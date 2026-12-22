@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/creeper",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "stage_yellow_dwarf"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.dwarf.description"
+    },
+    "icon": {
+      "id": "minecraft:glowstone_dust"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.dwarf"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

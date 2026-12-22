@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "star_fed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.fed.description"
+    },
+    "icon": {
+      "id": "minecraft:coal"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.fed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

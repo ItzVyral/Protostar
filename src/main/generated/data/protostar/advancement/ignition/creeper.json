@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:ignition/fed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "creeper_swallowed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.ignition.creeper.description"
+    },
+    "icon": {
+      "id": "minecraft:creeper_head"
+    },
+    "title": {
+      "translate": "star.protostar.ignition.creeper"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

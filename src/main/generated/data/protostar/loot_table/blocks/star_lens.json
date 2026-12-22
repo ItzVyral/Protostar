@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:container",
+              "protostar:machine_memory",
+              "team_reborn_energy:energy"
+            ],
+            "source": "block_entity"
+          },
+          "name": "protostar:star_lens"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

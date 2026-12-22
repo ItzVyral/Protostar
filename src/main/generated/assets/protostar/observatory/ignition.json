@@ -1,0 +1,207 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:star_anchor",
+      "name": "anchor",
+      "parents": [],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:star_anchor",
+        "rows": [
+          [
+            "protostar:plasma_ampoule",
+            "minecraft:end_crystal",
+            "protostar:plasma_ampoule"
+          ],
+          [
+            "minecraft:netherite_scrap",
+            "protostar:machine_casing",
+            "minecraft:netherite_scrap"
+          ],
+          [
+            "protostar:magnet",
+            "protostar:copper_coil",
+            "protostar:magnet"
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 133
+    },
+    {
+      "goal": false,
+      "icon": "protostar:pylon_mast",
+      "name": "mast",
+      "parents": [
+        "anchor"
+      ],
+      "recipe": {
+        "count": 4,
+        "result": "protostar:pylon_mast",
+        "rows": [
+          [
+            "minecraft:iron_ingot",
+            "protostar:energy_cable",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:magnet",
+            "minecraft:iron_ingot"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:energy_cable",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 70,
+      "y": 120
+    },
+    {
+      "goal": false,
+      "icon": "protostar:pylon_head",
+      "name": "head",
+      "parents": [
+        "mast"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:pylon_head",
+        "rows": [
+          [
+            "protostar:chamber_glass",
+            "minecraft:diamond",
+            "protostar:chamber_glass"
+          ],
+          [
+            "protostar:magnet",
+            "protostar:machine_casing",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:amethyst_shard",
+            "protostar:copper_coil",
+            "minecraft:amethyst_shard"
+          ]
+        ]
+      },
+      "x": 46,
+      "y": 94
+    },
+    {
+      "blueprint": "confinement_ring",
+      "goal": false,
+      "icon": "protostar:star_anchor",
+      "name": "ring",
+      "parents": [
+        "head"
+      ],
+      "x": 42,
+      "y": 60
+    },
+    {
+      "goal": false,
+      "icon": "protostar:plasma_ampoule",
+      "name": "ready",
+      "parents": [
+        "ring"
+      ],
+      "x": 64,
+      "y": 31
+    },
+    {
+      "goal": true,
+      "icon": "minecraft:fire_charge",
+      "name": "lit",
+      "parents": [
+        "ready"
+      ],
+      "x": 109,
+      "y": 75
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:coal",
+      "name": "fed",
+      "parents": [
+        "lit"
+      ],
+      "x": 109,
+      "y": 17
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:creeper_head",
+      "name": "creeper",
+      "parents": [
+        "fed"
+      ],
+      "x": 154,
+      "y": 31
+    },
+    {
+      "goal": false,
+      "icon": "protostar:star_lens",
+      "name": "lens",
+      "parents": [
+        "lit"
+      ],
+      "recipe": {
+        "count": 2,
+        "result": "protostar:star_lens",
+        "rows": [
+          [
+            "protostar:chamber_glass",
+            "minecraft:amethyst_shard",
+            "protostar:chamber_glass"
+          ],
+          [
+            "minecraft:gold_ingot",
+            "protostar:magnet",
+            "minecraft:gold_ingot"
+          ],
+          [
+            "minecraft:iron_ingot",
+            "protostar:machine_casing",
+            "minecraft:iron_ingot"
+          ]
+        ]
+      },
+      "x": 176,
+      "y": 60
+    },
+    {
+      "goal": false,
+      "icon": "protostar:tuning_wrench",
+      "name": "aimed",
+      "parents": [
+        "lens"
+      ],
+      "x": 172,
+      "y": 94
+    },
+    {
+      "goal": false,
+      "icon": "protostar:magnet",
+      "name": "rescued",
+      "parents": [
+        "lit"
+      ],
+      "x": 148,
+      "y": 120
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:glowstone_dust",
+      "name": "dwarf",
+      "parents": [
+        "creeper"
+      ],
+      "x": 196,
+      "y": 18
+    }
+  ]
+}

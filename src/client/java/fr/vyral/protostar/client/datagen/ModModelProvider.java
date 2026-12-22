@@ -72,8 +72,9 @@ final class ModModelProvider extends FabricModelProvider {
 	private static void star(BlockModelGenerators generators) {
 		simplePart(generators, ModBlocks.PYLON_MAST, StarModels.mast());
 		Block head = ModBlocks.PYLON_HEAD;
+		MultiVariant lit = part(generators, head, "lit", StarModels.head(false, true));
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(head).with(PropertyDispatch.initial(PylonHeadBlock.PRIMED, PylonHeadBlock.LIT)
-				.generate((primed, lit) -> part(generators, head, lit ? "lit" : primed ? "primed" : "empty", StarModels.head(primed, lit)))));
+				.generate((primed, shining) -> shining ? lit : part(generators, head, primed ? "primed" : "empty", StarModels.head(primed, false)))));
 		generators.registerSimpleItemModel(head, ModelLocationUtils.getModelLocation(head, "_primed"));
 		Block anchor = ModBlocks.STAR_ANCHOR;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(anchor).with(PropertyDispatch.initial(StarAnchorBlock.BURNING, MachineBlock.SIGNAL)

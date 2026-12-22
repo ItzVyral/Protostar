@@ -1,0 +1,10 @@
+{
+  "items": [
+    "minecraft:coal",
+    "minecraft:charcoal"
+  ],
+  "kelvin": 8.0,
+  "mass": 0.02,
+  "show": "sparks",
+  "stability": -0.004
+}

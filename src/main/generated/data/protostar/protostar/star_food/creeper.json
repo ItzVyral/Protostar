@@ -1,0 +1,7 @@
+{
+  "entities": "minecraft:creeper",
+  "kelvin": 60.0,
+  "mass": 0.05,
+  "show": "creeper",
+  "stability": -0.04
+}

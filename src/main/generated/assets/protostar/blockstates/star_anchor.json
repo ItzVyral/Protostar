@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "burning=false,signal=blocked": {
+      "model": "protostar:block/star_anchor_blocked"
+    },
+    "burning=false,signal=off": {
+      "model": "protostar:block/star_anchor_off"
+    },
+    "burning=false,signal=on": {
+      "model": "protostar:block/star_anchor_on"
+    },
+    "burning=true,signal=blocked": {
+      "model": "protostar:block/star_anchor_burning_blocked"
+    },
+    "burning=true,signal=off": {
+      "model": "protostar:block/star_anchor_burning_off"
+    },
+    "burning=true,signal=on": {
+      "model": "protostar:block/star_anchor_burning_on"
+    }
+  }
+}
