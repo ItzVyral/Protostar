@@ -105,7 +105,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case HOSE_PUMP -> drawSpinner(graphics, view, 81, 44);
 			case ELECTROLYZER -> graphics.text(font, "→", 85, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
 			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
-			case PLASMA_CHAMBER -> plasma.draw(graphics, font, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case PLASMA_CHAMBER -> plasma.draw(graphics, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
 		drawStatus(graphics, view);
 		drawSides(graphics, view);

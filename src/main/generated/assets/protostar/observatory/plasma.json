@@ -159,8 +159,7 @@
       "icon": "protostar:plasma_core",
       "name": "formed",
       "parents": [
-        "core",
-        "port"
+        "core"
       ],
       "x": 71,
       "y": 34

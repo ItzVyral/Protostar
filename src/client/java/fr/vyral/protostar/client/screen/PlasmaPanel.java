@@ -1,21 +1,25 @@
 package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.render.HeatColor;
+import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
 import fr.vyral.protostar.plasma.HeatBalance;
+import fr.vyral.protostar.registry.ModRecipes;
 import java.util.List;
 import java.util.function.IntConsumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** The controls of the plasma chamber: a lever, a thermometer that says where it is going, and the purge valve. */
-final class PlasmaPanel {
+public final class PlasmaPanel {
 	private static final Identifier VALVE = Theme.sprite("valve");
 	private static final Identifier HANDLE = Theme.sprite("lever_handle");
 	private static final int LEVER_X = 113;
@@ -52,7 +56,9 @@ final class PlasmaPanel {
 		return HEAT_X + 2 + Math.round((HEAT_WIDTH - 4) * Math.clamp(kelvin / HeatBalance.HOTTEST, 0F, 1F));
 	}
 
-	void draw(GuiGraphicsExtractor graphics, Font font, MachineView view, double mouseX, double mouseY) {
+	void draw(GuiGraphicsExtractor graphics, MachineMenu menu, double mouseX, double mouseY) {
+		MachineView view = menu.view();
+		drawLanes(graphics, view, menu);
 		drawLever(graphics, view, over(mouseX, mouseY, LEVER_X, LEVER_Y, LEVER_WIDTH, LEVER_HEIGHT));
 		drawHeat(graphics, view);
 		boolean purging = over(mouseX, mouseY, VALVE_X, VALVE_Y, VALVE_SIZE, VALVE_SIZE);
@@ -61,6 +67,34 @@ final class PlasmaPanel {
 			graphics.fill(VALVE_X - 1, VALVE_Y - 1, VALVE_X + VALVE_SIZE + 1, VALVE_Y + VALVE_SIZE + 1, purging ? 0x60FFF7DC : 0x70FF6A3D);
 		}
 		Theme.draw(graphics, VALVE, VALVE_X, VALVE_Y, VALVE_SIZE, VALVE_SIZE);
+	}
+
+	/** Under each ore, how far it is. Blue when the plasma is still too cold for it. */
+	private static void drawLanes(GuiGraphicsExtractor graphics, MachineView view, MachineMenu menu) {
+		int kelvin = view.dial(PlasmaChamberBlockEntity.DIAL_KELVIN);
+		for (int lane = 0; lane < PlasmaChamberBlockEntity.LANES; lane++) {
+			Slot slot = menu.getSlot(lane);
+			int least = slot.hasItem() ? ModRecipes.kelvinFor(Minecraft.getInstance().level, slot.getItem()) : 0;
+			if (least == 0) {
+				continue;
+			}
+			boolean cold = kelvin < least;
+			int done = cold ? 16 : Math.round(16 * Math.min(1, view.progress()[lane]));
+			graphics.fill(slot.x, slot.y + 15, slot.x + 16, slot.y + 17, 0xFF090C18);
+			graphics.fill(slot.x, slot.y + 15, slot.x + done, slot.y + 17, cold ? 0xFF3B6FB0 : HeatColor.of(kelvin / HeatBalance.HOTTEST));
+		}
+	}
+
+	/** Says how hot a plasma must be for an item, while its interface is open. */
+	public static void explainItem(ItemStack stack, List<Component> lines) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.player == null || !(client.player.containerMenu instanceof MachineMenu menu) || menu.kind() != MachineKind.PLASMA_CHAMBER) {
+			return;
+		}
+		int least = ModRecipes.kelvinFor(client.level, stack);
+		if (least > 0) {
+			lines.add(Component.translatable("gui.protostar.least_kelvin", Theme.number(least)).withStyle(menu.view().dial(PlasmaChamberBlockEntity.DIAL_KELVIN) < least ? ChatFormatting.BLUE : ChatFormatting.GOLD));
+		}
 	}
 
 	private static void drawLever(GuiGraphicsExtractor graphics, MachineView view, boolean hovered) {
@@ -125,12 +159,12 @@ final class PlasmaPanel {
 			if (view.dial(PlasmaChamberBlockEntity.DIAL_STRAIN) > 0) {
 				lines.add(Component.translatable("gui.protostar.strain", view.dial(PlasmaChamberBlockEntity.DIAL_STRAIN) / 10).withStyle(ChatFormatting.GOLD));
 			}
-			for (String line : Theme.wrap(net.minecraft.client.Minecraft.getInstance().font, Component.translatable("gui.protostar.marks").getString(), 180)) {
+			for (String line : Theme.wrap(Minecraft.getInstance().font, Component.translatable("gui.protostar.marks").getString(), 180)) {
 				lines.add(Component.literal(line).withStyle(ChatFormatting.DARK_GRAY));
 			}
 		} else if (over(mouseX, mouseY, VALVE_X, VALVE_Y, VALVE_SIZE, VALVE_SIZE)) {
 			lines.add(Component.translatable("gui.protostar.purge").withStyle(ChatFormatting.GOLD));
-			for (String line : Theme.wrap(net.minecraft.client.Minecraft.getInstance().font, Component.translatable("gui.protostar.purge.hint").getString(), 180)) {
+			for (String line : Theme.wrap(Minecraft.getInstance().font, Component.translatable("gui.protostar.purge.hint").getString(), 180)) {
 				lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
 			}
 		}

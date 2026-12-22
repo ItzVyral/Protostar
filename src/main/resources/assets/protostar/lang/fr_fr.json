@@ -447,6 +447,7 @@
 	"gui.protostar.settling": "Va se stabiliser vers %s K",
 	"gui.protostar.settling.danger": "Va dépasser la limite de 10 000 K",
 	"gui.protostar.marks": "7 000 K : travaille. 8 000 K : l'hydrogène devient de l'hélium. 10 000 K : danger.",
+	"gui.protostar.least_kelvin": "Fond à partir de %s K",
 	"gui.protostar.strain": "Les aimants lâchent : %s %%",
 	"gui.protostar.purge": "Purger",
 	"gui.protostar.purge.hint": "Toute la chaleur part en vapeur, et la fonte en cours recommence à zéro.",

@@ -4,6 +4,7 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.recipe.CentrifugingRecipe;
 import fr.vyral.protostar.recipe.MillingRecipe;
 import fr.vyral.protostar.recipe.PlasmaRecipe;
+import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.core.Registry;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -78,10 +80,19 @@ public final class ModRecipes {
 		return accepts(VAPORIZING, level, stack);
 	}
 
-	private static <T extends Recipe<SingleRecipeInput>> boolean accepts(RecipeType<T> type, Level level, ItemStack stack) {
+	/** The least temperature at which a plasma vaporizes an item, or 0 when it does not. */
+	public static int kelvinFor(Level level, ItemStack stack) {
+		return find(VAPORIZING, level, stack).map(recipe -> recipe.value().kelvin()).orElse(0);
+	}
+
+	private static <T extends Recipe<SingleRecipeInput>> Optional<RecipeHolder<T>> find(RecipeType<T> type, Level level, ItemStack stack) {
 		SingleRecipeInput input = new SingleRecipeInput(stack);
 		return level instanceof ServerLevel serverLevel
-				? serverLevel.recipeAccess().getRecipeFor(type, input, level).isPresent()
-				: level.recipeAccess().getSynchronizedRecipes().getFirstMatch(type, input, level).isPresent();
+				? serverLevel.recipeAccess().getRecipeFor(type, input, level)
+				: level.recipeAccess().getSynchronizedRecipes().getFirstMatch(type, input, level);
+	}
+
+	private static <T extends Recipe<SingleRecipeInput>> boolean accepts(RecipeType<T> type, Level level, ItemStack stack) {
+		return find(type, level, stack).isPresent();
 	}
 }

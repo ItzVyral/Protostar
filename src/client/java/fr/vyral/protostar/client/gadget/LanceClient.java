@@ -27,7 +27,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -177,7 +176,7 @@ public final class LanceClient {
 		for (Beam beam : List.copyOf(BEAMS)) {
 			float heat = 0.45F + 0.55F * beam.heat;
 			float throb = 1 + 0.12F * Mth.sin(beam.time * 1.9F) + 0.3F * beam.heat;
-			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
+			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Shapes3D.light(), (pose, buffer) -> {
 				halo(pose, buffer, beam, camera, 0.26F * throb, ARGB.color(0.42F, HeatColor.of(0.4F + 0.2F * beam.heat)));
 				if (beam.hits) {
 					scorch(pose, buffer, beam, camera, 0.75F * throb, HeatColor.of(0.42F + 0.2F * beam.heat));

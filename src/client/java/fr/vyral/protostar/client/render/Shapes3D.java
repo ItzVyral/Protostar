@@ -1,11 +1,19 @@
 package fr.vyral.protostar.client.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import fr.vyral.protostar.Protostar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -55,16 +63,31 @@ public final class Shapes3D {
 				.setNormal(pose, 0, 1, 0);
 	}
 
-	/** A patch of light that adds to what is behind it, seen from both sides. For {@link RenderTypes#lightning}, which has no texture. */
+	/**
+	 * Light added to what is behind it, without any texture. The game has the same one for its lightning, but that one hides
+	 * what is drawn behind it afterwards.
+	 */
+	private static final RenderType LIGHT = RenderType.create("protostar_light", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(Protostar.id("pipeline/light"))
+			.withVertexShader("core/rendertype_lightning")
+			.withFragmentShader("core/rendertype_lightning")
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withCull(false)
+			.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+			.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+			.build()).createRenderSetup());
+
+	public static RenderType light() {
+		return LIGHT;
+	}
+
+	/** A patch of light for {@link #light}, with a colour at each corner. */
 	public static void lightQuad(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, int colorA, Vec3 b, int colorB, Vec3 c, int colorC, Vec3 d, int colorD) {
 		light(pose, buffer, a, colorA);
 		light(pose, buffer, b, colorB);
 		light(pose, buffer, c, colorC);
 		light(pose, buffer, d, colorD);
-		light(pose, buffer, d, colorD);
-		light(pose, buffer, c, colorC);
-		light(pose, buffer, b, colorB);
-		light(pose, buffer, a, colorA);
 	}
 
 	private static void light(PoseStack.Pose pose, VertexConsumer buffer, Vec3 point, int color) {

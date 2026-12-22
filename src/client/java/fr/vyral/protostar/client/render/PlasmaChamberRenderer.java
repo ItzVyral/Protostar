@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -122,7 +121,7 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 		if (state.burst >= 0) {
 			pose.pushPose();
 			pose.translate(0.5F, 0.5F, 0.5F);
-			collector.submitCustomGeometry(pose, RenderTypes.lightning(), (matrix, buffer) -> wave(matrix, buffer, state.burst));
+			collector.submitCustomGeometry(pose, Shapes3D.light(), (matrix, buffer) -> wave(matrix, buffer, state.burst));
 			pose.popPose();
 		}
 		coils(state, pose, collector);
@@ -193,7 +192,7 @@ public final class PlasmaChamberRenderer implements BlockEntityRenderer<PlasmaCh
 			}
 		});
 		if (state.whole) {
-			collector.submitCustomGeometry(pose, RenderTypes.lightning(), (matrix, buffer) -> glare(matrix, buffer, look));
+			collector.submitCustomGeometry(pose, Shapes3D.light(), (matrix, buffer) -> glare(matrix, buffer, look));
 		}
 	}
 
