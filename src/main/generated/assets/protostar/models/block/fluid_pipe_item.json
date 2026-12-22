@@ -72,6 +72,108 @@
     },
     {
       "faces": {
+        "north": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        6.0,
+        3.95
+      ],
+      "light_emission": 6,
+      "shade_direction_override": "up",
+      "to": [
+        10.0,
+        10.0,
+        12.05
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        3.95,
+        6.0,
+        6.0
+      ],
+      "light_emission": 6,
+      "shade_direction_override": "up",
+      "to": [
+        12.05,
+        10.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#pipe_core_hydrogen",
+          "uv": [
+            6.0,
+            6.0,
+            10.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        3.95,
+        6.0
+      ],
+      "light_emission": 6,
+      "shade_direction_override": "up",
+      "to": [
+        10.0,
+        12.05,
+        10.0
+      ]
+    },
+    {
+      "faces": {
         "down": {
           "rotation": 180,
           "texture": "#pipe_arm",
@@ -160,7 +262,7 @@
         3.95,
         0.0
       ],
-      "light_emission": 10,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         9.0,
@@ -196,7 +298,7 @@
         7.0,
         0.0
       ],
-      "light_emission": 10,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         12.05,
@@ -210,7 +312,7 @@
           "texture": "#brass",
           "uv": [
             3.6,
-            14.8,
+            15.5,
             12.4,
             16.0
           ]
@@ -218,7 +320,7 @@
         "east": {
           "texture": "#brass",
           "uv": [
-            14.8,
+            15.5,
             3.5999999999999996,
             16.0,
             12.4
@@ -249,7 +351,7 @@
             3.6,
             0.0,
             12.4,
-            1.2
+            0.5
           ]
         },
         "west": {
@@ -257,7 +359,7 @@
           "uv": [
             0.0,
             3.5999999999999996,
-            1.2,
+            0.5,
             12.4
           ]
         }
@@ -270,7 +372,7 @@
       "to": [
         12.4,
         12.4,
-        1.2
+        0.5
       ]
     },
     {
@@ -363,7 +465,7 @@
         3.95,
         12.0
       ],
-      "light_emission": 10,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         9.0,
@@ -399,7 +501,7 @@
         7.0,
         12.0
       ],
-      "light_emission": 10,
+      "light_emission": 6,
       "shade_direction_override": "up",
       "to": [
         12.05,
@@ -415,7 +517,7 @@
             3.6,
             0.0,
             12.4,
-            1.1999999999999993
+            0.5
           ]
         },
         "east": {
@@ -423,7 +525,7 @@
           "uv": [
             0.0,
             3.5999999999999996,
-            1.1999999999999993,
+            0.5,
             12.4
           ]
         },
@@ -450,7 +552,7 @@
           "texture": "#brass",
           "uv": [
             3.6,
-            14.8,
+            15.5,
             12.4,
             16.0
           ]
@@ -458,7 +560,7 @@
         "west": {
           "texture": "#brass",
           "uv": [
-            14.8,
+            15.5,
             3.5999999999999996,
             16.0,
             12.4
@@ -468,7 +570,7 @@
       "from": [
         3.6,
         3.6,
-        14.8
+        15.5
       ],
       "to": [
         12.4,
