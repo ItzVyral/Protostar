@@ -20,6 +20,9 @@ import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
 import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.star.StarFoods;
+import fr.vyral.protostar.star.StarIndex;
+import fr.vyral.protostar.star.StarPayloads;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -50,6 +53,9 @@ public final class Protostar implements ModInitializer {
 		JetpackFlight.initialize();
 		GravityGlove.initialize();
 		PlasmaLance.initialize();
+		StarFoods.initialize();
+		StarPayloads.initialize();
+		StarIndex.initialize();
 		ProtostarCommand.register();
 	}
 

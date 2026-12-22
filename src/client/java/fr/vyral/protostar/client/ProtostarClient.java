@@ -20,6 +20,10 @@ import fr.vyral.protostar.client.screen.SorterScreen;
 import fr.vyral.protostar.client.screen.StatusOverlay;
 import fr.vyral.protostar.client.screen.TabletScreen;
 import fr.vyral.protostar.client.sound.MachineSounds;
+import fr.vyral.protostar.client.star.ClientStars;
+import fr.vyral.protostar.client.star.StarCues;
+import fr.vyral.protostar.client.star.StarRenderer;
+import fr.vyral.protostar.client.star.StarSky;
 import fr.vyral.protostar.item.StarChartItem;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.menu.MachineMenu;
@@ -80,6 +84,11 @@ public final class ProtostarClient implements ClientModInitializer {
 			}
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Protostar.id("machine_status"), StatusOverlay::draw);
+
+		ClientStars.initialize();
+		StarRenderer.initialize();
+		StarSky.initialize();
+		StarCues.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
