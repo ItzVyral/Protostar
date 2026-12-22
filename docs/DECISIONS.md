@@ -7,7 +7,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Anneau et ancre
 
 - **Huit pylônes à 16 blocs, l'étoile 22 blocs au-dessus de l'ancre** : toute une base tient entre les deux. Les pylônes n'ont pas besoin de toucher le sol.
-- **Tout est dans l'ancre.** Tant qu'une étoile brûle, elle ne se mine pas et résiste aux explosions.
+- **Tout est dans l'ancre.** Tant qu'une étoile brûle, elle ne se mine pas et résiste aux explosions, au Wither et au dragon. Les pylônes, eux, peuvent casser : cela passe par l'alarme habituelle.
 - **Un anneau à moitié endormi fige tout** : masse, température, stabilité, compte à rebours. Un pylône dans un chunk endormi n'est jamais compté comme cassé.
 - **Aucun chunk gardé éveillé en permanence.** Seuls l'allumage et l'effondrement tiennent leurs chunks, quelques secondes.
 - **L'étoile ne passe pas par son chunk pour être vue** : `StarIndex` garde une image de chaque étoile par dimension, envoyée à tous les joueurs. L'ancre garde la vérité.
@@ -28,7 +28,9 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Ce qu'elle mange
 
 - **Des fichiers de données** (`star_food`), connus aussi des clients pour les infobulles. `/reload` ne les relit pas : il faut relancer le monde.
-- **Elle recrache ce qui appartient à quelqu'un** : boîtes et machines pleines, animaux apprivoisés, créatures nommées ou en laisse, villageois, trident, livres écrits, cartes. Les cadres et les tableaux ne sont jamais touchés.
+- **Elle recrache ce qui appartient à quelqu'un** : boîtes et machines pleines, jetpack chargé, tablette ou clé réglée, animaux apprivoisés, sellés ou chargés d'un coffre, créatures nommées, en laisse ou en seau, villageois, trident, livres écrits, cartes. Les cadres et les tableaux ne sont jamais touchés.
+- **Elle brûle, elle ne tue pas** : le joueur garde toujours un demi-cœur, feu compris. S'il meurt d'autre chose à côté, ses affaires sont marquées (`keepsake`) et l'étoile n'y touche jamais.
+- **Un clic rapide ne range dans l'ancre que ce qui nourrit vraiment l'étoile** : un objet précieux n'y part jamais par erreur.
 
 ### Lumière
 
@@ -38,6 +40,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Accident
 
 - **75 secondes d'alarme, toujours entières** : elles repartent de zéro si l'anneau dort, si personne n'est à moins de 96 blocs, ou après un rechargement. La soupape marche jusqu'au bout.
+- **Une alarme sans témoin attend, muette et sans éclairer** : ni compte à rebours, ni sirène, ni énergie gratuite.
+- **L'onde de choc épargne** objets au sol, cadres, porte-armures, véhicules et animaux apprivoisés. Avec `accidentDamage` désactivé, elle ne blesse personne.
 - **Les blocs qui s'envolent n'ont jamais quitté le monde.** Seules les images des joueurs le montrent. Un arrêt en plein milieu n'a donc rien à réparer.
 - **Par défaut, seuls les 8 têtes et les 8 bobines du haut sautent.** L'ancre garde tout. Les vrais cratères sont une option (`starTerrainDamage`), qui épargne les blocs à contenu.
 
@@ -47,7 +51,9 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La lumière sur le paysage remplace la couleur du ciel** dans la table de lumière du jeu (`StarSky`), sans mixin et sans recalculer un seul chunk. Les grottes restent noires. Les monstres ne la voient pas, d'où `QuietNights`.
 - **Au-delà de la distance d'affichage, l'étoile est dessinée plus près et plus petite** : à l'œil, c'est la même chose.
 - **Mode simplifié** (`starQuality`) : aucun de nos shaders, choisi seul avec les graphismes rapides du jeu.
-- **Confort** : `flashes`, `flashStrength`, `shakes`, `starLight`, et l'option du jeu qui cache les éclairs.
+- **Confort** : `flashes`, `flashStrength`, `shakes`, `starLight`, et l'option du jeu qui cache les éclairs. Sans flashs, le spectacle est le même, mais la lumière met toujours au moins deux secondes à monter ou à descendre (`StarComfort`).
+- **Les contours du fantôme ont leur version pour « Transparence améliorée »** : les lignes translucides du jeu n'en ont pas, et le jeu s'arrêtait en les dessinant.
+- **Mesure :** une étoile et 8 lentilles coûtent 0,03 à 0,05 ms par tick, donc moins de 0,5 ms pour 8 étoiles et 64 lentilles. 200 objets posés à côté d'une étoile : 0,06 ms (`StarRingGameTest`, `StarReviewGameTest`).
 
 ## Phase 4 : Plasma (22/12/2026)
 
