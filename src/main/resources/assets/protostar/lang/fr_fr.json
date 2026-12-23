@@ -896,5 +896,8 @@
 	"screen.protostar.observatory.forge": "Forge : %s tours",
 
 	"message.protostar.star_alarm.giant": "rends l'énergie, elle en veut quatre fois plus",
-	"message.protostar.star_alarm.valve": "ferme la vanne, il ralentira"
+	"message.protostar.star_alarm.valve": "ferme la vanne, il ralentira",
+
+	"tag.item.protostar.star_steel": "Aciers stellaires",
+	"tag.item.protostar.stellar": "Équipement stellaire"
 }

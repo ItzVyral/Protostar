@@ -896,5 +896,8 @@
 	"screen.protostar.observatory.forge": "Forge: %s laps",
 
 	"message.protostar.star_alarm.giant": "give the energy back, it wants four times more",
-	"message.protostar.star_alarm.valve": "close the valve, it will slow down"
+	"message.protostar.star_alarm.valve": "close the valve, it will slow down",
+
+	"tag.item.protostar.star_steel": "Star Steels",
+	"tag.item.protostar.stellar": "Stellar Gear"
 }
