@@ -166,13 +166,21 @@ public final class StarDropEntity extends Entity {
 		}
 	}
 
+	/** Hurts and sets on fire, or neither: whoever may not be hurt does not burn. The fire comes first, so that a cow is already cooked. */
+	public static void scorch(ServerLevel level, LivingEntity victim, DamageSource source, float damage, float seconds) {
+		int before = victim.getRemainingFireTicks();
+		victim.igniteForSeconds(seconds);
+		if (!victim.hurtServer(level, source, damage)) {
+			victim.setRemainingFireTicks(before);
+		}
+	}
+
 	/** Thrown at somebody, it splashes. */
 	public void burst(ServerLevel level, LivingEntity victim, DamageSource source) {
 		if (isRemoved()) {
 			return;
 		}
-		victim.igniteForSeconds(BURST_FIRE);
-		victim.hurtServer(level, source, BURST);
+		scorch(level, victim, source, BURST, BURST_FIRE);
 		level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.25, getZ(), 12, 0.2, 0.2, 0.2, 0);
 		level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.25, getZ(), 30, 0.2, 0.2, 0.2, 0.12);
 		sound(level, ModSounds.STAR_FLARE, 0.8F, 1.5F);

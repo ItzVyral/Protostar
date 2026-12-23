@@ -475,6 +475,18 @@ public class StellarGameTest {
 		});
 	}
 
+	/** Somebody who may not be hurt does not burn either. */
+	@GameTest
+	public void aRefusedSplashDoesNotBurn(GameTestHelper helper) {
+		var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+		zombie.setPermanentlyInvulnerable(true);
+		StarDropEntity drop = StarDropEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3, 3, 3)), Vec3.ZERO);
+		drop.burst(helper.getLevel(), zombie, helper.getLevel().damageSources().magic());
+		helper.assertFalse(zombie.getRemainingFireTicks() > 0, "a refused hit must not burn");
+		zombie.discard();
+		helper.succeed();
+	}
+
 	/** The enchantments and the name of the diamond one are still there, and the new one knows its star. */
 	@GameTest(maxTicks = 120)
 	public void theForgeKeepsWhatWasWrittenOnTheDiamond(GameTestHelper helper) {

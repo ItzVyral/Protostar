@@ -451,8 +451,7 @@ public final class OrbitalHammer {
 				|| AttackEntityCallback.EVENT.invoker().interact(owner, call.level, InteractionHand.MAIN_HAND, victim, new EntityHitResult(victim)) != InteractionResult.PASS) {
 			return;
 		}
-		victim.igniteForSeconds(4);
-		victim.hurtServer(call.level, PlasmaAccident.damage(call.level, owner), (float) (call.style.damage * strength));
+		StarDropEntity.scorch(call.level, victim, PlasmaAccident.damage(call.level, owner), (float) (call.style.damage * strength), 4);
 		Vec3 away = victim.position().subtract(target).multiply(1, 0, 1).normalize();
 		victim.push(away.x * 0.9 * strength, 0.5 * strength, away.z * 0.9 * strength);
 		victim.syncVelocity = true;
