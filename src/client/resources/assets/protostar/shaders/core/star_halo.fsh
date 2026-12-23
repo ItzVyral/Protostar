@@ -42,7 +42,7 @@ void main() {
     float waves = valueNoise(vec3(side * 2.4 + 20.0, away * 1.6 - time * 0.22 + seed));
     float out01 = clamp((away - 0.97) / (edge - 0.97), 0.0, 1.0);
     float close = exp(-out01 * (15.0 - 6.0 * rays - 3.0 * waves));
-    float wide = pow(1.0 - out01, 2.4) * (0.1 + 0.3 * rays + 0.12 * waves) * (1.0 + 0.4 * strain) * mealColor.r;
+    float wide = pow(1.0 - out01, 2.4) * (0.1 + 0.3 * rays + 0.12 * waves) * (1.0 + 0.4 * strain) * mealColor.r * (kind > 0.5 && kind < 1.5 ? 1.7 : 1.0);
     float light = close * 0.8 + wide;
     // More steps where it is faint: otherwise they draw lines, like those of a map.
     light = floor(sqrt(light) * 22.0 + 0.5) / 22.0;

@@ -65,9 +65,10 @@ public final class StarPicture extends PictureInPictureRenderer<StarPicture.Stat
 			collector.submitCustomGeometry(plain, StarPipelines.LIGHT, (matrix, buffer) -> SimpleStar.halo(matrix, buffer, state.look, middle, radius, 1, state.glow, 0.7F, 0));
 			return;
 		}
-		collector.submitCustomGeometry(plain, StarPipelines.SURFACE, (matrix, buffer) -> StarMesh.surface(matrix, buffer, state.look, middle, radius, 12));
-		collector.submitCustomGeometry(plain, StarPipelines.HALO, (matrix, buffer) -> StarMesh.halo(matrix, buffer, state.look, middle, radius, 1, state.glow, 0.7F, 0, true));
-		collector.submitCustomGeometry(plain, StarPipelines.FLAMES, (matrix, buffer) -> StarMesh.flames(matrix, buffer, state.look, middle, radius, 4));
+		float grains = StarMesh.pixels(Math.min(6, radius));
+		collector.submitCustomGeometry(plain, StarPipelines.SURFACE, (matrix, buffer) -> StarMesh.surface(matrix, buffer, state.look, middle, radius, 12, grains));
+		collector.submitCustomGeometry(plain, StarPipelines.HALO, (matrix, buffer) -> StarMesh.halo(matrix, buffer, state.look, middle, radius, 1, state.glow, 0.7F, 0, grains));
+		collector.submitCustomGeometry(plain, StarPipelines.FLAMES, (matrix, buffer) -> StarMesh.flames(matrix, buffer, state.look, middle, radius, 4, grains));
 	}
 
 	@Override

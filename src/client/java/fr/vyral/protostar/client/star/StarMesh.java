@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.vyral.protostar.star.StarTint;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.util.ARGB;
@@ -13,24 +14,30 @@ public final class StarMesh {
 	/** The pixels of the surface, for each block of its radius, on every side of the cube it is made of. */
 	private static final float PIXELS_PER_RADIUS = 11;
 	private static final int FEWEST_PIXELS = 24;
-	private static final int MOST_PIXELS = 72;
+	/** That of a star of six blocks. Beyond, the pixels grow a little too, but there are always more of them. */
+	private static final int SMALL_PIXELS = 72;
+	private static final float MORE_PIXELS = 4.2F;
+	private static final float SMALL = 6.5F;
+	private static final int MOST_PIXELS = 220;
 	/** The glow reaches this many times the radius. */
 	public static final float HALO = 3.4F;
 	/** The same for a hole, around which the light is bent. */
 	private static final float HOLE = 4.6F;
-	private static final int FLAME_STEPS = 18;
+	private static final int FLAME_STEPS = 20;
 	private static final int FLAME_ROWS = 3;
 	private static final int SHEETS = 3;
 	/** In seconds: how long a flame lives, from its birth to its last thread. */
-	private static final float FLAME_LIFE = 26;
+	private static final float FLAME_LIFE = 36;
+	private static final float GIANT_FLAME_LIFE = 60;
 
 	private static final Map<Integer, float[]> BALLS = new HashMap<>();
 
 	private StarMesh() {
 	}
 
+	/** What the shaders read as the size of the star: more pixels, and more grains, never bigger ones. */
 	public static float pixels(float radius) {
-		return Math.clamp(Math.round(radius * PIXELS_PER_RADIUS), FEWEST_PIXELS, MOST_PIXELS);
+		return radius <= SMALL ? Math.clamp(Math.round(radius * PIXELS_PER_RADIUS), FEWEST_PIXELS, SMALL_PIXELS) : Math.min(MOST_PIXELS, Math.round(SMALL_PIXELS + (radius - SMALL) * MORE_PIXELS));
 	}
 
 	/** Every corner of a ball of radius 1, four by four, each side of the cube cut into {@code quads} by {@code quads}. */
@@ -70,9 +77,8 @@ public final class StarMesh {
 		return 1 + look.strain() * 0.045F * (Mth.sin(x * 5 + t * 5.2F) + Mth.sin(y * 4.3F - t * 6.1F) + Mth.sin(z * 4.7F + t * 4.4F));
 	}
 
-	public static void surface(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int quads) {
+	public static void surface(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int quads, float pixels) {
 		float[] ball = ball(quads);
-		float pixels = pixels(radius);
 		for (int at = 0; at < ball.length; at += 3) {
 			float x = ball[at];
 			float y = ball[at + 1];
@@ -88,15 +94,16 @@ public final class StarMesh {
 	 * @param size   1 for the glow of a quiet star
 	 * @param reach  how much of the light goes far, between 0 and 1. By day, only the edge glows
 	 * @param violet how much of it is still the colour of the magnets, between 0 and 1
+	 * @param grains the pixels of the surface, or 0 for a smooth light
 	 */
-	public static void halo(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, float size, float strength, float reach, float violet, boolean pixelated) {
+	public static void halo(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, float size, float strength, float reach, float violet, float grains) {
 		Vec3 forward = middle.normalize();
 		Vec3 right = forward.cross(Math.abs(forward.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
 		Vec3 up = right.cross(forward);
 		// The ball seen in perspective is a little wider than its radius: the glow starts at its visible edge.
 		double away = Math.max(middle.length(), radius * 1.05);
 		double visible = radius / Math.sqrt(1 - radius * radius / (away * away));
-		float pixels = pixelated ? pixels(radius) * 0.32F : 0;
+		float pixels = grains * 0.32F;
 		int color = ARGB.colorFromFloat(Math.clamp(strength, 0F, 1F), Math.clamp(reach, 0F, 1F), 0, violet);
 		float edge = HALO * size;
 		for (int corner = 0; corner < 4; corner++) {
@@ -121,21 +128,22 @@ public final class StarMesh {
 	}
 
 	/** Arches of fire that rise from the surface, live for a while and fall apart. Nothing is sent for them: the time and the seed say everything. */
-	public static void flames(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int count) {
+	public static void flames(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int count, float pixels) {
+		float life = look.kind() == StarTint.GIANT ? GIANT_FLAME_LIFE : FLAME_LIFE;
 		for (int flame = 0; flame < count; flame++) {
-			float shifted = look.time() / FLAME_LIFE + flame * 0.618F;
+			float shifted = look.time() / life + flame * 0.618F;
 			int birth = (int) Math.floor(shifted);
 			float age = shifted - birth;
 			// The hour starts again: so must the flames.
-			int number = birth % Math.round(StarLook.LOOP / FLAME_LIFE);
+			int number = birth % Math.round(StarLook.LOOP / life);
 			int seed = look.seed() * 31 + flame * 7_919 + number * 104_729;
 			for (int sheet = 0; sheet < SHEETS; sheet++) {
-				flame(pose, buffer, look, middle, radius, seed, sheet, age, look.meal() >>> 24 > 200 ? look.meal() : 0);
+				flame(pose, buffer, look, middle, radius, seed, sheet, age, look.meal() >>> 24 > 200 ? look.meal() : 0, pixels);
 			}
 		}
 	}
 
-	private static void flame(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int seed, int leaf, float age, int color) {
+	private static void flame(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius, int seed, int leaf, float age, int color, float pixels) {
 		float turn = noise(seed, 1) * Mth.TWO_PI;
 		float high = (noise(seed, 2) - 0.5F) * 1.6F;
 		Vec3 base = new Vec3(Math.cos(turn) * Math.cos(high), Math.sin(high), Math.sin(turn) * Math.cos(high));
@@ -160,7 +168,7 @@ public final class StarMesh {
 				sheet[row][step] = middle.add(now.toWorld(direction).scale(radius * (0.97 + height * arch)));
 			}
 		}
-		float pixel = radius * 1.3F / pixels(radius);
+		float pixel = radius * 1.3F / pixels;
 		float pixelsAlong = Math.max(8, Math.round((2 * spread + 1.6F * height) * radius / pixel));
 		float pixelsOut = Math.max(4, Math.round((height + spread * 0.5F) * radius / pixel));
 		for (int row = 0; row < FLAME_ROWS; row++) {

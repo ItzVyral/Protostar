@@ -27,8 +27,10 @@ final class MagnetLines {
 		// Straight up on both sides of the widest point, so that the two curves are only one.
 		Vec3 bend = end.add(0, -0.45 * (middle.y - tip.y), 0);
 		Vec3 top = middle.add(0, radius * CAGE, 0);
+		// Around a giant they are cables, not threads.
+		float thick = Math.max(1, radius / 7);
 		Vec3 before = null;
-		float lastWidth = 0.03F;
+		float lastWidth = 0.03F * thick;
 		int lastColor = tint(0.24F * strength, 0, alert);
 		int steps = STEPS + 8;
 		for (int step = 0; step <= steps; step++) {
@@ -45,7 +47,7 @@ final class MagnetLines {
 				float along = (float) step / steps;
 				float alpha = strength * (step > STEPS ? 0.5F - 0.35F * (step - STEPS) / 8 : 0.24F + 0.26F * along);
 				float spark = spark(along * 3 - seconds * 0.5F);
-				float width = 0.035F + 0.045F * spark;
+				float width = (0.035F + 0.045F * spark) * (1 + (thick - 1) * along);
 				int color = tint(alpha + 0.5F * spark * Math.min(1, alpha * 3), spark, alert);
 				glow(pose, buffer, camera, before, point, lastWidth, width, lastColor, color);
 				lastWidth = width;

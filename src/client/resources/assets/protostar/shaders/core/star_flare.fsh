@@ -31,10 +31,12 @@ void main() {
     vec2 place = (floor(sheet.xy * sheet.zw) + 0.5) / sheet.zw;
     float along = place.x;
     float outward = place.y;
+    // A high flame has more threads, not bigger ones.
+    float fine = clamp(sheet.w / 34.0, 1.0, 3.2);
     // The matter runs along nested threads, from one foot to the other.
     float bent = outward + 0.1 * (valueNoise(vec3(along * 4.0, seed, time * 0.15)) - 0.5);
-    float threads = valueNoise(vec3(bent * 9.0, along * 1.6 - time * 0.12, seed));
-    float grains = valueNoise(vec3(along * 16.0 - time * 1.6, bent * 14.0, seed + 5.0));
+    float threads = valueNoise(vec3(bent * 9.0 * fine, along * 1.6 * sqrt(fine) - time * 0.12, seed));
+    float grains = valueNoise(vec3((along * 16.0 - time * 1.6 / fine) * fine, bent * 14.0 * fine, seed + 5.0));
     float rim = smoothstep(0.62, 0.9, bent) * (1.0 - smoothstep(0.93, 1.02, bent));
     float foot = pow(abs(along * 2.0 - 1.0), 3.0);
     float light = rim * 0.5 + smoothstep(0.42, 0.8, threads) * 0.75 * smoothstep(0.02, 0.35, bent) + foot * 0.25 + grains * 0.5 - 0.5;

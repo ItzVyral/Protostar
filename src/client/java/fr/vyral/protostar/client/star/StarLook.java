@@ -24,11 +24,14 @@ public record StarLook(float time, float heat, float strain, int seed, float gla
 
 	/** In seconds. */
 	public static final float LOOP = 3_600;
+	/** How long a turn of the surface takes, in seconds. A big thing moves slowly: that is how one knows that it is big. */
 	private static final float SPIN_TURN = 200;
+	private static final float HEAT_TURN = 300;
+	private static final float GIANT_TURN = 900;
 
-	/** The speed of the surface, and the tilt of its axis: the same numbers as in star.fsh. */
+	/** The speed of the surface, and the tilt of its axis: the same numbers as in star.fsh. It follows the stage and never the size: the picture would jump. */
 	private float spin() {
-		return Mth.TWO_PI * time / SPIN_TURN;
+		return Mth.TWO_PI * time / (kind == StarTint.GIANT ? GIANT_TURN : kind == StarTint.HEAT ? HEAT_TURN : SPIN_TURN);
 	}
 
 	private float tilt() {

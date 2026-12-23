@@ -76,25 +76,37 @@ vec3 starStep(float kind, float heat) {
     return starColor(kind, floor(heat * 21.0 + 0.5) / 21.0);
 }
 
+// Numbers between 0 and 1 for whole places, always the same. Made of fractions: a graphics card multiplies whole numbers four times slower.
 vec3 hash3(vec3 cell) {
-    uvec3 q = uvec3(ivec3(cell) + 4096) * uvec3(1597334673u, 3812015801u, 2798796415u);
-    uvec3 n = (q.x ^ q.y ^ q.z) * uvec3(1597334673u, 3812015801u, 2798796415u);
-    n ^= n >> 15;
-    return vec3(n & 0xFFFFu) / 65535.0;
+    vec3 p = fract(cell * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+float hash1(vec3 cell) {
+    vec3 p = fract(cell * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
 }
 
 float valueNoise(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float near = mix(mix(hash3(cell).x, hash3(cell + vec3(1, 0, 0)).x, f.x), mix(hash3(cell + vec3(0, 1, 0)).x, hash3(cell + vec3(1, 1, 0)).x, f.x), f.y);
-    float far = mix(mix(hash3(cell + vec3(0, 0, 1)).x, hash3(cell + vec3(1, 0, 1)).x, f.x), mix(hash3(cell + vec3(0, 1, 1)).x, hash3(cell + vec3(1, 1, 1)).x, f.x), f.y);
+    float near = mix(mix(hash1(cell), hash1(cell + vec3(1, 0, 0)), f.x), mix(hash1(cell + vec3(0, 1, 0)), hash1(cell + vec3(1, 1, 0)), f.x), f.y);
+    float far = mix(mix(hash1(cell + vec3(0, 0, 1)), hash1(cell + vec3(1, 0, 1)), f.x), mix(hash1(cell + vec3(0, 1, 1)), hash1(cell + vec3(1, 1, 1)), f.x), f.y);
     return mix(near, far, f.z);
 }
 
 // Between -1 and 1, mostly near 0.
 float clouds(vec3 p) {
     return (valueNoise(p) * 0.57 + valueNoise(p * 2.07 + 7.3) * 0.28 + valueNoise(p * 4.1 + 3.1) * 0.15) * 2.0 - 1.0;
+}
+
+// Nearly a sine, for a phase counted in turns, and four times cheaper.
+vec3 sway(vec3 turns) {
+    vec3 t = fract(turns) * 2.0 - 1.0;
+    return 4.0 * t * (abs(t) - 1.0);
 }
 
 // Cells that push each other: x is the distance to the closest middle, y how close the border is, z a number for the cell.
@@ -108,7 +120,7 @@ vec3 cells(vec3 p, float time) {
             for (int z = -1; z <= 1; z++) {
                 vec3 other = cell + vec3(x, y, z);
                 vec3 random = hash3(other);
-                vec3 middle = other + 0.5 + 0.36 * sin(time * (0.6 + random.z) + TURN * random);
+                vec3 middle = other + 0.5 + 0.36 * sway(time * (0.6 + random.z) / TURN + random);
                 float away = distance(middle, p);
                 if (away < first) {
                     second = first;
@@ -121,6 +133,28 @@ vec3 cells(vec3 p, float time) {
         }
     }
     return vec3(first, second - first, name);
+}
+
+// The same for small ones, eight times cheaper: x is the distance to the closest middle, y a number for the cell.
+vec2 grains(vec3 p, float time) {
+    vec3 cell = floor(p - 0.5);
+    float first = 9.0;
+    float name = 0.0;
+    for (int corner = 0; corner < 8; corner++) {
+        vec3 other = cell + vec3(corner & 1, corner >> 1 & 1, corner >> 2);
+        vec3 random = hash3(other);
+        float away = distance(other + 0.5 + 0.26 * sway(time * (0.6 + random.z) / TURN + random), p);
+        if (away < first) {
+            first = away;
+            name = random.y;
+        }
+    }
+    return vec2(first, name);
+}
+
+// Two sizes of clouds instead of three.
+float mist(vec3 p) {
+    return (valueNoise(p) * 0.66 + valueNoise(p * 2.07 + 7.3) * 0.34) * 2.0 - 1.0;
 }
 
 #endif
