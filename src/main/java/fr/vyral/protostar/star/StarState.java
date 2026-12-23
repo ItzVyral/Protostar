@@ -8,7 +8,10 @@ import net.minecraft.util.RandomSource;
 /** One star, as its anchor keeps it. The rules are in {@link StarBalance}; here is only what changes. */
 public final class StarState {
 	/** Written in every save. A later format reads the older ones from this number. */
-	private static final int VERSION = 2;
+	private static final int VERSION = 3;
+	/** Until this version the stars were four times smaller: one that comes from there has just grown over its base. */
+	private static final int GROWN = 3;
+	private static final double GROWN_STABILITY = 0.5;
 	/** The most that a meal changes in a tick, so that a chest of coal never makes a star jump. */
 	private static final double MASS_PER_TICK = 0.02;
 	private static final double KELVIN_PER_TICK = 10;
@@ -35,8 +38,8 @@ public final class StarState {
 	).apply(fields, StarState::new));
 
 	/** What only the later stages need. A save without it is that of a quiet star. */
-	private record Later(StarStage next, int eruptIn, int eruptAge, int direction, int provokedAgo, int spin, int turned, int fasting) {
-		static final Later NONE = new Later(StarStage.YELLOW_DWARF, Eruption.LEAST_WAIT, -1, 0, Eruption.PROVOKED_WAIT, 0, 0, 0);
+	private record Later(StarStage next, int eruptIn, int eruptAge, int direction, int provokedAgo, int spin, int turned, int fasting, boolean grown) {
+		static final Later NONE = new Later(StarStage.YELLOW_DWARF, Eruption.LEAST_WAIT, -1, 0, Eruption.PROVOKED_WAIT, 0, 0, 0, false);
 		static final Codec<Later> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 				StarStage.CODEC.optionalFieldOf("next", StarStage.YELLOW_DWARF).forGetter(Later::next),
 				Codec.INT.optionalFieldOf("erupt_in", Eruption.LEAST_WAIT).forGetter(Later::eruptIn),
@@ -45,7 +48,8 @@ public final class StarState {
 				Codec.INT.optionalFieldOf("provoked_ago", Eruption.PROVOKED_WAIT).forGetter(Later::provokedAgo),
 				Codec.INT.optionalFieldOf("spin", 0).forGetter(Later::spin),
 				Codec.INT.optionalFieldOf("turned", 0).forGetter(Later::turned),
-				Codec.INT.optionalFieldOf("fasting", 0).forGetter(Later::fasting)
+				Codec.INT.optionalFieldOf("fasting", 0).forGetter(Later::fasting),
+				Codec.BOOL.optionalFieldOf("grown", false).forGetter(Later::grown)
 		).apply(fields, Later::new));
 	}
 
@@ -103,16 +107,20 @@ public final class StarState {
 	private int turned;
 	/** How long a hole has been given nothing at all, in ticks. */
 	private int fasting;
+	/** It comes from a version where it was smaller, and its owner does not know yet. */
+	private boolean grown;
 
 	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name, Later later) {
 		this.stage = stage;
+		boolean small = version < GROWN && phase != StarPhase.IGNITING;
 		// The accident never goes on behind the back of the players: they get the whole alarm again.
 		boolean slipping = phase == StarPhase.ALARM || phase == StarPhase.COLLAPSING;
-		this.phase = slipping ? StarPhase.ALARM : phase;
-		this.age = slipping ? 0 : Math.max(0, age);
+		// A star that has just grown four times gets its calm back first, and nobody is told that it was lit again.
+		this.phase = !slipping ? phase : small ? StarPhase.BURNING : StarPhase.ALARM;
+		this.age = !slipping ? Math.max(0, age) : small ? 1_000 : 0;
 		this.mass = sane(mass, StarBalance.BIRTH_MASS, StarBalance.MOST_MASS);
 		this.kelvin = sane(kelvin, StarBalance.BIRTH_KELVIN, stage.hottest());
-		this.stability = sane(stability, StarBalance.BIRTH_STABILITY, 1);
+		this.stability = Math.max(small ? GROWN_STABILITY : 0, sane(stability, StarBalance.BIRTH_STABILITY, 1));
 		this.owed = owed;
 		this.shudderIn = shudderIn;
 		this.seed = seed;
@@ -125,10 +133,11 @@ public final class StarState {
 		spin = Math.clamp(later.spin, 0, StarBalance.NOTCHES);
 		turned = Math.floorMod(later.turned, Rhythm.period(spin));
 		fasting = Math.clamp(later.fasting, 0, StarBalance.FASTING_TICKS);
+		grown = small || later.grown;
 	}
 
 	private Later later() {
-		return new Later(next, eruptIn, eruptAge, direction, provokedAgo, spin, turned, fasting);
+		return new Later(next, eruptIn, eruptAge, direction, provokedAgo, spin, turned, fasting, grown);
 	}
 
 	private static double sane(double value, double otherwise, double most) {
@@ -306,6 +315,15 @@ public final class StarState {
 		}
 		provokedAgo = 0;
 		return true;
+	}
+
+	/** Whether its owner must be told that it has grown. */
+	public boolean grown() {
+		return grown;
+	}
+
+	public void toldGrown() {
+		grown = false;
 	}
 
 	public StarStage next() {
