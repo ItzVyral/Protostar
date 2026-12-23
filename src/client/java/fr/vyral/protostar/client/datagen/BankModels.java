@@ -19,6 +19,8 @@ import net.minecraft.resources.Identifier;
 final class BankModels {
 	/** From the border of a drawing to its quiet part. */
 	private static final double PLAIN = 3.5;
+	/** How far the shine of a glass goes from its corner, in points of the drawing. */
+	private static final double SHINE = 4;
 	private static final Direction[] TURNS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 	private static final VariantMutator[] ROTATIONS = {BlockModelGenerators.NOP, BlockModelGenerators.Y_ROT_90, BlockModelGenerators.Y_ROT_180, BlockModelGenerators.Y_ROT_270};
 
@@ -99,7 +101,7 @@ final class BankModels {
 	}
 
 	/** The drawing of a window: where it lies on the texture, and on the block. Its border is one point wide. */
-	private record Window(double inset, double low, double high, double z, double u1, double v1, double u2, double v2, String texture) {
+	private record Window(double inset, double low, double high, double z, double u1, double v1, double u2, double v2, boolean marked, String texture) {
 		private double wide() {
 			return (16 - 2 * inset) / (u2 - u1);
 		}
@@ -109,7 +111,7 @@ final class BankModels {
 		}
 	}
 
-	/** The glass of each free side. Its shine comes back in each block, but its border only runs where the whole group ends. */
+	/** The glass of each free side. Its border only runs where the whole group ends, its shine is in one corner of the whole pane, its marks along one edge. */
 	private void glass(Window window) {
 		double east = 16 - window.inset - window.wide();
 		double west = window.inset + window.wide();
@@ -119,7 +121,10 @@ final class BankModels {
 		double right = window.u2 - 1;
 		double up = window.v1 + 1;
 		double down = window.v2 - 1;
-		sheet("glass", new When("n", ""), window, west, bottom, east, top, left, up, right, down);
+		sheet("shine", new When("nue", ""), window, east - SHINE * window.wide(), top - (SHINE + 1) * window.tall(), east, top, left, up, left + SHINE, up + SHINE + 1);
+		if (window.marked) {
+			sheet("marks", new When("nw", ""), window, west, bottom, west + window.wide(), top, right - 1, up, right, down);
+		}
 		for (boolean high : new boolean[] {true, false}) {
 			String side = high ? "u" : "d";
 			double y1 = high ? top : window.low;
@@ -163,7 +168,7 @@ final class BankModels {
 		bank.around("post", new When("ne", ""), model -> model.box(13.9, 3, 0.6, 15.4, 13, 2.1, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
 		bank.around("post_up", new When("ne", "u"), model -> model.box(13.9, 13, 0.6, 15.4, 16, 2.1, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
 		bank.around("post_down", new When("ne", "d"), model -> model.box(13.9, 0, 0.6, 15.4, 3, 2.1, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
-		bank.glass(new Window(1.2, 2.5, 13.5, 1.2, 2, 2, 14, 14, "tank_glass"));
+		bank.glass(new Window(1.2, 2.5, 13.5, 1.2, 2, 2, 14, 14, true, "tank_glass"));
 		bank.lamps(0.5);
 		generators.blockStateOutput.accept(bank.parts);
 		item(generators, block, MachineModels.fluidTank(Signal.ON, true));
@@ -182,7 +187,7 @@ final class BankModels {
 		bank.around("post", new When("ne", ""), model -> model.box(12, 3, 2.5, 13.5, 13, 4, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
 		bank.around("post_up", new When("ne", "u"), model -> model.box(12, 13, 2.5, 13.5, 16, 4, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
 		bank.around("post_down", new When("ne", "d"), model -> model.box(12, 0, 2.5, 13.5, 3, 4, box -> box.all("steel").without(Direction.UP, Direction.DOWN)));
-		bank.glass(new Window(4, 3, 13, 4, 4, 3, 12, 13, "battery_glass"));
+		bank.glass(new Window(4, 3, 13, 4, 4, 3, 12, 13, false, "battery_glass"));
 		// Where the cables plug in: on every free side but the front.
 		Identifier plug = bank.model("plug", model -> model.box(6, 6, 0, 10, 10, 4, "steel"));
 		for (int turn = 0; turn < 4; turn++) {

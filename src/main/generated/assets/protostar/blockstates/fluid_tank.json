@@ -643,36 +643,83 @@
     },
     {
       "apply": {
-        "model": "protostar:block/fluid_tank_glass"
+        "model": "protostar:block/fluid_tank_shine"
       },
       "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_tank_shine",
+        "y": 90
+      },
+      "when": {
+        "east": "false",
+        "south": "false",
+        "up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_tank_shine",
+        "y": 180
+      },
+      "when": {
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_tank_shine",
+        "y": 270
+      },
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_tank_marks"
+      },
+      "when": {
+        "north": "false",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_tank_marks",
+        "y": 90
+      },
+      "when": {
+        "east": "false",
         "north": "false"
       }
     },
     {
       "apply": {
-        "model": "protostar:block/fluid_tank_glass",
-        "y": 90
-      },
-      "when": {
-        "east": "false"
-      }
-    },
-    {
-      "apply": {
-        "model": "protostar:block/fluid_tank_glass",
+        "model": "protostar:block/fluid_tank_marks",
         "y": 180
       },
       "when": {
+        "east": "false",
         "south": "false"
       }
     },
     {
       "apply": {
-        "model": "protostar:block/fluid_tank_glass",
+        "model": "protostar:block/fluid_tank_marks",
         "y": 270
       },
       "when": {
+        "south": "false",
         "west": "false"
       }
     },

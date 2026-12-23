@@ -401,36 +401,44 @@
     },
     {
       "apply": {
-        "model": "protostar:block/battery_glass"
+        "model": "protostar:block/battery_shine"
       },
       "when": {
-        "north": "false"
+        "east": "false",
+        "north": "false",
+        "up": "false"
       }
     },
     {
       "apply": {
-        "model": "protostar:block/battery_glass",
+        "model": "protostar:block/battery_shine",
         "y": 90
       },
       "when": {
-        "east": "false"
+        "east": "false",
+        "south": "false",
+        "up": "false"
       }
     },
     {
       "apply": {
-        "model": "protostar:block/battery_glass",
+        "model": "protostar:block/battery_shine",
         "y": 180
       },
       "when": {
-        "south": "false"
+        "south": "false",
+        "up": "false",
+        "west": "false"
       }
     },
     {
       "apply": {
-        "model": "protostar:block/battery_glass",
+        "model": "protostar:block/battery_shine",
         "y": 270
       },
       "when": {
+        "north": "false",
+        "up": "false",
         "west": "false"
       }
     },
