@@ -7,6 +7,7 @@
 	"entrypoints": {
 		"main": ["fr.vyral.protostar.test.TestBlocks"],
 		"fabric-gametest": [
+			"fr.vyral.protostar.dome.DomeGameTest",
 			"fr.vyral.protostar.test.EnergyApiGameTest",
 			"fr.vyral.protostar.test.ContentGameTest",
 			"fr.vyral.protostar.test.MachineGameTest",
@@ -50,7 +51,8 @@
 			"fr.vyral.protostar.water.SpoiledWaterGameTest",
 			"fr.vyral.protostar.machine.BankGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.MusicClientGameTest", "fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.MassiveClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest", "fr.vyral.protostar.test.SingularityClientGameTest", "fr.vyral.protostar.test.CinemaClientGameTest", "fr.vyral.protostar.test.ApheliaClientGameTest", "fr.vyral.protostar.test.DevourerClientGameTest", "fr.vyral.protostar.test.WaterClientGameTest", "fr.vyral.protostar.test.BankClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.MusicClientGameTest", "fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.MassiveClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest", "fr.vyral.protostar.test.SingularityClientGameTest",
+			"fr.vyral.protostar.test.DomeClientGameTest", "fr.vyral.protostar.test.CinemaClientGameTest", "fr.vyral.protostar.test.ApheliaClientGameTest", "fr.vyral.protostar.test.DevourerClientGameTest", "fr.vyral.protostar.test.WaterClientGameTest", "fr.vyral.protostar.test.BankClientGameTest"]
 	},
 	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
