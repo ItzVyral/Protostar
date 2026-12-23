@@ -26,6 +26,10 @@
     "protostar:star_lens",
     "protostar:star_forge",
     "protostar:gate_core",
-    "protostar:gate_claw"
+    "protostar:gate_claw",
+    "protostar:pale_stone",
+    "protostar:torn_rock",
+    "protostar:black_glass",
+    "protostar:glowing_vein"
   ]
 }

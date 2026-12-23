@@ -29,6 +29,10 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 	public void generate() {
 		dropSelf(ModBlocks.MACHINE_CASING);
 		dropSelf(ModBlocks.ASH);
+		dropSelf(ModBlocks.PALE_STONE);
+		dropSelf(ModBlocks.TORN_ROCK);
+		dropSelf(ModBlocks.BLACK_GLASS);
+		dropSelf(ModBlocks.GLOWING_VEIN);
 		dropSelf(ModBlocks.ENERGY_CABLE);
 		dropSelf(ModBlocks.FLUID_PIPE);
 		dropSelf(ModBlocks.MAGNETIC_RAIL);

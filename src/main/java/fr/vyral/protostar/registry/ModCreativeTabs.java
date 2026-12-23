@@ -69,6 +69,11 @@ public final class ModCreativeTabs {
 						output.accept(ModItems.COPPER_COIL);
 						output.accept(ModItems.MAGNET);
 						ModItems.MODULES.values().forEach(output::accept);
+						output.accept(ModBlocks.ASH);
+						output.accept(ModBlocks.PALE_STONE);
+						output.accept(ModBlocks.TORN_ROCK);
+						output.accept(ModBlocks.BLACK_GLASS);
+						output.accept(ModBlocks.GLOWING_VEIN);
 						output.accept(ModItems.IRON_DUST);
 						output.accept(ModItems.COPPER_DUST);
 						output.accept(ModItems.GOLD_DUST);

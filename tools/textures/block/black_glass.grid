@@ -1,0 +1,25 @@
+// A sea that stopped. Nearly black, with a long reflection of the red sky that slides from one block to the next, and a few bubbles.
+color a #0B0A14
+color b #131122
+color c #1C1A31
+color d #2A2744
+color e #453E60
+color f #7D6A86
+color g #B98F93
+grid
+bbbbcccdddccbbbb
+bbbccddeedccbbbb
+bbccddeffedccbbb
+bccddeffeddccbba
+ccddeefedddcbbba
+cddeeeddcccbbbaa
+dddeddccbbbbbaaa
+ddddccbbbbbaaaaa
+dcccbbbbaaaaaabb
+ccbbbbbaaaabbbbc
+cbbbaaaaabbbccbc
+bbbaaaaabbfcbbbc
+bbaaaaabbbcbbbcc
+baaaabbbbbbbccdd
+aaaabbbbbccccdde
+aabbbbbcccddddcc

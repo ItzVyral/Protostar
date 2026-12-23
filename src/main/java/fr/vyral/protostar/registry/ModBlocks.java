@@ -41,8 +41,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ModBlocks {
 	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, PartBlock::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
 
-	/** The ground of a place that never had a day. */
+	/** The ground of Aphélie: what is left when a world has burnt. */
 	public static final Block ASH = register(ModBlockItemIds.ASH, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.6F).sound(BlockSoundSets.SAND), BlockItem::new);
+	public static final Block PALE_STONE = register(ModBlockItemIds.PALE_STONE, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(1.8F, 6).sound(BlockSoundSets.CALCITE).requiresCorrectToolForDrops(), BlockItem::new);
+	public static final Block TORN_ROCK = register(ModBlockItemIds.TORN_ROCK, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).strength(2.2F, 6).sound(BlockSoundSets.TUFF).requiresCorrectToolForDrops(), BlockItem::new);
+	/** A sea, once. Nobody sees through it. */
+	public static final Block BLACK_GLASS = register(ModBlockItemIds.BLACK_GLASS, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.2F, 4).sound(BlockSoundSets.GLASS).requiresCorrectToolForDrops(), BlockItem::new);
+	public static final Block GLOWING_VEIN = register(ModBlockItemIds.GLOWING_VEIN, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.2F, 6).sound(BlockSoundSets.TUFF).lightLevel(state -> 12).requiresCorrectToolForDrops(), BlockItem::new);
 
 	public static final MachineBlock FIREBOX_GENERATOR = machine(ModBlockItemIds.FIREBOX_GENERATOR, MachineKind.FIREBOX_GENERATOR,
 			() -> ModBlockEntities.FIREBOX_GENERATOR, 13, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));

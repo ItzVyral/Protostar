@@ -1,0 +1,25 @@
+// The last fire of that world, seen through its cracks: rock on both sides, and a seam that goes from dark red to nearly white.
+color a #231720
+color b #3A2229
+color c #6E2A2B
+color d #B0452E
+color e #F0762F
+color f #FFB45A
+color g #FFE9B0
+grid
+aabcdeffgfedcbaa
+abcdefggfedcbaab
+abcdeffgfeedcbab
+bbcddefggfedccbb
+abbccdefggfeddcb
+aabbcdeffgffedcb
+abaabcdefggfedcb
+bbabbcdeefgfeddc
+baabccdeffggfedc
+aabccddefgggfedb
+abccdeeffggfedcb
+bccdeffgggfedcba
+bcddeffggfeddcba
+ccdeefggfeddcbab
+bcdeffggfedccbaa
+bbcdeffgffedcbaa
