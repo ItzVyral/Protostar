@@ -75,7 +75,12 @@ public final class Ledgers {
 		// The world has been saved for the last time.
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> closeAll());
 		ServerTickEvents.END_SERVER_TICK.register(Ledgers::tick);
-		ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> OPEN.values().forEach(open -> creaturesSaved(open.ledger, server.overworld().getGameTime(), true, true)));
+		ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> OPEN.values().forEach(open -> {
+			Place place = place(open.ledger);
+			if (place != null) {
+				creaturesSaved(open.ledger, server.overworld().getGameTime(), force || writes(server.getLevel(place.from)), force || writes(server.getLevel(place.to)));
+			}
+		}));
 		ServerEntityEvents.ENTITY_LOAD.register(Ledgers::reappeared);
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
 			if (!generated && chunk.hasAttached(ChunkMarks.TYPE)) {
@@ -249,8 +254,16 @@ public final class Ledgers {
 		}
 	}
 
+	/** Not while an operator has turned the saving off, for a backup: then even what falls asleep is not written. */
+	private static boolean writes(@Nullable ServerLevel level) {
+		return level != null && !level.noSave();
+	}
+
 	/** Blocks: as soon as their chunk has been saved. Creatures: their saving cannot be seen, see {@link #creaturesSaved}. */
 	static void land(Ledger ledger, UUID hole, ServerLevel to, long now) {
+		if (!writes(to)) {
+			return;
+		}
 		for (Ledger.Flight flight : ledger.flights()) {
 			Ledger.Thing thing = ledger.thing(flight.from);
 			LevelChunk chunk = to.getChunkSource().getChunkNow(flight.where.getX() >> 4, flight.where.getZ() >> 4);
@@ -289,6 +302,9 @@ public final class Ledgers {
 	 * a crash between the two then finds it once, in one of them or in the ledger.
 	 */
 	static void leave(Ledger ledger, ServerLevel from, long now) {
+		if (!writes(from)) {
+			return;
+		}
 		for (Ledger.Batch batch : ledger.batches()) {
 			if (!batch.settled) {
 				batch.savedSince = batch.savedSince < 0 && isSaved(from, batch.chunk) ? now : batch.savedSince;
