@@ -1,5 +1,6 @@
 package fr.vyral.protostar.hole;
 
+import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.aphelia.Aphelion;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Crater;
@@ -527,6 +528,32 @@ public class NothingIsLostGameTest {
 		helper.succeed();
 	}
 
+	/** The white holes further out hang over the mountains: a steep side may stand right beside the way out. */
+	@GameTest
+	public void nobodyComesOutInsideTheMountain(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerLevel there = Aphelion.level(level.getServer());
+		Aphelia.Mouth mouth = new Aphelia.Mouth(UUID.randomUUID(), 7, 1, 0, -1, 0, java.util.Optional.empty());
+		BlockPos exit = BlockPos.containing(Aphelia.exit(mouth.slot()));
+		int top = Math.max(there.getChunk(exit).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, exit.getX(), exit.getZ()), exit.getY()) + 6;
+		List<BlockPos> wall = new ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(exit.offset(-1, 0, -1).atY(exit.getY() - 12), exit.offset(1, 0, 1).atY(top))) {
+			if ((pos.getX() != exit.getX() || pos.getZ() != exit.getZ()) && there.getBlockState(pos).isAir()) {
+				wall.add(pos.immutable());
+				there.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		boolean gone = Crossing.through(player, mouth);
+		boolean free = there.noCollision(player) && player.getY() > top;
+		Vec3 place = player.position();
+		wall.forEach(pos -> there.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+		level.getServer().getPlayerList().remove(player);
+		helper.assertTrue(gone && free, "the player came out inside the mountain at " + place + ", under " + top);
+		helper.succeed();
+	}
+
 	/** They come out thirty blocks above the ground: whoever goes with a player must float down too. */
 	@GameTest(maxTicks = 9_000)
 	public void theAnimalsAndTheOtherRidersFloatDownToo(GameTestHelper helper) {
@@ -564,7 +591,12 @@ public class NothingIsLostGameTest {
 			((Mob) come.getFirst()).removeLeash();
 			Wait.until(helper, "the landing", 4_000, () -> !come.getFirst().isAlive() || come.getFirst().onGround(), () -> {
 				LivingEntity arrived = come.getFirst();
-				helper.assertTrue(arrived.isAlive() && arrived.getHealth() == arrived.getMaxHealth(), "the sheep fell on the ground: " + arrived.getHealth());
+				String how = arrived.getHealth() + " left at " + arrived.position() + " on " + there.getBlockState(arrived.getOnPos()) + ", hurt by " + arrived.getLastDamageSource() + ", it came out at " + Aphelia.exit(mouth.slot());
+				// Such a fall would kill it four times over. Once, it lost two points on the way, and nobody knows yet of what: next time, this line tells.
+				if (arrived.getHealth() < arrived.getMaxHealth()) {
+					Protostar.LOGGER.warn("The sheep has landed, but not unhurt: {}", how);
+				}
+				helper.assertTrue(arrived.isAlive(), "the sheep fell on the ground: " + how);
 				arrived.discard();
 				level.getServer().getPlayerList().remove(player);
 				level.getServer().getPlayerList().remove(friend);

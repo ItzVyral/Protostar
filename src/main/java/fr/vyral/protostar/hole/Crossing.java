@@ -72,10 +72,13 @@ public final class Crossing {
 			return false;
 		}
 		Vec3 exit = Aphelia.exit(mouth == null ? 0 : mouth.slot()).subtract(0, BELOW, 0);
-		// Something may have been built, or given back, right under it.
-		BlockPos column = BlockPos.containing(exit);
-		there.getChunk(column.getX() >> 4, column.getZ() >> 4);
-		exit = new Vec3(exit.x, Math.max(exit.y, there.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) + 2), exit.z);
+		// Something may have been built, or given back, right under it, or close enough to touch a shoulder.
+		double free = exit.y;
+		for (BlockPos column : BlockPos.betweenClosed(BlockPos.containing(exit).offset(-1, 0, -1), BlockPos.containing(exit).offset(1, 0, 1))) {
+			there.getChunk(column.getX() >> 4, column.getZ() >> 4);
+			free = Math.max(free, there.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) + 2);
+		}
+		exit = new Vec3(exit.x, free, exit.z);
 		List<Entity> travellers = GateCrossing.bring(player, there, exit, player.getYRot(), -50);
 		Survivors.protectAll(there, travellers, MERCY);
 		for (Entity traveller : travellers) {
