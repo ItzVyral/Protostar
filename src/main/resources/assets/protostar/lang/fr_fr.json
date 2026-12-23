@@ -563,7 +563,7 @@
 	"status.protostar.weak_field.hint": "Ajoute un câble, ou vise l'ancre avec une lentille.",
 	"status.protostar.starving": "Elle a faim : masse %s",
 	"status.protostar.starving.hint": "Ouvre la vanne d'hydrogène. Elle rétrécit, sans danger.",
-	"status.protostar.star_burning": "%s : stable à %s %%",
+	"status.protostar.star_burning": "%s, stable à %s %%",
 	"status.protostar.star_burning.hint": "Elle va bien. Jette-lui quelque chose, pour voir.",
 	"status.protostar.sky_blocked": "Blocs à la place de l'étoile : %s",
 	"status.protostar.sky_blocked.hint": "Ils sont entourés de rouge, 22 blocs au-dessus de l'ancre.",
