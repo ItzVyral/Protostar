@@ -75,6 +75,8 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	private static final double CALM = 0.5;
 	/** So nervous that everything comes home. */
 	private static final double SCARED = 0.25;
+	/** How long it waits for a star that is not awake yet, as after a reload, before it calls its pieces back. */
+	private static final int PATIENCE = 200;
 	private static final double DROP_REACH = 10;
 	private static final double DROP_MOUTH = 1.1;
 	private static final int LOOK_INTERVAL = 20;
@@ -88,6 +90,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	private int laps;
 	private int needed;
 	private boolean powered;
+	private int waited;
 	private int clock;
 	private @Nullable BlockPos anchor;
 	private StarSight.Found seen = new StarSight.Found(null, 0, false);
@@ -123,6 +126,16 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			seen = StarSight.look(level, worldPosition, cradle(worldPosition), RANGE);
 		}
 		catchDrops(level);
+		if ((phase == RISING || phase == CIRCLING) && !pulse && sleeping(level) && ++waited < PATIENCE) {
+			// What was already paid must not be lost because this block was loaded first.
+			report(MachineStatus.FORGE_LAP, laps + 1);
+			return;
+		}
+		if (waited > 0) {
+			waited = 0;
+			// The clients went on without it.
+			tellClients(level);
+		}
 		switch (phase) {
 			case RISING -> {
 				age++;
@@ -271,6 +284,14 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	/** The star it turns around, when it can be reached. */
 	private @Nullable StarAnchorBlockEntity ring(ServerLevel level) {
 		return anchor != null && Cluster.isPresent(level, anchor) && level.getBlockEntity(anchor) instanceof StarAnchorBlockEntity ring && ring.star() != null && !ring.asleep() ? ring : null;
+	}
+
+	/** The star is still there, but its chunk or the ring around it is not loaded yet. */
+	private boolean sleeping(ServerLevel level) {
+		if (anchor == null) {
+			return false;
+		}
+		return !Cluster.isPresent(level, anchor) || level.getBlockEntity(anchor) instanceof StarAnchorBlockEntity ring && ring.star() != null && ring.asleep();
 	}
 
 	/** The star is not in a state to play: everything comes home as it left. */

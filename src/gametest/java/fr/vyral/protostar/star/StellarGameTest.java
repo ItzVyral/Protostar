@@ -475,6 +475,36 @@ public class StellarGameTest {
 		});
 	}
 
+	/** After a reload, the forge may wake up before its star: it waits for it a little. */
+	@GameTest(maxTicks = 100)
+	public void aForgeWaitsForItsStarToWakeUp(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		StarAnchorBlockEntity anchor = dwarf(helper, arena, 60, 7_500, 1);
+		ServerPlayer player = arena.witness(helper);
+		StarForgeBlockEntity forge = forge(arena);
+		helper.runAfterDelay(30, () -> {
+			helper.assertTrue(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "it leaves");
+			forge.hurry(arena.level());
+		});
+		helper.runAfterDelay(33, () -> forge.hurry(arena.level()));
+		helper.runAfterDelay(37, () -> {
+			helper.assertValueEqual(1, forge.laps(), "laps");
+			CompoundTag saved = anchor.saveWithFullMetadata(arena.level().registryAccess());
+			StarAnchorBlockEntity again = (StarAnchorBlockEntity) BlockEntity.loadStatic(arena.anchor(), arena.level().getBlockState(arena.anchor()), saved, arena.level().registryAccess());
+			arena.level().setBlockEntity(again);
+			helper.assertTrue(again.asleep(), "a star that has just been loaded has not looked around yet");
+			forge.serverTick(arena.level());
+			helper.assertValueEqual(StarForgeBlockEntity.CIRCLING, forge.phase(), "phase while the star wakes up");
+		});
+		helper.runAfterDelay(60, () -> {
+			helper.assertValueEqual(StarForgeBlockEntity.CIRCLING, forge.phase(), "phase once it is awake");
+			helper.assertValueEqual(1, forge.laps(), "laps that were paid");
+			arena.leave(player);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
 	/** Somebody who may not be hurt does not burn either. */
 	@GameTest
 	public void aRefusedSplashDoesNotBurn(GameTestHelper helper) {
