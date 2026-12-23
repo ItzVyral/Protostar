@@ -31,6 +31,14 @@ const vec3 VIOLETS[5] = vec3[5](
     vec3(1.0000, 1.0000, 1.0000)
 );
 
+const vec3 EMBERS[5] = vec3[5](
+    vec3(0.1686, 0.0588, 0.0784),
+    vec3(0.5569, 0.1647, 0.1804),
+    vec3(1.0000, 0.4157, 0.2392),
+    vec3(1.0000, 0.8588, 0.4902),
+    vec3(1.0000, 0.9686, 0.8627)
+);
+
 vec3 heatColor(float heat) {
     float position = clamp(heat, 0.0, 1.0) * 7.0;
     int index = min(int(position), 6);
@@ -51,13 +59,16 @@ float heatOf(float packed) {
     return packed - 2.0 * kindOf(packed);
 }
 
-// The colour of a star of any age: 0 for an ember or gold, 1 for a giant, 2 for a pulsar.
+// The colour of a star of any age: 0 for an ember or gold, 1 for a giant, 2 for a pulsar, 3 for the disc of a black hole.
 vec3 starColor(float kind, float heat) {
     if (kind < 0.5) {
         return heatColor(heat);
     }
     float position = clamp(heat, 0.0, 1.0) * 4.0;
     int index = min(int(position), 3);
+    if (kind > 2.5) {
+        return mix(EMBERS[index], EMBERS[index + 1], position - float(index));
+    }
     return kind < 1.5 ? mix(BLUES[index], BLUES[index + 1], position - float(index)) : mix(VIOLETS[index], VIOLETS[index + 1], position - float(index));
 }
 

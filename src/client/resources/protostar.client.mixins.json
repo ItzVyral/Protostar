@@ -1,0 +1,9 @@
+{
+	"required": false,
+	"package": "fr.vyral.protostar.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["LevelRendererMixin"],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

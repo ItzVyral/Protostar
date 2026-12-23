@@ -1,0 +1,148 @@
+#ifndef PROTOSTAR_HOLE_GLSL
+#define PROTOSTAR_HOLE_GLSL
+
+#include <protostar:star.glsl>
+
+// Everything is measured with the radius of the horizon, from the middle of the hole.
+// How big the horizon looks once its own light is bent.
+const float SHADOW = 2.6;
+const float INNER = 3.0;
+const float OUTER = 7.3;
+// Past this one, the light goes straight.
+const float FAR = 12.0;
+// The disc is cut into square pixels, all along its turns.
+const float CELLS = 256.0;
+const float CELL = TURN / CELLS;
+const float ROWS = 36.0;
+// In seconds: how long the closest ember takes to go round, and how long a pattern lasts before it is replaced.
+const float INNER_TURN = 8.0;
+const float PATTERN = 24.0;
+
+struct Hole {
+    vec3 axis;
+    vec3 east;
+    vec3 north;
+    float time;
+    float heat;
+    // How much of the disc is lit, from the inside out.
+    float open;
+    float bend;
+    float strain;
+    float seed;
+    vec4 trace;
+};
+
+Hole holeAround(vec3 axis) {
+    Hole hole;
+    hole.axis = axis;
+    hole.east = normalize(cross(axis, abs(axis.x) > 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    hole.north = cross(axis, hole.east);
+    return hole;
+}
+
+float streaks(float angle, float row, float seed) {
+    vec2 around = vec2(cos(angle), sin(angle));
+    return valueNoise(vec3(around * 2.3 + 9.0, row * 0.33 + seed)) * 0.5 + valueNoise(vec3(around * 7.0 + 31.0, row * 0.8 + seed)) * 0.3
+        + valueNoise(vec3(around * 21.0 + 77.0, row * 1.0 + seed * 3.0)) * 0.2;
+}
+
+// The light of the disc where a ray crosses it: its colour, and how much it hides.
+vec4 discLight(Hole hole, vec3 place, vec3 way) {
+    float away = length(place);
+    float row = floor(log(away / INNER) / CELL);
+    float middle = INNER * exp((row + 0.5) * CELL);
+    float out_ = (row + 0.5) / ROWS;
+    if (row < 0.0 || out_ >= 1.0) {
+        return vec4(0.0);
+    }
+    float angle = atan(dot(place, hole.north), dot(place, hole.east));
+    // Closer is faster. Two patterns take turns, or the rings would wind up for ever.
+    float speed = TURN / INNER_TURN * pow(INNER / middle, 1.5);
+    float grain = 0.0;
+    for (int layer = 0; layer < 2; layer++) {
+        float life = fract(hole.time / PATTERN + 0.5 * float(layer));
+        float cell = floor((angle - speed * (life - 0.5) * PATTERN) / CELL);
+        grain += (1.0 - abs(2.0 * life - 1.0)) * streaks((cell + 0.5) * CELL, row, hole.seed + 13.0 * float(layer));
+    }
+    grain = (grain - 0.5) * 2.0;
+    // What comes towards the eye is brighter than what runs away.
+    vec3 run = cross(hole.axis, place) / away;
+    float towards = -dot(run, way) * sqrt(INNER / middle);
+    float inside = 1.0 - out_;
+    float level = 0.16 + 0.70 * pow(inside, 1.25) + 0.30 * grain * (0.45 + 0.55 * out_) + 0.20 * towards;
+    level *= 0.52 + 0.48 * smoothstep(0.0, 0.7, hole.heat);
+    level += hole.strain * 0.12 * sin(hole.time * 9.0 + angle * 3.0 + row * 0.7);
+    float lit = 1.0 - smoothstep(hole.open * 1.25 - 0.25, hole.open * 1.25, out_);
+    float solid = smoothstep(0.0, 0.05, out_ + 0.02) * (1.0 - smoothstep(0.55, 1.0, out_ - grain * 0.34)) * (0.80 + 0.35 * grain + 0.2 * inside);
+    solid *= lit * smoothstep(0.0, 0.10, hole.heat);
+    vec3 color = starColor(3.0, floor(clamp(level, 0.0, 1.0) * 18.0 + 0.5) / 18.0);
+    // White hot on the side that comes: more light than the palette can hold.
+    color *= 1.0 + 0.35 * max(0.0, towards) * inside;
+    // What it has just swallowed goes round once as a ring.
+    color = mix(color, hole.trace.rgb, hole.trace.a * (1.0 - smoothstep(0.0, 0.16, abs(out_ - (1.0 - hole.trace.a) * 0.4 - 0.1))));
+    return vec4(color, clamp(solid, 0.0, 1.0));
+}
+
+struct Ray {
+    vec3 place;
+    vec3 way;
+    vec3 light;
+    // What is left of what comes from behind.
+    float left;
+    float closest;
+    bool caught;
+};
+
+// Follows the light backwards, from the eye to where it came from.
+// reach: how far the ray may go before it meets something of the world.
+Ray follow(Hole hole, vec3 place, vec3 way, int steps, float reach) {
+    Ray ray = Ray(place, way, vec3(0.0), 1.0, 1.0e6, false);
+    vec3 turning = cross(place, way);
+    float beside = length(turning);
+    float pull = 1.5 * beside * beside * hole.bend * (1.0 - smoothstep(5.0, FAR, beside));
+    // When the light goes straight, the shadow is a plain ball of the same size.
+    float horizon = mix(SHADOW, 1.0, hole.bend);
+    float stride = 4.8 / float(steps);
+    float gone = 0.0;
+    float haze = 0.0;
+    float high = dot(ray.place, hole.axis);
+    for (int step_ = 0; step_ < steps + 24; step_++) {
+        float away = length(ray.place);
+        ray.closest = min(ray.closest, away);
+        if (away < horizon) {
+            ray.caught = gone < reach;
+            break;
+        }
+        if (away > FAR && dot(ray.place, ray.way) > 0.0 || gone > reach) {
+            break;
+        }
+        float t = stride * away * (away < 4.0 ? 0.8 : 1.0);
+        ray.way -= pull * ray.place / (away * away * away * away * away) * t;
+        vec3 next = ray.place + ray.way * t;
+        float after = dot(next, hole.axis);
+        if (high * after < 0.0 && ray.left > 0.02) {
+            float part = high / (high - after);
+            vec4 disc = gone + part * t > reach ? vec4(0.0) : discLight(hole, mix(ray.place, next, part), normalize(ray.way));
+            ray.light += ray.left * disc.a * disc.rgb;
+            ray.left *= 1.0 - disc.a;
+        }
+        // The disc glows a little above and below itself.
+        float flat_ = length(next - hole.axis * after);
+        haze += ray.left * t * exp(-abs(after) * 2.6) * smoothstep(INNER - 0.6, INNER + 0.4, flat_) * (1.0 - smoothstep(INNER, OUTER, flat_));
+        high = after;
+        gone += t;
+        ray.place = next;
+    }
+    float warm = smoothstep(0.0, 0.5, hole.heat) * hole.open;
+    ray.light += starColor(3.0, 0.42 + 0.2 * hole.heat) * haze * 0.10 * warm;
+    // The thread of light that went all the way round before it escaped.
+    if (!ray.caught && hole.bend > 0.5) {
+        ray.light += ray.left * starColor(3.0, 0.92) * exp(-pow((ray.closest - 1.56) / 0.09, 2.0)) * 0.9 * warm;
+    }
+    if (ray.caught) {
+        ray.left = 0.0;
+    }
+    return ray;
+}
+
+#endif
