@@ -1,0 +1,38 @@
+# The first ignition of a star. The ticks are those of the great moment itself, see Ignition: a pylon every 25, silence at 500, birth at 560.
+# x goes to the right, y up, z from the star towards the player and on behind them. Under each shot, the best path comes first.
+
+# The pylons wake up one by one, seen from the grass outside the ring.
+shot 90 205 look=pylon fov=46>52
+ path 11 1.3 21 | 3 1.9 23 | -5 3 22
+ path 13 5 25 | 3 6 28 | -8 7.5 27
+ path 12 13 33 | 0 15 36 | -12 17 34
+
+# Somebody very small, in front of what they have started.
+shot 205 335 frame=player look=0,1,0>0,10,-6 fov=66>74
+ path 2.6 1 13 | 2 1.1 18 | 1.4 1.4 24
+ path 9 3 15 | 9 4 20 | 8 5 26
+ path 14 11 18 | 15 14 24 | 16 17 30
+
+# From the ground, right under the knot of plasma.
+shot 335 500 look=star fov=78>56 shake=0.15
+ path 5.5 0.6 7 | 3.4 0.7 4.6 | 2.2 0.9 3
+ path 7.5 2.4 8 | 5.5 2.4 6 | 4 2.6 4.6
+ path 9 10 10 | 7.5 10 8.5 | 6 10 7
+
+# The silence, on their face.
+shot 500 552 frame=player look=player fov=40>34 ease=even
+ path 0.7 1.9 -2 | 0.45 1.85 -1.5
+ path 1.9 1.9 -1 | 1.5 1.85 -0.7
+ path 1.2 2.6 -2.6 | 1 2.4 -2
+
+# The birth, from the grass.
+shot 552 665 look=star fov=84>72 shake=0.7
+ path 5 0.5 13 | 5.4 0.7 14.5 | 6 1 17
+ path 7 4 17 | 7.6 4.4 19 | 8.4 5 22
+ path 10 14 24 | 11 15 26 | 12 16 30
+
+# The whole land lights up.
+shot 665 790 look=0,14,0>0,6,0 fov=58>64
+ path -20 36 40 | -27 45 54 | -34 53 68
+ path 24 46 34 | 30 54 46 | 36 62 58
+ say cinema.protostar.ignition.born 26 116

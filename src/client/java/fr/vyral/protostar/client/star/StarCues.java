@@ -423,7 +423,8 @@ public final class StarCues {
 		play(ModSounds.STAR_BURST, star.view().centre(), 2.5F, 0.5F);
 	}
 
-	private static void drawFlash(GuiGraphicsExtractor graphics) {
+	/** The white of a birth. A cinematic hides the rest of the interface, and paints it itself. */
+	public static void drawFlash(GuiGraphicsExtractor graphics) {
 		ClientLevel level = Minecraft.getInstance().level;
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (level == null || player == null || !flashesAllowed()) {

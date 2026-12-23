@@ -146,7 +146,7 @@ public final class ClientStar {
 	}
 
 	/** Ticks since it was lit, or a lot when nobody saw it. */
-	float sinceBirth(long gameTime, float partialTick) {
+	public float sinceBirth(long gameTime, float partialTick) {
 		return Math.clamp(gameTime - birth + partialTick, 0, 1.0E6F);
 	}
 

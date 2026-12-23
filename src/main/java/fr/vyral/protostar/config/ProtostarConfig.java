@@ -52,6 +52,10 @@ public final class ProtostarConfig {
 	private float starLight = 1;
 	/** How much a black hole bends the picture behind it. At 0, only its shadow and its disc are drawn. */
 	private float starBending = 1;
+	/** "all", "first" or "none": whether the camera leaves the player for the great moments, each time, the first time only, or never. */
+	private String cinematics = "first";
+	/** The black bars above and below them. */
+	private boolean cinematicBars = true;
 
 	public static ProtostarConfig get() {
 		return instance;
@@ -123,6 +127,14 @@ public final class ProtostarConfig {
 
 	public float starBending() {
 		return portion(starBending);
+	}
+
+	public String cinematics() {
+		return cinematics == null ? "first" : cinematics;
+	}
+
+	public boolean cinematicBars() {
+		return cinematicBars;
 	}
 
 	public boolean flashes() {

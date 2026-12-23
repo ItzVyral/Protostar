@@ -1,5 +1,6 @@
 package fr.vyral.protostar.machine;
 
+import fr.vyral.protostar.cinema.Audience;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.MultiblockCore;
@@ -151,6 +152,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private boolean skyKnown;
 	private int ampoules;
 	private int retry;
+	/** Who is this close sees the birth through the eyes of the cinematic. */
+	private static final double FILM_RANGE = 48;
 	/** Since when an alarm waits for somebody to hear it, or below 0. */
 	private long waiting = -1;
 	private int heliumRest;
@@ -441,6 +444,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			StarTicket.renew(level, worldPosition);
 			reportNow(level, MachineStatus.IGNITING, Ignition.BIRTH / 20);
 			publish(level, true);
+			Audience.invite(level, worldPosition, "ignition", Ignition.BIRTH + Ignition.SETTLED, FILM_RANGE);
 			setChanged();
 		}
 		return obstacle;

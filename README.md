@@ -60,7 +60,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 ![Une naine jaune au-dessus d'une base, la nuit](docs/images/star.png)
 
 - **L'anneau** : huit pylônes autour de ta base, et une ancre au milieu. Clique l'ancre avec les pièces, elles volent à leur place.
-- **L'allumage** : 28 secondes. Les pylônes s'éveillent, le ciel s'éteint, le silence tombe. Puis la lumière.
+- **L'allumage** : 28 secondes. Les pylônes s'éveillent, le ciel s'éteint, le silence tombe. Puis la lumière. La première fois, la caméra te quitte pour tout te montrer (option `cinematics`).
 - **Ton étoile est vivante** : nourris-la d'hydrogène, serre-la pour la chauffer, jette-lui ce que tu veux. Le charbon la nourrit, l'or la calme, le fer l'étouffe. Les creepers passent très bien.
 - **De la braise à la naine jaune** : elle grandit jusqu'à 32 blocs de large. Sa couleur éclaire tout le paysage, et aucun monstre ne naît sous une étoile dorée.
 - **Les lentilles stellaires** changent sa lumière en énergie et l'envoient en rayon, sans câble.

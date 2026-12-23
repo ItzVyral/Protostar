@@ -29,6 +29,16 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Une pièce de pylône retombée dans la zone est rendue en objet.** Avant, elle protégeait la colonne sous elle.
 - **Le cœur explose une seconde fois** dans les grosses explosions, et un voile de lumière reste dans le ciel. Il n'y a pas de deuxième flash quand les flashs sont coupés.
 
+### Cinématiques (`cinema/`, `client/cinema/`)
+
+- **Un film est un petit fichier texte** dans `assets/protostar/cinema` : des plans, et pour chacun plusieurs chemins de caméra. Tout se compte depuis l'étoile ou le joueur : chacun voit sa propre base.
+- **La caméra ne traverse jamais un bloc.** Chaque chemin est essayé avant, à l'endroit et en miroir. Si un seul plan n'a aucun chemin dégagé, il n'y a pas de film.
+- **L'image suit l'événement, pas sa propre montre** : elle reste en phase même si le serveur ralentit.
+- **Sans mixin** : la caméra regarde par un joueur imaginaire qui n'est dans aucun monde. Le vrai ne bouge pas, et il est redessiné à sa place.
+- **Rien ne blesse celui qui regarde, ni la seconde d'après** (`Audience`). Seul le serveur ouvre cet abri, pour la durée du film au plus. Personne n'est pris au milieu d'un combat ou d'une chute.
+- **S'accroupir une seconde passe le film.** Une mort, un autre monde, une étoile qui s'éteint ou un départ rendent la caméra tout de suite.
+- **Options** : `cinematics` (`all`, `first`, `none`) et `cinematicBars`. Les secousses et les flashs suivent leurs réglages.
+
 ### Musique (`client/music`)
 
 - **Aucun enregistrement** : le mod calcule chaque son pendant qu'il joue. Une partition est un petit fichier texte dans `assets/protostar/music`.

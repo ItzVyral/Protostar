@@ -138,6 +138,8 @@ public class ProtostarClientGameTest implements FabricClientGameTest {
 			return client.reloadResourcePacks();
 		});
 		context.waitFor(client -> reload.isDone());
+		// A camera that leaves would spoil the pictures: only the test of the cinematics wants one.
+		StarClientGameTest.setting("cinematics", "none");
 	}
 
 	static void shot(ClientGameTestContext context, String name) {
