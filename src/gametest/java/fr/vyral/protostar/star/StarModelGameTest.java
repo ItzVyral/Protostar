@@ -159,7 +159,7 @@ public class StarModelGameTest {
 		StarState loaded = StarState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
 		near(helper, "mass", star.mass(), loaded.mass(), 1.0E-9);
 		helper.assertTrue(loaded.name().equals("Bételgeuse") && loaded.seed() == 77 && loaded.stage() == StarStage.YELLOW_DWARF, "everything must come back");
-		StarState strange = StarState.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"version\":9,\"stage\":\"black_hole\",\"phase\":\"singing\",\"mass\":1e30}")).getOrThrow();
+		StarState strange = StarState.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"version\":9,\"stage\":\"quasar\",\"phase\":\"singing\",\"mass\":1e30}")).getOrThrow();
 		helper.assertTrue(strange.stage() == StarStage.PROTOSTAR && strange.phase() == StarPhase.BURNING && strange.mass() == StarBalance.MOST_MASS, "a star of the future must still load");
 		star.enter(StarPhase.COLLAPSING);
 		StarState back = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, star).getOrThrow()).getOrThrow();
