@@ -74,10 +74,15 @@ final class Swallow {
 		pos = base == null ? pos : base;
 		BlockPos arm = armOf(level, pos);
 		List<Ledger.Cell> cells = new ArrayList<>();
-		cells.add(cell(level, pos));
-		BlockPos partner = partner(level, pos);
-		if (partner != null) {
-			cells.add(cell(level, partner));
+		try {
+			cells.add(cell(level, pos));
+			BlockPos partner = partner(level, pos);
+			if (partner != null) {
+				cells.add(cell(level, partner));
+			}
+		} catch (RuntimeException wrong) {
+			LOGGER.error("The block {} at {} cannot say what it holds: it stays there", level.getBlockState(pos), pos, wrong);
+			return false;
 		}
 		for (Ledger.Cell cell : cells) {
 			if (level.getChunkSource().getChunkNow(cell.pos().getX() >> 4, cell.pos().getZ() >> 4) == null) {
@@ -168,11 +173,14 @@ final class Swallow {
 		return true;
 	}
 
-	/** @return null for what the game itself never saves */
+	/** @return null for what the game itself never saves, and for what it cannot */
 	static @Nullable CompoundTag save(ServerLevel level, Entity entity) {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, level.registryAccess());
 			return entity.save(output) ? output.buildResult() : null;
+		} catch (RuntimeException wrong) {
+			LOGGER.error("The entity {} cannot be saved: it stays there", entity, wrong);
+			return null;
 		}
 	}
 }

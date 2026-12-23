@@ -100,6 +100,11 @@ public final class Devourer {
 		}
 
 		@Override
+		public boolean works() {
+			return ledger.works();
+		}
+
+		@Override
 		public boolean holdsSomething(BlockState state) {
 			return !Swallow.isPlain(state);
 		}

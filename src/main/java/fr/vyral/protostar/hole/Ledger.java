@@ -153,6 +153,7 @@ public final class Ledger implements AutoCloseable {
 	private long nextId = 1;
 	private int version = SharedConstants.WORLD_VERSION;
 	private boolean clean = true;
+	private boolean broken;
 
 	private final Map<BlockState, Integer> statesOut = new HashMap<>();
 	/** Null for a block that this game does not know any more. */
@@ -563,8 +564,17 @@ public final class Ledger implements AutoCloseable {
 		return (int) sum.getValue();
 	}
 
+	/** Whether the last thing that was handed to the system went through. When it did not, the next one will not either. */
+	boolean works() {
+		return !broken;
+	}
+
 	/** Hands a record to the system, whole or not at all: what a failure leaves behind is written over by the next one. */
 	private boolean append(byte type, ByteBuf payload) {
+		if (payload.readableBytes() > LONGEST) {
+			Protostar.LOGGER.error("Something is too big for the ledger {}, so it stays where it is: {} bytes", file, payload.readableBytes());
+			return false;
+		}
 		ByteBuffer record = ByteBuffer.allocate(HEAD + payload.readableBytes() + TAIL);
 		record.put(MARK_A).put(MARK_B).putInt(payload.readableBytes()).put(type).put(payload.nioBuffer()).putInt(checksum(type, payload)).flip();
 		int size = record.remaining();
@@ -574,8 +584,10 @@ public final class Ledger implements AutoCloseable {
 				at += channel.write(record, at);
 			}
 			end += size;
+			broken = false;
 			return true;
 		} catch (IOException wrong) {
+			broken = true;
 			Protostar.LOGGER.error("The ledger {} cannot be written: nothing goes in or out until it can", file, wrong);
 			return false;
 		}

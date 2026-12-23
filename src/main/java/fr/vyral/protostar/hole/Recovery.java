@@ -176,7 +176,7 @@ final class Recovery {
 					start = -1;
 				}
 			}
-		} catch (IOException wrong) {
+		} catch (IOException | RuntimeException wrong) {
 			Protostar.LOGGER.error("Some blocks of {} could not be compared: they are kept", ledger.file(), wrong);
 		}
 	}
@@ -205,7 +205,7 @@ final class Recovery {
 				// One half of a door on the line between two chunks: the whole door is in the ledger.
 				left.stream().filter(cell -> cell.content() == null).forEach(cell -> Swallow.remove(from, cell.pos(), Block.UPDATE_CLIENTS));
 			}
-		} catch (IOException wrong) {
+		} catch (IOException | RuntimeException wrong) {
 			Protostar.LOGGER.error("Something in {} could not be compared: it is kept", ledger.file(), wrong);
 		}
 	}
@@ -221,7 +221,7 @@ final class Recovery {
 				ledger.cancel(thing.id, thing.id);
 				return true;
 			}
-		} catch (IOException wrong) {
+		} catch (IOException | RuntimeException wrong) {
 			Protostar.LOGGER.error("A creature of {} could not be compared: it is kept", ledger.file(), wrong);
 		}
 		return false;

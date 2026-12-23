@@ -497,7 +497,11 @@ public final class Crater {
 			if (stomach.isSteam(state)) {
 				set(pos, Blocks.AIR.defaultBlockState(), flags(false));
 			} else if (stomach.holdsSomething(state)) {
-				refused = !stomach.whole(pos);
+				if (!stomach.whole(pos)) {
+					// One that nobody can write down stays, on what stands under it, and the rest goes on.
+					refused = !stomach.works();
+					return;
+				}
 				noticed(pos);
 			} else {
 				bite.add(pos);
