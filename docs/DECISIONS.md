@@ -28,6 +28,17 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ## Phase 8 : Cataclysme (en cours)
 
+### Le dôme (`dome/`, 23/12/2026)
+
+- **L'image choisie par l'utilisateur commande** : une salle fermée, sombre et immense, vue de l'intérieur. Coques presque noires, bandes de lumière, calottes de triangles, canons plus gros que le joueur.
+- **129 blocs à poser, tout le reste se déplie.** Huit pieds à 56 blocs, une console sur l'ancre. Une côte (un objet) devient une arche de cent blocs en 8 s, un canon se glisse sur son affût, les passerelles poussent autour.
+- **Les passerelles sont de vrais blocs, invisibles** (`dome_walkway`, incassable, sans butin). Leur forme se lit dans le plan du dôme au quart de bloc (`DomeWalk`) : le dessin et ce qui tient les pieds viennent des mêmes chiffres. Le dôme ne remplace jamais un bloc, reprend les siens quand il part, et se souvient de ceux qui dorment (`DomeIndex`).
+- **Une seule maille de 100 000 coins, écrite une fois sur la carte graphique** (`DomeMesh`), avec sa lumière à elle : l'étoile, les bandes, l'air de la salle. Un petit mixin la dessine parmi les blocs pleins, avant ce qui est transparent. Mesuré : 54 à 67 images par seconde en 1080p, volets fermés, avec un trou noir de masse 100.
+- **Les volets se ferment aussi à la main**, depuis la console : on peut s'enfermer avec son étoile quand on veut. Dedans, il n'y a plus de ciel. Sans énergie, ils s'ouvrent.
+- **Autour d'une étoile normale, le dôme sert déjà** : elle se calme deux fois plus vite, glisse deux fois moins vite, et la réserve de 12 millions d'E paie quand l'ancre manque d'énergie.
+- **La couronne reste vide** en son milieu (rayon 10), et rien n'approche à moins d'un bloc de la plus grosse géante. Un test le vérifie.
+- **Près d'un dôme, la lumière ne se courbe que tout contre le trou** : plus loin, les murs de la salle restent des murs.
+
 ### Tailles
 
 - **Une seule formule** : `rayon = base + pente × masse`, deux nombres par stade (`StarStage`). Une géante fait jusqu'à 80 blocs de large. L'énergie, le champ et la nourriture dépendent de la masse : l'équilibre n'a pas bougé.

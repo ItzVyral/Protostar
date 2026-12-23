@@ -102,6 +102,14 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![La route de la Faille, en Aphélie](docs/images/aphelion.png)
 
+## Palier 8 : Cataclysme (en construction)
+
+![Dans le dôme fermé, face à un trou noir](docs/images/dome.png)
+
+- **Le dôme** : huit pieds autour de ta base, une console sur l'ancre. Donne une côte à chaque pied : elle se déplie en une arche de cent blocs. Puis viennent les passerelles, les escaliers, deux ascenseurs de lumière et huit canons plus gros que toi.
+- **Ferme les volets** : ils claquent l'un après l'autre, et il ne reste que toi, la salle et ton étoile.
+- **Il la tient avec toi** : elle se calme deux fois plus vite, et la réserve du dôme paie pendant les coupures de courant.
+
 ## Versions
 
 Minecraft 26.4.1, Fabric Loader 0.20.1 ou plus, Fabric API, Java 25. Compatible avec les mods qui utilisent Team Reborn Energy.
