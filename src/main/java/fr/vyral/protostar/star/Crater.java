@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -31,6 +32,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -83,6 +86,8 @@ final class Crater {
 	private final int pieces;
 	private int looked;
 	private final List<Column> columns = new ArrayList<>();
+	/** The pieces of multiblocks that stood there before. Those that fall later, torn from the ring, are only blocks in the way. */
+	private final Set<BlockPos> parts = new HashSet<>();
 	/** What the frames and the paintings hang on. */
 	private final Set<BlockPos> supports = new HashSet<>();
 	private final List<ItemStack> heap = new ArrayList<>();
@@ -170,8 +175,33 @@ final class Crater {
 				BlockPos.betweenClosedStream(flat.getBoundingBox().move(back).deflate(1.0E-7)).map(BlockPos::immutable).forEach(supports::add);
 			}
 		}
+		findParts();
 		known = true;
 		return true;
+	}
+
+	/** Asks each piece of chunk whether it may hold one at all: nearly none does. */
+	private void findParts() {
+		int most = anchor.getY() + height + size;
+		SectionPos from = SectionPos.of(anchor.offset(-size, 0, -size));
+		SectionPos to = SectionPos.of(anchor.offset(size, 0, size));
+		for (int x = from.x(); x <= to.x(); x++) {
+			for (int z = from.z(); z <= to.z(); z++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+				for (int index = 0; chunk != null && index < chunk.getSectionsCount(); index++) {
+					LevelChunkSection section = chunk.getSection(index);
+					BlockPos corner = SectionPos.of(x, chunk.getSectionYFromSectionIndex(index), z).origin();
+					if (corner.getY() > most || section.hasOnlyAir() || !section.maybeHas(state -> state.getBlock() instanceof PartBlock)) {
+						continue;
+					}
+					for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(15, 15, 15))) {
+						if (section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15).getBlock() instanceof PartBlock) {
+							parts.add(pos.immutable());
+						}
+					}
+				}
+			}
+		}
 	}
 
 	/** With its four neighbours: whatever changes there must never wake up a chunk in the middle of a tick. */
@@ -333,12 +363,12 @@ final class Crater {
 	}
 
 	private boolean mayGo(BlockPos pos, BlockState state) {
-		return !spared(state) && state.getDestroySpeed(level, pos) >= 0 && !supports.contains(pos) && level.mayInteract(nobody(level), pos);
+		return !spared(pos, state) && state.getDestroySpeed(level, pos) >= 0 && !supports.contains(pos) && level.mayInteract(nobody(level), pos);
 	}
 
 	/** What holds something, and the pieces of a multiblock, come out of it whole. */
-	private static boolean spared(BlockState state) {
-		return state.hasBlockEntity() || state.getBlock() instanceof PartBlock;
+	private boolean spared(BlockPos pos, BlockState state) {
+		return state.hasBlockEntity() || state.getBlock() instanceof PartBlock && parts.contains(pos);
 	}
 
 	/** Whether a block that stays may feel that this one has gone, such as the water of a lake cut in two. */
