@@ -15,10 +15,12 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -43,8 +46,8 @@ import org.jspecify.annotations.Nullable;
  * The hole that a star leaves. It is dug column by column from the middle outwards, a little every tick: one sees it
  * grow, and the server never stops for it. Each column is eaten from its top, so nothing is left hanging in the air.
  *
- * <p>A small one grows block by block. A big one goes a whole chunk at a time: the players then draw each piece of the land
- * two or three times, and not at each tick.
+ * <p>A small one grows block by block. A big one goes a whole chunk at a time, and nobody is told of each block: once a chunk
+ * is dug, the players get it again, whole, with its light. Half a million changes one by one would freeze their game.
  *
  * <p>A black hole does it the other way round: it eats the land from the edge to the middle, keeps everything, and only
  * gives it back at the end. Plain rock and earth are crushed for good; whatever else was there falls back in stacks.
@@ -97,6 +100,8 @@ final class Crater {
 	private final Map<BlockPos, Boolean> asked = new HashMap<>();
 	private boolean known;
 	private int next;
+	/** The chunk of a big crater that is being dug: the players do not know it yet. */
+	private @Nullable ChunkPos secret;
 	private int flying;
 	private int plain;
 	/** For the measures: the longest that a single column took, and the end, in nanoseconds. */
@@ -267,10 +272,21 @@ final class Crater {
 		}
 		int first = next;
 		while (next < columns.size() && reached(columns.get(next).away(), age) && now < end) {
-			dig(columns.get(next++));
+			Column column = columns.get(next++);
+			if (pieces > 1) {
+				ChunkPos chunk = ChunkPos.containing(anchor.offset(column.x, 0, column.z));
+				if (!chunk.equals(secret)) {
+					reveal();
+					secret = chunk;
+				}
+			}
+			dig(column);
 			long after = System.nanoTime();
 			slowestColumn = Math.max(slowestColumn, after - now);
 			now = after;
+		}
+		if (next == columns.size()) {
+			reveal();
 		}
 		for (int puff = 0; puff < 3 && next > first; puff++) {
 			Column column = columns.get(first + level.getRandom().nextInt(next - first));
@@ -288,6 +304,27 @@ final class Crater {
 		return false;
 	}
 
+	/** Shows a chunk to those who see it, as soon as its new light has been worked out. */
+	private void reveal() {
+		if (secret == null) {
+			return;
+		}
+		ChunkPos chunk = secret;
+		secret = null;
+		level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z()).thenRunAsync(() -> {
+			LevelChunk dug = level.getChunkSource().getChunkNow(chunk.x(), chunk.z());
+			if (dug != null) {
+				ClientboundLevelChunkWithLightPacket packet = new ClientboundLevelChunkWithLightPacket(dug, level.getLightEngine(), null, null);
+				PlayerLookup.tracking(level, chunk).forEach(player -> player.connection.send(packet));
+			}
+		}, level.getServer());
+	}
+
+	/** What a change of the ground tells, and to whom. The edge of the hole always tells everybody: water, sand and wires wait for it. */
+	private int flags(boolean border) {
+		return border ? Block.UPDATE_ALL : (pieces > 1 ? 0 : Block.UPDATE_CLIENTS) | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+	}
+
 	/** A few stacks each tick, thrown out of the place where the hole was, all over the new bowl. */
 	private void rain(int left) {
 		int count = Math.ceilDiv(eaten.size() + heap.size(), Math.max(1, left));
@@ -303,6 +340,7 @@ final class Crater {
 
 	/** Gives back what is still in hand: also when the world closes in the middle of it. */
 	void finish() {
+		reveal();
 		known = true;
 		looked = places.length;
 		next = columns.size();
@@ -389,10 +427,10 @@ final class Crater {
 		if (partner != null && other.is(state.getBlock())) {
 			// A bed or a door goes whole, wherever the edge falls.
 			collect(partner, other);
-			level.setBlock(partner, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+			level.setBlock(partner, Blocks.AIR.defaultBlockState(), flags(false));
 		}
 		collect(pos, state);
-		level.setBlock(pos, Blocks.AIR.defaultBlockState(), border ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags(border));
 	}
 
 	private static @Nullable BlockPos partner(BlockPos pos, BlockState state) {
@@ -478,7 +516,7 @@ final class Crater {
 			return;
 		}
 		collect(pos, state);
-		level.setBlock(pos, eats ? polished(column.out, random(column.x, column.z, 4)) : scorched(random(column.x, column.z, 4), column.out), Block.UPDATE_ALL);
+		level.setBlock(pos, eats ? polished(column.out, random(column.x, column.z, 4)) : scorched(random(column.x, column.z, 4), column.out), flags(pieces == 1 || column.out > 0.98));
 	}
 
 	/** Dark glass in thin rings, like the marks of a wheel. Something still weeps in it here and there. */
