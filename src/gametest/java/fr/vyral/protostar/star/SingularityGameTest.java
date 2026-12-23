@@ -5,8 +5,10 @@ import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.machine.StarForgeBlockEntity;
+import fr.vyral.protostar.progress.WholeSky;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.test.Wait;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -143,15 +145,15 @@ public class SingularityGameTest {
 		arena.level().setBlock(rim, Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS);
 		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "the disc needs room");
 		ItemEntity refused = drop(arena, anchor.middle().add(1, 0, 0), new ItemStack(ModItems.SEEDS.get(StarSeed.IRON_HEART)));
-		helper.runAfterDelay(20, () -> {
+		Wait.after(helper, 20, () -> {
 			helper.assertTrue(!refused.isRemoved() && refused.getItem().getCount() == 1, "a refused heart must come back");
 			refused.discard();
 			arena.level().setBlock(rim, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 			anchor.star().set(95, 20_000, 1);
 			drop(arena, anchor.middle().add(1, 0, 0), new ItemStack(ModItems.SEEDS.get(StarSeed.IRON_HEART)));
 		});
-		helper.runAfterDelay(60, () -> helper.assertValueEqual(StarPhase.TURNING, anchor.star().phase(), "phase"));
-		helper.runAfterDelay(60 + StarBalance.HOLE_TURNING_TICKS, () -> {
+		Wait.after(helper, 60, () -> helper.assertValueEqual(StarPhase.TURNING, anchor.star().phase(), "phase"));
+		Wait.after(helper, 60 + StarBalance.HOLE_TURNING_TICKS, () -> {
 			helper.assertValueEqual(StarStage.BLACK_HOLE, anchor.star().stage(), "stage");
 			helper.assertValueEqual(StarPhase.BURNING, anchor.star().phase(), "phase");
 			arena.close();
@@ -160,11 +162,16 @@ public class SingularityGameTest {
 	}
 
 	/** It eats everything but what belongs to somebody, gets heavier from anything, and lets a player go through it unhurt. */
-	@GameTest(maxTicks = 200)
+	@GameTest(maxTicks = 500)
 	public void aHoleEatsEverythingExceptWhatMatters(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		StarAnchorBlockEntity anchor = anchor(helper, arena, StarStage.BLACK_HOLE, 60, 22_000);
 		anchor.setValve(0);
+		Wait.until(helper, "a ring that is awake", 300, () -> !anchor.asleep() && anchor.star() != null, () -> feast(helper, arena, anchor));
+	}
+
+	private static void feast(GameTestHelper helper, StarArena arena, StarAnchorBlockEntity anchor) {
+		anchor.star().set(60, 22_000, 1);
 		Vec3 rim = anchor.middle().add(anchor.star().radius() * 2, 0, 0);
 		ItemEntity cobble = drop(arena, rim, new ItemStack(Items.COBBLESTONE, 64));
 		ItemStack filled = new ItemStack(Items.CHEST);
@@ -174,15 +181,15 @@ public class SingularityGameTest {
 		ServerPlayer diver = arena.witness(helper);
 		diver.setGameMode(GameType.SURVIVAL);
 		diver.setHealth(6);
-		helper.runAfterDelay(30, () -> diver.snapTo(anchor.middle().x, anchor.middle().y - 1.5, anchor.middle().z));
-		helper.runAfterDelay(33, () -> {
+		Wait.after(helper, 30, () -> diver.snapTo(anchor.middle().x, anchor.middle().y - 1.5, anchor.middle().z));
+		Wait.after(helper, 33, () -> {
 			helper.assertTrue(cobble.isRemoved(), "cobblestone is food for a hole");
 			helper.assertFalse(chest.isRemoved() || heart.isRemoved(), "a full chest and a heart must be spat back");
 			helper.assertValueEqual(6F, diver.getHealth(), "health of the diver");
 			helper.assertTrue(diver.getDeltaMovement().y > 1, "the diver must be thrown up, speed is " + diver.getDeltaMovement());
 			helper.assertFalse(diver.isOnFire(), "a hole does not burn");
 		});
-		helper.runAfterDelay(150, () -> {
+		Wait.after(helper, 150, () -> {
 			near(helper, "mass after 64 cobblestones", 60.128, anchor.star().mass(), 0.001);
 			helper.assertFalse(anchor.star().hungry(), "it has eaten");
 			arena.close();
@@ -191,7 +198,7 @@ public class SingularityGameTest {
 	}
 
 	/** Two pieces for the three laps and one that was dared, one point of mass each lap, and the glass comes back. */
-	@GameTest(maxTicks = 300)
+	@GameTest(maxTicks = 560)
 	public void exoticMatterIsOnlyForgedAroundAHole(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		StarAnchorBlockEntity anchor = anchor(helper, arena, StarStage.YELLOW_DWARF, 60, 7_500);
@@ -201,30 +208,33 @@ public class SingularityGameTest {
 		StarForgeBlockEntity forge = (StarForgeBlockEntity) arena.level().getBlockEntity(pos);
 		forge.setItem(0, new ItemStack(ModItems.PLASMA_AMPOULE, 2));
 		forge.setItem(1, new ItemStack(Items.ENDER_PEARL, 5));
-		helper.runAfterDelay(30, () -> {
-			helper.assertTrue(forge.status() == MachineStatus.NEEDS_HOLE, "around a dwarf, it says " + forge.status() + " with " + forge.getItem(0) + ", " + forge.getItem(1) + ", star " + anchor.star().stage() + " " + anchor.status());
+		Wait.until(helper, "a forge that asks for a hole", 200, () -> forge.status() == MachineStatus.NEEDS_HOLE, () -> exotic(helper, arena, anchor, forge, player));
+	}
+
+	private static void exotic(GameTestHelper helper, StarArena arena, StarAnchorBlockEntity anchor, StarForgeBlockEntity forge, ServerPlayer player) {
+		Wait.after(helper, 1, () -> {
 			anchor.star().become(StarStage.BLACK_HOLE);
 			anchor.star().set(41, 22_000, 1);
 			anchor.setValve(0);
 		});
-		helper.runAfterDelay(60, () -> {
+		Wait.after(helper, 60, () -> {
 			helper.assertValueEqual(MachineStatus.HOLE_TOO_LIGHT, forge.status(), "around a light hole");
 			anchor.star().set(50, 22_000, 1);
 		});
-		helper.runAfterDelay(90, () -> helper.assertTrue(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "it leaves, says " + forge.status()));
+		Wait.after(helper, 90, () -> helper.assertTrue(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "it leaves, says " + forge.status()));
 		for (int step = 0; step < 12; step++) {
-			helper.runAfterDelay(95 + step * 4, () -> {
+			Wait.after(helper, 95 + step * 4, () -> {
 				if (forge.phase() != StarForgeBlockEntity.IDLE && forge.laps() < 4) {
 					forge.hurry(arena.level());
 				}
 			});
 		}
-		helper.runAfterDelay(150, () -> {
+		Wait.after(helper, 150, () -> {
 			helper.assertValueEqual(4, forge.laps(), "laps");
 			forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON);
 			forge.hurry(arena.level());
 		});
-		helper.runAfterDelay(290, () -> {
+		Wait.after(helper, 290, () -> {
 			helper.assertValueEqual(2, forge.countItem(ModItems.EXOTIC_MATTER), "exotic matter");
 			helper.assertValueEqual(1, forge.countItem(ModItems.PLASMA_AMPOULE), "ampoules left");
 			helper.assertValueEqual(1, forge.countItem(ModItems.EMPTY_AMPOULE), "glass given back");
@@ -275,7 +285,7 @@ public class SingularityGameTest {
 		StarView last = arena.last(StarStage.BLACK_HOLE, 36, true);
 		StarFury fury = StarFury.of(last);
 		int depth = (int) fury.depth() + 4;
-		helper.runAfterDelay(20, () -> {
+		Wait.after(helper, 20, () -> {
 			sweep(arena, depth);
 			arena.land(depth);
 			StarAnchorBlockEntity core = arena.ring();
@@ -291,13 +301,13 @@ public class SingularityGameTest {
 			ServerPlayer player = arena.witness(helper);
 			player.setHealth(1);
 			StarAccident.burst(arena.level(), last);
-			helper.runAfterDelay(Collapse.HOLE_EATS / 2, () -> {
+			Wait.after(helper, Collapse.HOLE_EATS / 2, () -> {
 				int left = planks(arena);
 				helper.assertTrue(left > 0 && left < planks, "it must eat from the edge, little by little: " + left + " of " + planks);
 				helper.assertValueEqual(0, items(arena, Items.OAK_PLANKS), "planks given back too early");
 				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(3, 0, 3)).is(Blocks.OAK_PLANKS), "the middle goes last");
 			});
-			helper.runAfterDelay(Collapse.HOLE_BLAST + Collapse.HOLE_RAIN + 30, () -> {
+			Wait.after(helper, Collapse.HOLE_BLAST + Collapse.HOLE_RAIN + 30, () -> {
 				helper.assertValueEqual(planks, planks(arena) + items(arena, Items.OAK_PLANKS), "planks, standing or given back");
 				helper.assertTrue(items(arena, Items.OAK_PLANKS) > planks / 2, "most of the floor should have been eaten");
 				helper.assertValueEqual(0, items(arena, Items.COBBLESTONE), "plain rock is crushed");
@@ -320,7 +330,7 @@ public class SingularityGameTest {
 	public void aHoleStoppedWhileItEatsGivesEverythingBack(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		// What lies on the ground is only counted once its chunk is awake.
-		helper.runAfterDelay(20, () -> stopWhileEating(helper, arena));
+		Wait.after(helper, 20, () -> stopWhileEating(helper, arena));
 	}
 
 	private static void stopWhileEating(GameTestHelper helper, StarArena arena) {
@@ -379,6 +389,53 @@ public class SingularityGameTest {
 		arena.removeApron();
 		arena.close();
 		helper.succeed();
+	}
+
+	// ---- The end
+
+	/** Every point lit, and only then, the sky waits outside. It ends when it was seen, or when somebody sneaks away from it. */
+	@GameTest(maxTicks = 700)
+	public void theWholeSkyComesOnceEverythingIsLit(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		ServerPlayer player = arena.witness(helper);
+		var server = arena.level().getServer();
+		var whole = server.getAdvancements().get(WholeSky.ID);
+		helper.assertTrue(whole != null, "the last advancement must exist");
+		int[] points = {0};
+		for (var star : server.getAdvancements().getAllAdvancements()) {
+			String path = star.id().getPath();
+			if (star.id().getNamespace().equals(Protostar.MOD_ID) && path.contains("/") && WholeSky.TIERS.contains(path.substring(0, path.indexOf('/'))) && !path.equals("spark/root")) {
+				helper.assertFalse(WholeSky.allLit(server, player), "one is still missing: " + path);
+				points[0]++;
+				for (String criterion : player.getAdvancements().getOrStartProgress(star).getRemainingCriteria()) {
+					player.getAdvancements().award(star, criterion);
+				}
+			}
+		}
+		for (String criterion : player.getAdvancements().getOrStartProgress(server.getAdvancements().get(Protostar.id("spark/root"))).getRemainingCriteria()) {
+			player.getAdvancements().award(server.getAdvancements().get(Protostar.id("spark/root")), criterion);
+		}
+		Protostar.LOGGER.info("The whole sky holds {} points", points[0] + 1);
+		helper.assertTrue(WholeSky.allLit(server, player), "everything is lit");
+		// Under a roof, nothing starts.
+		BlockPos roof = player.blockPosition().above(6);
+		arena.level().setBlock(roof, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+		Wait.after(helper, 130, () -> {
+			helper.assertFalse(WholeSky.watching(player), "not under a roof");
+			helper.assertFalse(player.getAdvancements().getOrStartProgress(whole).isDone(), "not seen yet");
+			arena.level().setBlock(roof, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		});
+		Wait.until(helper, "the last show", 500, () -> WholeSky.watching(player), () -> Wait.after(helper, 40, () -> {
+			helper.assertTrue(WholeSky.watching(player), "it goes on for a minute");
+			player.setShiftKeyDown(true);
+			Wait.after(helper, 3, () -> {
+				helper.assertFalse(WholeSky.watching(player), "sneaking ends it");
+				helper.assertTrue(player.getAdvancements().getOrStartProgress(whole).isDone(), "and the sky stays");
+				arena.leave(player);
+				arena.close();
+				helper.succeed();
+			});
+		}));
 	}
 
 	/** What the last version wrote, without any of the new fields. */
