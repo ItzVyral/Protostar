@@ -45,7 +45,10 @@ void main() {
     }
     light = floor(light * 7.0 + 1.0) / 7.0;
     vec3 fire = starStep(kind, max(heat, 0.38) * 0.72 + light * (kind > 0.5 ? 0.5 : 0.32));
-    vec4 color = vec4(mix(fire, mealColor.rgb, step(0.99, mealColor.a) * 0.6), clamp(0.2 + light * 1.2, 0.0, 1.0)) * ColorModulator;
+    // The flames of a giant are as pale as the sky of the day: a dark blue hem and more body keep them in sight.
+    float giant = step(0.5, kind) * step(kind, 1.5);
+    fire = mix(fire, mix(starStep(kind, 0.25), fire, smoothstep(0.06, 0.3, light)), giant);
+    vec4 color = vec4(mix(fire, mealColor.rgb, step(0.99, mealColor.a) * 0.6), clamp(mix(0.2, 0.45, giant) + light * 1.2, 0.0, 1.0)) * ColorModulator;
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
     #else
