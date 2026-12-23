@@ -162,6 +162,8 @@ public final class Ledger implements AutoCloseable {
 	private int version = SharedConstants.WORLD_VERSION;
 	private boolean clean = true;
 	private boolean broken;
+	/** Whether something was written that the disk itself may not have yet. */
+	private volatile boolean unsent;
 
 	private final Map<BlockState, Integer> statesOut = new HashMap<>();
 	/** Null for a block that this game does not know any more. */
@@ -610,6 +612,7 @@ public final class Ledger implements AutoCloseable {
 			}
 			end += size;
 			broken = false;
+			unsent = true;
 			return true;
 		} catch (IOException wrong) {
 			broken = true;
@@ -747,8 +750,13 @@ public final class Ledger implements AutoCloseable {
 		}
 	}
 
+	boolean isUnsent() {
+		return unsent;
+	}
+
 	/** Makes sure that the disk itself has everything. It may take a while: never on the thread of the server. */
 	void force() {
+		unsent = false;
 		try {
 			if (channel.isOpen()) {
 				channel.force(false);

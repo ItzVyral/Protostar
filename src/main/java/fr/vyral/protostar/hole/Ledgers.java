@@ -247,7 +247,7 @@ public final class Ledgers {
 					leave(open.ledger, from, server.overworld().getGameTime());
 				}
 			}
-			if (now) {
+			if (now && open.ledger.isUnsent()) {
 				// A power cut may cost this last second. The disk takes its time, and the game does not wait for it.
 				Util.ioPool().execute(open.ledger::force);
 			}
