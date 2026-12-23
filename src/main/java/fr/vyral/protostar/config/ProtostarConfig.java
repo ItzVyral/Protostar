@@ -48,6 +48,8 @@ public final class ProtostarConfig {
 	private String starQuality = "auto";
 	/** How much the stars light up the landscape, between 0 and 1. */
 	private float starLight = 1;
+	/** How much a black hole bends the picture behind it. At 0, only its shadow and its disc are drawn. */
+	private float starBending = 1;
 
 	public static ProtostarConfig get() {
 		return instance;
@@ -111,6 +113,10 @@ public final class ProtostarConfig {
 
 	public float starLight() {
 		return portion(starLight);
+	}
+
+	public float starBending() {
+		return portion(starBending);
 	}
 
 	public boolean flashes() {

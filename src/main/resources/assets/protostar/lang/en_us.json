@@ -837,6 +837,7 @@
 	"subtitles.protostar.item.hammer.strike": "The sky falls",
 	"stage.protostar.blue_giant": "Blue Giant",
 	"stage.protostar.pulsar": "Pulsar",
+	"stage.protostar.black_hole": "Black hole",
 	"gui.protostar.next_stage.blue_giant": "Huge and moody. Below a mass of 60 or 14,000 K, it is a yellow dwarf again.",
 	"gui.protostar.next_stage.pulsar": "The valve sets how fast its beam turns. Below a mass of 40, it is a yellow dwarf again.",
 	"message.protostar.seed_young": "The seed wants a yellow dwarf.",

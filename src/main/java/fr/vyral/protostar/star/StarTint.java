@@ -13,11 +13,14 @@ public final class StarTint {
 	public static final int GIANT = 1;
 	/** The violet white of a pulsar. */
 	public static final int PULSAR = 2;
+	/** The disc of a black hole, from a dying ember to a white glow. */
+	public static final int HOLE = 3;
 
 	private static final int[][] RAMPS = {
 			{0xFF4A2B30, 0xFF8E2A2E, 0xFFC93F33, 0xFFFF6A3D, 0xFFFFA04A, 0xFFFFDB7D, 0xFFFFF7DC, 0xFFDDF3FF},
 			{0xFF14245C, 0xFF2450C8, 0xFF4C93FF, 0xFF9AD0FF, 0xFFF0FAFF},
-			{0xFF2B2158, 0xFF5B45C4, 0xFF9D86FF, 0xFFDCD2FF, 0xFFFFFFFF}};
+			{0xFF2B2158, 0xFF5B45C4, 0xFF9D86FF, 0xFFDCD2FF, 0xFFFFFFFF},
+			{0xFF2B0F14, 0xFF8E2A2E, 0xFFFF6A3D, 0xFFFFDB7D, 0xFFFFF7DC}};
 
 	private StarTint() {
 	}

@@ -36,6 +36,31 @@ public final class StarBalance {
 	public static final double FALLEN_KELVIN = 8_000;
 	/** From the seed to the new star. */
 	public static final int TURNING_TICKS = 300;
+	/** What the iron heart asks of a giant, and what makes a hole a star again. */
+	public static final double HOLE_SEED_MASS = 90;
+	public static final double HOLE_SEED_STABILITY = 0.6;
+	public static final double HOLE_LEAST_MASS = 35;
+	/** A hole that falls back is a dwarf at once, never an ember. */
+	private static final double HOLE_FALLEN_MASS = 40;
+	/** Below it, nothing can be forged around it. Above the other one, it says that it is heavy. */
+	public static final double HOLE_FORGE_MASS = 42;
+	public static final double HOLE_HEAVY = 90;
+	/** The disc of a hole that has just opened. */
+	public static final double HOLE_BIRTH_KELVIN = 22_000;
+	public static final int HOLE_TURNING_TICKS = 400;
+	/** After this long without hydrogen nor any meal, it is hungry. */
+	public static final int FASTING_TICKS = 600;
+	/** The free space that the disc needs: a wide and flat one. */
+	public static final int HOLE_ROOM = 15;
+	public static final int HOLE_ROOM_HIGH = 7;
+	private static final int HOLE_HEIGHT = 26;
+	private static final double HOLE_FIELD = 6;
+	private static final double HOLE_CALM_TICKS = 4_800;
+	private static final double HUNGER_TICKS = 9_600;
+	private static final double HOLE_HEAT_PER_NOTCH = 9_000;
+	private static final double HOLE_HELIUM_HEAT = 4_000;
+	private static final double HOLE_INERTIA = 600;
+	private static final double HOLE_LIGHT = 6_000;
 	/** The free space that a giant needs around its middle, in blocks. */
 	public static final int GIANT_ROOM = 13;
 	private static final double PULSAR_RADIUS = 1.3;
@@ -82,13 +107,24 @@ public final class StarBalance {
 		return switch (stage) {
 			case BLUE_GIANT -> 4 + 0.08 * Math.max(0, mass);
 			case PULSAR -> PULSAR_RADIUS;
+			// That of its shadow. The disc reaches almost three times further.
+			case BLACK_HOLE -> 2 + 0.03 * Math.max(0, mass);
 			default -> radius(mass);
 		};
 	}
 
 	/** From the anchor to the middle of the star. A giant rises as it grows: whatever its size, the base below it stays clear. */
 	public static double height(StarStage stage, double mass) {
-		return stage == StarStage.BLUE_GIANT ? GIANT_GROUND + radius(stage, mass) : DWARF_HEIGHT;
+		return switch (stage) {
+			case BLUE_GIANT -> GIANT_GROUND + radius(stage, mass);
+			case BLACK_HOLE -> HOLE_HEIGHT;
+			default -> DWARF_HEIGHT;
+		};
+	}
+
+	/** From the seed to the new star. */
+	public static int turningTicks(StarStage next) {
+		return next == StarStage.BLACK_HOLE ? HOLE_TURNING_TICKS : TURNING_TICKS;
 	}
 
 	/** Hydrogen taken when it is there, in millibuckets. */
@@ -97,7 +133,7 @@ public final class StarBalance {
 	}
 
 	public static double hydrogenUse(StarStage stage, int valve) {
-		return (stage == StarStage.BLUE_GIANT ? 3 : 1) * hydrogenUse(valve);
+		return (stage == StarStage.BLUE_GIANT ? 3 : stage == StarStage.BLACK_HOLE ? 2 : 1) * hydrogenUse(valve);
 	}
 
 	/** It burns more as it grows, so every position of the valve leads to its own mass. */
@@ -110,6 +146,8 @@ public final class StarBalance {
 		return switch (stage) {
 			case BLUE_GIANT -> (hydrogen - 3 * HYDROGEN_PER_MASS * mass) / GAS_PER_MASS;
 			case PULSAR -> -(1 + valve) / 24_000.0;
+			// Nothing ever comes out by itself.
+			case BLACK_HOLE -> hydrogen / GAS_PER_MASS;
 			default -> massChange(mass, hydrogen);
 		};
 	}
@@ -127,8 +165,20 @@ public final class StarBalance {
 		return Math.min(stage.hottest(), stage.warmth() + HEAT_PER_MASS * mass + HEAT_PER_SQUEEZE * squeeze + (helium ? HELIUM_HEAT : 0));
 	}
 
+	/** @param hydrogen received this tick, in millibuckets: the disc of a hole is made of nothing else */
+	public static double settledKelvin(StarStage stage, double mass, int squeeze, boolean helium, double hydrogen) {
+		if (stage != StarStage.BLACK_HOLE) {
+			return settledKelvin(stage, mass, squeeze, helium);
+		}
+		return Math.min(stage.hottest(), stage.warmth() + HOLE_HEAT_PER_NOTCH * hydrogen / hydrogenUse(stage, 1) + (helium ? HOLE_HELIUM_HEAT : 0));
+	}
+
 	public static double kelvinChange(double kelvin, double settled) {
 		return (settled - kelvin) / HEAT_INERTIA;
+	}
+
+	public static double kelvinChange(StarStage stage, double kelvin, double settled) {
+		return stage == StarStage.BLACK_HOLE ? (settled - kelvin) / HOLE_INERTIA : kelvinChange(kelvin, settled);
 	}
 
 	/** Electricity wanted by the field, before the modules and the settings of the world. */
@@ -137,7 +187,7 @@ public final class StarBalance {
 	}
 
 	public static double fieldWanted(StarStage stage, double mass, int squeeze, boolean shuddering) {
-		return (stage == StarStage.BLUE_GIANT ? GIANT_FIELD : 1) * fieldWanted(mass, squeeze, shuddering);
+		return (stage == StarStage.BLUE_GIANT ? GIANT_FIELD : stage == StarStage.BLACK_HOLE ? HOLE_FIELD : 1) * fieldWanted(mass, squeeze, shuddering);
 	}
 
 	/** How well the star is held, between 0 and 1. */
@@ -158,14 +208,23 @@ public final class StarBalance {
 
 	/** @param rescue whether the alarm rings: letting go of the star then helps three times more */
 	public static double stabilityChange(StarStage stage, double stability, double hold, int squeeze, boolean rescue) {
-		double change = 0;
+		return stabilityChange(stage, stability, hold, squeeze, rescue, false);
+	}
+
+	/** @param hungry only for a hole: however well it is held, it pulls on everything around */
+	public static double stabilityChange(StarStage stage, double stability, double hold, int squeeze, boolean rescue, boolean hungry) {
+		double change = hungry ? -1 / HUNGER_TICKS : 0;
 		if (hold < HELD) {
 			change -= (1 - hold) / SLIP_TICKS;
-		} else if (stability < calmest(squeeze)) {
-			change += Math.min(calmest(squeeze) - stability, (rescue && squeeze == 0 ? 3 : 1) / (stage == StarStage.BLUE_GIANT && !rescue ? GIANT_CALM_TICKS : CALM_TICKS));
+		} else if (stability < calmest(squeeze) && !hungry) {
+			change += Math.min(calmest(squeeze) - stability, (rescue && squeeze == 0 ? 3 : 1) / (rescue ? CALM_TICKS : calmTicks(stage)));
 		}
 		double strain = squeeze == 3 ? 1.0 / 12_000 : squeeze >= 4 ? 1.0 / 6_000 : 0;
 		return change - (stage == StarStage.PROTOSTAR ? 2 * strain : strain);
+	}
+
+	private static double calmTicks(StarStage stage) {
+		return stage == StarStage.BLUE_GIANT ? GIANT_CALM_TICKS : stage == StarStage.BLACK_HOLE ? HOLE_CALM_TICKS : CALM_TICKS;
 	}
 
 	/** Energy that the lenses can share, per tick. */
@@ -176,7 +235,17 @@ public final class StarBalance {
 
 	/** That of a pulsar comes in pulses: this is what it gives in the long run, each tick. */
 	public static double light(StarStage stage, double mass, double kelvin, int squeeze, int valve) {
-		return stage == StarStage.PULSAR ? 40 * mass * (1 + 0.5 * valve) * (1 + 0.1 * squeeze) : light(mass, kelvin, squeeze);
+		return switch (stage) {
+			case PULSAR -> 40 * mass * (1 + 0.5 * valve) * (1 + 0.1 * squeeze);
+			// All of it comes from the disc: a hole that is not fed gives nothing.
+			case BLACK_HOLE -> HOLE_LIGHT * stage.heat(kelvin) * (0.5 + mass / MOST_MASS) * (1 + 0.1 * squeeze);
+			default -> light(mass, kelvin, squeeze);
+		};
+	}
+
+	/** The mass of a star that has just fallen back to gold. */
+	public static double fallenMass(StarStage from, double mass) {
+		return from == StarStage.BLACK_HOLE ? Math.max(HOLE_FALLEN_MASS, mass) : mass;
 	}
 
 	/** @param missed the part of the last turn of the beam that no lens took */
@@ -190,6 +259,7 @@ public final class StarBalance {
 			case YELLOW_DWARF -> mass < DWARF_LEAST_MASS ? StarStage.PROTOSTAR : now;
 			case BLUE_GIANT -> mass < GIANT_LEAST_MASS || kelvin < GIANT_LEAST_KELVIN ? StarStage.YELLOW_DWARF : now;
 			case PULSAR -> mass < PULSAR_LEAST_MASS ? StarStage.YELLOW_DWARF : now;
+			case BLACK_HOLE -> mass < HOLE_LEAST_MASS ? StarStage.YELLOW_DWARF : now;
 		};
 	}
 

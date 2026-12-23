@@ -7,13 +7,16 @@ package fr.vyral.protostar.star;
  * <p>The radius of a star already follows from its mass, and each stage has its own temper ({@link StarStage#temper()}):
  * a later stage has nothing else to choose.
  *
+ * @param stage whose end it is: a pulsar cuts trenches, a black hole leaves a smooth bowl
  * @param power about 6 for a star that has just been born, 14 for a young yellow dwarf, 20 for the heaviest one
- * @param arms  the trenches that cross in the middle, for the stars that have beams
  */
-public record StarFury(double power, int arms) {
+public record StarFury(StarStage stage, double power) {
 	/** The biggest crater, whatever the star: a world has to live with it. */
 	private static final double WIDEST = 39;
 	private static final double DEEPEST = 22;
+	/** Nothing is worse than a hole that opens. */
+	private static final double HOLE_WIDEST = 48;
+	private static final double HOLE_DEEPEST = 30;
 	/** A pulsar carves this many trenches, in both ways, with beams that nothing holds any more. */
 	private static final int PULSAR_ARMS = 3;
 	private static final double ARM_LENGTH = 3.3;
@@ -22,17 +25,25 @@ public record StarFury(double power, int arms) {
 	private static final double ARM_MIDDLE = 0.32;
 	/** The edge of a crater is uneven: it goes in by this part of its reach, never out. */
 	private static final double UNEVEN = 0.2;
+	/** That of a hole is almost a perfect circle. */
+	private static final double SMOOTH = 0.02;
 
 	public StarFury(double power) {
-		this(power, 0);
+		this(StarStage.YELLOW_DWARF, power);
 	}
 
 	public static StarFury of(StarStage stage, double radius) {
-		return new StarFury(Math.pow(Math.max(0, radius), 1.8) * stage.temper(), armsOf(stage));
+		return new StarFury(stage, Math.pow(Math.max(0, radius), 1.8) * stage.temper());
 	}
 
-	private static int armsOf(StarStage stage) {
+	/** The trenches that cross in the middle, for the stars that have beams. */
+	private int arms() {
 		return stage == StarStage.PULSAR ? PULSAR_ARMS : 0;
+	}
+
+	/** Whether it eats the ground instead of blowing it away, see {@link Crater}. */
+	public boolean eats() {
+		return stage == StarStage.BLACK_HOLE;
 	}
 
 	public static StarFury of(StarView star) {
@@ -41,7 +52,7 @@ public record StarFury(double power, int arms) {
 
 	/** From the anchor to the furthest block that the crater can touch. */
 	public double reach() {
-		return Math.min(WIDEST, (arms > 0 ? ARM_LENGTH : 1.06) * power);
+		return Math.min(eats() ? HOLE_WIDEST : WIDEST, (arms() > 0 ? ARM_LENGTH : 1.06) * power);
 	}
 
 	/** What an interface says: beyond this many blocks, nothing is destroyed. */
@@ -51,7 +62,7 @@ public record StarFury(double power, int arms) {
 
 	/** In the middle, in blocks below the anchor. */
 	public double depth() {
-		return Math.min(DEEPEST, 0.66 * power);
+		return Math.min(eats() ? HOLE_DEEPEST : DEEPEST, 0.66 * power);
 	}
 
 	/** The ball of fire, from its middle to its edge. */
@@ -81,15 +92,16 @@ public record StarFury(double power, int arms) {
 	 * @param angle around the anchor, in radians
 	 */
 	public static double edge(int seed, double angle) {
-		return edge(0, seed, angle);
+		return edge(StarStage.YELLOW_DWARF, seed, angle);
 	}
 
-	private static double edge(int arms, int seed, double angle) {
+	private static double edge(StarStage stage, int seed, double angle) {
+		int arms = stage == StarStage.PULSAR ? PULSAR_ARMS : 0;
 		double first = (seed & 0xFF) * 0.0245;
 		double second = (seed >> 8 & 0xFF) * 0.0245;
 		double third = (seed >> 16 & 0xFF) * 0.0245;
 		double bumps = 0.5 * Math.sin(3 * angle + first) + 0.3 * Math.sin(5 * angle + second) + 0.2 * Math.sin(11 * angle + third);
-		double round = 1 - UNEVEN * (0.5 + 0.5 * bumps);
+		double round = 1 - (stage == StarStage.BLACK_HOLE ? SMOOTH : UNEVEN) * (0.5 + 0.5 * bumps);
 		if (arms == 0) {
 			return round;
 		}
@@ -104,7 +116,7 @@ public record StarFury(double power, int arms) {
 
 	/** The same for the star that the players see: they know everything it takes. */
 	public static double edge(StarView star, double angle) {
-		return edge(armsOf(star.stage()), star.seed(), angle);
+		return edge(star.stage(), star.seed(), angle);
 	}
 
 	public static double outward(StarView star, double reach, double x, double z) {
@@ -112,7 +124,7 @@ public record StarFury(double power, int arms) {
 	}
 
 	double outward(int seed, double x, double z) {
-		return Math.sqrt(x * x + z * z) / (reach() * edge(arms, seed, Math.atan2(z, x)));
+		return Math.sqrt(x * x + z * z) / (reach() * edge(stage, seed, Math.atan2(z, x)));
 	}
 
 	/** How far a place is from the anchor: 0 in the middle, 1 on the line where the destruction stops. */

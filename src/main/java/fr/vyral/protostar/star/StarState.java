@@ -35,8 +35,8 @@ public final class StarState {
 	).apply(fields, StarState::new));
 
 	/** What only the later stages need. A save without it is that of a quiet star. */
-	private record Later(StarStage next, int eruptIn, int eruptAge, int direction, int provokedAgo, int spin, int turned) {
-		static final Later NONE = new Later(StarStage.YELLOW_DWARF, Eruption.LEAST_WAIT, -1, 0, Eruption.PROVOKED_WAIT, 0, 0);
+	private record Later(StarStage next, int eruptIn, int eruptAge, int direction, int provokedAgo, int spin, int turned, int fasting) {
+		static final Later NONE = new Later(StarStage.YELLOW_DWARF, Eruption.LEAST_WAIT, -1, 0, Eruption.PROVOKED_WAIT, 0, 0, 0);
 		static final Codec<Later> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 				StarStage.CODEC.optionalFieldOf("next", StarStage.YELLOW_DWARF).forGetter(Later::next),
 				Codec.INT.optionalFieldOf("erupt_in", Eruption.LEAST_WAIT).forGetter(Later::eruptIn),
@@ -44,7 +44,8 @@ public final class StarState {
 				Codec.INT.optionalFieldOf("direction", 0).forGetter(Later::direction),
 				Codec.INT.optionalFieldOf("provoked_ago", Eruption.PROVOKED_WAIT).forGetter(Later::provokedAgo),
 				Codec.INT.optionalFieldOf("spin", 0).forGetter(Later::spin),
-				Codec.INT.optionalFieldOf("turned", 0).forGetter(Later::turned)
+				Codec.INT.optionalFieldOf("turned", 0).forGetter(Later::turned),
+				Codec.INT.optionalFieldOf("fasting", 0).forGetter(Later::fasting)
 		).apply(fields, Later::new));
 	}
 
@@ -100,6 +101,8 @@ public final class StarState {
 	private int spin;
 	/** How far the beam of a pulsar is from the north, in ticks. */
 	private int turned;
+	/** How long a hole has been given nothing at all, in ticks. */
+	private int fasting;
 
 	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name, Later later) {
 		this.stage = stage;
@@ -121,10 +124,11 @@ public final class StarState {
 		provokedAgo = Math.max(0, later.provokedAgo);
 		spin = Math.clamp(later.spin, 0, StarBalance.NOTCHES);
 		turned = Math.floorMod(later.turned, Rhythm.period(spin));
+		fasting = Math.clamp(later.fasting, 0, StarBalance.FASTING_TICKS);
 	}
 
 	private Later later() {
-		return new Later(next, eruptIn, eruptAge, direction, provokedAgo, spin, turned);
+		return new Later(next, eruptIn, eruptAge, direction, provokedAgo, spin, turned, fasting);
 	}
 
 	private static double sane(double value, double otherwise, double most) {
@@ -140,8 +144,9 @@ public final class StarState {
 	/** One tick of the life of a star that burns. */
 	public void live(Supply supply, RandomSource random) {
 		mass = Math.clamp(mass + StarBalance.massChange(stage, mass, supply.hydrogen, spin), 0, StarBalance.MOST_MASS);
-		kelvin += StarBalance.kelvinChange(kelvin, StarBalance.settledKelvin(stage, mass, supply.squeeze, supply.helium));
-		stability += StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM);
+		kelvin += StarBalance.kelvinChange(stage, kelvin, StarBalance.settledKelvin(stage, mass, supply.squeeze, supply.helium, supply.hydrogen));
+		fasting = supply.hydrogen > 0 ? 0 : Math.min(StarBalance.FASTING_TICKS, fasting + 1);
+		stability += StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM, hungry());
 		if (stage == StarStage.PULSAR) {
 			stability += StarBalance.missedChange(supply.missed, spin);
 			turn(supply.valve);
@@ -186,13 +191,15 @@ public final class StarState {
 
 	private void settle() {
 		mass = Math.clamp(mass, 0, StarBalance.MOST_MASS);
-		kelvin = Math.clamp(kelvin, 0, stage.hottest());
+		// The disc of a hole can go out. The hole does not care.
+		kelvin = Math.clamp(kelvin, stage == StarStage.BLACK_HOLE ? stage.warmth() : 0, stage.hottest());
 		stability = Math.clamp(stability, 0, 1);
 		StarStage before = stage;
 		stage = StarBalance.stage(stage, mass, kelvin);
 		if (before.ordinal() > StarStage.YELLOW_DWARF.ordinal() && stage != before) {
 			// Back to gold. What it had eaten was meant for something much bigger.
 			kelvin = StarBalance.FALLEN_KELVIN;
+			mass = StarBalance.fallenMass(before, mass);
 			owed = Meal.NONE;
 			calmDown();
 		}
@@ -200,6 +207,21 @@ public final class StarState {
 
 	public void eat(Meal meal) {
 		owed = owed.plus(meal);
+	}
+
+	/** Something real has fallen in: a hole forgets its hunger for a while. */
+	public void feast() {
+		fasting = 0;
+	}
+
+	/** Only for a hole: it has been given nothing for too long. */
+	public boolean hungry() {
+		return stage == StarStage.BLACK_HOLE && fasting >= StarBalance.FASTING_TICKS;
+	}
+
+	/** Its mass once everything that it already owes has left. Whoever takes some of it looks at this one. */
+	public double massLeft() {
+		return mass + Math.min(0, owed.mass);
 	}
 
 	/** Its stability once it has felt everything that already tired it. Whoever asks it for an effort looks at this one. */
@@ -233,7 +255,8 @@ public final class StarState {
 	/** The new star is there. */
 	public void become(StarStage stage) {
 		this.stage = stage;
-		kelvin = StarBalance.settledKelvin(stage, mass, 0, false);
+		kelvin = stage == StarStage.BLACK_HOLE ? StarBalance.HOLE_BIRTH_KELVIN : StarBalance.settledKelvin(stage, mass, 0, false);
+		fasting = 0;
 		owed = Meal.NONE;
 		spin = 0;
 		turned = 0;

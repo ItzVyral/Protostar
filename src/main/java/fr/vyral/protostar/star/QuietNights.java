@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 public final class QuietNights {
 	private static final double RANGE = 96;
 	private static final float LEAST_STABILITY = 0.3F;
+	/** A hungry hole leaves the night as dark as it was. */
+	private static final float LEAST_DISC = 0.3F;
 
 	private QuietNights() {
 	}
@@ -21,7 +23,7 @@ public final class QuietNights {
 
 	public static boolean isLit(ServerLevel level, BlockPos pos) {
 		for (StarView star : StarIndex.of(level).stars()) {
-			if (star.stage() != StarStage.PROTOSTAR && star.stage() != StarStage.PULSAR && !star.asleep() && star.phase() == StarPhase.BURNING && star.stability() > LEAST_STABILITY
+			if (star.stage() != StarStage.PROTOSTAR && star.stage() != StarStage.PULSAR && (star.stage() != StarStage.BLACK_HOLE || star.heat() > LEAST_DISC) && !star.asleep() && star.phase() == StarPhase.BURNING && star.stability() > LEAST_STABILITY
 					&& star.centre().closerThan(Vec3.atCenterOf(pos), RANGE) && level.canSeeSky(pos)) {
 				return true;
 			}

@@ -14,7 +14,9 @@ public enum StarStage {
 	/** Huge and blue. It bursts out every few minutes, and wants four times more field. */
 	BLUE_GIANT("blue_giant", 16_000, 25_000, StarTint.GIANT, 0.42),
 	/** Tiny, white and heavy. Two beams turn around it like those of a lighthouse. */
-	PULSAR("pulsar", 600_000, 600_000, StarTint.PULSAR, 6.2);
+	PULSAR("pulsar", 600_000, 600_000, StarTint.PULSAR, 6.2),
+	/** Nothing at all, and a disc of fire around it. The temperature is that of the disc: it only burns while it is fed. */
+	BLACK_HOLE("black_hole", 4_000, 44_000, StarTint.HOLE, 2.5);
 
 	/** A name nobody knows gives the first stage: a star is never lost for that. */
 	public static final Codec<StarStage> CODEC = Codec.STRING.xmap(StarStage::byId, stage -> stage.id);
@@ -55,7 +57,7 @@ public enum StarStage {
 	/** A temperature as a place in its list of colours, between 0 and 1. */
 	public float heat(double kelvin) {
 		// A giant is never cold: its whole list of blues is for what really happens to it.
-		double coldest = this == BLUE_GIANT ? 11_000 : 0;
+		double coldest = this == BLUE_GIANT ? 11_000 : this == BLACK_HOLE ? warmth : 0;
 		return (float) Math.clamp((kelvin - coldest) / (hottest - coldest), 0, 1);
 	}
 

@@ -130,6 +130,8 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 		return switch (stage) {
 			case PULSAR -> 2 * period();
 			case BLUE_GIANT -> 100;
+			// Time itself is slower there.
+			case BLACK_HOLE -> 160;
 			default -> 120;
 		};
 	}
@@ -145,6 +147,7 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 			case PROTOSTAR -> 250 * ticks;
 			case YELLOW_DWARF -> 1_000 * ticks;
 			case BLUE_GIANT -> 4_000 * ticks;
+			case BLACK_HOLE -> 2_000 * heat() * ticks;
 			// All at once, when the beam goes over the land: twice the same for a slow one and a fast one would not be fair.
 			case PULSAR -> Math.floorMod(time - motion.beat, (long) period()) < ticks ? 20_000 : 0;
 		};
@@ -153,7 +156,7 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 	/** What an orbital hammer calls down from it. */
 	public OrbitalHammer.Style hammer() {
 		return switch (stage) {
-			case BLUE_GIANT -> OrbitalHammer.Style.GIANT;
+			case BLUE_GIANT, BLACK_HOLE -> OrbitalHammer.Style.GIANT;
 			case PULSAR -> OrbitalHammer.Style.ROW;
 			default -> OrbitalHammer.Style.COLUMN;
 		};

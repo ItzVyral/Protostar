@@ -57,7 +57,7 @@ public class StellarGameTest {
 		}
 		near(helper, "light of a pulsar", 7_200, StarBalance.light(StarStage.PULSAR, 60, 600_000, 0, 4), 0.001);
 		near(helper, "cost of a pulsar", 224, StarBalance.fieldWanted(StarStage.PULSAR, 60, 0, false) + StarBalance.hydrogenUse(StarStage.PULSAR, 4) * 4, 0.001);
-		helper.assertTrue(StarFury.of(StarStage.BLUE_GIANT, StarBalance.radius(StarStage.BLUE_GIANT, 100)).danger() >= 38, "the end of the biggest giant must be the biggest of all");
+		helper.assertTrue(StarFury.of(StarStage.BLUE_GIANT, StarBalance.radius(StarStage.BLUE_GIANT, 100)).danger() >= 38, "the end of the biggest giant must be huge");
 		helper.succeed();
 	}
 

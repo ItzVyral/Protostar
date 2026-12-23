@@ -115,7 +115,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final int LENS_MEMORY = 40;
 	/** The most that one lens gathers, per tick. */
 	private static final double LENS = 160;
-	private static final double GIANT_LENS = 640;
+	private static final double GREAT_LENS = 640;
 	/** What a whole eruption costs, and what each drop picked up gives back. */
 	private static final double ERUPTION_STABILITY = 0.3;
 	private static final double HARVEST_STABILITY = 0.02;
@@ -553,7 +553,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		pendingDrops = 0;
 		lenses.clear();
 		sound(level, ModSounds.STAR_TURNING, 8, 1);
-		reportNow(level, MachineStatus.TURNING, StarBalance.TURNING_TICKS / 20);
+		reportNow(level, MachineStatus.TURNING, StarBalance.turningTicks(seed.stage()) / 20);
 		publish(level, true);
 		setChanged();
 		return true;
@@ -601,8 +601,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			StarTicket.renew(level, worldPosition);
 		}
 		markUnsaved();
-		report(MachineStatus.TURNING, seconds(StarBalance.TURNING_TICKS - star.age()));
-		if (star.age() < StarBalance.TURNING_TICKS) {
+		int turning = StarBalance.turningTicks(star.next());
+		report(MachineStatus.TURNING, seconds(turning - star.age()));
+		if (star.age() < turning) {
 			return;
 		}
 		StarStage stage = star.next();
@@ -1006,7 +1007,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return 0;
 		}
 		remember(level, lens);
-		return Math.min(star.stage() == StarStage.BLUE_GIANT ? GIANT_LENS : LENS, light() / lenses.size()) * reach(distance);
+		return Math.min(star.stage() == StarStage.BLUE_GIANT || star.stage() == StarStage.BLACK_HOLE ? GREAT_LENS : LENS, light() / lenses.size()) * reach(distance);
 	}
 
 	/** What the distance leaves of the light. */
@@ -1185,6 +1186,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** A pulsar only loses weight: nothing holds it but what it is fed. */
 	private int settledMass() {
+		if (star != null && star.stage() == StarStage.BLACK_HOLE) {
+			return valve > 0 ? (int) StarBalance.MOST_MASS : (int) star.mass();
+		}
 		return star != null && star.stage() == StarStage.PULSAR ? 0 : (int) StarBalance.settledMass(valve);
 	}
 
@@ -1193,7 +1197,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		boolean lit = star != null;
 		return new int[] {lit ? star.phase().ordinal() + 1 : 0, lit ? star.age() / 10 * 10 : 0, lit ? (int) Math.round(star.mass() * 10) : 0, lit ? (int) Math.round(star.kelvin() / 10) * 10 : 0,
 				lit ? (int) Math.round(star.stability() * 1_000) : 0, valve, squeeze, helium ? 1 : 0, settledMass(),
-				lit ? (int) Math.round(StarBalance.settledKelvin(star.stage(), star.mass(), squeeze, helium && tanks.get(HELIUM).amount > 0) / 10) * 10 : 0,
+				lit ? (int) Math.round(StarBalance.settledKelvin(star.stage(), star.mass(), squeeze, helium && tanks.get(HELIUM).amount > 0,
+						tanks.get(HYDROGEN).amount > 0 ? StarBalance.hydrogenUse(star.stage(), valve) : 0) / 10) * 10 : 0,
 				lit ? (int) Math.ceil(wantedField) : 0, (int) light(), ampoules, lit ? star.stage().ordinal() : 0,
 				(int) Math.min(1_000, energy.amount() * 1_000 / IGNITION_ENERGY), (int) Math.min(1_000, tanks.get(HYDROGEN).amount * 1_000 / (IGNITION_HYDROGEN * FluidConstants.BUCKET)),
 				(int) Math.min(1_000, tanks.get(HELIUM).amount * 1_000 / (IGNITION_HELIUM * FluidConstants.BUCKET)),
