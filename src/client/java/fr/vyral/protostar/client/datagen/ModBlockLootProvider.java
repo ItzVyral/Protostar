@@ -28,6 +28,7 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 	@Override
 	public void generate() {
 		dropSelf(ModBlocks.MACHINE_CASING);
+		dropSelf(ModBlocks.ASH);
 		dropSelf(ModBlocks.ENERGY_CABLE);
 		dropSelf(ModBlocks.FLUID_PIPE);
 		dropSelf(ModBlocks.MAGNETIC_RAIL);

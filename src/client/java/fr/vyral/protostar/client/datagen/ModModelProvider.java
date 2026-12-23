@@ -58,6 +58,7 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.modelOutput.accept(casing, MachineModels.casing());
 		generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.MACHINE_CASING, BlockModelGenerators.plainVariant(casing)));
 
+		generators.createTrivialCube(ModBlocks.ASH);
 		machine(generators, ModBlocks.FIREBOX_GENERATOR, MachineModels::fireboxGenerator);
 		machine(generators, ModBlocks.ROLLER_MILL, MachineModels::rollerMill);
 		machine(generators, ModBlocks.COIL_FURNACE, MachineModels::coilFurnace);

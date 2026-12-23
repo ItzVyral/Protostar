@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.zip.CRC32;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -108,16 +109,19 @@ public final class Ledger implements AutoCloseable {
 		final ChunkPos chunk;
 		/** Of a creature or an item. Null for blocks. */
 		final @Nullable UUID uuid;
+		/** An item that was lying around. */
+		final boolean loose;
 		/** The same as for a {@link Batch}. */
 		boolean settled;
 		Step step = Step.WAITING;
 
-		private Thing(long id, long offset, int version, ChunkPos chunk, @Nullable UUID uuid) {
+		private Thing(long id, long offset, int version, ChunkPos chunk, @Nullable UUID uuid, boolean loose) {
 			this.id = id;
 			this.offset = offset;
 			this.version = version;
 			this.chunk = chunk;
 			this.uuid = uuid;
+			this.loose = loose;
 		}
 	}
 
@@ -229,16 +233,17 @@ public final class Ledger implements AutoCloseable {
 		if (!append(BLOCKS, out)) {
 			return -1;
 		}
-		return eaten(new Thing(nextId, offset, version, ChunkPos.containing(cells.getFirst().pos), null));
+		return eaten(new Thing(nextId, offset, version, ChunkPos.containing(cells.getFirst().pos), null, false));
 	}
 
-	/** A creature, an item, a boat, with all that it carries and all who ride it. @return its number, or -1 */
-	public long eatEntity(UUID uuid, BlockPos at, CompoundTag whole) {
+	/** A creature, an item, a boat, with all that it carries and all who ride it. @param loose whether it is only an item @return its number, or -1 */
+	public long eatEntity(UUID uuid, BlockPos at, CompoundTag whole, boolean loose) {
 		ByteBuf out = Unpooled.buffer();
 		VarLong.write(out, nextId);
 		out.writeLong(uuid.getMostSignificantBits());
 		out.writeLong(uuid.getLeastSignificantBits());
 		out.writeLong(ChunkPos.containing(at).pack());
+		out.writeBoolean(loose);
 		if (!writeTag(out, whole)) {
 			return -1;
 		}
@@ -246,7 +251,7 @@ public final class Ledger implements AutoCloseable {
 		if (!append(ENTITY, out)) {
 			return -1;
 		}
-		return eaten(new Thing(nextId, offset, version, ChunkPos.containing(at), uuid));
+		return eaten(new Thing(nextId, offset, version, ChunkPos.containing(at), uuid, loose));
 	}
 
 	private long eaten(Batch batch) {
@@ -380,7 +385,11 @@ public final class Ledger implements AutoCloseable {
 
 	/** Creatures and items if asked so, blocks with a content otherwise: the oldest first. */
 	List<Thing> waitingThings(boolean entities) {
-		return things.values().stream().filter(thing -> thing.step == Step.WAITING && thing.uuid != null == entities).toList();
+		return waiting(thing -> thing.uuid != null == entities);
+	}
+
+	List<Thing> waiting(Predicate<Thing> which) {
+		return things.isEmpty() ? List.of() : things.values().stream().filter(thing -> thing.step == Step.WAITING && which.test(thing)).toList();
 	}
 
 	List<Flight> flights() {
@@ -480,7 +489,7 @@ public final class Ledger implements AutoCloseable {
 	CompoundTag entity(Thing thing) throws IOException {
 		ByteBuf in = payload(thing.offset);
 		VarLong.read(in);
-		in.skipBytes(24);
+		in.skipBytes(25);
 		return fix(References.ENTITY, readTag(in), thing.version);
 	}
 
@@ -651,12 +660,12 @@ public final class Ledger implements AutoCloseable {
 			case BLOCKS -> {
 				long id = VarLong.read(in);
 				VarInt.read(in);
-				eaten(new Thing(id, offset, version, ChunkPos.containing(BlockPos.of(in.readLong())), null));
+				eaten(new Thing(id, offset, version, ChunkPos.containing(BlockPos.of(in.readLong())), null, false));
 			}
 			case ENTITY -> {
 				long id = VarLong.read(in);
 				UUID uuid = new UUID(in.readLong(), in.readLong());
-				eaten(new Thing(id, offset, version, ChunkPos.unpack(in.readLong()), uuid));
+				eaten(new Thing(id, offset, version, ChunkPos.unpack(in.readLong()), uuid, in.readBoolean()));
 			}
 			case FLUNG -> flung(VarLong.read(in), VarLong.read(in), BlockPos.of(in.readLong()));
 			case LANDED, CANCELLED -> forget(VarLong.read(in), VarLong.read(in));

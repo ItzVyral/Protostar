@@ -34,11 +34,12 @@ public final class ModBlockItemIds {
 
 	public static final BlockItemId GATE_CORE = create("gate_core");
 	public static final BlockItemId GATE_CLAW = create("gate_claw");
+	public static final BlockItemId ASH = create("ash");
 
 	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE, FLUID_TANK, FLUID_PIPE,
 			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, MAGNETIC_RAIL, RESONANCE_SORTER,
 			PLASMA_CORE, CHAMBER_PORT, CONFINEMENT_COIL, CHAMBER_GLASS, RADIATOR, WATER_JACKET, THERMOPILE,
-			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS, STAR_FORGE, GATE_CORE, GATE_CLAW);
+			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS, STAR_FORGE, GATE_CORE, GATE_CLAW, ASH);
 
 	private ModBlockItemIds() {
 	}

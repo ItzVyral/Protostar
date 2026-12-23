@@ -27,8 +27,13 @@ final class SimpleHole {
 	static void shadow(PoseStack.Pose pose, VertexConsumer buffer, HoleLook look, Vec3 middle) {
 		float[] corners = StarMesh.ball(12);
 		for (int corner = 0; corner < corners.length; corner += 3) {
-			point(pose, buffer, middle.add(corners[corner] * look.radius(), corners[corner + 1] * look.radius(), corners[corner + 2] * look.radius()), 0xFF000000);
+			point(pose, buffer, middle.add(corners[corner] * look.radius(), corners[corner + 1] * look.radius(), corners[corner + 2] * look.radius()), look.white() ? 0xFFFBF7F0 : 0xFF000000);
 		}
+	}
+
+	/** What a black hole burns, a white one pours out like milk. */
+	private static int tint(HoleLook look, int color) {
+		return look.white() ? ARGB.color(ARGB.alpha(color), ARGB.linearLerp(0.72F, color, 0xFFEAF0FF)) : color;
 	}
 
 	static void disc(PoseStack.Pose pose, VertexConsumer buffer, HoleLook look, Vec3 middle) {
@@ -56,7 +61,7 @@ final class SimpleHole {
 				float towards = (float) -axis.cross(place).dot(middle.normalize());
 				float level = (0.16F + 0.7F * (1 - out) + 0.24F * grain + 0.2F * towards) * (0.52F + 0.48F * Math.min(1, look.heat() / 0.7F));
 				float solid = there * lit * Math.clamp((1 - out) * 2.4F + 0.9F * grain, 0F, 1F);
-				int color = ARGB.color(solid, StarTint.of(StarTint.HOLE, Math.round(level * 14) / 14F));
+				int color = tint(look, ARGB.color(solid, StarTint.of(StarTint.HOLE, Math.round(level * 14) / 14F)));
 				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), from, near)), color);
 				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), to, near)), color);
 				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), to, far)), color);
@@ -99,7 +104,7 @@ final class SimpleHole {
 					double wide = 1 + (rings[edge] - 1) * (high > 0 ? 1 + 0.5 * high * side : 1 - 0.55 * -high);
 					corners[corner] = middle.add(right.scale(Math.cos(angle) * wide * look.radius())).add(up.scale(high * wide * look.radius()));
 					float strong = light[edge] * there * (0.3F + 0.6F * side * (float) Math.abs(high));
-					colors[corner] = ARGB.color(Math.clamp(strong, 0F, 1F), StarTint.of(StarTint.HOLE, 0.42F + 0.38F * light[edge]));
+					colors[corner] = tint(look, ARGB.color(Math.clamp(strong, 0F, 1F), StarTint.of(StarTint.HOLE, 0.42F + 0.38F * light[edge])));
 				}
 				for (int corner = 0; corner < 4; corner++) {
 					point(pose, buffer, corners[corner], colors[corner]);

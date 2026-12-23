@@ -229,7 +229,7 @@ public final class Ledgers {
 		for (Ledger.Flight flight : ledger.flights()) {
 			Ledger.Thing thing = ledger.thing(flight.from);
 			LevelChunk chunk = to.getChunkSource().getChunkNow(flight.where.getX() >> 4, flight.where.getZ() >> 4);
-			if (flight.savedSince < 0 && (thing == null || thing.uuid == null) && (chunk == null || !chunk.isUnsaved())) {
+			if (flight.savedSince < 0 && !isAlive(thing) && (chunk == null || !chunk.isUnsaved())) {
 				flight.savedSince = now;
 			}
 			if (flight.savedSince >= 0 && now - flight.savedSince >= SAVED_FOR_SURE) {
@@ -241,9 +241,14 @@ public final class Ledgers {
 		}
 	}
 
+	/** Loose items come back in a barrel, which is a block. */
+	private static boolean isAlive(Ledger.@Nullable Thing thing) {
+		return thing != null && thing.uuid != null && !thing.loose;
+	}
+
 	private static void creaturesSaved(Ledger ledger, long now) {
 		for (Ledger.Flight flight : ledger.flights()) {
-			if (flight.savedSince < 0 && ledger.thing(flight.from) instanceof Ledger.Thing thing && thing.uuid != null) {
+			if (flight.savedSince < 0 && isAlive(ledger.thing(flight.from))) {
 				flight.savedSince = now;
 			}
 		}

@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.ProtostarClient;
 import fr.vyral.protostar.client.screen.Constellation.Star;
+import fr.vyral.protostar.client.star.ApheliaSky;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.StarPicture;
@@ -299,6 +300,7 @@ public final class ObservatoryScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		drawAphelia(graphics);
 		super.extractRenderState(graphics);
 		long done = constellation.stars().stream().filter(this::lit).count();
 		int total = constellation.stars().size();
@@ -315,6 +317,14 @@ public final class ObservatoryScreen extends Screen {
 			graphics.setTooltipForNextFrame(hovered.title(), graphics.mouseX(), graphics.mouseY());
 		} else if (overSleepingStar(graphics.mouseX(), graphics.mouseY())) {
 			graphics.setTooltipForNextFrame(font, awake() ? explainLivingStar() : explainSleepingStar(), Optional.empty(), graphics.mouseX(), graphics.mouseY());
+		}
+	}
+
+	/** Under the map, once the first hole of this world is born. */
+	private void drawAphelia(GuiGraphicsExtractor graphics) {
+		Component way = minecraft.level == null || minecraft.player == null ? null : ApheliaSky.way(minecraft.level, minecraft.player.position());
+		if (way != null) {
+			graphics.text(font, way, width / 2 - font.width(way) / 2, Math.min(height - 11, top + HEIGHT + 5), 0xFFE9E4FF, true);
 		}
 	}
 

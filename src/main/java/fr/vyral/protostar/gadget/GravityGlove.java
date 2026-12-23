@@ -321,7 +321,7 @@ public final class GravityGlove {
 	}
 
 	private static boolean catchable(Entity entity) {
-		return entity.isAlive() && !entity.isSpectator() && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof PrimedTnt || entity instanceof LiftedBlockEntity || entity instanceof StarDropEntity);
+		return entity.isAlive() && !entity.isSpectator() && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof PrimedTnt || entity instanceof LiftedBlockEntity block && !block.isPicture() || entity instanceof StarDropEntity);
 	}
 
 	/** Why a player may not grab this creature or this item, or null. */

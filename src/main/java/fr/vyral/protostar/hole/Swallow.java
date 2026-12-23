@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -159,7 +160,7 @@ final class Swallow {
 		}
 		root.getSelfAndPassengers().filter(Player.class::isInstance).toList().forEach(Entity::stopRiding);
 		CompoundTag whole = save(level, root);
-		if (whole == null || ledger.eatEntity(root.getUUID(), root.blockPosition(), whole) < 0) {
+		if (whole == null || ledger.eatEntity(root.getUUID(), root.blockPosition(), whole, root instanceof ItemEntity) < 0) {
 			return false;
 		}
 		// The gentlest way out: whatever is discarded drops what it holds, and here it still holds it.

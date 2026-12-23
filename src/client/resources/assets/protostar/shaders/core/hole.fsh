@@ -14,6 +14,20 @@ layout(location = 0) out vec4 fragColor;
 // The scene behind is taken to hang this far from the hole: the ring of bent light then stays close to the disc, from anywhere.
 const float BEHIND = 14.0;
 
+// A white hole: the same bent light the other way round. Its middle is made of what comes out, and it shines on what is close.
+vec3 white(Hole hole, Ray ray, vec3 behind) {
+    if (ray.caught) {
+        // Square grains that climb from the inside, always outwards.
+        vec3 skin = floor(normalize(ray.place) * 22.0 + 0.5) / 22.0;
+        float flow = valueNoise(skin * 4.0 + vec3(hole.seed, -hole.time * 0.7, hole.seed)) * 0.6 + valueNoise(skin * 11.0 - skin * hole.time * 0.9 + hole.seed) * 0.4;
+        return mix(vec3(0.70, 0.84, 1.0), vec3(1.0, 0.985, 0.95), floor(smoothstep(0.25, 0.6, flow) * 6.0 + 0.5) / 6.0);
+    }
+    float level = dot(ray.light, vec3(0.42, 0.36, 0.22));
+    vec3 light = mix(vec3(0.52, 0.66, 1.0), vec3(1.0, 0.97, 0.92), clamp(level * 1.2, 0.0, 1.0)) * level * 1.5;
+    float near = max(0.0, 1.0 - ray.closest / 9.0);
+    return light + ray.left * behind + vec3(0.80, 0.88, 1.0) * near * near * near * (0.55 + 0.45 * hole.heat);
+}
+
 void main() {
     vec3 eye = unproject(back, texCoord, 1.0).xyz;
     vec3 way = normalize(unproject(back, texCoord, 0.2).xyz - eye);
@@ -56,6 +70,6 @@ void main() {
         }
         behind = texture(SceneSampler, place).rgb;
     }
-    vec3 color = ray.light + ray.left * behind;
+    vec3 color = More.w > 0.5 ? white(hole, ray, behind) : ray.light + ray.left * behind;
     fragColor = vec4(mix(scene.rgb, color, More.z), 1.0);
 }

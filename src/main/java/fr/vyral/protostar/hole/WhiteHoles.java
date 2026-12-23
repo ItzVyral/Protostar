@@ -1,0 +1,450 @@
+package fr.vyral.protostar.hole;
+
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.star.DugPayload;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The white holes give back everything that their black ones ate: who was alive first, floating down, then what holds something,
+ * which flies and is a block again where it falls, then loose things, packed in barrels, and at last the ground itself, which
+ * becomes mountains. A little every tick, and only when the meal is over, unless somebody is there to see it.
+ */
+public final class WhiteHoles {
+	private static final TicketType TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Protostar.id("aphelia"), new TicketType(60, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
+	private static final int RENEWAL = 20;
+	private static final long BUDGET_NANOS = 3_000_000;
+	/** Around a mouth, in chunks: where things fall. */
+	private static final int LANDING = 4;
+	private static final int MOST_FLYING = 40;
+	private static final int ROW = 512;
+	/** Chunks of mountains that are awake at the same time. */
+	private static final int AWAKE = 4;
+	private static final double SEEN = 200;
+	private static final double SPREAD = 3.3;
+	/** All of them stand in the chunks around the mouth. */
+	private static final int SPOTS = 450;
+	private static final double GRAVITY = 0.05;
+	private static final double DRAG = 0.98;
+	private static final int STUCK = 600;
+	/** Three days without anything to give back. */
+	private static final long CLOSES = 72_000;
+	private static final double ALONE = 128;
+	private static final int MOST_AT_ONCE = 60_000;
+
+	/** Something in the air. It is still in the ledger: only its picture flies. */
+	private record Falling(List<Long> things, BlockPos to, long at) {
+	}
+
+	private record Work(ChunkPos chunk, List<BlockPos> places) {
+	}
+
+	/** What a white hole is doing. Nothing of it is saved: it can always be found again. */
+	private static final class Spout {
+		/** In the air, or impossible to read today. */
+		private final Set<Long> flying = new HashSet<>();
+		private final Deque<Falling> falling = new ArrayDeque<>();
+		private int spot;
+		private @Nullable Work work;
+		private int used;
+		private int shown;
+		private final List<List<ChunkPos>> rounds = new ArrayList<>();
+		private int idle;
+		private int clock;
+	}
+
+	private static final Map<UUID, Spout> SPOUTS = new HashMap<>();
+	/** Whether a black hole is still eating: said by whoever feeds the ledgers. */
+	private static Predicate<UUID> eating = hole -> false;
+
+	private WhiteHoles() {
+	}
+
+	public static void initialize() {
+		PayloadTypeRegistry.clientboundPlay().register(ApheliaPayload.TYPE, ApheliaPayload.CODEC);
+		ApheliaLand.initialize();
+		ServerTickEvents.END_SERVER_TICK.register(WhiteHoles::tick);
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> tell(server, List.of(listener.player)));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SPOUTS.clear());
+	}
+
+	/** Everything between two corners goes in, and comes out in Aphélie. @return how many things, or -1 when it is too big or when nothing can be written */
+	public static long swallow(ServerLevel level, BlockPos from, BlockPos to) {
+		AABB box = AABB.encapsulatingFullBlocks(from, to);
+		if (box.getXsize() * box.getYsize() * box.getZsize() > MOST_AT_ONCE) {
+			return -1;
+		}
+		MinecraftServer server = level.getServer();
+		UUID hole = UUID.randomUUID();
+		Ledger ledger = Ledgers.start(server, hole, new Ledgers.Place(level.dimension(), Level.OVERWORLD));
+		if (ledger == null) {
+			return -1;
+		}
+		for (Entity entity : level.getEntities((Entity) null, box, entity -> !(entity instanceof Player) && !entity.isPassenger())) {
+			Swallow.entity(level, ledger, hole, entity);
+		}
+		Map<ChunkPos, List<BlockPos>> plain = new HashMap<>();
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir() || state.getDestroySpeed(level, pos) < 0) {
+				continue;
+			}
+			if (Swallow.isSteam(state)) {
+				Swallow.remove(level, pos.immutable(), Block.UPDATE_CLIENTS);
+			} else if (Swallow.isPlain(state)) {
+				plain.computeIfAbsent(ChunkPos.containing(pos), chunk -> new ArrayList<>()).add(pos.immutable());
+			} else {
+				Swallow.whole(level, ledger, hole, pos.immutable(), Block.UPDATE_CLIENTS);
+			}
+		}
+		plain.forEach((chunk, places) -> Swallow.plain(level, ledger, hole, level.getChunk(chunk.x(), chunk.z()), places, Block.UPDATE_CLIENTS));
+		Aphelia aphelia = Aphelia.of(server);
+		Aphelia.Mouth mouth = aphelia.open(server, hole, level.getRandom().nextInt());
+		aphelia.put(new Aphelia.Mouth(mouth.hole(), mouth.slot(), mouth.seed(), mouth.opened(), server.overworld().getGameTime(), 0));
+		tell(server, server.getPlayerList().getPlayers());
+		return ledger.waiting();
+	}
+
+	static void eatingIs(Predicate<UUID> said) {
+		eating = said;
+	}
+
+	private static void tick(MinecraftServer server) {
+		Aphelia aphelia = Aphelia.of(server);
+		BlockPos middle = aphelia.middle();
+		if (middle == null || aphelia.mouths().isEmpty()) {
+			return;
+		}
+		ServerLevel level = server.overworld();
+		boolean seen = level.players().stream().anyMatch(player -> player.position().closerThan(Vec3.atCenterOf(middle), SEEN));
+		for (Aphelia.Mouth mouth : aphelia.mouths()) {
+			Ledger ledger = Ledgers.of(mouth.hole());
+			boolean empty = ledger == null || ledger.isEmpty();
+			if (empty) {
+				rest(server, aphelia, mouth);
+			} else if (Ledgers.isReady(mouth.hole()) && ledger.waiting() > 0 && (seen || !eating.test(mouth.hole()))) {
+				Spout spout = SPOUTS.get(mouth.hole());
+				if (spout == null) {
+					SPOUTS.put(mouth.hole(), spout = new Spout());
+					tell(server, server.getPlayerList().getPlayers());
+				}
+				flow(level, aphelia, middle, mouth, ledger, spout);
+			}
+		}
+	}
+
+	/** Nothing to give back. A mouth whose hole has gone closes in the end, never in front of somebody, and one of them always stays. */
+	private static void rest(MinecraftServer server, Aphelia aphelia, Aphelia.Mouth mouth) {
+		if (SPOUTS.remove(mouth.hole()) != null) {
+			tell(server, server.getPlayerList().getPlayers());
+		}
+		long now = server.overworld().getGameTime();
+		if (mouth.alone() < 0 || now % 200 != 0 || now - Math.max(mouth.alone(), mouth.opened()) < CLOSES || aphelia.mouths().size() < 2) {
+			return;
+		}
+		Vec3 exit = Aphelia.exit(aphelia.middle(), mouth.slot());
+		if (server.overworld().players().stream().noneMatch(player -> player.position().closerThan(exit, ALONE))) {
+			Ledgers.retire(mouth.hole());
+			aphelia.close(mouth);
+			tell(server, server.getPlayerList().getPlayers());
+		}
+	}
+
+	/** Tells players where Aphélie is, and what is open above it. */
+	public static void tell(MinecraftServer server, List<ServerPlayer> players) {
+		Aphelia aphelia = Aphelia.of(server);
+		ApheliaPayload payload = new ApheliaPayload(java.util.Optional.ofNullable(aphelia.middle()),
+				aphelia.mouths().stream().map(mouth -> new ApheliaPayload.Mouth(mouth.slot(), mouth.seed(), mouth.opened(), SPOUTS.containsKey(mouth.hole()))).toList());
+		for (ServerPlayer player : players) {
+			if (ServerPlayNetworking.canSend(player, ApheliaPayload.TYPE)) {
+				ServerPlayNetworking.send(player, payload);
+			}
+		}
+	}
+
+	// ---- One mouth, one tick
+
+	static void flow(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Ledger ledger, Spout spout) {
+		long end = System.nanoTime() + BUDGET_NANOS;
+		Vec3 exit = Aphelia.exit(middle, mouth.slot());
+		BlockPos under = BlockPos.containing(exit.x, middle.getY(), exit.z);
+		if (spout.clock++ % RENEWAL == 0) {
+			level.getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(under), LANDING + 1);
+		}
+		if (!isAwake(level, ChunkPos.containing(under))) {
+			// Asked for, never waited for.
+			return;
+		}
+		boolean moved = creature(level, ledger, exit, under, spout);
+		moved |= settle(level, ledger, mouth.hole(), spout);
+		if (spout.falling.size() < MOST_FLYING) {
+			moved |= fling(level, ledger, exit, under, spout);
+		}
+		if (ledger.waiting(thing -> !spout.flying.contains(thing.id)).isEmpty()) {
+			moved |= build(level, aphelia, middle, mouth, ledger, spout, end);
+		}
+		spout.idle = moved || !spout.falling.isEmpty() ? 0 : spout.idle + 1;
+		if (spout.idle > 0 && spout.idle % STUCK == 0) {
+			for (ServerPlayer player : level.players()) {
+				if (player.position().closerThan(exit, ALONE)) {
+					player.sendOverlayMessage(Component.translatable("message.protostar.white_hole_full", ledger.waiting()));
+				}
+			}
+			spout.spot = 0;
+		}
+	}
+
+	private static boolean isAwake(ServerLevel level, ChunkPos middle) {
+		for (int x = -LANDING; x <= LANDING; x++) {
+			for (int z = -LANDING; z <= LANDING; z++) {
+				if (level.getChunkSource().getChunkNow(middle.x() + x, middle.z() + z) == null) {
+					return false;
+				}
+			}
+		}
+		return level.areEntitiesLoaded(middle.pack());
+	}
+
+	/** One each tick. Whoever breathes comes down slowly, the rest is set on the ground. */
+	private static boolean creature(ServerLevel level, Ledger ledger, Vec3 exit, BlockPos under, Spout spout) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.uuid != null && !thing.loose && !spout.flying.contains(thing.id))) {
+			double turn = level.getRandom().nextDouble() * Math.PI * 2;
+			Vec3 speed = new Vec3(Math.cos(turn), 0.1, Math.sin(turn)).scale(0.25 + 0.3 * level.getRandom().nextDouble());
+			Entity entity = GiveBack.entity(level, ledger, thing, exit, speed);
+			if (entity == null) {
+				spout.flying.add(thing.id);
+				return false;
+			}
+			boolean floats = false;
+			for (Entity each : entity.getSelfAndPassengers().toList()) {
+				if (each instanceof LivingEntity living) {
+					living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false));
+					floats |= each == entity;
+				}
+			}
+			if (!floats) {
+				BlockPos spot = spot(level, under, spout);
+				entity.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, entity.getYRot(), entity.getXRot());
+				entity.setDeltaMovement(Vec3.ZERO);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/** Things that hold something, then barrels full of loose items: a picture of them leaves, and they stay in the ledger until it falls. */
+	private static boolean fling(ServerLevel level, Ledger ledger, Vec3 exit, BlockPos under, Spout spout) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.uuid == null && !spout.flying.contains(thing.id))) {
+			spout.flying.add(thing.id);
+			try {
+				BlockState state = ledger.cells(thing).getFirst().state();
+				if (state != null) {
+					throwPicture(level, state, exit, spot(level, under, spout), List.of(thing.id), spout);
+					return true;
+				}
+			} catch (IOException | RuntimeException wrong) {
+				Protostar.LOGGER.error("The number {} of {} cannot be read: it stays there", thing.id, ledger.file(), wrong);
+			}
+		}
+		List<Long> crate = new ArrayList<>();
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.loose && !spout.flying.contains(thing.id))) {
+			if (crate.size() == GiveBack.CRATE) {
+				break;
+			}
+			spout.flying.add(thing.id);
+			if (!GiveBack.item(level, ledger, thing).isEmpty()) {
+				crate.add(thing.id);
+			}
+		}
+		if (crate.isEmpty()) {
+			return false;
+		}
+		throwPicture(level, Blocks.BARREL.defaultBlockState(), exit, spot(level, under, spout), crate, spout);
+		return true;
+	}
+
+	/** So that it falls exactly there: up first, then down, with the weight and the wind of a flying block. */
+	private static void throwPicture(ServerLevel level, BlockState state, Vec3 exit, BlockPos to, List<Long> things, Spout spout) {
+		double rise = 0.3 + 0.35 * level.getRandom().nextDouble();
+		double high = exit.y;
+		double speed = rise;
+		int ticks = 0;
+		while (high > to.getY() && ticks < 400) {
+			speed -= GRAVITY;
+			high += speed;
+			speed *= DRAG;
+			ticks++;
+		}
+		double run = (1 - Math.pow(DRAG, ticks)) / (1 - DRAG);
+		LiftedBlockEntity.picture(level, state, exit, new Vec3((to.getX() + 0.5 - exit.x) / run, rise, (to.getZ() + 0.5 - exit.z) / run), ticks);
+		spout.falling.add(new Falling(things, to, level.getGameTime() + ticks));
+	}
+
+	private static boolean settle(ServerLevel level, Ledger ledger, UUID hole, Spout spout) {
+		boolean moved = false;
+		long now = level.getGameTime();
+		for (Falling fallen : List.copyOf(spout.falling)) {
+			if (fallen.at > now) {
+				continue;
+			}
+			spout.falling.remove(fallen);
+			spout.flying.removeAll(fallen.things);
+			List<Ledger.Thing> things = fallen.things.stream().map(ledger::thing).filter(thing -> thing != null && thing.step == Ledger.Step.WAITING).toList();
+			if (things.isEmpty()) {
+				continue;
+			}
+			// The land may have changed while it flew: a little further is as good.
+			for (BlockPos spot : BlockPos.withinManhattan(top(level, fallen.to), 3)) {
+				boolean done = things.getFirst().uuid == null ? GiveBack.whole(level, ledger, hole, things.getFirst(), spot.immutable()) : GiveBack.crate(level, ledger, hole, things, spot.immutable()) > 0;
+				if (done) {
+					BlockState landed = level.getBlockState(spot);
+					level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, spot, Block.getId(landed));
+					moved = true;
+					break;
+				}
+			}
+		}
+		return moved;
+	}
+
+	/** The next place around the foot of the mouth, like the seeds of a sunflower. Once they are all taken, things pile up. */
+	private static BlockPos spot(ServerLevel level, BlockPos under, Spout spout) {
+		int index = spout.spot++ % SPOTS;
+		double out = 4 + SPREAD * Math.sqrt(index * 0.7);
+		double turn = index * 2.39996;
+		return top(level, under.offset((int) Math.round(Math.cos(turn) * out), 0, (int) Math.round(Math.sin(turn) * out)));
+	}
+
+	private static BlockPos top(ServerLevel level, BlockPos pos) {
+		return pos.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()));
+	}
+
+	// ---- The mountains
+
+	private static boolean build(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Ledger ledger, Spout spout, long end) {
+		if (ledger.plainWaiting() == 0) {
+			show(level, spout);
+			return false;
+		}
+		boolean moved = false;
+		do {
+			Aphelia.Mouth now = aphelia.mouth(mouth.hole());
+			if (spout.work == null && !open(level, aphelia, middle, now, spout)) {
+				return moved;
+			}
+			if (spout.work == null) {
+				continue;
+			}
+			long[] row = ledger.plainRow(0, Math.min(ROW, spout.work.places.size() - spout.used));
+			if (row == null) {
+				break;
+			}
+			List<BlockPos> places = spout.work.places.subList(spout.used, spout.used + (int) (row[1] - row[0] + 1));
+			if (places.stream().allMatch(place -> GiveBack.isFree(level, place))) {
+				if (!GiveBack.plain(level, ledger, mouth.hole(), row[0], places, 0)) {
+					return moved;
+				}
+				moved = true;
+				spout.used += places.size();
+			} else {
+				// Somebody has built there since: everything else goes on.
+				spout.work = new Work(spout.work.chunk, spout.work.places.subList(spout.used, spout.work.places.size()).stream().filter(place -> GiveBack.isFree(level, place)).toList());
+				spout.used = 0;
+				spout.shown = 0;
+			}
+			if (spout.used >= spout.work.places.size()) {
+				show(level, spout);
+				spout.work = null;
+				aphelia.put(new Aphelia.Mouth(now.hole(), now.slot(), now.seed(), now.opened(), now.alone(), now.cursor() + 1));
+			}
+		} while (System.nanoTime() < end);
+		if (spout.clock % RENEWAL == 0) {
+			show(level, spout);
+		}
+		return moved;
+	}
+
+	/** Wakes up the next chunks, and measures the first of them. @return false when it still sleeps */
+	private static boolean open(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Spout spout) {
+		int round = 0;
+		int cursor = mouth.cursor();
+		// A round further out has more chunks than the first ones.
+		for (; ; round++) {
+			if (round == spout.rounds.size()) {
+				spout.rounds.add(Ramparts.chunks(middle, mouth.slot(), round));
+			}
+			if (cursor < spout.rounds.get(round).size()) {
+				break;
+			}
+			cursor -= spout.rounds.get(round).size();
+		}
+		List<ChunkPos> chunks = spout.rounds.get(round);
+		for (int ahead = 0; ahead < AWAKE && cursor + ahead < chunks.size(); ahead++) {
+			level.getChunkSource().addTicketWithRadius(TICKET, chunks.get(cursor + ahead), 1);
+		}
+		ChunkPos chunk = chunks.get(cursor);
+		if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
+			return false;
+		}
+		List<BlockPos> places = Ramparts.places(level, middle, mouth.slot(), round, chunk);
+		if (places.isEmpty()) {
+			aphelia.put(new Aphelia.Mouth(mouth.hole(), mouth.slot(), mouth.seed(), mouth.opened(), mouth.alone(), mouth.cursor() + 1));
+			return true;
+		}
+		spout.work = new Work(chunk, places);
+		spout.used = 0;
+		spout.shown = 0;
+		return true;
+	}
+
+	/** The players near a mountain see it grow, a slice at a time. */
+	private static void show(ServerLevel level, Spout spout) {
+		if (spout.work != null && spout.used > spout.shown) {
+			int low = Integer.MAX_VALUE;
+			int high = Integer.MIN_VALUE;
+			for (BlockPos pos : spout.work.places.subList(spout.shown, spout.used)) {
+				low = Math.min(low, pos.getY());
+				high = Math.max(high, pos.getY());
+			}
+			spout.shown = spout.used;
+			DugPayload.show(level, spout.work.chunk, low, high);
+		}
+	}
+}

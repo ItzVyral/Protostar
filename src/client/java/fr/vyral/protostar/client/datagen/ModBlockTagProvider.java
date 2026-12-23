@@ -16,8 +16,11 @@ final class ModBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 	@Override
 	protected void addTags(HolderLookup.Provider registries) {
 		var pickaxe = builder(BlockTags.MINEABLE_WITH_PICKAXE);
+		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(ModBlockItemIds.ASH);
 		for (BlockItemId id : ModBlockItemIds.ALL) {
-			pickaxe.add(id);
+			if (id != ModBlockItemIds.ASH) {
+				pickaxe.add(id);
+			}
 		}
 	}
 }

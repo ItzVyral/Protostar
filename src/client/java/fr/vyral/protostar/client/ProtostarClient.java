@@ -32,6 +32,7 @@ import fr.vyral.protostar.client.screen.SorterScreen;
 import fr.vyral.protostar.client.screen.StatusOverlay;
 import fr.vyral.protostar.client.screen.TabletScreen;
 import fr.vyral.protostar.client.sound.MachineSounds;
+import fr.vyral.protostar.client.star.ApheliaSky;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.Finale;
 import fr.vyral.protostar.client.star.StarCues;
@@ -114,6 +115,7 @@ public final class ProtostarClient implements ClientModInitializer {
 		ClientGates.initialize();
 		ClientStars.initialize();
 		StarRenderer.initialize();
+		ApheliaSky.initialize();
 		StarSky.initialize();
 		StarCues.initialize();
 		StarDebris.initialize();

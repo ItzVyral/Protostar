@@ -41,6 +41,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ModBlocks {
 	public static final Block MACHINE_CASING = register(ModBlockItemIds.MACHINE_CASING, PartBlock::new, metal().requiresCorrectToolForDrops(), BlockItem::new);
 
+	/** The ground of a place that never had a day. */
+	public static final Block ASH = register(ModBlockItemIds.ASH, Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.6F).sound(BlockSoundSets.SAND), BlockItem::new);
+
 	public static final MachineBlock FIREBOX_GENERATOR = machine(ModBlockItemIds.FIREBOX_GENERATOR, MachineKind.FIREBOX_GENERATOR,
 			() -> ModBlockEntities.FIREBOX_GENERATOR, 13, Shapes.or(Block.box(0, 0, 0, 16, 12, 16), Block.box(1, 12, 8, 15, 16, 15)));
 	public static final MachineBlock ROLLER_MILL = machine(ModBlockItemIds.ROLLER_MILL, MachineKind.ROLLER_MILL,

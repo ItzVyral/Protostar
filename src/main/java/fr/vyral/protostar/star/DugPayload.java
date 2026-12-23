@@ -4,8 +4,11 @@ import fr.vyral.protostar.Protostar;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.BitSet;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -13,12 +16,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundLightUpdatePacketData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * What the digging of a big crater changed in one chunk, all at once: the pieces that were touched and their light, nothing
+ * What the digging of a big crater, or the building of a mountain, changed in one chunk, all at once: the pieces that were touched and their light, nothing
  * else. The packet of the game would send the whole chunk, and make the computer of the player draw it again with its eight
  * neighbours, from the bottom of the world to the sky.
  *
@@ -32,6 +36,18 @@ public record DugPayload(int x, int z, int low, int high, byte[] sections, Map<H
 			ByteBufCodecs.VAR_INT, DugPayload::high, ByteBufCodecs.byteArray(1 << 20), DugPayload::sections,
 			ByteBufCodecs.map(size -> new EnumMap<>(Heightmap.Types.class), Heightmap.Types.STREAM_CODEC, ByteBufCodecs.LONG_ARRAY), DugPayload::heights,
 			ClientboundLightUpdatePacketData.STREAM_CODEC, DugPayload::light, DugPayload::new);
+
+	/** Tells those who see this chunk what has changed there, as soon as its new light has been worked out. */
+	public static void show(ServerLevel level, ChunkPos pos, int low, int high) {
+		level.getChunkSource().getLightEngine().waitForPendingTasks(pos.x(), pos.z()).thenRunAsync(() -> {
+			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+			Collection<ServerPlayer> players = PlayerLookup.tracking(level, pos);
+			if (chunk != null && !players.isEmpty()) {
+				DugPayload packet = of(level, chunk, low, high);
+				players.forEach(player -> ServerPlayNetworking.send(player, packet));
+			}
+		}, level.getServer());
+	}
 
 	static DugPayload of(ServerLevel level, LevelChunk chunk, int low, int high) {
 		int first = chunk.getSectionIndex(low);

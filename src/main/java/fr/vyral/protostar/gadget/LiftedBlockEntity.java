@@ -70,6 +70,8 @@ public final class LiftedBlockEntity extends Entity {
 	private @Nullable GlobalPos home;
 	/** Ticks since it was let go. */
 	private int flight;
+	/** Only a picture, for this many more ticks: the real block is written down somewhere else, and nothing can become of this one. Below 0 for a real one. */
+	private int picture = -1;
 
 	/** Only used by the client, to turn and lean smoothly. */
 	private float shownTurn;
@@ -95,6 +97,16 @@ public final class LiftedBlockEntity extends Entity {
 	/** Throws a block of the world in the air, with nobody behind it. Returns whether it left: otherwise it has not moved. */
 	public static boolean launch(ServerLevel level, BlockPos pos, Vec3 speed) {
 		return launch(level, pos, speed, 0);
+	}
+
+	/** Shows a block that flies, and nothing more: it is never saved, never lands, and holds nothing. */
+	public static void picture(ServerLevel level, BlockState state, Vec3 from, Vec3 speed, int ticks) {
+		LiftedBlockEntity entity = new LiftedBlockEntity(ModEntities.LIFTED_BLOCK, level);
+		entity.entityData.set(STATE, loose(state));
+		entity.picture = ticks;
+		entity.snapTo(from.x, from.y, from.z);
+		entity.setDeltaMovement(speed);
+		level.addFreshEntity(entity);
 	}
 
 	/** @param lift how much higher it starts, to clear the ground that still stands around it */
@@ -194,6 +206,10 @@ public final class LiftedBlockEntity extends Entity {
 			// The void has just sent it home.
 			return;
 		}
+		if (picture >= 0 && picture-- == 0) {
+			discard();
+			return;
+		}
 		applyGravity();
 		Vec3 before = getDeltaMovement();
 		move(MoverType.SELF, before);
@@ -220,6 +236,10 @@ public final class LiftedBlockEntity extends Entity {
 
 	private void settle(ServerLevel level, BlockPos wanted) {
 		if (isRemoved()) {
+			return;
+		}
+		if (picture >= 0) {
+			discard();
 			return;
 		}
 		Player player = holder(level);
@@ -349,6 +369,16 @@ public final class LiftedBlockEntity extends Entity {
 	/** Which way the block hangs back while it is carried around. */
 	public Vec3 lean(float partialTick) {
 		return lastLean.lerp(lean, partialTick);
+	}
+
+	@Override
+	public boolean shouldBeSaved() {
+		return picture < 0 && super.shouldBeSaved();
+	}
+
+	/** Whether it only shows a block that is somewhere else. */
+	public boolean isPicture() {
+		return picture >= 0;
 	}
 
 	// ---- Nothing can hurt it
