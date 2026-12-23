@@ -14,6 +14,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -49,6 +50,10 @@ public final class Rift {
 		// It looks at the Wound.
 		Vec3 way = new Vec3(foot.x, 0, foot.z).normalize();
 		for (ServerPlayer player : List.copyOf(aphelion.players())) {
+			if (player.level() != aphelion) {
+				// Gone with somebody they rode with.
+				continue;
+			}
 			Vec3 from = player.position().subtract(foot);
 			double through = Math.abs(from.x * way.x + from.z * way.z);
 			double aside = Math.abs(-from.x * way.z + from.z * way.x);
@@ -70,13 +75,15 @@ public final class Rift {
 			exit = bed.position();
 			turn = bed.yRot();
 		}
-		Survivors.protect(there, player, MERCY);
-		if (!GateCrossing.bring(player, there, exit, turn, 0)) {
-			return false;
+		List<Entity> travellers = GateCrossing.bring(player, there, exit, turn, 0);
+		Survivors.protectAll(there, travellers, MERCY);
+		for (Entity traveller : travellers) {
+			if (traveller instanceof ServerPlayer arrived) {
+				arrived.removeAttached(Crossing.CAME_BY);
+				ServerPlayNetworking.send(arrived, new StarPayloads.Iris(true));
+			}
 		}
-		player.removeAttached(Crossing.CAME_BY);
-		ServerPlayNetworking.send(player, new StarPayloads.Iris(true));
-		return true;
+		return !travellers.isEmpty();
 	}
 
 	/** On firm ground, close to where the hole was, or outside of its reach if it is still there. Null when there is no such place. */

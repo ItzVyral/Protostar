@@ -2,6 +2,7 @@ package fr.vyral.protostar.aphelia;
 
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.star.StarPayloads;
+import fr.vyral.protostar.star.Survivors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +92,8 @@ final class Abyss {
 				if (!player.getAbilities().invulnerable) {
 					player.hurtServer(level, level.damageSources().fellOutOfWorld(), HURTS);
 				}
+				// What carries them may fall for real, and share its fall with them.
+				Survivors.protect(level, player, FLOATS);
 			}
 		}
 	}

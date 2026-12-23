@@ -1,6 +1,7 @@
 package fr.vyral.protostar.star;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -8,6 +9,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +36,15 @@ public final class Survivors {
 			SPARED.values().removeIf(end -> end < level.getGameTime());
 		}
 		SPARED.put(entity.getUUID(), level.getGameTime() + ticks);
+	}
+
+	/** Those who have just come out of a hole or of a crack together. */
+	public static void protectAll(ServerLevel level, List<Entity> travellers, int ticks) {
+		for (Entity one : travellers) {
+			if (one instanceof LivingEntity living) {
+				protect(level, living, ticks);
+			}
+		}
 	}
 
 	/** Everybody around a place, for as long as the ground is not to be trusted. */

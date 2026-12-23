@@ -265,7 +265,7 @@ public final class Devourer {
 		for (ServerPlayer player : List.copyOf(meal.level.players())) {
 			Vec3 towards = middle.subtract(player.getBoundingBox().getCenter());
 			double away = towards.length();
-			if (player.isSpectator() || !player.isAlive() || away > meal.fury.reach() * PULLED) {
+			if (player.level() != meal.level || player.isSpectator() || !player.isAlive() || away > meal.fury.reach() * PULLED) {
 				continue;
 			}
 			mouth = mouth == null ? WhiteHoles.open(meal.level, meal.star.anchor(), meal.star.seed()) : mouth;

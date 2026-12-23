@@ -54,7 +54,7 @@ public final class Scars {
 			}
 			for (ServerPlayer player : List.copyOf(level.players())) {
 				double up = player.getY() - foot.y;
-				if (!player.isSpectator() && player.isAlive() && up > -player.getBbHeight() && up < HIGH && Math.hypot(player.getX() - foot.x, player.getZ() - foot.z) < WIDE) {
+				if (player.level() == level && !player.isSpectator() && player.isAlive() && up > -player.getBbHeight() && up < HIGH && Math.hypot(player.getX() - foot.x, player.getZ() - foot.z) < WIDE) {
 					Crossing.through(player, mouth, scar.foot());
 				}
 			}

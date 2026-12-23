@@ -7,6 +7,7 @@ import fr.vyral.protostar.gate.GateCrossing;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.Survivors;
+import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -20,6 +21,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.LodestoneTracker;
@@ -47,7 +50,7 @@ public final class Crossing {
 		return through(player, mouth, mouth.origin().orElse(null));
 	}
 
-	/** @param mouth null once it has closed: the scar still leads to the same place. @param from where they come from */
+	/** With those who ride with them, and the animals that follow. @param mouth null once it has closed: the scar still leads to the same place. @param from where they come from */
 	static boolean through(ServerPlayer player, Aphelia.@Nullable Mouth mouth, @Nullable GlobalPos from) {
 		ServerLevel there = Aphelion.level(player.level().getServer());
 		if (there == null) {
@@ -58,19 +61,27 @@ public final class Crossing {
 		BlockPos column = BlockPos.containing(exit);
 		there.getChunk(column.getX() >> 4, column.getZ() >> 4);
 		exit = new Vec3(exit.x, Math.max(exit.y, there.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) + 2), exit.z);
-		Survivors.protect(there, player, MERCY);
-		if (!GateCrossing.bring(player, there, exit, player.getYRot(), -50)) {
-			return false;
+		List<Entity> travellers = GateCrossing.bring(player, there, exit, player.getYRot(), -50);
+		Survivors.protectAll(there, travellers, MERCY);
+		for (Entity traveller : travellers) {
+			if (traveller instanceof LivingEntity living) {
+				living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOATS, 0, false, false));
+			}
+			if (traveller instanceof ServerPlayer arrived) {
+				arrived(arrived, there, from);
+			}
 		}
+		return !travellers.isEmpty();
+	}
+
+	private static void arrived(ServerPlayer player, ServerLevel there, @Nullable GlobalPos from) {
 		ServerPlayNetworking.send(player, new StarPayloads.Iris(true));
-		player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOATS, 0, false, false));
 		if (from != null && !from.dimension().equals(Aphelion.LEVEL)) {
 			player.setAttached(CAME_BY, from);
 		}
 		guide(player, GlobalPos.of(Aphelion.LEVEL, Rift.foot(there)));
 		player.sendOverlayMessage(Component.translatable("message.protostar.aphelia_arrived"));
 		ModCriteria.MACHINE_EVENT.trigger(player, "hole_plunge");
-		return true;
 	}
 
 	/** Only one: whoever goes back and forth does not fill their bag with them. */

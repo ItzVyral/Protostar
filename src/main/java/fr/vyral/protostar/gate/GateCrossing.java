@@ -154,7 +154,7 @@ public final class GateCrossing {
 			ModCriteria.MACHINE_EVENT.trigger(traveller, "gate_crossed");
 		});
 		company.forEach((friend, owner) -> {
-			if (!follow(level, there, friend, owner, exits.get(friend), way)) {
+			if (follow(level, there, friend, owner, exits.get(friend), way) == null) {
 				refund(price(friend));
 			}
 		});
@@ -245,9 +245,9 @@ public final class GateCrossing {
 	/**
 	 * A player goes to another world for good, with what carries them and the animals that follow. For the ways that are not gates: nobody pays.
 	 *
-	 * @return whether they are gone
+	 * @return everybody who has arrived, the player and those who rode with them first. Empty when nobody could leave
 	 */
-	public static boolean bring(ServerPlayer player, ServerLevel there, Vec3 exit, float turn, float tilt) {
+	public static List<Entity> bring(ServerPlayer player, ServerLevel there, Vec3 exit, float turn, float tilt) {
 		ServerLevel level = player.level();
 		Entity whole = player.getRootVehicle();
 		Map<Entity, ServerPlayer> company = company(level, whole, whole.position());
@@ -257,19 +257,20 @@ public final class GateCrossing {
 		whole.setDeltaMovement(Vec3.ZERO);
 		Entity arrived = whole.teleport(new TeleportTransition(there, exit, Vec3.ZERO, turn, tilt, TeleportTransition.DO_NOTHING));
 		if (arrived == null) {
-			return false;
+			return List.of();
 		}
-		arrived.getSelfAndPassengers().forEach(Entity::resetFallDistance);
+		List<Entity> everybody = new ArrayList<>(arrived.getSelfAndPassengers().toList());
 		company.forEach((friend, owner) -> {
-			if (friend.canTeleport(level, there)) {
-				follow(level, there, friend, owner, exit, Vec3.ZERO);
+			if (friend.canTeleport(level, there) && follow(level, there, friend, owner, exit, Vec3.ZERO) instanceof Entity come) {
+				come.getSelfAndPassengers().forEach(everybody::add);
 			}
 		});
-		return true;
+		everybody.forEach(Entity::resetFallDistance);
+		return everybody;
 	}
 
-	/** Known to fit. @return whether it has left */
-	private static boolean follow(ServerLevel level, ServerLevel there, Entity friend, ServerPlayer player, Vec3 exit, Vec3 way) {
+	/** Known to fit. @return what has arrived, or null when it could not leave */
+	private static @Nullable Entity follow(ServerLevel level, ServerLevel there, Entity friend, ServerPlayer player, Vec3 exit, Vec3 way) {
 		boolean led = friend instanceof Leashable leashed && leashed.isLeashed();
 		if (led) {
 			((Leashable) friend).removeLeash();
@@ -282,6 +283,6 @@ public final class GateCrossing {
 				leashed.dropLeash();
 			}
 		}
-		return arrived != null;
+		return arrived;
 	}
 }
