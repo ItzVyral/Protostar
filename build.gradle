@@ -41,6 +41,15 @@ processResources {
 	}
 }
 
+// Listens to every piece of music in the place of an ear: length, clicks, clipping, wrong notes, speed.
+tasks.register('checkMusic', JavaExec) {
+	group = 'verification'
+	classpath = files(sourceSets.client.java.classesDirectory)
+	mainClass = 'fr.vyral.protostar.client.music.ScoreCheck'
+	args 'src/client/resources/assets/protostar/music'
+}
+check.dependsOn checkMusic
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 	it.options.encoding = 'UTF-8'
