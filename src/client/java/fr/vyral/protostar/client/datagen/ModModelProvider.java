@@ -70,8 +70,8 @@ final class ModModelProvider extends FabricModelProvider {
 		machine(generators, ModBlocks.FIREBOX_GENERATOR, MachineModels::fireboxGenerator);
 		machine(generators, ModBlocks.ROLLER_MILL, MachineModels::rollerMill);
 		machine(generators, ModBlocks.COIL_FURNACE, MachineModels::coilFurnace);
-		machine(generators, ModBlocks.BATTERY, MachineModels::battery);
-		machine(generators, ModBlocks.FLUID_TANK, MachineModels::fluidTank);
+		BankModels.battery(generators, ModBlocks.BATTERY);
+		BankModels.tank(generators, ModBlocks.FLUID_TANK);
 		machine(generators, ModBlocks.HOSE_PUMP, MachineModels::hosePump);
 		machine(generators, ModBlocks.ELECTROLYZER, MachineModels::electrolyzer);
 		machine(generators, ModBlocks.CENTRIFUGE, MachineModels::centrifuge);

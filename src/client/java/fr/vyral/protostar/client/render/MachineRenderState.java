@@ -26,6 +26,11 @@ public final class MachineRenderState extends BlockEntityRenderState {
 	/** Whether each side touches water, and how high the water goes above the machine. */
 	final boolean[] wet = new boolean[6];
 	float waterAbove;
+	/** For tanks and batteries: the sides behind which the same content goes on, and the inner corners that no block frames. */
+	final boolean[] joined = new boolean[6];
+	final List<Direction[]> innerEdges = new ArrayList<>();
+	/** Whether the block above goes on with the same liquid. */
+	boolean fullAbove;
 	/** Which way pictures must be turned to face whoever looks. */
 	final Quaternionf towardsCamera = new Quaternionf();
 	/** The light in each block below the machine, as deep as its hose goes. */

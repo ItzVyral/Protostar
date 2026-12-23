@@ -18,8 +18,8 @@ public final class MachineRenderers {
 		BlockEntityRenderers.register(registry, ModBlockEntities.FIREBOX_GENERATOR, FireboxGeneratorRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.ROLLER_MILL, RollerMillRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.COIL_FURNACE, CoilFurnaceRenderer::new);
-		BlockEntityRenderers.register(registry, ModBlockEntities.BATTERY, BatteryRenderer::new);
-		BlockEntityRenderers.register(registry, ModBlockEntities.FLUID_TANK, PressureRenderers.Tank::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.BATTERY, BankRenderers.Battery::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.FLUID_TANK, BankRenderers.Tank::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.HOSE_PUMP, PressureRenderers.Pump::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.ELECTROLYZER, PressureRenderers.Electrolyzer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.CENTRIFUGE, PressureRenderers.Centrifuge::new);

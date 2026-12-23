@@ -1,0 +1,84 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            2.5,
+            10.0,
+            13.5,
+            12.5
+          ]
+        },
+        "east": {
+          "texture": "#steel",
+          "uv": [
+            10.0,
+            0.5,
+            12.5,
+            3.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#steel",
+          "uv": [
+            2.5,
+            0.5,
+            13.5,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            2.5,
+            0.5,
+            13.5,
+            3.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            2.5,
+            3.5,
+            13.5,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            3.5,
+            0.5,
+            6.0,
+            3.0
+          ]
+        }
+      },
+      "from": [
+        2.5,
+        13.0,
+        0.0
+      ],
+      "to": [
+        13.5,
+        15.5,
+        2.5
+      ]
+    }
+  ],
+  "textures": {
+    "battery_glass": "protostar:block/battery_glass",
+    "brass": "protostar:block/brass",
+    "lamps": "protostar:block/lamps",
+    "particle": "protostar:block/machine_casing",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel"
+  }
+}

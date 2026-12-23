@@ -98,6 +98,14 @@
 		"subtitle": "subtitles.protostar.block.chamber.lever",
 		"sounds": [{"name": "minecraft:block/copper_bulb/toggle", "volume": 0.8, "pitch": 0.8}]
 	},
+	"block.bank.joined": {
+		"subtitle": "subtitles.protostar.block.bank.joined",
+		"sounds": [{"name": "minecraft:block/copper/step1", "volume": 1, "pitch": 1.5}, {"name": "minecraft:block/copper/step3", "volume": 1, "pitch": 1.5}]
+	},
+	"block.bank.left": {
+		"subtitle": "subtitles.protostar.block.bank.left",
+		"sounds": [{"name": "minecraft:block/copper/break1", "volume": 0.5, "pitch": 0.8}]
+	},
 	"block.outfall.bubbles": {
 		"subtitle": "subtitles.protostar.block.outfall.bubbles",
 		"sounds": [{"name": "minecraft:block/bubble_column/bubble1", "volume": 0.9, "pitch": 0.6}, {"name": "minecraft:block/bubble_column/bubble2", "volume": 0.9, "pitch": 0.6}, {"name": "minecraft:block/bubble_column/bubble3", "volume": 0.9, "pitch": 0.55}]

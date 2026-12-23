@@ -62,23 +62,30 @@ final class MachineModels {
 
 	/** The beam running along an axis, on the edge shared by the two given sides, with its two seals. */
 	private static void beam(BoxModel model, double[] top, Direction.Axis along, Direction first, Direction second) {
+		beam(model, top, along, first, second, 3, top[along.ordinal()] - 3);
+	}
+
+	/** A part of it only, between two places along its axis. */
+	static void beam(BoxModel model, double[] top, Direction.Axis along, Direction first, Direction second, double start, double end) {
 		double[] from = new double[3];
 		double[] to = new double[3];
-		span(from, to, along, 3, top[along.ordinal()] - 3);
+		span(from, to, along, start, end);
 		depth(from, to, top, first, 0.5, 3);
 		depth(from, to, top, second, 0.5, 3);
 		double lift = first == Direction.UP || second == Direction.UP ? 16 - top[1] : 0;
-		model.box(from, to, box -> box.all("shell").drawnAt(0, lift, 0)
+		// The ends of the drawing are the brackets of a corner: a piece that carries on into the next block shows its middle.
+		double slide = start == 3 ? 0 : start > 3 ? -5 : 5;
+		model.box(from, to, box -> box.all("shell").drawnAt(along == Direction.Axis.X ? slide : 0, lift + (along == Direction.Axis.Y ? slide : 0), along == Direction.Axis.Z ? slide : 0)
 				.without(Direction.get(Direction.AxisDirection.NEGATIVE, along), Direction.get(Direction.AxisDirection.POSITIVE, along)));
-		seal(model, top, along, first, second);
-		seal(model, top, along, second, first);
+		seal(model, top, along, first, second, start, end);
+		seal(model, top, along, second, first, start, end);
 	}
 
 	/** Fills the half pixel between the beam and the block edge on one side, two pixels behind the other side. */
-	private static void seal(BoxModel model, double[] top, Direction.Axis along, Direction edge, Direction facing) {
+	private static void seal(BoxModel model, double[] top, Direction.Axis along, Direction edge, Direction facing, double start, double end) {
 		double[] from = new double[3];
 		double[] to = new double[3];
-		span(from, to, along, 3, top[along.ordinal()] - 3);
+		span(from, to, along, start, end);
 		depth(from, to, top, edge, 0, 0.5);
 		depth(from, to, top, facing, 2, 2);
 		model.box(from, to, box -> box.face(facing, "seal"));
@@ -97,7 +104,7 @@ final class MachineModels {
 	}
 
 	/** The status lamp: dark, cyan or orange. */
-	private static void lamp(BoxModel model, double x, double y, double z, Signal signal) {
+	static void lamp(BoxModel model, double x, double y, double z, Signal signal) {
 		int u = signal.ordinal() * 4;
 		model.box(x - 0.4, y - 0.4, z - 0.3, x + 2.4, y + 2.4, z + 0.5, "brass");
 		model.box(x, y, z - 0.6, x + 2, y + 2, z, box -> {

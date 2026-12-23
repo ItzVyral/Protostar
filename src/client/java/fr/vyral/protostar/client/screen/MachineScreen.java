@@ -2,8 +2,11 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.fluid.FluidColors;
+import fr.vyral.protostar.machine.Bank;
+import fr.vyral.protostar.machine.BatteryBlockEntity;
 import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FaceMode;
+import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
@@ -295,9 +298,29 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private void drawTankContent(GuiGraphicsExtractor graphics, MachineView view) {
 		MachineView.TankView tank = view.tanks().getFirst();
 		Component name = tank.amount() == 0 ? Component.translatable("gui.protostar.tank_empty") : FluidVariantAttributes.getName(tank.fluid());
-		graphics.text(font, name, 80, 24, tank.amount() == 0 ? Theme.DIM : FluidColors.of(tank.fluid()), false);
-		graphics.text(font, Theme.number(tank.amount() / 81) + " mB", 80, 40, Theme.TEXT, false);
-		graphics.text(font, "/ " + Theme.number(tank.capacity() / 81) + " mB", 80, 52, Theme.DIM, false);
+		int count = view.dial(FluidTankBlockEntity.DIAL_COUNT);
+		int step = count > 1 ? 11 : 14;
+		int y = count > 1 ? 18 : 24;
+		graphics.text(font, name, 80, y, tank.amount() == 0 ? Theme.DIM : FluidColors.of(tank.fluid()), false);
+		graphics.text(font, Theme.number(tank.amount() / 81) + " mB", 80, y + step, Theme.TEXT, false);
+		graphics.text(font, "/ " + Theme.number(tank.capacity() / 81) + " mB", 80, y + 2 * step, Theme.DIM, false);
+		if (count > 1) {
+			graphics.text(font, Component.translatable("gui.protostar.bank.joined", count), 80, y + 3 * step, Theme.TITLE, false);
+			graphics.text(font, Component.translatable("gui.protostar.bank.own", Theme.number(view.dial(FluidTankBlockEntity.DIAL_OWN)) + " mB"), 80, y + 4 * step, Theme.DIM, false);
+		}
+	}
+
+	/** What a group of tanks or batteries is, for whoever points at its numbers. */
+	private void explainBank(List<Component> lines, String kind, int count, boolean limited, @Nullable Component rate) {
+		if (count > 1) {
+			lines.add(Component.translatable("gui.protostar.bank." + kind, count));
+		}
+		if (rate != null) {
+			lines.add(rate);
+		}
+		for (String line : Theme.wrap(font, Component.translatable(limited ? "gui.protostar.bank.limited" : "gui.protostar.bank.hint", Bank.MOST).getString(), 190)) {
+			lines.add(Component.literal(line).withStyle(limited ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+		}
 	}
 
 	private static void gear(GuiGraphicsExtractor graphics, int centerX, int centerY, float angle) {
@@ -325,11 +348,17 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	}
 
 	private void drawBattery(GuiGraphicsExtractor graphics, MachineView view) {
-		graphics.text(font, Component.literal(Theme.number(view.energy()) + " E"), 34, 22, Theme.ENERGY, false);
-		graphics.text(font, Component.literal("/ " + Theme.number(view.capacity()) + " E"), 34, 34, Theme.DIM, false);
+		int count = view.dial(BatteryBlockEntity.DIAL_COUNT);
+		int y = count > 1 ? 18 : 22;
+		graphics.text(font, Component.literal(Theme.number(view.energy()) + " E"), 34, y, Theme.ENERGY, false);
+		graphics.text(font, Component.literal("/ " + Theme.number(view.capacity()) + " E"), 34, y + (count > 1 ? 11 : 12), Theme.DIM, false);
+		if (count > 1) {
+			graphics.text(font, Component.translatable("gui.protostar.bank.batteries", count), 34, 41, Theme.TITLE, false);
+			graphics.text(font, Component.translatable("gui.protostar.bank.own", Theme.number(view.dial(BatteryBlockEntity.DIAL_OWN)) + " E"), 34, 52, Theme.DIM, false);
+		}
 		Component time = remainingTime(view);
 		if (time != null) {
-			graphics.text(font, time, 34, 52, Theme.DIM, false);
+			graphics.text(font, time, 34, count > 1 ? 63 : 52, Theme.DIM, false);
 		}
 	}
 
@@ -505,7 +534,19 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 					}
 				}
 			}
-			case BATTERY, FLUID_TANK, STAR_LENS -> {
+			case FLUID_TANK -> {
+				if (over(graphics, 78, 18, 90, 56)) {
+					int rate = view.dial(FluidTankBlockEntity.DIAL_RATE);
+					explainBank(lines, "tanks", view.dial(FluidTankBlockEntity.DIAL_COUNT), view.dial(FluidTankBlockEntity.DIAL_LIMITED) > 0,
+							rate == 0 ? null : Component.translatable("gui.protostar.bank.rate", (rate > 0 ? "+" : "") + rate).withStyle(ChatFormatting.GRAY));
+				}
+			}
+			case BATTERY -> {
+				if (over(graphics, 32, 18, 136, 56)) {
+					explainBank(lines, "batteries", view.dial(BatteryBlockEntity.DIAL_COUNT), view.dial(BatteryBlockEntity.DIAL_LIMITED) > 0, null);
+				}
+			}
+			case STAR_LENS -> {
 			}
 		}
 	}

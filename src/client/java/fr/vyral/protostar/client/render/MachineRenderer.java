@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -106,6 +107,30 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 		quad(pose, buffer, sprite, light, color, 1, 0, 0, x2, y2, z2, x2, y2, z1, x2, y1, z1, x2, y1, z2, 16 - z2, 16 - y2, 16 - z1, 16 - y1);
 		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, x1, z1, x2, z2);
 		quad(pose, buffer, sprite, light, color, 0, -1, 0, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, x1, 16 - z2, x2, 16 - z1);
+	}
+
+	/** A box without the faces that would stand between two joined blocks. */
+	static void openBox(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x1, float y1, float z1, float x2, float y2, float z2, int light, int color, boolean glowing, boolean[] hidden) {
+		int shade = glowing ? LightCoordsUtil.FULL_BRIGHT : light;
+		int side = glowing ? 0 : 1;
+		if (!hidden[Direction.NORTH.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, 0, 0, -side, x2, y2, z1, x1, y2, z1, x1, y1, z1, x2, y1, z1, 16 - x2, 16 - y2, 16 - x1, 16 - y1);
+		}
+		if (!hidden[Direction.SOUTH.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, 0, 0, side, x1, y2, z2, x2, y2, z2, x2, y1, z2, x1, y1, z2, x1, 16 - y2, x2, 16 - y1);
+		}
+		if (!hidden[Direction.WEST.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, -side, 0, 0, x1, y2, z1, x1, y2, z2, x1, y1, z2, x1, y1, z1, z1, 16 - y2, z2, 16 - y1);
+		}
+		if (!hidden[Direction.EAST.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, side, 0, 0, x2, y2, z2, x2, y2, z1, x2, y1, z1, x2, y1, z2, 16 - z2, 16 - y2, 16 - z1, 16 - y1);
+		}
+		if (!hidden[Direction.UP.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, 0, side, 0, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, x1, z1, x2, z2);
+		}
+		if (!hidden[Direction.DOWN.ordinal()]) {
+			quad(pose, buffer, sprite, shade, color, 0, -side, 0, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, x1, 16 - z2, x2, 16 - z1);
+		}
 	}
 
 	/** A picture of light that always faces whoever looks, around a point in pixels. */

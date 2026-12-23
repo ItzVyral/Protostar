@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import fr.vyral.protostar.fluid.FluidColors;
 import fr.vyral.protostar.machine.CentrifugeBlockEntity;
 import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
-import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.OutfallBlockEntity;
@@ -57,19 +56,6 @@ final class PressureRenderers {
 		} else {
 			int misty = ARGB.color(0.25F + 0.7F * content.fill(), color);
 			collector.submitCustomGeometry(pose, MachineRenderer.glow(), (matrix, buffer) -> MachineRenderer.glowingBox(matrix, buffer, sprite, x1, y1, z1, x2, y2, z2, misty));
-		}
-	}
-
-	static final class Tank extends MachineRenderer<FluidTankBlockEntity> {
-		private final TextureAtlasSprite swirl = sprite("gas");
-
-		Tank(BlockEntityRendererProvider.Context context) {
-			super(context);
-		}
-
-		@Override
-		void draw(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector) {
-			fill(collector, pose, swirl, level(state, 0), state.lightCoords, 2, 2.6F, 2, 14, 13.4F, 14);
 		}
 	}
 
