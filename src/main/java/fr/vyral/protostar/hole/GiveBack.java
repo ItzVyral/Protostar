@@ -53,11 +53,16 @@ final class GiveBack {
 			cells = ledger.cells(thing);
 		} catch (IOException | RuntimeException wrong) {
 			LOGGER.error("The number {} of {} cannot be read: it stays there", thing.id, ledger.file(), wrong);
+			thing.strange = true;
 			return false;
 		}
 		BlockPos first = cells.getFirst().pos();
 		for (Ledger.Cell cell : cells) {
-			if (cell.state() == null || !isFree(level, at.offset(cell.pos().subtract(first)))) {
+			if (cell.state() == null) {
+				thing.strange = true;
+				return false;
+			}
+			if (!isFree(level, at.offset(cell.pos().subtract(first)))) {
 				return false;
 			}
 		}
@@ -76,6 +81,7 @@ final class GiveBack {
 			// The block has changed since, and has no room for its content any more.
 			cells.forEach(cell -> Swallow.remove(level, at.offset(cell.pos().subtract(first)), Block.UPDATE_CLIENTS));
 			ledger.back(thing.id, thing.id);
+			thing.strange = true;
 			return false;
 		}
 		ChunkMarks.placed(chunk, hole, thing.id, thing.id);
@@ -115,10 +121,18 @@ final class GiveBack {
 			cells = ledger.plain(from, to);
 		} catch (IOException | RuntimeException wrong) {
 			LOGGER.error("The numbers {} to {} of {} cannot be read: they stay there", from, to, ledger.file(), wrong);
+			ledger.setAside(from, to);
 			return false;
 		}
+		boolean known = true;
+		for (int index = 0; index < cells.size(); index++) {
+			if (cells.get(index).state() == null) {
+				ledger.setAside(from + index, from + index);
+				known = false;
+			}
+		}
 		LevelChunk chunk = level.getChunkSource().getChunkNow(places.getFirst().getX() >> 4, places.getFirst().getZ() >> 4);
-		if (chunk == null || cells.stream().anyMatch(cell -> cell.state() == null) || !ledger.fling(from, to, places.getFirst())) {
+		if (chunk == null || !known || !ledger.fling(from, to, places.getFirst())) {
 			return false;
 		}
 		for (int index = 0; index < places.size(); index++) {

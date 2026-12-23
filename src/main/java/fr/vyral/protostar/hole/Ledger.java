@@ -117,6 +117,8 @@ public final class Ledger implements AutoCloseable {
 		boolean settled;
 		long savedSince = -1;
 		Step step = Step.WAITING;
+		/** It cannot come back today: its block has left the game, or its line is damaged. The next start tries again. */
+		boolean strange;
 
 		private Thing(long id, long offset, int version, ChunkPos chunk, @Nullable UUID uuid, boolean loose) {
 			this.id = id;
@@ -160,6 +162,8 @@ public final class Ledger implements AutoCloseable {
 	private final List<@Nullable BlockState> statesIn = new ArrayList<>();
 	private final TreeMap<Long, Batch> batches = new TreeMap<>();
 	private final Ranges plainWaiting = new Ranges();
+	/** Of the same kind as {@link Thing#strange}. */
+	private final Ranges plainStrange = new Ranges();
 	private final Map<Long, Thing> things = new LinkedHashMap<>();
 	private final Map<UUID, Thing> creatures = new HashMap<>();
 	private final List<Flight> flights = new ArrayList<>();
@@ -421,16 +425,29 @@ public final class Ledger implements AutoCloseable {
 		return plainWaiting.contains(id);
 	}
 
-	/** A row of plain blocks that wait, all of the same batch, from this number on. @return first and last, or null when there is none */
+	/** A row of plain blocks that wait and can come back, all of the same batch, from this number on. @return first and last, or null when there is none */
 	public long @Nullable [] plainRow(long from, int most) {
 		long first = plainWaiting.next(from);
+		while (first >= 0 && plainStrange.contains(first)) {
+			first = plainWaiting.next(plainStrange.runFrom(first) + 1);
+		}
 		Batch batch = first < 0 ? null : batchOf(first);
-		return batch == null ? null : new long[] {first, Math.min(Math.min(plainWaiting.runFrom(first), batch.last()), first + most - 1)};
+		if (batch == null) {
+			return null;
+		}
+		long strange = plainStrange.next(first);
+		long last = Math.min(Math.min(plainWaiting.runFrom(first), batch.last()), first + most - 1);
+		return new long[] {first, strange < 0 ? last : Math.min(last, strange - 1)};
+	}
+
+	/** These plain blocks cannot come back today: they must not keep the others waiting. */
+	void setAside(long from, long to) {
+		plainStrange.add(from, to);
 	}
 
 	/** Whether something could come out right now, and does not. */
 	boolean waitsForRoom() {
-		return plainWaiting.next(0) >= 0 && isSettled(plainWaiting.next(0)) || !waiting(thing -> thing.settled).isEmpty();
+		return plainRow(0, 1) instanceof long[] row && isSettled(row[0]) || !waiting(thing -> thing.settled && !thing.strange).isEmpty();
 	}
 
 	/** Whether these blocks have left the world for good, on the disk too. */

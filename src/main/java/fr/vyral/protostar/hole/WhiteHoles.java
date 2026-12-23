@@ -70,6 +70,10 @@ public final class WhiteHoles {
 	private static final double DRAG = 0.98;
 	private static final int STUCK = 600;
 	private static final int SAVE_AFTER = 40;
+	/** When nothing has come out for this long, and nobody is there, that world may sleep again. It is asked again this often, for this long. */
+	private static final int PATIENCE = 2_400;
+	private static final int ASKED_AGAIN = 12_000;
+	private static final int ASKED_FOR = 200;
 	/** Three days without anything to give back. */
 	private static final long CLOSES = 72_000;
 	private static final double ALONE = 128;
@@ -220,6 +224,11 @@ public final class WhiteHoles {
 					SPOUTS.put(mouth.hole(), spout = new Spout());
 					tell(server, server.getPlayerList().getPlayers());
 				}
+				if (!seen && spout.idle >= PATIENCE && spout.idle % ASKED_AGAIN >= ASKED_FOR) {
+					// What is left has no room, or no meaning today: not a reason to keep a whole world awake.
+					spout.idle++;
+					continue;
+				}
 				flow(level, aphelia, mouth, ledger, spout);
 			}
 		}
@@ -280,7 +289,7 @@ public final class WhiteHoles {
 		if (spout.falling.size() < MOST_FLYING) {
 			moved |= fling(level, ledger, exit, under, spout);
 		}
-		if (ledger.waiting(thing -> !spout.flying.contains(thing.id)).isEmpty()) {
+		if (ledger.waiting(thing -> !thing.strange && !spout.flying.contains(thing.id)).isEmpty()) {
 			moved |= build(level, aphelia, mouth, ledger, spout, end);
 		}
 		if (spout.idle % SAVE_AFTER == SAVE_AFTER - 1 && !eating.test(mouth.hole())) {
@@ -337,7 +346,7 @@ public final class WhiteHoles {
 
 	/** Things that hold something, then barrels full of loose items: a picture of them leaves, and they stay in the ledger until it falls. */
 	private static boolean fling(ServerLevel level, Ledger ledger, Vec3 exit, BlockPos under, Spout spout) {
-		for (Ledger.Thing thing : ledger.waiting(thing -> thing.settled && thing.uuid == null && !spout.flying.contains(thing.id))) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.settled && thing.uuid == null && !thing.strange && !spout.flying.contains(thing.id))) {
 			spout.flying.add(thing.id);
 			try {
 				BlockState state = ledger.cells(thing).getFirst().state();
@@ -403,6 +412,9 @@ public final class WhiteHoles {
 					BlockState landed = level.getBlockState(spot);
 					level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, spot, Block.getId(landed));
 					moved = true;
+					break;
+				}
+				if (things.getFirst().strange) {
 					break;
 				}
 			}
