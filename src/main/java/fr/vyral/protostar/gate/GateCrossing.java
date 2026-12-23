@@ -8,6 +8,7 @@ import fr.vyral.protostar.registry.ModTags;
 import fr.vyral.protostar.star.StarPayloads;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +44,7 @@ final class GateCrossing {
 	private static final double ABOVE = 1.4;
 	/** How far from the other middle one comes out. The last ones are for those who are too wide for the first. */
 	private static final double[] EXITS = {1.7, 1.3, 2.1, 1.1};
+	private static final double LEAVING = 0.4;
 	private static final int COOLDOWN = 20;
 	private static final long CREATURE_PRICE = 5_000;
 	private static final long ITEM_PRICE = 500;
@@ -51,6 +53,8 @@ final class GateCrossing {
 
 	private final GateCoreBlockEntity gate;
 	private Map<UUID, Vec3> places = new HashMap<>();
+	/** Those that were pushed back: on their way out, they must not be taken for somebody who comes in from the other side. */
+	private final Set<UUID> refused = new HashSet<>();
 
 	GateCrossing(GateCoreBlockEntity gate) {
 		this.gate = gate;
@@ -58,6 +62,7 @@ final class GateCrossing {
 
 	void forget() {
 		places.clear();
+		refused.clear();
 	}
 
 	void tick(ServerLevel level, GateCoreBlockEntity other, ServerLevel there) {
@@ -66,19 +71,29 @@ final class GateCrossing {
 		for (Entity entity : level.getEntities((Entity) null, new AABB(middle, middle).inflate(WATCHED, 3, WATCHED), GateCrossing::mayCross)) {
 			Vec3 place = entity.position();
 			now.put(entity.getUUID(), place);
+			if (refused.contains(entity.getUUID())) {
+				if (place.subtract(middle).horizontalDistance() > MOUTH + LEAVING) {
+					refused.remove(entity.getUUID());
+				}
+				continue;
+			}
 			Vec3 before = places.getOrDefault(entity.getUUID(), place.subtract(entity.getKnownMovement()));
 			if (!entity.isRemoved() && !entity.isOnPortalCooldown() && through(middle, before, place, entity.getBbHeight())) {
-				now.remove(entity.getUUID());
-				cross(level, other, there, entity, direction(middle, before, place, entity));
+				if (cross(level, other, there, entity, direction(middle, before, place, entity))) {
+					now.remove(entity.getUUID());
+				} else {
+					refused.add(entity.getUUID());
+				}
 			}
 		}
 		places = now;
+		refused.retainAll(now.keySet());
 	}
 
-	/** Whoever is carried goes with what carries it. What hangs on a wall, and what is stronger than a gate, stays. */
+	/** Whoever is carried goes with what carries it. What hangs on a wall, and what is stronger than a gate, stays. A thrown block only trusts these gates. */
 	private static boolean mayCross(Entity entity) {
 		return !entity.isPassenger() && !entity.isSpectator() && !GravityGlove.isHeld(entity)
-				&& entity.getSelfAndPassengers().allMatch(one -> one.canUsePortal(true) && !one.typeHolder().is(ModTags.GATE_IMMUNE));
+				&& entity.getSelfAndPassengers().allMatch(one -> (one.canUsePortal(true) || one instanceof LiftedBlockEntity && one.isAlive()) && !one.typeHolder().is(ModTags.GATE_IMMUNE));
 	}
 
 	private static boolean through(Vec3 middle, Vec3 before, Vec3 now, double tall) {
@@ -98,30 +113,31 @@ final class GateCrossing {
 		return way.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, entity.getYRot()) : way.normalize();
 	}
 
-	private void cross(ServerLevel level, GateCoreBlockEntity other, ServerLevel there, Entity entity, Vec3 way) {
+	/** @return whether it has left. Otherwise it was pushed back, and paid nothing */
+	private boolean cross(ServerLevel level, GateCoreBlockEntity other, ServerLevel there, Entity entity, Vec3 way) {
 		// The same height as here: whoever walks goes on walking.
 		double high = Math.max(1, entity.getY() - gate.getBlockPos().getY());
 		if (level != there && (!level.isAllowedToEnterPortal(there) || !entity.canTeleport(level, there))) {
 			refuse(entity, way, Component.translatable("message.protostar.gate_forbidden"));
-			return;
+			return false;
 		}
 		Vec3 exit = exit(there, other, entity, way, high);
 		if (exit == null) {
 			BlockPos blocked = BlockPos.containing(other.middle().add(way.scale(EXITS[0]))).atY(other.getBlockPos().getY() + 1);
 			refuse(entity, way, Component.translatable("message.protostar.gate_blocked", blocked.getX() + " " + blocked.getY() + " " + blocked.getZ()));
-			return;
+			return false;
 		}
 		long price = price(entity);
 		if (!gate.pay(price)) {
 			refuse(entity, way, Component.translatable("message.protostar.gate_hungry", price));
-			return;
+			return false;
 		}
 		List<Entity> company = entity instanceof ServerPlayer player ? company(level, player) : List.of();
 		letGo(entity, company);
 		Entity arrived = send(level, there, entity, exit, way);
 		if (arrived == null) {
 			gate.energy().setAmount(Math.min(gate.energy().capacity(), gate.energy().amount() + price));
-			return;
+			return false;
 		}
 		sound(level, there, other);
 		arrived.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).forEach(traveller -> {
@@ -131,6 +147,7 @@ final class GateCrossing {
 		for (Entity friend : company) {
 			follow(level, other, there, friend, (ServerPlayer) arrived, way);
 		}
+		return true;
 	}
 
 	/** Moves one for good, or not at all. In another dimension, what arrives is a new entity that remembers everything. */
@@ -223,8 +240,4 @@ final class GateCrossing {
 		}
 	}
 
-	/** For the tests: the names of those that are being watched. */
-	Set<UUID> watched() {
-		return places.keySet();
-	}
 }
