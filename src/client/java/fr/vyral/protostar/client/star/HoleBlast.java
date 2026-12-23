@@ -83,11 +83,12 @@ final class HoleBlast {
 		for (ClientStar star : ClientStars.all()) {
 			StarView view = star.view();
 			float age = star.age(level.getGameTime(), 0);
-			if (view.stage() != StarStage.BLACK_HOLE || view.phase() != StarPhase.BURST || view.danger() <= 0 || age >= Collapse.HOLE_EATS - 20 || view.centre().distanceTo(player.position()) > SEEN + view.danger()) {
+			if (view.stage() != StarStage.BLACK_HOLE || view.phase() != StarPhase.DEVOURING || view.danger() <= 0 || age >= Collapse.devourTicks(StarFury.of(view)) || view.centre().distanceTo(player.position()) > SEEN + view.danger()) {
 				continue;
 			}
 			RandomSource random = level.getRandom();
-			double front = Collapse.eaten(age + 3) * StarFury.of(view).reach();
+			// The ring that is about to go: what the server takes at the next gulp.
+			double front = Collapse.devoured(StarFury.of(view), age + 14) * StarFury.of(view).reach();
 			for (int count = 0; count < EACH_TICK && STREAMS.size() < MOST; count++) {
 				double angle = random.nextDouble() * Mth.TWO_PI;
 				double away = Math.max(1, front - random.nextDouble() * 5);
@@ -108,7 +109,7 @@ final class HoleBlast {
 		PoseStack pose = context.poseStack();
 		for (Stream stream : STREAMS) {
 			float t = Math.clamp((stream.age + context.levelState().worldPartialTicks) / FLIGHT, 0F, 1F);
-			Vec3 middle = stream.star.centre();
+			Vec3 middle = stream.star.centre().subtract(0, stream.star.phase() == StarPhase.DEVOURING ? Collapse.sunk(stream.star.radius(), 200) : 0, 0);
 			Vec3 out = stream.from.subtract(middle);
 			double fallen = Math.pow(t, 2.2);
 			double turn = stream.turn * fallen * 2;

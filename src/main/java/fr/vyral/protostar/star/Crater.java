@@ -2,6 +2,7 @@ package fr.vyral.protostar.star;
 
 import com.mojang.authlib.GameProfile;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.registry.ModTags;
@@ -52,14 +53,14 @@ import org.jspecify.annotations.Nullable;
  * <p>A small one grows block by block. A big one goes a whole chunk at a time, and nobody is told of each block: the players
  * get what was dug by groups of chunks, see {@link DugPayload}. Half a million changes one by one would freeze their game.
  *
- * <p>A black hole does it the other way round: it eats the land from the edge to the middle, keeps everything, and only
- * gives it back at the end. Plain rock and earth are crushed for good; whatever else was there falls back in stacks.
+ * <p>A black hole spares nothing but what nobody can break, what is protected, and another star. It takes the land ring after ring,
+ * at each of its gulps, and hands everything to its {@link Stomach}, chests and machines included.
  *
  * <p>What holds something is never touched, nor what stands under it: a chest ends up on top of its own pillar, with all
  * it had. Everything else gives its items back, in whole stacks. Only plain rock and earth are ground to dust after a while:
  * a hill is worth thousands of stacks.
  */
-final class Crater {
+public final class Crater {
 	private static final GameProfile NOBODY = new GameProfile(UUID.nameUUIDFromBytes("protostar:star".getBytes(StandardCharsets.UTF_8)), "star");
 	/** Of a tick, for the digging alone. The rest waits for the next one. */
 	private static final long BUDGET_NANOS = 4_000_000;
@@ -68,12 +69,12 @@ final class Crater {
 	private static final double BIG = 45;
 	/** What is given back of plain rock and earth, in blocks: more than any house. */
 	static final int PLAIN_KEPT = 48 * 64;
+	/** Of plain blocks, in one mouthful. */
+	private static final int BITE = 512;
 	/** The light needs this long to come down. */
 	private static final int FIRST_TICK = 3;
 	/** Blocks travelled for each block per tick of speed, before it lands. */
 	private static final double THROW = 22;
-	/** The same for what rains from the height of a hole. */
-	private static final double FALL = 34;
 	private static final int UNKNOWN = Integer.MAX_VALUE;
 
 	/** How many chunks of a big crater the players discover at once. For each group they also draw the land around it again. */
@@ -101,9 +102,14 @@ final class Crater {
 	/** What the frames and the paintings hang on. */
 	private final Set<BlockPos> supports = new HashSet<>();
 	private final List<ItemStack> heap = new ArrayList<>();
-	/** Only for a hole: whole stacks, until it gives them back. */
-	private final List<ItemStack> eaten = new ArrayList<>();
+	/** Only for a hole. */
+	private final @Nullable Stomach stomach;
 	private final boolean eats;
+	/** Plain blocks on their way in, all of one chunk, and the ground to polish once they have gone. */
+	private final List<BlockPos> bite = new ArrayList<>();
+	private final List<Column> polish = new ArrayList<>();
+	/** The stomach has refused something: nothing more is taken. */
+	private boolean refused;
 	private final Map<BlockPos, Boolean> asked = new HashMap<>();
 	private boolean known;
 	private int next;
@@ -117,14 +123,20 @@ final class Crater {
 
 	/** @param height that of the star above its anchor */
 	Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height) {
+		this(level, anchor, fury, seed, height, null);
+	}
+
+	/** @param stomach of a black hole. Null for a star, which gives everything back at once */
+	public Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height, @Nullable Stomach stomach) {
+		this.stomach = stomach;
 		this.level = level;
 		this.anchor = anchor.immutable();
 		this.fury = fury;
 		this.seed = seed;
 		this.height = height;
-		eats = fury.eats();
+		eats = stomach != null;
 		size = fury.danger();
-		turns = fury.reach() > BIG ? turns() : null;
+		turns = fury.reach() > BIG || eats ? turns() : null;
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
 		java.util.Arrays.fill(floors, UNKNOWN);
 		places = places();
@@ -144,13 +156,6 @@ final class Crater {
 		}
 		found = java.util.Arrays.copyOf(found, count);
 		java.util.Arrays.sort(found);
-		if (eats) {
-			for (int i = 0; i < count / 2; i++) {
-				long swap = found[i];
-				found[i] = found[count - 1 - i];
-				found[count - 1 - i] = swap;
-			}
-		}
 		return found;
 	}
 
@@ -308,22 +313,23 @@ final class Crater {
 
 	/** Whether the destruction has reached this distance from the anchor. */
 	private boolean reached(double away, int age) {
-		return eats ? away >= fury.reach() * Collapse.eaten(age) : away <= fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
+		return eats ? away <= fury.reach() * Collapse.devoured(fury, age) : away <= fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
 	}
 
 	/** @return whether there is still something to dig, or to give back */
-	boolean tick(int age) {
+	public boolean tick(int age) {
 		long now = System.nanoTime();
 		long end = now + (turns != null ? BIG_BUDGET_NANOS : BUDGET_NANOS);
 		if (!known && !look(end)) {
 			return true;
 		}
 		int first = next;
-		while (next < columns.size() && reached(columns.get(next).away(), age) && now < end) {
+		while (!refused && next < columns.size() && reached(columns.get(next).away(), age) && now < end) {
 			Column column = columns.get(next++);
 			if (turns != null) {
 				ChunkPos chunk = ChunkPos.containing(anchor.offset(column.x, 0, column.z));
 				if (secrets.isEmpty() || !secrets.getLast().chunk.equals(chunk)) {
+					swallowBite();
 					if (secrets.size() >= GROUP) {
 						reveal();
 					}
@@ -335,17 +341,18 @@ final class Crater {
 			slowestColumn = Math.max(slowestColumn, after - now);
 			now = after;
 		}
-		if (next == columns.size()) {
+		if (eats && (bite.size() > 0 || !polish.isEmpty())) {
+			swallowBite();
+		}
+		if (next == columns.size() || refused || eats && next > first && next < columns.size() && !reached(columns.get(next).away(), age)) {
+			// The end of a gulp: everybody sees what is gone.
 			reveal();
 		}
 		for (int puff = 0; puff < 3 && next > first; puff++) {
 			Column column = columns.get(first + level.getRandom().nextInt(next - first));
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, anchor.getX() + column.x + 0.5, floors[index(column.x, column.z)] + 1.5, anchor.getZ() + column.z + 0.5, 6, 0.6, 0.5, 0.6, 0.05);
 		}
-		if (eats && age >= Collapse.HOLE_BLAST) {
-			rain(Collapse.HOLE_BLAST + Collapse.HOLE_RAIN - age);
-		}
-		if (next < columns.size() || eats && (age < Collapse.HOLE_BLAST || !eaten.isEmpty() || !heap.isEmpty())) {
+		if (next < columns.size() && !refused) {
 			return true;
 		}
 		now = System.nanoTime();
@@ -374,6 +381,19 @@ final class Crater {
 		}, level.getServer());
 	}
 
+	/** Something changed there, that the players will discover with the rest of their group. */
+	private void noticed(BlockPos pos) {
+		if (!secrets.isEmpty() && secrets.getLast().chunk.equals(ChunkPos.containing(pos))) {
+			secrets.getLast().low = Math.min(secrets.getLast().low, pos.getY());
+			secrets.getLast().high = Math.max(secrets.getLast().high, pos.getY());
+		}
+	}
+
+	/** Whether the meal stopped because the stomach could not take any more. */
+	public boolean wasRefused() {
+		return refused;
+	}
+
 	private void set(BlockPos pos, BlockState state, int flags) {
 		boolean shown = turns == null;
 		if (!shown) {
@@ -394,29 +414,13 @@ final class Crater {
 		return border ? Block.UPDATE_ALL : Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 	}
 
-	/** A few stacks each tick, thrown out of the place where the hole was, all over the new bowl. */
-	private void rain(int left) {
-		int count = Math.ceilDiv(eaten.size() + heap.size(), Math.max(1, left));
-		RandomSource random = level.getRandom();
-		for (; count > 0 && (!eaten.isEmpty() || !heap.isEmpty()); count--) {
-			ItemStack stack = (eaten.isEmpty() ? heap : eaten).removeLast();
-			double angle = random.nextDouble() * Math.PI * 2;
-			double far = fury.reach() * 0.9 * Math.sqrt(random.nextDouble());
-			Vec3 away = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(far / FALL);
-			spawn(stack, Vec3.atCenterOf(anchor.above(height)), new Vec3(away.x, 0.2 + 0.5 * random.nextDouble(), away.z));
-		}
-	}
-
 	/** Gives back what is still in hand: also when the world closes in the middle of it. */
-	void finish() {
+	public void finish() {
+		swallowBite();
 		reveal();
 		known = true;
 		looked = places.length;
 		next = columns.size();
-		for (ItemStack stack : eaten) {
-			throwStack(stack, anchor.above(2));
-		}
-		eaten.clear();
 		for (ItemStack stack : heap) {
 			throwStack(stack, anchor.above(2));
 		}
@@ -435,6 +439,10 @@ final class Crater {
 		if (!allowed(top)) {
 			return;
 		}
+		if (eats) {
+			devour(column, x, z, floor, surface);
+			return;
+		}
 		boolean thrown = false;
 		for (int y = surface; y > floor; y--) {
 			BlockPos pos = new BlockPos(x, y, z);
@@ -445,7 +453,7 @@ final class Crater {
 			if (!mayGo(pos, state)) {
 				return;
 			}
-			if (!eats && !thrown && flying < fury.debris() && random(column.x, column.z, 2) < 1.6 * fury.debris() / columns.size() && launch(pos, state, column)) {
+			if (!thrown && flying < fury.debris() && random(column.x, column.z, 2) < 1.6 * fury.debris() / columns.size() && launch(pos, state, column)) {
 				thrown = true;
 				flying++;
 				continue;
@@ -453,6 +461,61 @@ final class Crater {
 			destroy(pos, state, borders(column, y));
 		}
 		burn(new BlockPos(x, floor, z), column);
+	}
+
+	/** From the top, until something that must stay. */
+	private void devour(Column column, int x, int z, int floor, int surface) {
+		for (int y = surface; y >= floor && !refused; y--) {
+			BlockPos pos = new BlockPos(x, y, z);
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir()) {
+				continue;
+			}
+			if (state.getDestroySpeed(level, pos) < 0 && !stomach.isSteam(state) || !level.mayInteract(nobody(level), pos) || level.getBlockEntity(pos) instanceof StarAnchorBlockEntity other && other.star() != null) {
+				return;
+			}
+			if (y == floor && isPolished(state)) {
+				// Already done, before the world was closed.
+				return;
+			}
+			if (stomach.isSteam(state)) {
+				set(pos, Blocks.AIR.defaultBlockState(), flags(false));
+			} else if (stomach.holdsSomething(state)) {
+				refused = !stomach.whole(pos);
+				noticed(pos);
+			} else {
+				bite.add(pos);
+			}
+		}
+		if (surface >= floor) {
+			polish.add(column);
+		}
+		if (bite.size() >= BITE) {
+			swallowBite();
+		}
+	}
+
+	/** Hands over what was gathered in this chunk, then smooths what is under it. */
+	private void swallowBite() {
+		if (stomach == null) {
+			return;
+		}
+		if (!bite.isEmpty()) {
+			BlockPos any = bite.getFirst();
+			LevelChunk chunk = level.getChunkSource().getChunkNow(any.getX() >> 4, any.getZ() >> 4);
+			refused |= chunk == null || !stomach.plain(chunk, List.copyOf(bite));
+			if (!refused) {
+				bite.forEach(this::noticed);
+			}
+			bite.clear();
+		}
+		for (Column column : polish) {
+			BlockPos pos = new BlockPos(anchor.getX() + column.x, floors[index(column.x, column.z)], anchor.getZ() + column.z);
+			if (!refused && level.getBlockState(pos).isAir()) {
+				set(pos, polished(column.out, random(column.x, column.z, 4)), flags(column.out > 0.98));
+			}
+		}
+		polish.clear();
 	}
 
 	/** Asks for the permissions of a star. The same rules as for a player who has none. */
@@ -510,7 +573,7 @@ final class Crater {
 	}
 
 	private void collect(BlockPos pos, BlockState state) {
-		if ((state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS)) && (eats || ++plain > PLAIN_KEPT)) {
+		if ((state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS)) && ++plain > PLAIN_KEPT) {
 			// Thousands of stacks of dirt are worth nothing to anybody.
 			return;
 		}
@@ -527,11 +590,7 @@ final class Crater {
 				stack.shrink(moved);
 				if (kept.getCount() >= kept.getMaxStackSize()) {
 					heap.remove(kept);
-					if (eats) {
-						eaten.add(kept);
-					} else {
-						throwStack(kept, pos);
-					}
+					throwStack(kept, pos);
 				}
 				break;
 			}
@@ -581,11 +640,11 @@ final class Crater {
 			}
 			return;
 		}
-		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || !eats && random(column.x, column.z, 3) > 1.25 - 0.65 * column.out) {
+		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || random(column.x, column.z, 3) > 1.25 - 0.65 * column.out) {
 			return;
 		}
 		collect(pos, state);
-		set(pos, eats ? polished(column.out, random(column.x, column.z, 4)) : scorched(random(column.x, column.z, 4), column.out), flags(turns == null || column.out > 0.98));
+		set(pos, scorched(random(column.x, column.z, 4), column.out), flags(turns == null || column.out > 0.98));
 	}
 
 	/** Dark glass in thin rings, like the marks of a wheel. Something still weeps in it here and there. */
@@ -598,6 +657,10 @@ final class Crater {
 			return Blocks.OBSIDIAN.defaultBlockState();
 		}
 		return (ring < 0.58 ? Blocks.POLISHED_BLACKSTONE : Blocks.SMOOTH_BASALT).defaultBlockState();
+	}
+
+	private static boolean isPolished(BlockState state) {
+		return state.is(Blocks.POLISHED_BLACKSTONE) || state.is(Blocks.SMOOTH_BASALT) || state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN);
 	}
 
 	private static BlockState scorched(double chance, double out) {

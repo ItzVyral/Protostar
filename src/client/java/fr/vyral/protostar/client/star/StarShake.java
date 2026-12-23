@@ -41,13 +41,16 @@ public final class StarShake {
 		} else if (star.view().phase() == StarPhase.TURNING) {
 			float since = age - StarShow.wave(star) - (float) distance / StarCues.SOUND_SPEED;
 			felt = since >= 0 ? 0.8F * (1 - StarShow.smooth(since, 0, 60)) : 0;
+		} else if (star.view().phase() == StarPhase.DEVOURING) {
+			float since = age % Collapse.GULP;
+			felt = 0.22F + 0.6F * StarShow.smooth(since, 0, 4) * (float) Math.exp(-since / 12);
 		} else if (star.view().phase() == StarPhase.COLLAPSING) {
 			felt = age >= Collapse.TICKS - Collapse.HELD ? 0 : 0.25F + 0.75F * age / Collapse.TICKS;
 		} else if (star.view().phase() == StarPhase.BURST) {
 			// Nothing in the mod shakes more: a blow when the wave passes, then the ground that grumbles.
 			float since = star.blown(gameTime, partialTick) - (float) distance / StarRenderer.SWEEP;
 			if (star.blown(gameTime, partialTick) < 0) {
-				felt = age < Collapse.HOLE_EATS ? 1.1F * StarShow.smooth(age, 0, 60) : 0;
+				felt = age < Collapse.HOLE_EATS ? 0.8F * (1 - age / Collapse.HOLE_EATS) : 0;
 			} else if (since >= 0) {
 				felt = Math.clamp(1.4F + 1.5F * (float) StarFury.of(star.view()).scale(), 1.4F, 4) * (float) Math.exp(-since / 26) + 0.45F * (float) Math.exp(-since / (110 * (float) Collapse.slowness(StarFury.of(star.view()))));
 				int second = Collapse.secondBlow(StarFury.of(star.view()));

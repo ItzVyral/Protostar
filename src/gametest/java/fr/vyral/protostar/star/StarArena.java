@@ -18,17 +18,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A place of its own for each star, far from the other tests: two stars must never stand close to each other. */
-record StarArena(ServerLevel level, BlockPos anchor) {
+public record StarArena(ServerLevel level, BlockPos anchor) {
 	private static final AtomicInteger NEXT = new AtomicInteger();
 	private static final int RADIUS = 6;
 	/** Wide enough for the biggest crater of the tests. */
-	static final int LAND = 56;
+	public static final int LAND = 56;
 	/** Further than anything can be thrown. */
-	static final int APRON = 100;
+	public static final int APRON = 100;
 	private static final int WIDE_RADIUS = 8;
 
 	/** @param awake whether the whole ring is there, or only the chunk of the anchor */
-	static StarArena open(GameTestHelper helper, boolean awake) {
+	public static StarArena open(GameTestHelper helper, boolean awake) {
 		set("starLimit", 64);
 		ServerLevel level = helper.getLevel();
 		int number = NEXT.getAndIncrement();
@@ -59,7 +59,7 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 		StarIndex.remove(level, anchor);
 	}
 
-	static void set(String setting, Object value) {
+	public static void set(String setting, Object value) {
 		try {
 			Field field = ProtostarConfig.class.getDeclaredField(setting);
 			field.setAccessible(true);
@@ -70,7 +70,7 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	}
 
 	/** Every block of the ring, with an ampoule in each head. */
-	StarAnchorBlockEntity ring() {
+	public StarAnchorBlockEntity ring() {
 		for (Blueprint.Cell cell : RingBlueprint.PLAN.cells()) {
 			BlockState state = cell.part().options().getFirst().defaultBlockState();
 			level.setBlock(anchor.offset(cell.offset()), state.trySetValue(PylonHeadBlock.PRIMED, true), Block.UPDATE_ALL);
@@ -78,19 +78,19 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 		return core();
 	}
 
-	StarAnchorBlockEntity core() {
+	public StarAnchorBlockEntity core() {
 		return (StarAnchorBlockEntity) level.getBlockEntity(anchor);
 	}
 
 	/** Stone under the ring. */
-	void ground() {
+	public void ground() {
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-20, -1, -20), anchor.offset(20, -1, 20))) {
 			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 	}
 
 	/** A floor all around the land, to catch everything that flies away. */
-	void apron() {
+	public void apron() {
 		ChunkPos middle = ChunkPos.containing(anchor);
 		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, middle, WIDE_RADIUS);
 		for (int x = -7; x <= 7; x++) {
@@ -101,7 +101,7 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 		edge(Blocks.GLASS.defaultBlockState());
 	}
 
-	void removeApron() {
+	public void removeApron() {
 		edge(Blocks.AIR.defaultBlockState());
 		level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(anchor), WIDE_RADIUS);
 	}
@@ -119,13 +119,13 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	}
 
 	/** A thick piece of land, for the holes. Its top is at the feet of the anchor. */
-	void land(int depth) {
+	public void land(int depth) {
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-LAND, -depth, -LAND), anchor.offset(LAND, -1, LAND))) {
 			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 		}
 	}
 
-	void removeLand(int depth) {
+	public void removeLand(int depth) {
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-LAND, -depth, -LAND), anchor.offset(LAND, 6, LAND))) {
 			if (!level.getBlockState(pos).isAir()) {
 				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
@@ -134,23 +134,23 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	}
 
 	/** The last picture of a star over this anchor, with its danger or without. */
-	StarView last(StarStage stage, float mass, boolean digs) {
+	public StarView last(StarStage stage, float mass, boolean digs) {
 		float reach = digs ? (float) StarFury.of(stage, StarBalance.radius(stage, mass)).reach() : 0;
 		return new StarView(anchor, "", stage, mass, 7_000, 0, StarPhase.COLLAPSING, level.getGameTime(), 4_242 + (int) mass, StarView.ALL_PYLONS, 0, false, reach);
 	}
 
-	ServerPlayer witness(GameTestHelper helper) {
+	public ServerPlayer witness(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		player.snapTo(anchor.getX() + 6.5, anchor.getY(), anchor.getZ() + 6.5);
 		return player;
 	}
 
-	void leave(ServerPlayer player) {
+	public void leave(ServerPlayer player) {
 		level.getServer().getPlayerList().remove(player);
 	}
 
-	void close() {
+	public void close() {
 		StarIndex.remove(level, anchor);
 		level.setBlock(anchor, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		StarIndex.remove(level, anchor);

@@ -2,6 +2,8 @@ package fr.vyral.protostar.machine;
 
 import fr.vyral.protostar.cinema.Audience;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.hole.Devourer;
+import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.MultiblockCore;
 import fr.vyral.protostar.multiblock.StructureCheck;
@@ -152,6 +154,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private boolean skyKnown;
 	private int ampoules;
 	private int retry;
+	private static final int WHITE_HOLE_INTERVAL = 20;
+	/** While another hole eats in the same world, the alarm of this one stops here, in ticks before the end. */
+	private static final int ONE_MEAL_AT_A_TIME = 200;
 	/** Who is this close sees the birth through the eyes of the cinematic. */
 	private static final double FILM_RANGE = 48;
 	/** Since when an alarm waits for somebody to hear it, or below 0. */
@@ -536,6 +541,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (clock % FEED_INTERVAL == 0) {
 			feedFromSlots(level);
 		}
+		if (star.stage() == StarStage.BLACK_HOLE && clock % WHITE_HOLE_INTERVAL == 0) {
+			// Also for the holes that were born before there were any white ones.
+			WhiteHoles.open(level, worldPosition, star.seed());
+		}
 		StarEater.tick(level, this, star.phase());
 		erupt(level, star);
 		if (StarBalance.goesOut(star.mass(), star.kelvin())) {
@@ -851,6 +860,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			star.setAge(0);
 			waiting = waiting < 0 ? level.getGameTime() : waiting;
 		}
+		if (star.stage() == StarStage.BLACK_HOLE && star.age() > StarBalance.ALARM_TICKS - ONE_MEAL_AT_A_TIME && Devourer.isBusy(level)) {
+			star.setAge(StarBalance.ALARM_TICKS - ONE_MEAL_AT_A_TIME);
+		}
 		if (star.age() >= StarBalance.ALARM_TICKS) {
 			star.enter(StarPhase.COLLAPSING);
 			keepAwake(level);
@@ -879,6 +891,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		StarView last = view(level, star);
 		endStar(level);
+		if (last.stage() == StarStage.BLACK_HOLE) {
+			StarAccident.release(level, worldPosition);
+			// It does not blow up: it gets loose. If nothing can be written down, it must not eat, and only goes out.
+			if (!Devourer.start(level, last)) {
+				StarIndex.farewell(level, last, StarPhase.FADING);
+			}
+			return;
+		}
 		StarAccident.burst(level, last);
 		StarIndex.farewell(level, last, StarPhase.BURST);
 	}

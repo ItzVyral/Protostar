@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
@@ -35,16 +36,26 @@ public final class Aphelia extends SavedData {
 	 *
 	 * @param opened when, in the time of the game
 	 * @param alone  since when its black hole has gone, or -1
+	 * @param origin where its black hole was, to tell when it has gone, and to show the way home
 	 * @param cursor how far the mountains that it builds have come, see {@link Ramparts}
 	 */
-	public record Mouth(UUID hole, int slot, int seed, long opened, long alone, int cursor) {
+	public record Mouth(UUID hole, int slot, int seed, long opened, long alone, int cursor, Optional<GlobalPos> origin) {
 		static final Codec<Mouth> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 				UUIDUtil.CODEC.fieldOf("hole").forGetter(Mouth::hole),
 				Codec.INT.fieldOf("slot").forGetter(Mouth::slot),
 				Codec.INT.fieldOf("seed").forGetter(Mouth::seed),
 				Codec.LONG.fieldOf("opened").forGetter(Mouth::opened),
 				Codec.LONG.optionalFieldOf("alone", -1L).forGetter(Mouth::alone),
-				Codec.INT.optionalFieldOf("cursor", 0).forGetter(Mouth::cursor)).apply(fields, Mouth::new));
+				Codec.INT.optionalFieldOf("cursor", 0).forGetter(Mouth::cursor),
+				GlobalPos.CODEC.optionalFieldOf("origin").forGetter(Mouth::origin)).apply(fields, Mouth::new));
+
+		Mouth left(long now) {
+			return new Mouth(hole, slot, seed, opened, now, cursor, origin);
+		}
+
+		Mouth further() {
+			return new Mouth(hole, slot, seed, opened, alone, cursor + 1, origin);
+		}
 	}
 
 	private static final Codec<Aphelia> CODEC = RecordCodecBuilder.create(fields -> fields.group(
@@ -100,7 +111,7 @@ public final class Aphelia extends SavedData {
 	}
 
 	/** The white hole of a black one: the one it has, or a new one in the first free slot. */
-	public Mouth open(MinecraftServer server, UUID hole, int seed) {
+	public Mouth open(MinecraftServer server, UUID hole, int seed, @Nullable GlobalPos origin) {
 		Mouth known = mouth(hole);
 		if (known != null) {
 			return known;
@@ -110,7 +121,7 @@ public final class Aphelia extends SavedData {
 		while (isTaken(slot)) {
 			slot++;
 		}
-		Mouth mouth = new Mouth(hole, slot, seed, server.overworld().getGameTime(), -1, 0);
+		Mouth mouth = new Mouth(hole, slot, seed, server.overworld().getGameTime(), -1, 0, Optional.ofNullable(origin));
 		mouths.add(mouth);
 		setDirty();
 		return mouth;

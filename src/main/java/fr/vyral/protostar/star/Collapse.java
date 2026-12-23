@@ -8,11 +8,16 @@ public final class Collapse {
 	public static final int HELD = 11;
 	/** The explosion, its cloud, then what smokes and glows on the ground: one minute, twice that for the biggest. */
 	public static final int BURST_TICKS = 1_200;
-	/** A black hole does not blow up at once: it eats the land for twelve seconds, holds its breath, and gives everything back. */
-	public static final int HOLE_EATS = 240;
-	public static final int HOLE_BLAST = 270;
-	/** How long what it gives back takes to rain down. */
-	public static final int HOLE_RAIN = 190;
+	/** A black hole takes a gulp of land this often, in ticks. */
+	public static final int GULP = 40;
+	/** The smallest meal and the biggest one, and the holes they belong to, as their reach. */
+	private static final int SHORT_MEAL = 1_800;
+	private static final int LONG_MEAL = 3_600;
+	private static final double SMALL_HOLE = 31;
+	private static final double BIG_HOLE = 100;
+	/** Once it has eaten everything, it closes in two seconds, holds its breath for one, and there is a last flash. */
+	public static final int HOLE_EATS = 40;
+	public static final int HOLE_BLAST = 60;
 	/** A star that goes out quietly takes this long. */
 	public static final int FADING_TICKS = 100;
 
@@ -45,8 +50,20 @@ public final class Collapse {
 		return stage == StarStage.BLACK_HOLE ? HOLE_BLAST : 0;
 	}
 
-	/** How much of the land around a hole is still there: it is eaten from the edge to the middle. 1 at first, 0 at the end. */
-	public static double eaten(double age) {
-		return 1 - Math.clamp(age / (HOLE_EATS - 24), 0, 1);
+	/** How long a black hole eats, in ticks: a minute and a half, or three for the biggest. */
+	public static int devourTicks(StarFury fury) {
+		double part = Math.clamp((fury.reach() - SMALL_HOLE) / (BIG_HOLE - SMALL_HOLE), 0, 1);
+		return (int) Math.round((SHORT_MEAL + part * (LONG_MEAL - SHORT_MEAL)) / GULP) * GULP;
+	}
+
+	/** How far the land is gone, from the middle to the edge, as a part of its reach. It moves with each gulp, and stays still between them. */
+	public static double devoured(StarFury fury, double age) {
+		return age < 0 ? 0 : Math.min(1, (Math.floor(age / GULP) + 1) * GULP / devourTicks(fury));
+	}
+
+	/** It comes down to feed: this much lower than it hung in its ring, in blocks. */
+	public static double sunk(double radius, double age) {
+		double part = Math.clamp(age / 200, 0, 1);
+		return (4 + 0.2 * radius) * part * part * (3 - 2 * part);
 	}
 }

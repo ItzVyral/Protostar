@@ -15,7 +15,9 @@ public enum StarPhase {
 	/** It goes out quietly, or its anchor is gone. */
 	FADING("fading"),
 	/** A seed has taken: it becomes something else, and nobody can stop it. */
-	TURNING("turning");
+	TURNING("turning"),
+	/** Only a black hole: nothing holds it any more, and it eats the land around it, gulp after gulp. */
+	DEVOURING("devouring");
 
 	public static final Codec<StarPhase> CODEC = Codec.STRING.xmap(StarPhase::byId, phase -> phase.id);
 

@@ -117,6 +117,7 @@ public final class StarCues {
 					}
 				}
 				case TURNING -> turning(star, tick);
+				case DEVOURING -> devouring(star, tick, distance);
 				default -> {
 				}
 			}
@@ -224,16 +225,30 @@ public final class StarCues {
 		}
 	}
 
-	/** The land goes in, and it can be heard. Then nothing can. */
+	/** The land goes in, gulp after gulp, and it can be heard. */
+	private static void devouring(ClientStar star, int tick, double distance) {
+		Vec3 middle = star.view().centre();
+		if (tick == 0) {
+			play(ModSounds.HOLE_NOTE, middle, 12, 0.7F);
+			if (distance < HEARD + 2 * star.view().danger()) {
+				title(Component.empty(), Component.translatable("message.protostar.devouring").withStyle(ChatFormatting.LIGHT_PURPLE), 10, 90, 30);
+			}
+		}
+		if (tick % Collapse.GULP == 0) {
+			play(ModSounds.HOLE_GULP, middle, 9, 0.45F + 0.1F * (tick / Collapse.GULP % 3));
+		}
+		if (tick % Collapse.GULP == 6) {
+			play(ModSounds.STAR_RUBBLE, middle.add(0, -star.view().height(), 0), 7, 0.65F);
+		}
+		if (tick % 400 == 200) {
+			play(ModSounds.HOLE_NOTE, middle, 9, 0.55F);
+		}
+	}
+
+	/** It closes, and nothing can be heard any more. */
 	private static void eating(ClientStar star, int tick) {
 		if (tick == 0) {
-			play(ModSounds.HOLE_NOTE, star.view().centre(), 12, 0.7F);
-		}
-		if (tick < Collapse.HOLE_EATS - 20 && tick % 22 == 0) {
-			play(ModSounds.STAR_RUBBLE, star.view().centre().add(0, -star.view().height(), 0), 7, 0.6F + tick / 500F);
-		}
-		if (tick < Collapse.HOLE_EATS && tick % 50 == 25) {
-			play(ModSounds.HOLE_GULP, star.view().centre(), 8, 0.5F);
+			play(ModSounds.STAR_COLLAPSE, star.view().centre(), 9, 0.6F);
 		}
 		if (tick == Collapse.HOLE_EATS) {
 			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {

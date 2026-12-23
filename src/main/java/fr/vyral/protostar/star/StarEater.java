@@ -3,6 +3,10 @@ package fr.vyral.protostar.star;
 import fr.vyral.protostar.gadget.GravityGlove;
 import fr.vyral.protostar.gadget.JetpackState;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
+import fr.vyral.protostar.hole.Crossing;
+import fr.vyral.protostar.hole.Ledger;
+import fr.vyral.protostar.hole.Ledgers;
+import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.plasma.PlasmaAccident;
@@ -11,6 +15,7 @@ import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModTags;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -60,6 +65,8 @@ public final class StarEater {
 	private static final float WORST_BURN = 8;
 	private static final int FIRE_SECONDS = 5;
 	/** Written on what a player dropped by dying, and kept in the saves: no star may touch it, whoever is to blame. */
+	/** How often the other side is woken up for whoever is close to a hole, in ticks. */
+	private static final int PREPARED = 20;
 	private static final String KEEPSAKE = "protostar.keepsake";
 	private static final double GRAVE = 4;
 	/** What a creeper that goes off inside throws out. */
@@ -108,8 +115,11 @@ public final class StarEater {
 				continue;
 			}
 			if (entity instanceof Player player) {
+				if (hole && level.getGameTime() % PREPARED == 0 && player instanceof ServerPlayer) {
+					WhiteHoles.prepare(level.getServer(), WhiteHoles.open(level, anchor.getBlockPos(), star.seed()));
+				}
 				if (hole && distance < star.radius() * PLUNGE && SPAT.getOrDefault(entity, 0L) <= level.getGameTime()) {
-					plunge(level, star, middle, player);
+					plunge(level, anchor, star, player);
 				} else if (!hole && away < HOT) {
 					scorch(level, player, towards);
 				}
@@ -126,17 +136,20 @@ public final class StarEater {
 		}
 	}
 
-	/** Nobody knows what is inside. One only remembers coming out of it, very fast, and in one piece. */
-	private static void plunge(ServerLevel level, StarState star, Vec3 middle, Player player) {
+	/** Nobody knows what is inside. One only remembers coming out of it, very far away, and in one piece. */
+	private static void plunge(ServerLevel level, StarAnchorBlockEntity anchor, StarState star, Player player) {
 		SPAT.put(player, level.getGameTime() + SPAT_TICKS);
 		Survivors.protect(level, player, PLUNGE_SPARED);
-		player.setDeltaMovement(HoleShape.axis(star.seed()).scale(PLUNGE_SPEED));
-		player.syncVelocity = true;
-		player.resetFallDistance();
 		if (player instanceof ServerPlayer diver) {
-			ServerPlayNetworking.send(diver, new StarPayloads.Iris(true));
-			ModCriteria.MACHINE_EVENT.trigger(diver, "hole_plunge");
+			Crossing.through(diver, WhiteHoles.open(level, anchor.getBlockPos(), star.seed()));
 		}
+	}
+
+	/** What lives goes through, and comes out on the other side. @return false when that cannot be written down: then it is spat out */
+	private static boolean cross(ServerLevel level, StarAnchorBlockEntity anchor, Entity entity) {
+		UUID hole = WhiteHoles.open(level, anchor.getBlockPos(), anchor.star().seed()).hole();
+		Ledger ledger = WhiteHoles.ledger(level, hole);
+		return ledger != null && Ledgers.isReady(hole) && WhiteHoles.swallow(level, ledger, hole, entity);
 	}
 
 	/** Around a hole, the picture of what was eaten goes on without it. */
@@ -175,6 +188,12 @@ public final class StarEater {
 		}
 		if (belongsToSomebody(entity)) {
 			spit(level, entity, from);
+			return;
+		}
+		if (entity instanceof LivingEntity && anchor.star() != null && anchor.star().stage() == StarStage.BLACK_HOLE) {
+			if (!cross(level, anchor, entity)) {
+				spit(level, entity, from);
+			}
 			return;
 		}
 		if (entity instanceof ItemEntity item) {

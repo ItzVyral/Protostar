@@ -16,12 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -30,8 +25,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The black hole: what it gives, what it wants, and how it lets go. */
@@ -189,7 +182,7 @@ public class SingularityGameTest {
 			helper.assertTrue(cobble.isRemoved(), "cobblestone is food for a hole");
 			helper.assertFalse(chest.isRemoved() || heart.isRemoved(), "a full chest and a heart must be spat back");
 			helper.assertValueEqual(6F, diver.getHealth(), "health of the diver");
-			helper.assertTrue(diver.getDeltaMovement().y > 1, "the diver must be thrown up, speed is " + diver.getDeltaMovement());
+			helper.assertTrue(diver.position().distanceTo(anchor.middle()) > 400, "the diver must have come out very far away, not at " + diver.position());
 			helper.assertFalse(diver.isOnFire(), "a hole does not burn");
 		});
 		Wait.after(helper, 150, () -> {
@@ -253,14 +246,6 @@ public class SingularityGameTest {
 
 	// ---- Its end
 
-	private static int planks(StarArena arena) {
-		int found = 0;
-		for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-22, -1, -22), arena.anchor().offset(22, 3, 22))) {
-			found += arena.level().getBlockState(pos).is(Blocks.OAK_PLANKS) ? 1 : 0;
-		}
-		return found;
-	}
-
 	/** All the land that the biggest ones reach. */
 	static void wake(StarArena arena, int chunks) {
 		for (int x = -chunks; x <= chunks; x++) {
@@ -268,147 +253,6 @@ public class SingularityGameTest {
 				arena.level().getChunk(net.minecraft.core.SectionPos.blockToSectionCoord(arena.anchor().getX()) + x, net.minecraft.core.SectionPos.blockToSectionCoord(arena.anchor().getZ()) + z);
 			}
 		}
-	}
-
-	private static int items(StarArena arena, Item wanted) {
-		return arena.level().getEntitiesOfClass(ItemEntity.class, new AABB(arena.anchor()).inflate(100, 90, 100)).stream().map(ItemEntity::getItem).filter(stack -> stack.is(wanted)).mapToInt(ItemStack::getCount).sum();
-	}
-
-	/** A floor of planks on the land, that somebody has built. */
-	private static int floor(StarArena arena) {
-		for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-17, 0, -17), arena.anchor().offset(17, 0, 17))) {
-			if (arena.level().getBlockState(pos).isAir()) {
-				arena.level().setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
-			}
-		}
-		return planks(arena);
-	}
-
-	private static void sweep(StarArena arena, int depth) {
-		arena.level().getEntitiesOfClass(Entity.class, new AABB(arena.anchor()).inflate(100, 300, 100)).stream().filter(entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
-		arena.removeLand(depth);
-	}
-
-	/** It eats for twelve seconds with everything in its mouth, then gives back every plank, and nobody dies. */
-	@GameTest(maxTicks = 620)
-	public void aHoleEatsTheLandAndGivesItBack(GameTestHelper helper) {
-		StarArena arena = StarArena.open(helper, true);
-		arena.apron();
-		StarView last = arena.last(StarStage.BLACK_HOLE, 36, true);
-		StarFury fury = StarFury.of(last);
-		int depth = (int) fury.depth() + 4;
-		Wait.after(helper, 20, () -> {
-			sweep(arena, depth);
-			arena.land(depth);
-			StarAnchorBlockEntity core = arena.ring();
-			core.fillUp();
-			BlockPos chestPos = arena.anchor().offset(5, 0, -4);
-			arena.level().setBlock(chestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
-			((ChestBlockEntity) arena.level().getBlockEntity(chestPos)).setItem(4, new ItemStack(Items.EMERALD, 9));
-			int planks = floor(arena);
-			LivingEntity cow = EntityTypes.COW.create(arena.level(), EntitySpawnReason.COMMAND);
-			cow.snapTo(arena.anchor().getX() + 8.5, arena.anchor().getY() + 1, arena.anchor().getZ() + 3.5);
-			cow.setHealth(1);
-			arena.level().addFreshEntity(cow);
-			ServerPlayer player = arena.witness(helper);
-			player.setHealth(1);
-			StarAccident.burst(arena.level(), last);
-			Wait.after(helper, Collapse.HOLE_EATS / 2, () -> {
-				int left = planks(arena);
-				helper.assertTrue(left > 0 && left < planks, "it must eat from the edge, little by little: " + left + " of " + planks);
-				helper.assertValueEqual(0, items(arena, Items.OAK_PLANKS), "planks given back too early");
-				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(3, 0, 3)).is(Blocks.OAK_PLANKS), "the middle goes last");
-			});
-			Wait.after(helper, Collapse.HOLE_BLAST + Collapse.HOLE_RAIN + 30, () -> {
-				helper.assertValueEqual(planks, planks(arena) + items(arena, Items.OAK_PLANKS), "planks, standing or given back");
-				helper.assertTrue(items(arena, Items.OAK_PLANKS) > planks / 2, "most of the floor should have been eaten");
-				helper.assertValueEqual(0, items(arena, Items.COBBLESTONE), "plain rock is crushed");
-				helper.assertValueEqual(4, items(arena, ModItems.EXOTIC_MATTER), "exotic matter left behind");
-				helper.assertTrue(arena.level().getBlockEntity(chestPos) instanceof ChestBlockEntity chest && chest.countItem(Items.EMERALD) == 9, "the chest keeps everything, on its pillar");
-				helper.assertTrue(arena.core() == core && core.energy().amount() == 4_000_000, "so does the anchor");
-				helper.assertTrue(cow.isAlive() && player.isAlive(), "nobody dies of it");
-				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(-StarArena.LAND, -1, 0)).is(Blocks.STONE), "nothing changes beyond the line");
-				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(-9, -3, 0)).isAir(), "there must be a bowl");
-				sweep(arena, depth);
-				arena.removeApron();
-				arena.close();
-				helper.succeed();
-			});
-		});
-	}
-
-	/** The world closes while it eats: what it had in its mouth is on the ground when it opens again. */
-	@GameTest(maxTicks = 60)
-	public void aHoleStoppedWhileItEatsGivesEverythingBack(GameTestHelper helper) {
-		StarArena arena = StarArena.open(helper, true);
-		// What lies on the ground is only counted once its chunk is awake.
-		Wait.after(helper, 20, () -> stopWhileEating(helper, arena));
-	}
-
-	private static void stopWhileEating(GameTestHelper helper, StarArena arena) {
-		sweep(arena, 6);
-		arena.land(6);
-		int planks = floor(arena);
-		StarView last = arena.last(StarStage.BLACK_HOLE, 36, true);
-		Crater crater = new Crater(arena.level(), arena.anchor(), StarFury.of(last), last.seed(), last.height());
-		for (int age = 0; age < 150; age++) {
-			crater.tick(age);
-		}
-		int left = planks(arena);
-		helper.assertTrue(left < planks && left > 0, "it should be in the middle of its meal");
-		crater.finish();
-		helper.assertValueEqual(planks, planks(arena) + items(arena, Items.OAK_PLANKS), "planks after a stop");
-		// Before the blast, what a hole cannot digest has not come out yet.
-		StarAccident.burst(arena.level(), last);
-		StarAccident.end(arena.anchor()::equals);
-		helper.assertValueEqual(4, items(arena, ModItems.EXOTIC_MATTER), "exotic matter after a stop");
-		sweep(arena, 6);
-		arena.close();
-		helper.succeed();
-	}
-
-	/** The heaviest one: two hundred blocks wide. Spread over its twelve seconds, no tick feels it. */
-	@GameTest(maxTicks = 100)
-	public void theBiggestMealNeverStopsTheServer(GameTestHelper helper) {
-		StarArena arena = StarArena.open(helper, true);
-		arena.apron();
-		StarView last = arena.last(StarStage.BLACK_HOLE, 100, true);
-		BlockPos anchor = arena.anchor();
-		wake(arena, 8);
-		// As an alarm does, long before: the one who asks for permissions takes a moment to create.
-		Crater.nobody(arena.level());
-		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-104, -46, -104), anchor.offset(104, -1, 104))) {
-			arena.level().setBlock(pos, (pos.getY() == anchor.getY() - 1 ? Blocks.OAK_PLANKS : Blocks.STONE).defaultBlockState(), flags);
-		}
-		long start = System.nanoTime();
-		Crater crater = new Crater(arena.level(), anchor, StarFury.of(last), last.seed(), last.height());
-		long prepared = System.nanoTime() - start;
-		long all = 0;
-		long[] longest = new long[600];
-		int age = 0;
-		boolean busy = true;
-		while (busy && age < longest.length) {
-			long from = System.nanoTime();
-			busy = crater.tick(age);
-			longest[age] = System.nanoTime() - from;
-			all += longest[age++];
-		}
-		int ticks = age;
-		java.util.Arrays.sort(longest);
-		Protostar.LOGGER.info("Benchmark: the biggest hole, {} ms to prepare, {} ms in all over {} ticks, {} ms for the longest one, {} ms for the tenth longest", prepared / 1_000_000.0, all / 1_000_000.0, ticks,
-				longest[longest.length - 1] / 1_000_000.0, longest[longest.length - 10] / 1_000_000.0);
-		Protostar.LOGGER.info("Benchmark: of this hole, {} ms for the slowest column, {} ms to finish", crater.slowestColumn / 1_000_000.0, crater.finishing / 1_000_000.0);
-		helper.assertFalse(busy, "it should be over by now");
-		// A pause of the machine is not ours: the ten longest ones are left out.
-		helper.assertTrue(longest[longest.length - 10] < 15_000_000, "a tick of digging is too long: " + longest[longest.length - 10] / 1_000_000.0 + " ms");
-		sweep(arena, 1);
-		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-104, -48, -104), anchor.offset(104, -1, 104))) {
-			arena.level().setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
-		}
-		arena.removeApron();
-		arena.close();
-		helper.succeed();
 	}
 
 	// ---- The end

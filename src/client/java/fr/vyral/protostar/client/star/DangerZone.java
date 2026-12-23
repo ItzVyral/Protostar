@@ -55,7 +55,7 @@ final class DangerZone {
 	private long looked = Long.MIN_VALUE;
 
 	static boolean shown(StarView star) {
-		return star.danger() > 0 && (star.phase() == StarPhase.ALARM && !star.asleep() || star.phase() == StarPhase.COLLAPSING);
+		return star.danger() > 0 && (star.phase() == StarPhase.ALARM && !star.asleep() || star.phase() == StarPhase.COLLAPSING || star.phase() == StarPhase.DEVOURING);
 	}
 
 	void draw(ClientLevel level, StarView star, float age, boolean flashes, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {

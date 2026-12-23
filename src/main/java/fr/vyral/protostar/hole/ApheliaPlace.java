@@ -83,7 +83,24 @@ final class ApheliaPlace {
 			Holder<Biome> biome = biome(level, place.getX() + Math.cos(angle) * out, place.getZ() + Math.sin(angle) * out);
 			faults += biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) ? step == 0 ? 20 : 4 : biome.is(BiomeTags.IS_BEACH) ? 2 : 0;
 		}
-		return faults + (hasBuildings(level, place) ? 3 : 0);
+		return faults + (hasBuildings(level, place) ? 3 : 0) + steepness(level, place);
+	}
+
+	/** One fault for every ten blocks between the lowest and the highest of its sides: a plain suits it better than a peak. */
+	private static int steepness(ServerLevel level, BlockPos place) {
+		int low = Integer.MAX_VALUE;
+		int high = Integer.MIN_VALUE;
+		for (int step = 0; step < 6; step++) {
+			double angle = step * Mth.TWO_PI / 6;
+			int height = height(level, place.getX() + (int) (Math.cos(angle) * 75), place.getZ() + (int) (Math.sin(angle) * 75));
+			low = Math.min(low, height);
+			high = Math.max(high, height);
+		}
+		return (high - low) / 10;
+	}
+
+	private static int height(ServerLevel level, int x, int z) {
+		return level.getChunkSource().getGenerator().getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
 	}
 
 	private static Holder<Biome> biome(ServerLevel level, double x, double z) {
@@ -108,8 +125,7 @@ final class ApheliaPlace {
 		for (int step = 0; step < 5; step++) {
 			double angle = step * Mth.TWO_PI / 4;
 			int out = step == 0 ? 0 : 40;
-			sum += level.getChunkSource().getGenerator().getFirstFreeHeight(place.getX() + (int) (Math.cos(angle) * out), place.getZ() + (int) (Math.sin(angle) * out), Heightmap.Types.WORLD_SURFACE_WG, level,
-					level.getChunkSource().randomState());
+			sum += height(level, place.getX() + (int) (Math.cos(angle) * out), place.getZ() + (int) (Math.sin(angle) * out));
 		}
 		return Math.max(sum / 5, level.getMinY() + 8);
 	}

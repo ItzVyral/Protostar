@@ -76,7 +76,6 @@ public final class StarAccident {
 	private static final int CONSOLATION = 300;
 	static final int CONSOLATION_DROPS = 12;
 	private static final int CONSOLATION_INTERVAL = 8;
-	private static final int EXOTIC_LEFT = 4;
 	/** The last word waits until the dust has settled. */
 	private static final int LAST_WORD = 520;
 
@@ -121,11 +120,8 @@ public final class StarAccident {
 				breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
 			}
 			// The ground goes from under everybody for as long as it is being dug.
-			if (age % StarTicket.RENEWAL == 0 && (crater != null || star.stage() == StarStage.BLACK_HOLE && since < MERCY)) {
+			if (age % StarTicket.RENEWAL == 0 && (crater != null)) {
 				spare();
-			}
-			if (star.stage() == StarStage.BLACK_HOLE && since == 0) {
-				leaveExotic();
 			}
 			if (crater != null || since < 0) {
 				if (age % StarTicket.RENEWAL == 0) {
@@ -165,16 +161,6 @@ public final class StarAccident {
 			}
 		}
 
-		/** What a hole cannot digest is still there, above the anchor. */
-		private void leaveExotic() {
-			for (int piece = 0; piece < EXOTIC_LEFT; piece++) {
-				double angle = Math.PI * 2 * (piece + 0.5) / EXOTIC_LEFT;
-				ItemEntity item = new ItemEntity(level, anchor.getX() + 0.5 + Math.cos(angle) * 1.6, anchor.getY() + 1.4, anchor.getZ() + 0.5 + Math.sin(angle) * 1.6, new ItemStack(ModItems.EXOTIC_MATTER), 0, 0, 0);
-				item.setPermanentlyInvulnerable(true);
-				level.addFreshEntity(item);
-			}
-		}
-
 		/** What is left of a giant rains into its own crater: not everything was lost. */
 		private void console() {
 			RandomSource random = level.getRandom();
@@ -188,10 +174,6 @@ public final class StarAccident {
 		private void end() {
 			if (crater != null) {
 				crater.finish();
-			}
-			// Not yet left behind: the blast never came.
-			if (star.stage() == StarStage.BLACK_HOLE && age <= Collapse.fuse(star.stage())) {
-				leaveExotic();
 			}
 			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
 		}

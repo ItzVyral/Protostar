@@ -62,6 +62,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			};
 			case BURST -> star.view().stage() == StarStage.BLACK_HOLE ? opened(star, partialTick, age) : burst(StarFury.of(star.view()), age);
 			case FADING -> fading(star, partialTick, age).in(star.view().tint());
+			case DEVOURING -> devouring(star, partialTick, age);
 		};
 	}
 
@@ -70,6 +71,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		return switch (star.view().phase()) {
 			case ALARM -> star.view().asleep() ? 0 : smooth(star.age(gameTime, partialTick), 0, 30);
 			case COLLAPSING -> 1;
+			case DEVOURING -> 0.55F;
 			default -> 0;
 		};
 	}
@@ -117,6 +119,9 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 	/** How much higher than usual it hangs right now: a giant pushes itself up, and falls back down to become a hole. */
 	static float lift(ClientStar star, long gameTime, float partialTick) {
 		StarStage next = star.view().motion().next();
+		if (star.view().phase() == StarPhase.DEVOURING || star.view().phase() == StarPhase.BURST && star.view().stage() == StarStage.BLACK_HOLE) {
+			return (float) -Collapse.sunk(star.view().radius(), star.view().phase() == StarPhase.BURST ? 1_000 : star.age(gameTime, partialTick));
+		}
 		if (star.view().phase() != StarPhase.TURNING || next != StarStage.BLUE_GIANT && next != StarStage.BLACK_HOLE) {
 			return 0;
 		}
@@ -246,15 +251,23 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		return new StarShow(radius, heat, strain, glare, halo, 0, 1, light * Math.clamp(radius / 3, 0F, 1.15F), 0);
 	}
 
-	/** Twelve seconds during which it eats, black and wide open. One without anything. Then the blow, white and violet. */
+	/** Wide open for minutes. It swells with every gulp, and the land around is only lit by what falls in. */
+	private static StarShow devouring(ClientStar star, float partialTick, float age) {
+		float since = age % Collapse.GULP;
+		float gulp = smooth(since, 0, 5) * (1 - smooth(since, 5, 26));
+		float grown = star.radius(partialTick) * (1 + 0.35F * smooth(age, 0, 400) + 0.07F * gulp);
+		return new StarShow(grown, 0.72F + 0.28F * gulp, 0.35F + 0.5F * gulp, 0, 1, 0, 0, 0.62F + 0.3F * gulp, 0.3F * smooth(age, 0, 100), StarTint.HOLE, 1, 1);
+	}
+
+	/** It closes, black. One second without anything. Then the last blow, white and violet. */
 	private static StarShow opened(ClientStar star, float partialTick, float age) {
 		float since = age - Collapse.HOLE_BLAST;
 		if (since >= 0) {
 			float light = 2.4F * (float) Math.exp(-since / 20) + 1.1F * (float) Math.exp(-since / 80);
 			return new StarShow(0, 0.6F, 0, since < 10 ? 1 : 0, since < 40 ? 2 * (float) Math.exp(-since / 12) : 0, 0, 0, light * (1 - smooth(since, LAST_LIGHT - 80, LAST_LIGHT)), 0, StarTint.PULSAR);
 		}
-		float left = 1 - smooth(age, Collapse.HOLE_EATS - 6, Collapse.HOLE_EATS + 8);
-		float grown = star.radius(partialTick) * (1 + 0.8F * smooth(age, 0, Collapse.HOLE_EATS - 20)) * (1 + 0.02F * Mth.sin(age * 0.7F));
+		float left = 1 - smooth(age, 0, Collapse.HOLE_EATS);
+		float grown = star.radius(partialTick) * 1.35F * (1 + 0.02F * Mth.sin(age * 0.7F));
 		// A little light first, so that everybody sees what is happening. Then none at all.
 		float dark = 0.45F + 0.53F * (1 - left);
 		return new StarShow(Math.max(0.01F, grown * left), 0.25F * left, 1, 0, 0, 0, 0, 0.35F * left, dark, StarTint.HOLE, 0.5F * left, 1);

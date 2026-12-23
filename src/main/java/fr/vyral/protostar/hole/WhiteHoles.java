@@ -3,6 +3,9 @@ package fr.vyral.protostar.hole;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.star.DugPayload;
+import fr.vyral.protostar.star.StarIndex;
+import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarView;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -20,6 +23,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -91,6 +95,8 @@ public final class WhiteHoles {
 	}
 
 	private static final Map<UUID, Spout> SPOUTS = new HashMap<>();
+	/** For the tests: these keep everything, so that it can be counted. */
+	static final Set<UUID> SHUT = new HashSet<>();
 	/** Whether a black hole is still eating: said by whoever feeds the ledgers. */
 	private static Predicate<UUID> eating = hole -> false;
 
@@ -136,10 +142,55 @@ public final class WhiteHoles {
 		}
 		plain.forEach((chunk, places) -> Swallow.plain(level, ledger, hole, level.getChunk(chunk.x(), chunk.z()), places, Block.UPDATE_CLIENTS));
 		Aphelia aphelia = Aphelia.of(server);
-		Aphelia.Mouth mouth = aphelia.open(server, hole, level.getRandom().nextInt());
-		aphelia.put(new Aphelia.Mouth(mouth.hole(), mouth.slot(), mouth.seed(), mouth.opened(), server.overworld().getGameTime(), 0));
+		Aphelia.Mouth mouth = aphelia.open(server, hole, level.getRandom().nextInt(), null);
+		aphelia.put(mouth.left(server.overworld().getGameTime()));
 		tell(server, server.getPlayerList().getPlayers());
 		return ledger.waiting();
+	}
+
+	/** The name of a hole: the same for everybody who asks, as long as it lives, and never that of another one. */
+	public static UUID nameOf(ServerLevel level, BlockPos anchor, int seed) {
+		return UUID.nameUUIDFromBytes((level.dimension().identifier() + " " + anchor.asLong() + " " + seed).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+	}
+
+	/** Every black hole has its white one, from its first moment on. Holes that were born before there were any get theirs when they wake up. */
+	public static Aphelia.Mouth open(ServerLevel level, BlockPos anchor, int seed) {
+		Aphelia aphelia = Aphelia.of(level.getServer());
+		UUID hole = nameOf(level, anchor, seed);
+		Aphelia.Mouth known = aphelia.mouth(hole);
+		if (known != null) {
+			return known;
+		}
+		Aphelia.Mouth opened = aphelia.open(level.getServer(), hole, seed, GlobalPos.of(level.dimension(), anchor.immutable()));
+		tell(level.getServer(), level.getServer().getPlayerList().getPlayers());
+		return opened;
+	}
+
+	/** Its ledger, a new one if it never ate anything that lives. @return null when nothing can be written */
+	public static @Nullable Ledger ledger(ServerLevel level, UUID hole) {
+		return Ledgers.start(level.getServer(), hole, new Ledgers.Place(level.dimension(), Level.OVERWORLD));
+	}
+
+	/** A creature went through. @return whether it is gone from here */
+	public static boolean swallow(ServerLevel level, Ledger ledger, UUID hole, Entity entity) {
+		return Swallow.entity(level, ledger, hole, entity);
+	}
+
+	/** Somebody is close to a hole: the place where they may fall wakes up beforehand. */
+	public static void prepare(MinecraftServer server, Aphelia.Mouth mouth) {
+		Aphelia aphelia = Aphelia.of(server);
+		server.overworld().getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(BlockPos.containing(Aphelia.exit(aphelia.settle(server), mouth.slot()))), 3);
+	}
+
+	/** Whether its black hole is still somewhere, awake, asleep or eating. */
+	private static boolean hasGone(MinecraftServer server, Aphelia.Mouth mouth) {
+		GlobalPos origin = mouth.origin().orElse(null);
+		ServerLevel level = origin == null ? null : server.getLevel(origin.dimension());
+		if (level == null) {
+			return true;
+		}
+		StarView star = StarIndex.of(level).at(origin.pos());
+		return star == null || star.seed() != mouth.seed() || star.stage() != StarStage.BLACK_HOLE && star.motion().next() != StarStage.BLACK_HOLE;
 	}
 
 	static void eatingIs(Predicate<UUID> said) {
@@ -159,7 +210,7 @@ public final class WhiteHoles {
 			boolean empty = ledger == null || ledger.isEmpty();
 			if (empty) {
 				rest(server, aphelia, mouth);
-			} else if (Ledgers.isReady(mouth.hole()) && ledger.waiting() > 0 && (seen || !eating.test(mouth.hole()))) {
+			} else if (Ledgers.isReady(mouth.hole()) && !SHUT.contains(mouth.hole()) && ledger.waiting() > 0 && (seen || !eating.test(mouth.hole()))) {
 				Spout spout = SPOUTS.get(mouth.hole());
 				if (spout == null) {
 					SPOUTS.put(mouth.hole(), spout = new Spout());
@@ -176,6 +227,10 @@ public final class WhiteHoles {
 			tell(server, server.getPlayerList().getPlayers());
 		}
 		long now = server.overworld().getGameTime();
+		if (mouth.alone() < 0 && now % 200 == 0 && !eating.test(mouth.hole()) && hasGone(server, mouth)) {
+			aphelia.put(mouth.left(now));
+			return;
+		}
 		if (mouth.alone() < 0 || now % 200 != 0 || now - Math.max(mouth.alone(), mouth.opened()) < CLOSES || aphelia.mouths().size() < 2) {
 			return;
 		}
@@ -392,7 +447,7 @@ public final class WhiteHoles {
 			if (spout.used >= spout.work.places.size()) {
 				show(level, spout);
 				spout.work = null;
-				aphelia.put(new Aphelia.Mouth(now.hole(), now.slot(), now.seed(), now.opened(), now.alone(), now.cursor() + 1));
+				aphelia.put(now.further());
 			}
 		} while (System.nanoTime() < end);
 		if (spout.clock % RENEWAL == 0) {
@@ -425,7 +480,7 @@ public final class WhiteHoles {
 		}
 		List<BlockPos> places = Ramparts.places(level, middle, mouth.slot(), round, chunk);
 		if (places.isEmpty()) {
-			aphelia.put(new Aphelia.Mouth(mouth.hole(), mouth.slot(), mouth.seed(), mouth.opened(), mouth.alone(), mouth.cursor() + 1));
+			aphelia.put(mouth.further());
 			return true;
 		}
 		spout.work = new Work(chunk, places);

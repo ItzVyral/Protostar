@@ -117,7 +117,16 @@ public final class StarIndex extends SavedData {
 	}
 
 	private static boolean leaving(StarView star) {
-		return star.phase() == StarPhase.FADING || star.phase() == StarPhase.BURST;
+		return star.phase() == StarPhase.FADING || star.phase() == StarPhase.BURST || star.phase() == StarPhase.DEVOURING;
+	}
+
+	/** How long its last show takes, in ticks. A meal may be late: whoever leads it says when it is over. */
+	private static long lasting(StarView star) {
+		return switch (star.phase()) {
+			case BURST -> Collapse.fuse(star.stage()) + Collapse.burstTicks(StarFury.of(star));
+			case DEVOURING -> 2L * Collapse.devourTicks(StarFury.of(star));
+			default -> Collapse.FADING_TICKS;
+		};
 	}
 
 	private static void tick(ServerLevel level) {
@@ -127,7 +136,7 @@ public final class StarIndex extends SavedData {
 		}
 		for (StarView star : List.copyOf(index.stars.values())) {
 			long age = level.getGameTime() - star.since();
-			boolean over = leaving(star) && (age < 0 || age > (star.phase() == StarPhase.BURST ? Collapse.fuse(star.stage()) + Collapse.burstTicks(StarFury.of(star)) : Collapse.FADING_TICKS));
+			boolean over = leaving(star) && (age < 0 || age > lasting(star));
 			boolean orphan = !leaving(star) && level.getGameTime() % ORPHAN_INTERVAL == 0 && Cluster.isPresent(level, star.anchor()) && !level.getBlockState(star.anchor()).is(ModBlocks.STAR_ANCHOR);
 			if (over || orphan) {
 				remove(level, star.anchor());

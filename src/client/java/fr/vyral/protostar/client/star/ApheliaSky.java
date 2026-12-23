@@ -114,6 +114,8 @@ public final class ApheliaSky {
 		Vec3 low = foot.scale(scale);
 		Vec3 high = foot.add(0, PILLAR_HIGH, 0).scale(scale);
 		Vec3 side = new Vec3(-foot.z, 0, foot.x).normalize();
+		// It comes out of the ground up close, and out of nothing from afar: its foot must not hang in the air.
+		float foot_ = (float) Math.clamp(1 - (distance - 120) / 200, 0.04, 1);
 		double wide = (0.35 + distance * 0.0022) * scale;
 		float strength = (0.34F + 0.05F * Mth.sin(time * 0.6F)) * (float) Math.clamp((PILLAR_SEEN - distance) / 1_500, 0, 1) * (0.45F + 0.55F * StarSky.night());
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
@@ -123,7 +125,9 @@ public final class ApheliaSky {
 				int gone = ARGB.color(0, 0xFF9FB4FF);
 				for (int way = -1; way <= 1; way += 2) {
 					Vec3 out = side.scale(way * half);
-					StarRenderer.quad(matrix, buffer, low, bright, low.add(out), gone, high.add(out), gone, high, ARGB.color(strength * 0.05F, 0xFFE9E4FF));
+					Vec3 rise = low.lerp(high, 0.12);
+					StarRenderer.quad(matrix, buffer, low, ARGB.color(foot_ * strength * (layer == 0 ? 1 : 0.4F), 0xFFE9E4FF), low.add(out), gone, rise.add(out), gone, rise, bright);
+					StarRenderer.quad(matrix, buffer, rise, bright, rise.add(out), gone, high.add(out), gone, high, ARGB.color(strength * 0.05F, 0xFFE9E4FF));
 				}
 			}
 		});
