@@ -59,9 +59,10 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.MACHINE_CASING, BlockModelGenerators.plainVariant(casing)));
 
 		generators.createTrivialCube(ModBlocks.ASH);
-		generators.createTrivialCube(ModBlocks.PALE_STONE);
+		// Turned at random: seen by the thousand, they must not look like a carpet. The ash is not: the wind made its waves.
+		generators.createRotatedMirroredVariantBlock(ModBlocks.PALE_STONE);
 		generators.createTrivialCube(ModBlocks.TORN_ROCK);
-		generators.createTrivialCube(ModBlocks.BLACK_GLASS);
+		generators.createRotatedVariantBlock(ModBlocks.BLACK_GLASS);
 		generators.createTrivialCube(ModBlocks.GLOWING_VEIN);
 		machine(generators, ModBlocks.FIREBOX_GENERATOR, MachineModels::fireboxGenerator);
 		machine(generators, ModBlocks.ROLLER_MILL, MachineModels::rollerMill);

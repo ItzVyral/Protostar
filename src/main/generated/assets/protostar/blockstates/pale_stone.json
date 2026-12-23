@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "protostar:block/pale_stone"
-    }
+    "": [
+      {
+        "model": "protostar:block/pale_stone"
+      },
+      {
+        "model": "protostar:block/pale_stone_mirrored"
+      },
+      {
+        "model": "protostar:block/pale_stone",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/pale_stone_mirrored",
+        "y": 180
+      }
+    ]
   }
 }

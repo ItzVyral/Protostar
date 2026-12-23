@@ -262,7 +262,7 @@ public final class AphelionShape {
 			top = calm + (top - calm) * wild;
 			light = wild < 0.6 ? -1 : light;
 		}
-		out.add(under, top, Kind.WOUND, light, Math.max(ray * 1.6, noise(x / 26.0, z / 26.0, 41) * 0.62 + 0.5 * Math.exp(-away * away / 2_600)));
+		out.add(under, top, Kind.WOUND, light, Math.max(ray * 1.6 * smooth(away, 48, 100), noise(x / 26.0, z / 26.0, 41) * 0.62 + 0.5 * Math.exp(-away * away / 2_600)));
 	}
 
 	private void slabs(int x, int z, int index, Column out) {

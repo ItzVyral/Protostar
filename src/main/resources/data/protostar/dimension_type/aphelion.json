@@ -33,7 +33,7 @@
     "minecraft:visual/fog_end_distance": 560.0,
     "minecraft:visual/sky_color": "#20142c",
     "minecraft:visual/sky_light_color": "#ff9e7a",
-    "minecraft:visual/sky_light_factor": 0.42
+    "minecraft:visual/sky_light_factor": 0.5
   },
   "coordinate_scale": 1.0,
   "has_ceiling": true,

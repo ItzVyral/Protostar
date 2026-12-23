@@ -123,9 +123,10 @@ public final class AphelionGenerator extends ChunkGenerator {
 
 	/** From 0 to 255. */
 	private static int chance(int x, int y, int z) {
-		int hash = x * 734_287 ^ z * 912_271 ^ y * 438_289;
-		hash = (hash ^ hash >>> 13) * 1_274_126_177;
-		return (hash ^ hash >>> 16) & 255;
+		int hash = (x * 0x1B873593 ^ Integer.rotateLeft(z * 0xCC9E2D51, 13)) + y * 0x9E3779B1;
+		hash = (hash ^ hash >>> 15) * 0x85EBCA6B;
+		hash = (hash ^ hash >>> 13) * 0xC2B2AE35;
+		return hash >>> 24;
 	}
 
 	@Override

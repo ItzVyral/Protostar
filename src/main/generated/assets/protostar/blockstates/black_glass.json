@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "protostar:block/black_glass"
-    }
+    "": [
+      {
+        "model": "protostar:block/black_glass"
+      },
+      {
+        "model": "protostar:block/black_glass",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/black_glass",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/black_glass",
+        "y": 270
+      }
+    ]
   }
 }

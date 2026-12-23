@@ -957,7 +957,7 @@
 	"screen.protostar.blueprint.gate": "Plan de la porte",
 	"tooltip.protostar.gate_remembers": "Elle se souvient de l'autre porte.",
 	"item.protostar.space_thread": "Fil d'espace",
-	"item.protostar.space_thread.tooltip": "Un clic sur une porte, un clic sur l'autre. La distance ne compte pas.",
+	"item.protostar.space_thread.tooltip": "Un clic sur une porte, un clic sur l'autre. La distance ne compte pas. Recoud aussi une cicatrice.",
 	"item.protostar.space_thread.tooltip.held": "Un bout est attaché. Il en manque un.",
 	"status.protostar.gate_alone": "Aucune autre porte",
 	"status.protostar.gate_alone.hint": "Relie-la avec un fil d'espace.",

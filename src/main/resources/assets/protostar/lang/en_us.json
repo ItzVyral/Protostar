@@ -957,7 +957,7 @@
 	"screen.protostar.blueprint.gate": "Plan of the gate",
 	"tooltip.protostar.gate_remembers": "It remembers the other gate.",
 	"item.protostar.space_thread": "Space Thread",
-	"item.protostar.space_thread.tooltip": "One click on a gate, one click on the other. Distance does not matter.",
+	"item.protostar.space_thread.tooltip": "One click on a gate, one click on the other. Distance does not matter. It also sews a scar.",
 	"item.protostar.space_thread.tooltip.held": "One end is tied. One to go.",
 	"status.protostar.gate_alone": "No other gate",
 	"status.protostar.gate_alone.hint": "Tie it to another one with a space thread.",

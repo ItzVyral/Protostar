@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -65,9 +64,14 @@ final class Abyss {
 	}
 
 	private static void bringBack(ServerLevel level, Entity entity) {
-		Vec3 left = entity instanceof ServerPlayer player ? GROUND.getOrDefault(player, entity.position()) : entity.position();
-		BlockPos place = ground(level, Aphelion.shape(level), left);
-		Vec3 sky = new Vec3(place.getX() + 0.5, Math.min(HIGHEST, place.getY() + ABOVE), place.getZ() + 0.5);
+		Vec3 known = entity instanceof ServerPlayer player ? GROUND.get(player) : null;
+		Vec3 left = known == null ? entity.position() : known;
+		BlockPos place = ground(level, Aphelion.shape(level), left, known == null ? HIGHEST : (int) known.y);
+		double high = place.getY();
+		while (high < Math.min(HIGHEST, place.getY() + ABOVE) && level.getBlockState(BlockPos.containing(place.getX(), high + 3, place.getZ())).isAir()) {
+			high++;
+		}
+		Vec3 sky = new Vec3(place.getX() + 0.5, high, place.getZ() + 0.5);
 		entity.setDeltaMovement(0, -0.4, 0);
 		entity.teleportTo(sky.x, sky.y, sky.z);
 		for (Entity one : entity.getSelfAndPassengers().toList()) {
@@ -85,10 +89,12 @@ final class Abyss {
 	}
 
 	/**
-	 * The closest place where something can lie, from the numbers of the land and not from its chunks: nothing has to wake up. The first
-	 * free block above it.
+	 * The closest place where something can lie, from the numbers of the land and not from its chunks: nothing has to wake up.
+	 *
+	 * @param high of all the slabs that hang there, the one at this height
+	 * @return the first free block above it
 	 */
-	static BlockPos ground(ServerLevel level, AphelionShape shape, Vec3 around) {
+	static BlockPos ground(ServerLevel level, AphelionShape shape, Vec3 around, int high) {
 		AphelionShape.Column column = new AphelionShape.Column();
 		// Never twice exactly the same place: somebody may have dug a well there.
 		double start = level.getRandom().nextDouble() * Math.PI * 2;
@@ -98,28 +104,39 @@ final class Abyss {
 				double turn = start + step * Math.PI * 2 / steps;
 				int x = (int) Math.floor(around.x + Math.cos(turn) * away);
 				int z = (int) Math.floor(around.z + Math.sin(turn) * away);
-				int top = top(shape, column, x, z);
+				int top = top(shape, column, x, z, high);
 				if (top > AphelionGenerator.MIN_Y && isWide(shape, column, x, z, top)) {
-					LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-					int real = chunk == null ? top + 1 : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
-					if (real > AphelionGenerator.MIN_Y + 1) {
-						return new BlockPos(x, real, z);
-					}
+					return free(level, new BlockPos(x, top + 1, z));
 				}
 			}
 		}
 		return Aphelion.MIDDLE.above();
 	}
 
-	private static int top(AphelionShape shape, AphelionShape.Column column, int x, int z) {
+	/** Something may have been built on it. */
+	private static BlockPos free(ServerLevel level, BlockPos pos) {
+		LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+		while (chunk != null && pos.getY() < HIGHEST && !(chunk.getBlockState(pos).isAir() && chunk.getBlockState(pos.above()).isAir())) {
+			pos = pos.above();
+		}
+		return pos;
+	}
+
+	private static int top(AphelionShape shape, AphelionShape.Column column, int x, int z, int high) {
 		shape.column(x, z, column);
-		return column.top();
+		int found = Integer.MIN_VALUE;
+		for (int piece = 0; piece < column.count; piece++) {
+			if (found == Integer.MIN_VALUE || Math.abs(column.high[piece] - high) < Math.abs(found - high)) {
+				found = column.high[piece];
+			}
+		}
+		return found;
 	}
 
 	/** The wind of a fall moves people a little. */
 	private static boolean isWide(AphelionShape shape, AphelionShape.Column column, int x, int z, int top) {
 		for (int side = 0; side < 4; side++) {
-			if (Math.abs(top(shape, column, x + (side - 1) % 2 * 3, z + (side - 2) % 2 * 3) - top) > 6) {
+			if (Math.abs(top(shape, column, x + (side - 1) % 2 * 3, z + (side - 2) % 2 * 3, top) - top) > 6) {
 				return false;
 			}
 		}

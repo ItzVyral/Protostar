@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The sky of Aphélie: a dusk that never ends, the dead ring of the hole that ate everything, a moon broken in two and pieces of planets.
- * The ember of the horizon burns behind the Rift: that is the way home. Painted in big pixels, like the sun of the game.
+ * The ember of the horizon burns behind the Rift: that is the way home. Around it, the slabs that are too far away to be real, and that still
+ * move. Painted in big pixels, like the sun of the game.
  */
 public final class AphelionDome {
 	private static final float[] HEIGHTS = {-90, -62, -40, -24, -13, -6, -1.5F, 1.5F, 5, 10, 16, 24, 34, 47, 64, 90};
@@ -48,6 +49,16 @@ public final class AphelionDome {
 			new Body(68, 21, 21, 2.2F, planet(71, 34, new int[] {0x3A2A35, 0x4C343B, 0x5E3F40, 0x79493C, 0x9A5B3C}, 0.62F)),
 			new Body(-158, 47, 9, -3.1F, planet(19, 22, new int[] {0x2C2A3C, 0x3A3850, 0x4B4966, 0x5F5C7A, 0x8A7F92}, 0.35F)),
 			new Body(17, 61, 6, 4.4F, planet(43, 18, new int[] {0x332331, 0x47303A, 0x60403F, 0x7C5244, 0xA36B4A}, 0.5F)));
+
+	/** A row of one colour, in degrees: from there, this wide, at this height from the middle of the slab. */
+	private record Row(float from, float wide, float low, float high, float lit) {
+	}
+
+	/** A slab beyond everything that can be walked to. @param close 0 is nearly lost in the dusk, 1 is dark in front of it */
+	private record Far(float turn, float height, float drift, float close, List<Row> rows) {
+	}
+
+	private static final List<Far> SLABS = slabs();
 
 	/** Silent lightning, far away. */
 	private static float flash;
@@ -106,6 +117,9 @@ public final class AphelionDome {
 			for (Body body : SKY) {
 				body(matrix, buffer, body, camera.depthFar * BODIES, home, hours);
 			}
+			for (Far slab : SLABS) {
+				slab(matrix, buffer, slab, camera.depthFar * (0.92 - 0.02 * slab.close), home, hours);
+			}
 		});
 		context.submitNodeCollector().submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> ring(matrix, buffer, camera.depthFar * BODIES, home + 141, (float) (hours * 40 % 360)));
 	}
@@ -149,6 +163,27 @@ public final class AphelionDome {
 		}
 	}
 
+	/** What the sky is at any height. */
+	private static int sky(float height, double fromHome) {
+		int band = 0;
+		while (band < HEIGHTS.length - 2 && HEIGHTS[band + 1] < height) {
+			band++;
+		}
+		return ARGB.linearLerp(Math.clamp((height - HEIGHTS[band]) / (HEIGHTS[band + 1] - HEIGHTS[band]), 0, 1), color(band, fromHome), color(band + 1, fromHome));
+	}
+
+	private static void slab(PoseStack.Pose pose, VertexConsumer buffer, Far slab, double far, float home, double hours) {
+		double turn = slab.turn + slab.drift * hours;
+		int air = sky(slab.height, Mth.wrapDegrees(turn));
+		for (Row row : slab.rows) {
+			int color = ARGB.linearLerp(0.2F + 0.62F * slab.close, air, ARGB.linearLerp(row.lit, 0xFF150C16, 0xFF5E4249));
+			double left = home + turn + row.from;
+			double right = left + row.wide;
+			StarRenderer.quad(pose, buffer, direction(left, slab.height + row.low).scale(far), color, direction(right, slab.height + row.low).scale(far), color, direction(right, slab.height + row.high).scale(far), color,
+					direction(left, slab.height + row.high).scale(far), color);
+		}
+	}
+
 	/** What is left of the disc of the hole that did all this. It gives no warmth any more, and it is torn. */
 	private static void ring(PoseStack.Pose pose, VertexConsumer buffer, double far, float turn, float spun) {
 		Vec3 out = direction(turn, 38);
@@ -188,6 +223,29 @@ public final class AphelionDome {
 		int hash = x * 734_287 ^ y * 912_271 ^ salt * 438_289;
 		hash = (hash ^ hash >>> 13) * 1_274_126_177;
 		return ((hash ^ hash >>> 16) & 0xFFFF) / 65_536.0;
+	}
+
+	/** Flat on top, torn below, and tilted: like those that are close enough to be real. */
+	private static List<Far> slabs() {
+		List<Far> slabs = new ArrayList<>();
+		for (int index = 0; index < 64; index++) {
+			float close = (float) noise(index, 1, 8);
+			float grain = 0.16F + 0.3F * close;
+			int wide = 7 + (int) (17 * Math.pow(noise(index, 2, 8), 1.6));
+			double tilt = (noise(index, 3, 8) - 0.5) * 0.5;
+			List<Row> rows = new ArrayList<>();
+			for (int column = 0; column < wide; column++) {
+				double at = (column + 0.5) / wide * 2 - 1;
+				int top = (int) Math.round(column * tilt + 0.9 * noise(index * 31 + column / 2, 4, 8));
+				int deep = 1 + (int) ((1 - at * at) * wide * 0.3 * (0.75 + 0.4 * noise(index * 31 + column, 5, 8)) + wide * 0.4 * Math.pow(noise(index * 31 + column, 6, 8), 5) * (1 - Math.abs(at)));
+				rows.add(new Row(column * grain, grain * 1.04F, (top - deep) * grain, top * grain, 0));
+				rows.add(new Row(column * grain, grain * 1.04F, top * grain, (top + 1) * grain, 1));
+			}
+			float height = (float) (index % 4 == 0 ? -14 + 12 * noise(index, 7, 8) : 1.5 + 27 * Math.pow(noise(index, 7, 8), 1.7));
+			slabs.add(new Far((float) (360 * noise(index, 9, 8)), height, (float) (1.5 + 6 * close) * (index % 5 == 0 ? -1 : 1), close, List.copyOf(rows)));
+		}
+		slabs.sort(java.util.Comparator.comparingDouble(Far::close));
+		return List.copyOf(slabs);
 	}
 
 	/** In two halves that drift apart, with everything that was between them. */

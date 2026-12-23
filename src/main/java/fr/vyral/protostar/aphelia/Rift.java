@@ -2,7 +2,6 @@ package fr.vyral.protostar.aphelia;
 
 import fr.vyral.protostar.gate.GateCrossing;
 import fr.vyral.protostar.hole.Crossing;
-import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
@@ -77,7 +76,6 @@ public final class Rift {
 		}
 		player.removeAttached(Crossing.CAME_BY);
 		ServerPlayNetworking.send(player, new StarPayloads.Iris(true));
-		ModCriteria.MACHINE_EVENT.trigger(player, "rift_home");
 		return true;
 	}
 

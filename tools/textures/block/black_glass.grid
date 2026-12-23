@@ -1,11 +1,11 @@
-// A sea that stopped. Nearly black, with a long reflection of the red sky that slides from one block to the next, and a few bubbles.
+// A sea that stopped. Nearly black, with a long reflection of the red sky that slides from one block to the next, and a few bubbles. Calm: it is seen by the thousand.
 color a #0B0A14
 color b #131122
 color c #1C1A31
-color d #2A2744
-color e #453E60
-color f #7D6A86
-color g #B98F93
+color d #252239
+color e #302C48
+color f #453B56
+color g #6B5663
 grid
 bbbbcccdddccbbbb
 bbbccddeedccbbbb
