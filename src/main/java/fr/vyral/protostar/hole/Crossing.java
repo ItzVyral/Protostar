@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -38,11 +39,25 @@ public final class Crossing {
 	private static final double BELOW = 9;
 	private static final int FLOATS = 500;
 	private static final int MERCY = 300;
+	private static final double SAFE_FALL = 3;
 
 	private Crossing() {
 	}
 
 	static void initialize() {
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> welcome(listener.player));
+	}
+
+	/** They left the game with their feet on the ground, and that ground has been eaten since: they come down slowly instead of dying in the bowl. */
+	static void welcome(ServerPlayer player) {
+		if (!player.onGround() || player.isSpectator() || player.isPassenger()) {
+			return;
+		}
+		ServerLevel level = player.level();
+		if (BlockPos.betweenClosedStream(player.getBoundingBox().deflate(1.0E-3).expandTowards(0, -SAFE_FALL, 0)).allMatch(pos -> level.getBlockState(pos).getCollisionShape(level, pos).isEmpty())) {
+			Survivors.protect(level, player, MERCY);
+			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOATS, 0, false, false));
+		}
 	}
 
 	/** @return whether they are gone */
