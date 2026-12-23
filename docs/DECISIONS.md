@@ -35,7 +35,10 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Une porte refuse plutôt que de perdre.** Tout est vérifié avant le premier geste : autre porte présente, entière, nourrie, sortie libre. Un refus ne coûte rien et dit pourquoi.
 - **Tout le trajet depuis le tick précédent est regardé**, pas seulement la position : sous la Voile, on traverse la boule entre deux ticks.
 - **Celui qui est repoussé doit sortir de la boule avant de réessayer.** Sinon, en reculant, il passait pour quelqu'un qui arrive de l'autre côté.
-- **Les animaux suivent leur joueur** : apprivoisés et debout, ou au bout d'une laisse, qui reste attachée.
+- **Les animaux suivent leur joueur** : apprivoisés et debout, ou au bout d'une laisse, qui reste attachée. Aussi quand il est à cheval ou en bateau.
+- **Tout le monde passe, ou personne.** Le prix total et la sortie de chacun sont vérifiés avant de déplacer le premier. Un compagnon trop gros pour la sortie retient donc tout le monde.
+- **Le gant prévient la liste des portes** : un cœur porté n'est pas un cœur cassé, mais il a bien quitté sa place.
+- **Limite acceptée :** un plantage brutal entre deux sauvegardes de chunks peut perdre ou copier ce qui vient de traverser, comme avec les portails du jeu.
 - **Un colis ne se trouve jamais entre deux portes** : il est pris ici et posé là-bas dans le même instant.
 - **L'autre côté ne se réveille que pour quelqu'un.** Un ticket de 3 secondes, renouvelé tant qu'un joueur est à moins de 16 blocs. Rien de permanent.
 - **Le nom d'une porte voyage dans son cœur** (`GateIndex`) : on peut la déplacer sans refaire le lien. Une copie reçoit un nouveau nom.
@@ -45,7 +48,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **Il fait l'inverse d'une étoile** : il avale le terrain du bord vers le centre pendant 12 secondes, se tait, puis rend tout. Le plus lourd creuse 48 blocs autour de l'ancre.
 - **La roche et la terre ordinaires sont broyées**, le reste retombe en piles entières. Sinon, environ 2 000 piles de pierre tomberaient.
-- **Toutes les garanties de la phase 5 tiennent** : 75 secondes d'alarme, zone rouge, contenus, cadres, animaux et terrains protégés épargnés, personne n'en meurt. Un arrêt du serveur en plein repas rend d'abord ce qui est en bouche.
+- **Toutes les garanties de la phase 5 tiennent** : 75 secondes d'alarme, zone rouge, contenus, cadres, animaux et terrains protégés épargnés, personne n'en meurt. Un arrêt du serveur en plein repas rend d'abord ce qui est en bouche, et la matière exotique si l'explosion n'a pas eu lieu.
+- **Limite connue : ce que le trou a mangé reste en mémoire** (environ 23 secondes) avant d'être recraché. Un plantage brutal à ce moment peut le perdre. Le garder dans la sauvegarde ne suffirait pas : les chunks s'écrivent à leur propre rythme, et on risquerait de copier des objets au lieu d'en perdre.
 
 - **Mesures :** le plus gros repas demande 430 à 570 ms de travail en tout, répartis sur 381 ticks, à environ 4 ms par tick. Selon l'essai, un seul tick a été bien plus long (15 et 53 ms au pire) : sans doute une pause de Java, mais ce n'est pas prouvé. Huit portes ouvertes, dont une regardée : 0,04 à 0,07 ms par tick (`SingularityGameTest`, `GateGameTest`).
 
