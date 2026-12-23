@@ -270,6 +270,8 @@ public class StellarClientGameTest implements FabricClientGameTest {
 		forgeButton(server);
 		context.waitTicks(27);
 		StarClientGameTest.shot(context, "p6-forge-meteor", false);
+		context.waitTicks(8);
+		StarClientGameTest.shot(context, "p6-forge-returning", false);
 		context.waitTicks(40);
 		openForge(context, server, "p6-gui-forge");
 		server.runCommand("gamemode spectator @a");

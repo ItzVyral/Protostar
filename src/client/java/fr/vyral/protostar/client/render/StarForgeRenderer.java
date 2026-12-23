@@ -94,7 +94,10 @@ public final class StarForgeRenderer implements BlockEntityRenderer<StarForgeBlo
 			return;
 		}
 		Vec3 place = state.flight.place(state.now);
-		if (!camera.cullFrustum.isVisible(new AABB(place, state.flight.place(state.now - TAIL * 1.2)).inflate(2))) {
+		Vec3 seen = place.subtract(camera.pos);
+		// Seen from the ground, they are far away: they grow a little, so that one can still tell what flies.
+		double far = 1 + Math.max(0, seen.length() - 16) / 40;
+		if (!camera.cullFrustum.isVisible(new AABB(place, state.flight.place(state.now - TAIL * 1.2)).inflate(4 * far))) {
 			return;
 		}
 		float heat = state.flight.heat(state.now);
@@ -102,9 +105,7 @@ public final class StarForgeRenderer implements BlockEntityRenderer<StarForgeBlo
 		// Dull red at first, then white. Ready, it beats like a small sun.
 		int color = ready ? ARGB.linearLerp(0.5F + 0.5F * Mth.sin(state.time * 0.5F), 0xFFFFC65A, 0xFFFFF7DC) : HeatColor.of(0.3F + 0.55F * heat);
 		Vec3 local = place.subtract(state.origin);
-		cluster(state, pose, collector, local, 0.62, 9, 0.62F, LightCoordsUtil.FULL_BRIGHT);
-		Vec3 seen = place.subtract(camera.pos);
-		double far = 1 + Math.max(0, seen.length() - 16) / 40;
+		cluster(state, pose, collector, local, 0.87 * far, 9, (float) (0.87 * far), LightCoordsUtil.FULL_BRIGHT);
 		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
 			StellarLight.glow(matrix, buffer, seen, (ready ? 2.4 : 1.7) * far, color, state.flight.falling() ? 0.95F : 0.55F + 0.3F * heat);
 			StellarLight.tail(matrix, buffer, TAIL, step -> state.flight.place(state.now - step * 1.2).subtract(camera.pos), (state.flight.falling() ? 0.95 : 0.6) * Math.sqrt(far), color, 0.85F);
