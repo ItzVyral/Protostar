@@ -209,6 +209,31 @@ public class HammerGameTest {
 		});
 	}
 
+	/** Walls and roads of cobblestone, polished stones, bricks: all of it was put there by somebody. */
+	@GameTest(maxTicks = 120)
+	public void itKnowsWhatIsBuilt(GameTestHelper helper) {
+		java.util.List<String> forgotten = new java.util.ArrayList<>();
+		for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+			var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+			if (id.getNamespace().equals("minecraft") && id.getPath().matches("(polished|chiseled|cut|stripped)_.*|.*(bricks|tiles|concrete|concrete_powder)|.*cobble.*|(smooth_stone|quartz_block|quartz_pillar|purpur_block|dirt_path|hay_block|lever|repeater)")) {
+				if (!block.defaultBlockState().is(fr.vyral.protostar.registry.ModTags.BUILT) && !block.defaultBlockState().hasBlockEntity()) {
+					forgotten.add(id.getPath());
+				}
+			}
+		}
+		helper.assertTrue(forgotten.isEmpty(), "somebody built with " + forgotten);
+		Range range = new Range(helper, StarStage.YELLOW_DWARF);
+		for (int z = -10; z <= 10; z++) {
+			range.level.setBlock(range.top.offset(4, 0, z), Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		helper.runAfterDelay(5, () -> calls(helper, range));
+		helper.runAfterDelay(80, () -> {
+			helper.assertValueEqual(0, range.missing(), "blocks gone beside a road");
+			range.close();
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 120)
 	public void withoutItsOwnerItIsOnlyLight(GameTestHelper helper) {
 		Range range = new Range(helper, StarStage.PULSAR);
