@@ -234,7 +234,7 @@ public final class Devourer {
 			double away = Math.hypot(entity.getX() - foot.x, entity.getZ() - foot.z);
 			// What is under the bowl keeps its floor.
 			double deep = anchor.getY() - 1 - meal.fury.depth() * (1 - Math.min(1, away * away / (meal.fury.reach() * meal.fury.reach())));
-			if (away <= (entity instanceof ItemEntity ? front * LOOSE : front) && entity.getY() > deep - 1 && !entity.is(ModTags.GATE_IMMUNE)) {
+			if (away <= (entity instanceof ItemEntity ? front * LOOSE : front) && entity.getY() > deep - 1 && !entity.is(ModTags.GATE_IMMUNE) && Crater.mayTouch(meal.level, entity.blockPosition())) {
 				meal.prey.add(entity);
 			}
 		}

@@ -561,11 +561,13 @@ public final class Crater {
 
 	/** Whether the land may be touched there: the protected spawn, and what the other mods say of it. */
 	private boolean allowed(BlockPos pos) {
-		return asked.computeIfAbsent(new BlockPos(pos.getX(), 0, pos.getZ()), column -> {
-			FakePlayer nobody = nobody(level);
-			BlockState state = level.getBlockState(pos);
-			return level.mayInteract(nobody, pos) && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, nobody, pos, state, level.getBlockEntity(pos));
-		});
+		return asked.computeIfAbsent(new BlockPos(pos.getX(), 0, pos.getZ()), column -> mayTouch(level, pos));
+	}
+
+	/** The same question for what lives, lies or hangs somewhere: a protected place keeps its animals and its pictures too. */
+	public static boolean mayTouch(ServerLevel level, BlockPos pos) {
+		FakePlayer nobody = nobody(level);
+		return level.mayInteract(nobody, pos) && PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, nobody, pos, level.getBlockState(pos), level.getBlockEntity(pos));
 	}
 
 	private boolean mayGo(BlockPos pos, BlockState state) {
