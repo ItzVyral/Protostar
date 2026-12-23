@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -440,6 +443,55 @@ public class SingularityGameTest {
 				helper.succeed();
 			});
 		}));
+	}
+
+	/** Sneaking only skips the ending when it begins after the start. */
+	@GameTest(maxTicks = 100)
+	public void aPlayerAlreadySneakingStillSeesTheEnding(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setShiftKeyDown(true);
+		WholeSky.start(player);
+		Wait.after(helper, 40, () -> {
+			helper.assertTrue(WholeSky.watching(player), "the one who was already sneaking watches");
+			player.setShiftKeyDown(false);
+		});
+		Wait.after(helper, 42, () -> player.setShiftKeyDown(true));
+		Wait.after(helper, 45, () -> {
+			helper.assertFalse(WholeSky.watching(player), "a new sneak ends it");
+			helper.getLevel().getServer().getPlayerList().remove(player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 100)
+	public void dyingDoesNotUseUpTheEnding(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		WholeSky.start(player);
+		Wait.after(helper, 5, () -> player.setHealth(0));
+		Wait.after(helper, 8, () -> unseen(helper, player));
+	}
+
+	@GameTest(maxTicks = 100)
+	public void leavingForTheNetherDoesNotUseUpTheEnding(GameTestHelper helper) {
+		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+		if (nether == null) {
+			helper.succeed();
+			return;
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		WholeSky.start(player);
+		Wait.after(helper, 5, () -> player.teleport(new TeleportTransition(nether, new Vec3(0.5, 90, 0.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)));
+		Wait.after(helper, 8, () -> unseen(helper, player));
+	}
+
+	private static void unseen(GameTestHelper helper, ServerPlayer player) {
+		helper.assertFalse(WholeSky.watching(player), "the show stops");
+		var whole = helper.getLevel().getServer().getAdvancements().get(WholeSky.ID);
+		var seen = player.getAdvancements().getOrStartProgress(whole).getCriterion(WholeSky.SEEN);
+		helper.assertTrue(seen == null || !seen.isDone(), "and it has not been seen");
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
 	}
 
 	/** What the last version wrote, without any of the new fields. */

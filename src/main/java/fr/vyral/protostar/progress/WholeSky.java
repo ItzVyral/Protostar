@@ -55,8 +55,12 @@ public final class WholeSky {
 		}
 	}
 
-	/** Who is watching right now, and for how long. */
-	private static final Map<UUID, Integer> WATCHING = new HashMap<>();
+	/** @param stood seen standing since the start: only then does a sneak count */
+	private record Watch(int ticks, boolean stood) {
+	}
+
+	/** Who is watching right now. */
+	private static final Map<UUID, Watch> WATCHING = new HashMap<>();
 	private static final Map<UUID, Integer> REMINDED = new HashMap<>();
 
 	private WholeSky() {
@@ -78,19 +82,26 @@ public final class WholeSky {
 
 	private static void tick(MinecraftServer server) {
 		for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
-			Integer watched = WATCHING.get(player.getUUID());
+			Watch watched = WATCHING.get(player.getUUID());
 			if (watched != null) {
-				watch(server, player, watched + 1);
+				watch(server, player, watched);
 			} else if ((server.getTickCount() + player.getId()) % INTERVAL == 0) {
 				look(server, player);
 			}
 		}
 	}
 
-	private static void watch(MinecraftServer server, ServerPlayer player, int ticks) {
-		boolean skipped = ticks > LEAST && player.isShiftKeyDown();
+	private static void watch(MinecraftServer server, ServerPlayer player, Watch watched) {
+		// Dead, or gone to a world without this sky: nothing was seen, and it plays again later.
+		if (!player.isAlive() || player.level().dimensionType().skybox() != DimensionType.Skybox.OVERWORLD) {
+			WATCHING.remove(player.getUUID());
+			ServerPlayNetworking.send(player, new Show(false, 0, ""));
+			return;
+		}
+		int ticks = watched.ticks + 1;
+		boolean skipped = watched.stood && ticks > LEAST && player.isShiftKeyDown();
 		if (!skipped && ticks < TICKS) {
-			WATCHING.put(player.getUUID(), ticks);
+			WATCHING.put(player.getUUID(), new Watch(ticks, watched.stood || !player.isShiftKeyDown()));
 			return;
 		}
 		WATCHING.remove(player.getUUID());
@@ -147,7 +158,7 @@ public final class WholeSky {
 
 	/** For the command and the tests too. */
 	public static void start(ServerPlayer player) {
-		WATCHING.put(player.getUUID(), 0);
+		WATCHING.put(player.getUUID(), new Watch(0, !player.isShiftKeyDown()));
 		String name = StarIndex.of(player.level()).stars().stream().filter(star -> star.phase().alight() && !star.name().isEmpty())
 				.min(java.util.Comparator.comparingDouble(star -> star.anchor().distSqr(player.blockPosition()))).map(StarView::name).orElse("");
 		int hours = Math.max(1, player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) / 72_000);
