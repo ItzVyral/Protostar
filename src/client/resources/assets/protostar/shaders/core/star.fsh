@@ -63,8 +63,9 @@ void main() {
 
     float loop = TURN * time / (giant ? 400.0 : 150.0);
     vec3 drift = vec3(sin(loop), cos(loop), sin(loop + 2.0)) * 3.0 + seed;
-    vec3 swirl = giant ? vec3(mist(surface * 2.3 + drift), mist(surface * 2.3 - drift.yzx), 0.0)
-        : vec3(mist(surface * 1.7 + drift), mist(surface * 1.7 - drift.yzx), mist(surface * 1.7 + drift.zxy));
+    float broad = giant ? 2.3 : 1.7;
+    vec3 swirl = vec3(mist(surface * broad + drift), mist(surface * broad - drift.yzx), 0.0);
+    swirl.z = 1.4 * swirl.x * swirl.y + 0.5 * (swirl.x - swirl.y);
 
     // An ember has a crust, a golden star only has grains and a few spots.
     float ember = kind < 0.5 ? 1.0 - smoothstep(0.34, 0.54, heat) : 0.0;
@@ -105,16 +106,16 @@ void main() {
         level -= 0.42 * pow(1.0 - facing, 1.9);
     } else if (ember < 1.0) {
         // Slower than an ember, and finer and finer as it grows. Wide plains brighter and darker than the others keep it from looking like a wall.
-        vec3 grain = cells(surface * 6.5 * pow(grown, 1.5) + swirl * 0.9 * grown + drift * 0.15, time * 0.38);
+        vec2 grain = grains(surface * 6.5 * pow(grown, 1.5) + swirl * 0.9 * grown + drift * 0.15, time * 0.38);
         float wide = mist(deep * 2.3 * sqrt(grown) + swirl * 0.7 + drift * 0.6);
-        float golden = 0.15 * (0.55 - grain.x) + 0.05 * step(0.13, grain.y) - 0.04 + wide * 0.19;
+        float golden = 0.17 * (0.5 - grain.x) - 0.07 * smoothstep(0.54, 0.66, grain.x) + 0.01 + wide * 0.19;
         if (grown > 1.05) {
             // The net of the storms, on top of the grains.
-            float net = 1.0 - abs(mist(surface * 3.4 * grown + swirl * 1.6 - drift * 0.4));
+            float net = 1.0 - abs(2.0 * valueNoise(surface * 3.8 * grown + swirl * 1.9 - drift * 0.4) - 1.0);
             golden += 0.12 * smoothstep(1.05, 1.4, grown) * (smoothstep(0.82, 0.98, net) - 0.18);
         }
         // Spots, away from the poles, with a paler border.
-        float spot = clouds(surface * 1.9 + drift.zxy * 0.35 + 11.0) - 0.36 - 0.5 * abs(abs(surface.y) - 0.35) + strain * 0.25;
+        float spot = mist(surface * 1.9 + drift.zxy * 0.35 + 11.0) - 0.36 - 0.5 * abs(abs(surface.y) - 0.35) + strain * 0.25;
         golden -= smoothstep(0.0, 0.05, spot) * 0.2 + smoothstep(0.06, 0.12, spot) * 0.17;
         level += golden * (1.0 - ember);
     }
