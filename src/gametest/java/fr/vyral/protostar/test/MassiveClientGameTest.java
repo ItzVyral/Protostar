@@ -50,7 +50,7 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 			// The pictures from far away need the land up to them.
 			context.runOnClient(client -> {
 				client.options.renderDistance().set(16);
-				client.options.simulationDistance().set(16);
+				client.options.simulationDistance().set(12);
 				client.options.broadcastOptions();
 			});
 			context.waitTicks(200);
@@ -79,15 +79,13 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 				blast(context, server, StarStage.BLUE_GIANT, 100, "giant");
 				context.getInput().resizeWindow(1280, 720);
 			}
-			if (only.contains("bare")) {
-				// What each part of it costs: without the hole, then without our shaders.
+			if (only.isEmpty() || only.contains("cost")) {
+				// Without the hole, then with it.
 				context.getInput().resizeWindow(1920, 1080);
-				StarClientGameTest.setting("starTerrainDamage", false);
-				blast(context, server, StarStage.BLUE_GIANT, 100, "bare");
-				StarClientGameTest.quality("simple");
-				blast(context, server, StarStage.BLUE_GIANT, 100, "plain");
-				StarClientGameTest.quality("auto");
-				StarClientGameTest.setting("starTerrainDamage", true);
+				for (boolean digs : new boolean[] {false, true}) {
+					StarClientGameTest.setting("starTerrainDamage", digs);
+					cost(context, server, digs);
+				}
 				context.getInput().resizeWindow(1280, 720);
 			}
 			if (only.contains("bang")) {
@@ -118,23 +116,7 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 
 	/** On a hill, so that the hole has something to dig. */
 	private static void blast(ClientGameTestContext context, TestServerContext server, StarStage stage, double mass, String name) {
-		server.runCommand("time set 18000");
-		String far = (HILL.getX() - 96.5) + " 12 " + (HILL.getZ() - 118.5) + " -39 -4";
-		ProtostarClientGameTest.view(context, server, far);
-		context.waitTicks(80);
-		server.runOnServer(running -> hill(running.overworld()));
-		// A star only dies in front of somebody.
-		server.runCommand("gamemode creative @a");
-		server.runOnServer(running -> {
-			running.getPlayerList().getPlayers().getFirst().getAbilities().flying = true;
-			running.getPlayerList().getPlayers().getFirst().onUpdateAbilities();
-		});
-		ProtostarClientGameTest.view(context, server, far);
-		context.waitTicks(120);
-		server.runCommand("protostar star " + HILL.getX() + " " + HILL.getY() + " " + HILL.getZ() + " build");
-		context.waitTicks(20);
-		server.runOnServer(running -> settle((StarAnchorBlockEntity) running.overworld().getBlockEntity(HILL), stage, mass, 1));
-		context.waitTicks(40);
+		String far = light(context, server, stage, mass);
 		StarClientGameTest.shot(context, "p8-blast-" + name + "-before", false);
 		server.runOnServer(running -> {
 			StarAnchorBlockEntity anchor = (StarAnchorBlockEntity) running.overworld().getBlockEntity(HILL);
@@ -161,15 +143,71 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 				ProtostarClientGameTest.view(context, server, far);
 				now += 26;
 			}
-			if (age >= 40 && age <= 420) {
-				Protostar.LOGGER.info("Benchmark: in {}p, the end of a {} at {} ticks: {} pictures per second", context.computeOnClient(client -> client.getWindow().getHeight()), stage.id(), age, context.computeOnClient(Minecraft::getFps));
-			}
 		}
 		server.runCommand("time set 1000");
 		ProtostarClientGameTest.view(context, server, (HILL.getX() - 58.5) + " 34 " + (HILL.getZ() - 96.5) + " -31 32");
 		context.waitTicks(40);
 		StarClientGameTest.shot(context, "p8-blast-" + name + "-crater", false);
 		server.runCommand("gamemode spectator @a");
+	}
+
+	/** As many pictures as the computer can draw. */
+	private static void unleash(ClientGameTestContext context) {
+		context.runOnClient(client -> {
+			client.options.enableVsync().set(false);
+			client.options.framerateLimit().set(260);
+			// Nobody touches the keyboard here: the game would slow down by itself.
+			client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+		});
+	}
+
+	/** A star over its hill, in the middle of the night. @return where one sees all of it */
+	private static String light(ClientGameTestContext context, TestServerContext server, StarStage stage, double mass) {
+		server.runCommand("time set 18000");
+		String far = (HILL.getX() - 96.5) + " 12 " + (HILL.getZ() - 118.5) + " -39 -4";
+		ProtostarClientGameTest.view(context, server, far);
+		context.waitTicks(80);
+		server.runOnServer(running -> hill(running.overworld()));
+		// A star only dies in front of somebody.
+		server.runCommand("gamemode creative @a");
+		server.runOnServer(running -> {
+			running.getPlayerList().getPlayers().getFirst().getAbilities().flying = true;
+			running.getPlayerList().getPlayers().getFirst().onUpdateAbilities();
+		});
+		ProtostarClientGameTest.view(context, server, far);
+		context.waitTicks(120);
+		server.runCommand("protostar star " + HILL.getX() + " " + HILL.getY() + " " + HILL.getZ() + " build");
+		context.waitTicks(20);
+		server.runOnServer(running -> settle((StarAnchorBlockEntity) running.overworld().getBlockEntity(HILL), stage, mass, 1));
+		context.waitTicks(40);
+		return far;
+	}
+
+	/** The end of the heaviest giant, without a single picture: they would stop the game themselves. */
+	private static void cost(ClientGameTestContext context, TestServerContext server, boolean digs) {
+		unleash(context);
+		light(context, server, StarStage.BLUE_GIANT, 100);
+		server.runOnServer(running -> {
+			StarAnchorBlockEntity anchor = (StarAnchorBlockEntity) running.overworld().getBlockEntity(HILL);
+			anchor.setSqueeze(4);
+			anchor.star().set(100, anchor.star().kelvin(), 0);
+		});
+		context.waitTicks(60);
+		server.runOnServer(running -> ((StarAnchorBlockEntity) running.overworld().getBlockEntity(HILL)).star().setAge(StarBalance.ALARM_TICKS - 2));
+		context.waitTicks(162);
+		StringBuilder pictures = new StringBuilder();
+		StringBuilder longest = new StringBuilder();
+		for (int age = 20; age <= 600; age += 20) {
+			context.waitTicks(20);
+			pictures.append(' ').append(context.computeOnClient(Minecraft::getFps));
+			if (age % 100 == 0) {
+				longest.append(' ').append(Math.round(server.computeOnServer(running -> java.util.Arrays.stream(running.getTickTimesNanos()).max().orElse(0)) / 1.0E6));
+			}
+		}
+		Protostar.LOGGER.info("Benchmark: in {}p, the end of a giant {} its hole, pictures per second each second:{}. The longest tick of the server, in ms, every five seconds:{}", context.computeOnClient(client -> client.getWindow().getHeight()),
+				digs ? "with" : "without", pictures, longest);
+		server.runCommand("gamemode spectator @a");
+		context.waitTicks(40);
 	}
 
 	private static void hill(ServerLevel level) {
@@ -203,12 +241,7 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 			}
 			StarClientGameTest.quality(name.equals("simple") ? "simple" : "full");
 			ProtostarClientGameTest.view(context, server, name.equals("far") ? PLACES[2][1] : name.equals("dwarf") ? "0.5 -44 -0.5 0 -88" : "0.5 -58 -8.5 0 -78");
-			context.runOnClient(client -> {
-				client.options.enableVsync().set(false);
-				client.options.framerateLimit().set(260);
-				// Nobody touches the keyboard here: the game would slow down by itself.
-				client.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
-			});
+			unleash(context);
 			context.waitTicks(100);
 			Protostar.LOGGER.info("Benchmark: in 1080p, {}: {} pictures per second", name, context.computeOnClient(Minecraft::getFps));
 			if (!name.equals("nothing")) {
