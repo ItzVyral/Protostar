@@ -9,6 +9,7 @@ import fr.vyral.protostar.star.StarPayloads;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -117,26 +118,34 @@ final class GateCrossing {
 	private boolean cross(ServerLevel level, GateCoreBlockEntity other, ServerLevel there, Entity entity, Vec3 way) {
 		// The same height as here: whoever walks goes on walking.
 		double high = Math.max(1, entity.getY() - gate.getBlockPos().getY());
-		if (level != there && (!level.isAllowedToEnterPortal(there) || !entity.canTeleport(level, there))) {
-			refuse(entity, way, Component.translatable("message.protostar.gate_forbidden"));
-			return false;
+		// Every player of the lot brings its own animals: on a horse or in a boat too.
+		Map<Entity, ServerPlayer> company = company(level, entity);
+		// Nothing moves before every one of them is known to fit at the other end, and to be paid for.
+		Map<Entity, Vec3> exits = new LinkedHashMap<>();
+		List<Entity> travellers = new ArrayList<>(List.of(entity));
+		travellers.addAll(company.keySet());
+		for (Entity one : travellers) {
+			if (level != there && (!level.isAllowedToEnterPortal(there) || !one.canTeleport(level, there))) {
+				refuse(entity, way, Component.translatable("message.protostar.gate_forbidden"));
+				return false;
+			}
+			Vec3 exit = exit(there, other, one, way, one == entity ? high : 1);
+			if (exit == null) {
+				BlockPos blocked = BlockPos.containing(other.middle().add(way.scale(EXITS[0]))).atY(other.getBlockPos().getY() + 1);
+				refuse(entity, way, Component.translatable("message.protostar.gate_blocked", blocked.getX() + " " + blocked.getY() + " " + blocked.getZ()));
+				return false;
+			}
+			exits.put(one, exit);
 		}
-		Vec3 exit = exit(there, other, entity, way, high);
-		if (exit == null) {
-			BlockPos blocked = BlockPos.containing(other.middle().add(way.scale(EXITS[0]))).atY(other.getBlockPos().getY() + 1);
-			refuse(entity, way, Component.translatable("message.protostar.gate_blocked", blocked.getX() + " " + blocked.getY() + " " + blocked.getZ()));
-			return false;
-		}
-		long price = price(entity);
+		long price = travellers.stream().mapToLong(GateCrossing::price).sum();
 		if (!gate.pay(price)) {
 			refuse(entity, way, Component.translatable("message.protostar.gate_hungry", price));
 			return false;
 		}
-		List<Entity> company = entity instanceof ServerPlayer player ? company(level, player) : List.of();
-		letGo(entity, company);
-		Entity arrived = send(level, there, entity, exit, way);
+		letGo(entity, company.keySet());
+		Entity arrived = send(level, there, entity, exits.get(entity), way);
 		if (arrived == null) {
-			gate.energy().setAmount(Math.min(gate.energy().capacity(), gate.energy().amount() + price));
+			refund(price);
 			return false;
 		}
 		sound(level, there, other);
@@ -144,10 +153,12 @@ final class GateCrossing {
 			ServerPlayNetworking.send(traveller, new StarPayloads.Iris(false));
 			ModCriteria.MACHINE_EVENT.trigger(traveller, "gate_crossed");
 		});
-		for (Entity friend : company) {
-			follow(level, other, there, friend, (ServerPlayer) arrived, way);
-		}
+		company.forEach((friend, owner) -> follow(level, there, friend, owner, exits.get(friend), way));
 		return true;
+	}
+
+	private void refund(long price) {
+		gate.energy().setAmount(Math.min(gate.energy().capacity(), gate.energy().amount() + price));
 	}
 
 	/** Moves one for good, or not at all. In another dimension, what arrives is a new entity that remembers everything. */
@@ -198,20 +209,23 @@ final class GateCrossing {
 
 	// ---- Those who come along
 
-	/** The animals that follow a player, and those at the end of a lead: nobody is left behind by surprise. */
-	private List<Entity> company(ServerLevel level, ServerPlayer player) {
-		List<Entity> company = new ArrayList<>();
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(gate.middle(), gate.middle()).inflate(COMPANY), GateCrossing::mayCross)) {
-			boolean pet = mob instanceof TamableAnimal animal && animal.isOwnedBy(player) && !animal.isOrderedToSit() && !animal.isLeashed();
-			if (pet || mob.getLeashHolder() == player) {
-				company.add(mob);
+	/** The animals that follow a player, and those at the end of a lead: nobody is left behind by surprise. Each with its player. */
+	private Map<Entity, ServerPlayer> company(ServerLevel level, Entity entity) {
+		Map<Entity, ServerPlayer> company = new LinkedHashMap<>();
+		List<ServerPlayer> players = entity.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList();
+		for (ServerPlayer player : players) {
+			for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(gate.middle(), gate.middle()).inflate(COMPANY), GateCrossing::mayCross)) {
+				boolean pet = mob instanceof TamableAnimal animal && animal.isOwnedBy(player) && !animal.isOrderedToSit() && !animal.isLeashed();
+				if (mob != entity && (pet || mob.getLeashHolder() == player)) {
+					company.putIfAbsent(mob, player);
+				}
 			}
 		}
 		return company;
 	}
 
 	/** A lead never stretches from one world to another. What is tied to something that leaves falls on the ground, except the animals that follow. */
-	private static void letGo(Entity entity, List<Entity> company) {
+	private static void letGo(Entity entity, Set<Entity> company) {
 		if (entity instanceof Leashable leashed && leashed.isLeashed()) {
 			leashed.dropLeash();
 		}
@@ -222,21 +236,22 @@ final class GateCrossing {
 		}
 	}
 
-	private void follow(ServerLevel level, GateCoreBlockEntity other, ServerLevel there, Entity friend, ServerPlayer player, Vec3 way) {
+	/** Already paid for, and known to fit. */
+	private void follow(ServerLevel level, ServerLevel there, Entity friend, ServerPlayer player, Vec3 exit, Vec3 way) {
 		boolean led = friend instanceof Leashable leashed && leashed.isLeashed();
-		Vec3 exit = friend.canTeleport(level, there) ? exit(there, other, friend, way, 1) : null;
-		if (exit == null || !gate.pay(price(friend))) {
-			if (led) {
-				((Leashable) friend).dropLeash();
-			}
-			return;
-		}
 		if (led) {
 			((Leashable) friend).removeLeash();
 		}
 		Entity arrived = send(level, there, friend, exit, way);
-		if (led && arrived instanceof Leashable leashed) {
+		if (arrived == null) {
+			refund(price(friend));
+		}
+		if (led && (arrived == null ? friend : arrived) instanceof Leashable leashed) {
 			leashed.setLeashedTo(player, true);
+			if (arrived == null) {
+				// It could not leave after all: its lead is on the ground, not lost.
+				leashed.dropLeash();
+			}
 		}
 	}
 

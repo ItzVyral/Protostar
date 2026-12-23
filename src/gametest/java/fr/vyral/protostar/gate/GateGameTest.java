@@ -242,12 +242,54 @@ public class GateGameTest {
 			horse.snapTo(here.x - 2, here.y, here.z);
 			List.of(wolf, sitting, horse).forEach(pair.level::addFreshEntity);
 			horse.setLeashedTo(player, true);
-			Wait.after(helper, 3, () -> player.snapTo(player.getX() + 3, player.getY(), player.getZ(), -90, 10));
-			Wait.after(helper, 8, () -> {
+			Wait.after(helper, 3, () -> {
+				// Enough for the player, not for the three of them: then nobody goes.
+				pair.one.energy().setAmount(6_000);
+				pair.other.energy().setAmount(6_000);
+				player.snapTo(player.getX() + 3, player.getY(), player.getZ(), -90, 10);
+			});
+			Wait.after(helper, 6, () -> {
+				helper.assertTrue(player.position().closerThan(pair.one.middle(), 5) && wolf.position().closerThan(pair.one.middle(), 8), "nobody leaves when the gate cannot take them all");
+				helper.assertTrue(horse.getLeashHolder() == player, "and the lead holds");
+				helper.assertTrue(pair.one.energy().amount() > 5_000, "for free: " + pair.one.energy().amount());
+				pair.one.energy().setAmount(pair.one.energy().capacity());
+				player.setPortalCooldown(0);
+				player.snapTo(here.x + 1, here.y, here.z, -90, 10);
+			});
+			Wait.after(helper, 9, () -> player.snapTo(player.getX() + 3, player.getY(), player.getZ(), -90, 10));
+			Wait.after(helper, 14, () -> {
+				helper.assertTrue(player.position().closerThan(pair.other.middle(), 5), "with enough, the player goes");
 				helper.assertTrue(wolf.position().closerThan(pair.other.middle(), 5), "the wolf should have followed");
 				helper.assertTrue(sitting.position().closerThan(pair.one.middle(), 8), "the one that sits stays");
 				helper.assertTrue(horse.position().closerThan(pair.other.middle(), 5) && horse.getLeashHolder() == player, "the horse should have followed, still on its lead");
 				helper.assertTrue(around(pair.level, pair.one, ItemEntity.class).isEmpty(), "and no lead is left behind");
+				pair.close();
+				helper.succeed();
+			});
+		});
+	}
+
+	/** On a horse: the animals of the rider come along all the same. */
+	@GameTest(maxTicks = 700)
+	public void theAnimalsOfARiderFollowToo(GameTestHelper helper) {
+		pair(helper, helper.getLevel(), pair -> {
+			ServerPlayer player = player(helper, pair);
+			Mob horse = EntityTypes.HORSE.create(pair.level, EntitySpawnReason.COMMAND);
+			horse.setNoAi(true);
+			Wolf wolf = EntityTypes.WOLF.create(pair.level, EntitySpawnReason.COMMAND);
+			wolf.tame(player);
+			wolf.setOrderedToSit(false);
+			wolf.setNoAi(true);
+			Vec3 here = pair.one.middle().add(-3, -1.5, 0);
+			horse.snapTo(here.x, here.y, here.z, -90, 0);
+			wolf.snapTo(here.x - 1, here.y, here.z + 2);
+			pair.level.addFreshEntity(horse);
+			pair.level.addFreshEntity(wolf);
+			helper.assertTrue(player.startRiding(horse), "the player mounts");
+			Wait.after(helper, 3, () -> horse.snapTo(here.x + 3, here.y, here.z, -90, 0));
+			Wait.after(helper, 8, () -> {
+				helper.assertTrue(horse.position().closerThan(pair.other.middle(), 5) && player.getVehicle() == horse, "the rider and its horse cross together");
+				helper.assertTrue(wolf.position().closerThan(pair.other.middle(), 6), "and the wolf follows them, it is at " + wolf.position().subtract(pair.other.middle()));
 				pair.close();
 				helper.succeed();
 			});
