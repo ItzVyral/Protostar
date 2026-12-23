@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.LightLayer;
@@ -42,6 +43,12 @@ final class DugChunks {
 			section.read(buffer);
 			if (section.hasOnlyAir() != empty) {
 				level.getChunkSource().onSectionEmptinessChanged(dug.x(), chunk.getSectionYFromSectionIndex(index), dug.z(), !empty);
+			}
+		}
+		// A black hole takes the chests and the machines too.
+		for (BlockPos pos : List.copyOf(chunk.getBlockEntities().keySet())) {
+			if (pos.getY() >= dug.low() && pos.getY() <= dug.high() && !chunk.getBlockState(pos).hasBlockEntity()) {
+				chunk.removeBlockEntity(pos);
 			}
 		}
 		dug.heights().forEach(chunk::setHeightmap);

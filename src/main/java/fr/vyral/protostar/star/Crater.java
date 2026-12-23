@@ -26,6 +26,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -69,6 +71,8 @@ public final class Crater {
 	private static final double BIG = 45;
 	/** What is given back of plain rock and earth, in blocks: more than any house. */
 	static final int PLAIN_KEPT = 48 * 64;
+	/** From this part of the way to the line on, the water of the land around may come in. */
+	private static final double SHORE = 0.94;
 	/** Of plain blocks, in one mouthful. */
 	private static final int BITE = 512;
 	/** The light needs this long to come down. */
@@ -283,11 +287,23 @@ public final class Crater {
 		bowl = Math.max(bowl, ground - Math.max(0, away - 0.9) * 2.4);
 		double rim = Mth.smoothstep((float) Math.clamp((out - 0.7) / 0.3, 0, 1));
 		if (eats) {
-			// Polished by what went over it.
+			// Polished by what went over it: the ground itself, and not the top of a tree.
+			surface = ground(anchor.getX() + x, surface, anchor.getZ() + z);
 			return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl, surface)));
 		}
 		double rough = (hills(x / 3.6, z / 3.6) - 0.5) * 3.4 + (random(x, z, 1) - 0.5) * 0.9;
 		return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl + rough, surface)));
+	}
+
+	private int ground(int x, int top, int z) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, top, z);
+		for (int y = top; y > level.getMinY(); y--) {
+			BlockState state = level.getBlockState(pos.setY(y));
+			if (!state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES) && state.isCollisionShapeFullBlock(level, pos)) {
+				return y;
+			}
+		}
+		return top;
 	}
 
 	/** Soft bumps, about four blocks wide: a floor that was melted, not a heap of single blocks. */
@@ -514,8 +530,24 @@ public final class Crater {
 			if (!refused && level.getBlockState(pos).isAir()) {
 				set(pos, polished(column.out, random(column.x, column.z, 4)), flags(column.out > 0.98));
 			}
+			if (!refused && column.out > SHORE) {
+				pour(pos);
+			}
 		}
 		polish.clear();
+	}
+
+	/** The sea around the bowl does not stand like a wall: it is told that there is room. */
+	private void pour(BlockPos floor) {
+		for (int y = floor.getY(); y <= anchor.getY() + size && y <= level.getSeaLevel(); y++) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockPos beside = floor.atY(y).relative(side);
+				FluidState fluid = level.getFluidState(beside);
+				if (!fluid.isEmpty()) {
+					level.scheduleTick(beside, fluid.getType(), 5 + level.getRandom().nextInt(30));
+				}
+			}
+		}
 	}
 
 	/** Asks for the permissions of a star. The same rules as for a player who has none. */
