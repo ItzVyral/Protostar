@@ -29,6 +29,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Pompe à tuyau** : descend jusqu'à l'eau ou la lave.
 - **Électrolyseur** : sépare l'eau en hydrogène, le carburant de l'étoile, et en oxygène.
 - **Centrifugeuse** : triple les minerais avec de l'oxygène. Il faut équilibrer ses deux bras.
+- **Bouche de rejet** : relâche dans l'eau l'hydrogène en trop. Une grande eau le dilue, une mare devient rose. Elle brûle d'une rive à l'autre à la moindre flamme, et fait sauter l'électrolyseur qui la boit sans surveillance.
 - **Tuyaux et réservoirs** : on voit ce qui coule.
 - **Jetpack à hydrogène** : voler, planer, ou s'écraser sur les monstres dans une onde de choc.
 

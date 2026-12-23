@@ -2,6 +2,19 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Version 0.1.5 : l'eau polluée (23/12/2026)
+
+- **Ni bouton de purge, ni torchère** : l'hydrogène en trop part dans l'eau par la Bouche de rejet, et l'eau s'en souvient (idée de l'utilisateur).
+- **Un seau d'hydrogène en trop = un bloc d'eau contaminée, au plus.** L'électrolyseur ne rend qu'un seau de plus par bloc : on ne regagne donc jamais plus que ce qu'on a rejeté. L'oxygène et l'hélium ne salissent rien, sinon ils deviendraient de l'hydrogène.
+- **L'eau propre dilue en permanence** : 0,2 goutte par bloc et par tick, et 3 % de seau cachés par bloc. Une mer de 6 000 blocs avale plus d'un électrolyseur, une mare de 100 presque rien. Plusieurs grilles se partagent la même eau.
+- **Un vrai bloc de fluide** (`contaminated_water`), qui ne coule pas. `Slicks` retient les blocs de chaque grille : ils redeviennent propres trois jours après, du dernier au premier. Un bloc oublié redevient propre tout seul.
+- **Une eau pleine n'accepte plus rien**, et le dit. Le joueur choisit : la pomper, la centrifuger ou la brûler.
+- **La pompe vide toute la nappe**, tant que son tuyau trempe dans l'eau sale. Le bout du tuyau part en dernier.
+- **Le lac en feu est fait de blocs de flammes** dessinés avec le terrain : aucune image à calculer en plus, et la lumière est vraie. Il est sauvegardé.
+- **Une seule greffe côté serveur** (`ServerLevelMixin`), qui écoute sans rien changer : le jeu ne dit pas aux mods qu'une explosion, la foudre ou la lave vient de frapper. Côté client, une autre efface le mur entre l'eau propre et l'eau sale.
+- **Gaz tonnant** : une minute à plein régime pour remplir la jauge, vingt secondes pour la vider, dix de sirène. Un comparateur lit la pression, un signal de redstone retient la machine : l'usine peut se surveiller seule.
+- **La chambre à plasma refuse l'eau contaminée.** Pas encore fait : effet sur les champs, plantes ternes.
+
 ## Phase 8 : Cataclysme (en cours)
 
 ### Tailles
