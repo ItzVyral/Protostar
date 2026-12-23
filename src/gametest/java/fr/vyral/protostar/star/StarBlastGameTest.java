@@ -78,22 +78,22 @@ public class StarBlastGameTest {
 
 	// ---- The craters
 
-	@GameTest(maxTicks = 340)
+	@GameTest(maxTicks = 400)
 	public void theCraterOfANewbornStar(GameTestHelper helper) {
 		crater(helper, StarStage.PROTOSTAR, 12);
 	}
 
-	@GameTest(maxTicks = 340)
+	@GameTest(maxTicks = 400)
 	public void theCraterOfAProtostar(GameTestHelper helper) {
 		crater(helper, StarStage.PROTOSTAR, 40);
 	}
 
-	@GameTest(maxTicks = 340)
+	@GameTest(maxTicks = 400)
 	public void theCraterOfAYoungDwarf(GameTestHelper helper) {
 		crater(helper, StarStage.YELLOW_DWARF, 50);
 	}
 
-	@GameTest(maxTicks = 340)
+	@GameTest(maxTicks = 400)
 	public void theCraterOfTheHeaviestDwarf(GameTestHelper helper) {
 		crater(helper, StarStage.YELLOW_DWARF, 100);
 	}
@@ -145,7 +145,7 @@ public class StarBlastGameTest {
 			}
 		}
 		StarAccident.burst(level, arena.last(stage, mass, true));
-		helper.runAfterDelay(260, () -> {
+		helper.runAfterDelay(330, () -> {
 			for (Map.Entry<BlockPos, BlockState> entry : outside.entrySet()) {
 				check(helper, level.getBlockState(entry.getKey()) == entry.getValue(), "nothing may change beyond the line: " + entry.getKey().subtract(anchor));
 			}
@@ -323,7 +323,7 @@ public class StarBlastGameTest {
 			long all = 0;
 			int ticks = 0;
 			boolean busy = true;
-			while (busy && ticks < 400) {
+			while (busy && ticks < 700) {
 				long from = System.nanoTime();
 				busy = crater.tick(ticks++);
 				long spent = System.nanoTime() - from;

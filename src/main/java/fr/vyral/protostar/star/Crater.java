@@ -60,8 +60,8 @@ final class Crater {
 	private static final GameProfile NOBODY = new GameProfile(UUID.nameUUIDFromBytes("protostar:star".getBytes(StandardCharsets.UTF_8)), "star");
 	/** Of a tick, for the digging alone. The rest waits for the next one. */
 	private static final long BUDGET_NANOS = 4_000_000;
-	/** For the ones that take a whole hill. */
-	private static final long BIG_BUDGET_NANOS = 7_000_000;
+	/** For the ones that take a whole hill: they have much more time. */
+	private static final long BIG_BUDGET_NANOS = 5_000_000;
 	private static final double BIG = 45;
 	/** What is given back of plain rock and earth, in blocks: more than any house. */
 	static final int PLAIN_KEPT = 48 * 64;
@@ -255,7 +255,8 @@ final class Crater {
 
 	/** How long the destruction takes to reach the edge, in ticks. */
 	private double lasting() {
-		return 36 + 2 * fury.reach();
+		// A big one opens slowly under its own smoke: the computers of the players have all that land to draw again.
+		return pieces > 1 ? 60 + 4.5 * fury.reach() : 36 + 2 * fury.reach();
 	}
 
 	/** Whether the destruction has reached this distance from the anchor. */

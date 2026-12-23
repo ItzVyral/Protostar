@@ -632,7 +632,7 @@ public class StellarGameTest {
 			boolean busy = true;
 			// As an alarm does, long before: the one who asks for permissions takes a moment to create.
 			Crater.nobody(arena.level());
-			while (busy && ticks < 400) {
+			while (busy && ticks < 700) {
 				long from = System.nanoTime();
 				busy = crater.tick(ticks++);
 				long spent = System.nanoTime() - from;
