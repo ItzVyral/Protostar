@@ -80,9 +80,9 @@ public final class JetpackClient {
 		return Mth.lerp(0.3 * spool, Mth.lerp(spool, current, beforeGravity), wanted);
 	}
 
-	/** How strong the flames look, from 0 to 1. Hovering only needs small ones. */
+	/** How strong the flames look, from 0 to 1. Hovering only needs small ones, and under a sail nothing burns. */
 	public static float flames(Player player, JetpackState state) {
-		boolean hovering = state.hovering() && !player.onGround() && state.fuel() > 0 && !player.isInWater() && !player.getAbilities().flying;
+		boolean hovering = state.hovering() && !player.onGround() && !player.isFallFlying() && state.fuel() > 0 && !player.isInWater() && !player.getAbilities().flying;
 		return state.thrusting() ? 1 : hovering ? 0.5F : 0;
 	}
 
