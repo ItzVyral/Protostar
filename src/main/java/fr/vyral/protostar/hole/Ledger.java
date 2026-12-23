@@ -117,7 +117,7 @@ public final class Ledger implements AutoCloseable {
 		final ChunkPos chunk;
 		/** Of a creature or an item. Null for blocks. */
 		final @Nullable UUID uuid;
-		/** An item that was lying around. */
+		/** An item that was lying around, or a fish: it comes back in a barrel. */
 		final boolean loose;
 		/** The same as for a {@link Batch}. */
 		boolean settled;

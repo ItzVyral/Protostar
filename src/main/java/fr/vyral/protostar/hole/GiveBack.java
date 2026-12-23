@@ -1,7 +1,6 @@
 package fr.vyral.protostar.hole;
 
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.DataResult;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +17,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
@@ -207,13 +207,26 @@ final class GiveBack {
 	/** The item that was lying there, or an empty stack when it cannot be read today. */
 	static ItemStack item(ServerLevel level, Ledger ledger, Ledger.Thing thing) {
 		try {
-			Tag item = ledger.entity(thing).get("Item");
-			DataResult<ItemStack> read = item == null ? null : ItemStack.CODEC.parse(level.registryAccess().createSerializationContext(NbtOps.INSTANCE), item);
-			return read == null ? ItemStack.EMPTY : read.result().orElse(ItemStack.EMPTY);
+			CompoundTag whole = ledger.entity(thing);
+			Tag item = whole.get("Item");
+			if (item == null) {
+				return bucket(level, whole);
+			}
+			return ItemStack.CODEC.parse(level.registryAccess().createSerializationContext(NbtOps.INSTANCE), item).result().orElse(ItemStack.EMPTY);
 		} catch (IOException | RuntimeException wrong) {
 			LOGGER.error("The number {} of {} cannot be read: it stays there", thing.id, ledger.file(), wrong);
 			return ItemStack.EMPTY;
 		}
+	}
+
+	/** A fish as a player would have caught it, see {@link Swallow#fitsInABucket}. */
+	private static ItemStack bucket(ServerLevel level, CompoundTag whole) {
+		if (!(EntityType.loadEntityRecursive(whole, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true), entity -> entity) instanceof Bucketable fish)) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack bucket = fish.getBucketItemStack();
+		fish.saveToBucketTag(bucket);
+		return bucket;
 	}
 
 	/** Loose items, packed in a barrel so that they neither lie around nor vanish. At most {@link #CRATE}. @return how many came, those that cannot be read stay */

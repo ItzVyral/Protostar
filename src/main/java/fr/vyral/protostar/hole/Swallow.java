@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.axolotl.Axolotl;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
@@ -173,12 +175,17 @@ final class Swallow {
 		}
 		root.getSelfAndPassengers().filter(Player.class::isInstance).toList().forEach(Entity::stopRiding);
 		CompoundTag whole = save(level, root);
-		if (whole == null || ledger.eatEntity(root.getUUID(), root.blockPosition(), whole, root instanceof ItemEntity) < 0) {
+		if (whole == null || ledger.eatEntity(root.getUUID(), root.blockPosition(), whole, root instanceof ItemEntity || fitsInABucket(root)) < 0) {
 			return false;
 		}
 		// The gentlest way out: whatever is discarded drops what it holds, and here it still holds it.
 		root.getSelfAndPassengers().toList().forEach(rider -> rider.remove(Entity.RemovalReason.UNLOADED_WITH_PLAYER));
 		return true;
+	}
+
+	/** There is no water in Aphélie: what cannot live long without it travels like an item, in its bucket. */
+	static boolean fitsInABucket(Entity entity) {
+		return (entity instanceof AbstractFish || entity instanceof Axolotl) && !entity.isVehicle();
 	}
 
 	/** Without a wall, a picture or a frame is only an item, and so is what it shows: whatever the rules of this world say of drops. @return whether it is gone */
