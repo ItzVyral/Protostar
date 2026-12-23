@@ -45,8 +45,12 @@ public final class StarEater {
 	private static final double MOUTH = 0.5;
 	private static final double HOT = 1.5;
 	private static final int SPAT_TICKS = 80;
-	/** Around a hole, everything ends where its disc begins. Only a player goes further. */
-	private static final double DISC_MOUTH = 2.6;
+	/** Around a hole, everything ends just before its shadow, or in the thin disc around it. Only a player goes further. */
+	private static final double HOLE_MOUTH = 1.15;
+	private static final double DISC_MOUTH = 2.7;
+	private static final double DISC_THICKNESS = 1.5;
+	/** Whatever the size of the star, nothing is pulled from the base: this much above the anchor. */
+	private static final double GROUND = 8;
 	private static final double HOLE_PULL_REACH = 6;
 	/** This close to its middle, a player comes out on the other side of everything. */
 	private static final double PLUNGE = 0.8;
@@ -85,29 +89,39 @@ public final class StarEater {
 		}
 		Vec3 middle = anchor.middle();
 		boolean hole = star.stage() == StarStage.BLACK_HOLE;
-		double radius = star.radius() * (hole ? DISC_MOUTH : 1);
+		double radius = star.radius() * (hole ? HOLE_MOUTH : 1);
 		double reach = hole ? HOLE_PULL_REACH : PULL_REACH;
-		for (Entity entity : level.getEntities((Entity) null, new AABB(middle, middle).inflate(radius + reach), StarEater::concerned)) {
+		double lowest = anchor.getBlockPos().getY() + GROUND;
+		AABB around = new AABB(middle, middle).inflate((hole ? star.radius() * DISC_MOUTH : radius) + reach);
+		Vec3 axis = HoleShape.axis(star.seed());
+		for (Entity entity : level.getEntities((Entity) null, around.setMinY(Math.max(around.minY, lowest)), StarEater::concerned)) {
 			Vec3 towards = middle.subtract(entity.getBoundingBox().getCenter());
 			double distance = towards.length();
-			if (distance > radius + reach) {
+			// How far it is from being eaten.
+			double away = distance - radius;
+			if (hole) {
+				double above = Math.abs(towards.dot(axis));
+				double beside = Math.sqrt(Math.max(0, distance * distance - above * above)) - star.radius() * DISC_MOUTH;
+				away = Math.min(away, Math.max(beside, above - DISC_THICKNESS));
+			}
+			if (away > reach) {
 				continue;
 			}
 			if (entity instanceof Player player) {
 				if (hole && distance < star.radius() * PLUNGE && SPAT.getOrDefault(entity, 0L) <= level.getGameTime()) {
 					plunge(level, star, middle, player);
-				} else if (!hole && distance < radius + HOT) {
+				} else if (!hole && away < HOT) {
 					scorch(level, player, towards);
 				}
 			} else if (SPAT.getOrDefault(entity, 0L) > level.getGameTime()) {
 				continue;
-			} else if (distance >= radius + MOUTH && entity.onGround() || entity instanceof ItemEntity item && GravityGlove.isOnShow(item)) {
+			} else if (away >= MOUTH && entity.onGround() || entity instanceof ItemEntity item && GravityGlove.isOnShow(item)) {
 				// Asked last: the game only answers by writing the whole item down.
 				continue;
-			} else if (distance < radius + MOUTH) {
+			} else if (away < MOUTH) {
 				meet(level, anchor, entity, towards.scale(-1 / Math.max(0.01, distance)));
 			} else {
-				pull(entity, towards.scale(1 / distance), (distance - radius) / reach);
+				pull(entity, towards.scale(1 / distance), Math.max(0, away) / reach);
 			}
 		}
 	}
