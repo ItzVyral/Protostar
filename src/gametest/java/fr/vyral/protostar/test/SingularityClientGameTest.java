@@ -8,6 +8,7 @@ import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarSeed;
 import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarState;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -56,6 +57,9 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 			}
 			if (wanted("gate")) {
 				gate(context, server);
+			}
+			if (wanted("lens")) {
+				lenses(context, server);
 			}
 			if (wanted("accident")) {
 				accident(context, server);
@@ -310,6 +314,32 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot(TestScreenshotOptions.of("p7-gui-hole").disableCounterPrefix());
 		context.runOnClient(client -> client.player.closeContainer());
 		context.waitTicks(4);
+	}
+
+	/** One lens in front of another: a gate before the hole, then a gate before a gate. Both must still show. */
+	private static void lenses(ClientGameTestContext context, TestServerContext server) {
+		star(server, StarStage.BLACK_HOLE, 60, 26_000, 2);
+		server.runCommand("time set 6000");
+		server.runCommand("execute in minecraft:overworld run forceload add -72 -40 8 0");
+		server.runCommand("execute in minecraft:overworld run forceload add 192 192 208 208");
+		Vec3 hole = server.computeOnServer(running -> StarIndex.of(running.overworld()).stars().getFirst().centre());
+		int high = (int) Math.round(hole.y - GateCoreBlockEntity.HEIGHT);
+		server.runCommand("protostar gate 0 " + high + " -26 build");
+		server.runCommand("protostar gate 200 -61 200 build");
+		context.waitTicks(20);
+		server.runCommand("protostar gate 0 " + high + " -26 tie 200 -61 200");
+		// The camera, the middle of the gate and the hole on one line.
+		ProtostarClientGameTest.view(context, server, "0.5 " + (hole.y - 1.62) + " -33.5 0 0");
+		context.waitTicks(200);
+		StarClientGameTest.shot(context, "p7-lens-gate-hole", false);
+		server.runCommand("protostar gate -60 " + high + " -26 build");
+		server.runCommand("protostar gate -59 " + high + " -14 build");
+		context.waitTicks(20);
+		server.runOnServer(running -> ((GateCoreBlockEntity) running.overworld().getBlockEntity(new BlockPos(0, high, -26))).cut(running.overworld()));
+		server.runCommand("protostar gate -60 " + high + " -26 tie -59 " + high + " -14");
+		ProtostarClientGameTest.view(context, server, "-59.5 " + (hole.y - 1.62) + " -33.5 0 0");
+		context.waitTicks(200);
+		StarClientGameTest.shot(context, "p7-lens-two-gates", false);
 	}
 
 	/** A run may be asked for some of the parts only. */

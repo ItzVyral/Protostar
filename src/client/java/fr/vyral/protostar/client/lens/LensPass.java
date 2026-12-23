@@ -19,6 +19,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import fr.vyral.protostar.Protostar;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -131,6 +132,8 @@ public final class LensPass {
 			copy = new TextureTarget("Protostar lens", main.width, main.height, GpuFormat.RGBA8_UNORM, null);
 		}
 		copy.copyColorFrom(main);
+		// From the farthest to the nearest: each one bends what is behind it.
+		lenses.sort(Comparator.comparingDouble((Lens lens) -> lens.middle.lengthSqr()).reversed());
 		if (numbers == null) {
 			numbers = new MappableRingBuffer(() -> "Protostar lenses", GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM, MOST * SLICE);
 		}
@@ -143,14 +146,24 @@ public final class LensPass {
 			}
 		}
 		Matrix4f toScreen = new Matrix4f(camera.projectionMatrix).mul(camera.viewRotationMatrix);
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Protostar lenses", RenderPassLayouts.COLOR_ONLY, main.getColorTextureView())) {
-			RenderSystem.bindDefaultUniforms(pass);
+		// What has been painted since the picture was copied.
+		List<int[]> painted = new ArrayList<>();
+		RenderPass pass = open(main);
+		try {
 			for (int index = 0; index < lenses.size(); index++) {
 				Lens lens = lenses.get(index);
 				int[] box = box(toScreen, lens, main.width, main.height);
 				if (box[2] <= 0 || box[3] <= 0) {
 					continue;
 				}
+				if (painted.stream().anyMatch(under -> overlap(under, box))) {
+					// The one that comes over another must see it: a new copy, which no pass may be open for.
+					pass.close();
+					copy.copyColorFrom(main);
+					painted.clear();
+					pass = open(main);
+				}
+				painted.add(box);
 				CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(lens.pipeline, pass.activeSubpass());
 				if (pipeline == null) {
 					giveUp(null);
@@ -165,8 +178,20 @@ public final class LensPass {
 				pass.draw(3, 1, 0, 0);
 			}
 			pass.disableScissor();
+		} finally {
+			pass.close();
 		}
 		numbers.rotate();
+	}
+
+	private static RenderPass open(RenderTarget main) {
+		RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Protostar lenses", RenderPassLayouts.COLOR_ONLY, main.getColorTextureView());
+		RenderSystem.bindDefaultUniforms(pass);
+		return pass;
+	}
+
+	private static boolean overlap(int[] one, int[] other) {
+		return one[0] < other[0] + other[2] && other[0] < one[0] + one[2] && one[1] < other[1] + other[3] && other[1] < one[1] + one[3];
 	}
 
 	/** The part of the picture that a lens can touch: x, y, width and height, from the bottom left. */
