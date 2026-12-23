@@ -45,6 +45,9 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **Chaque trou noir a son trou blanc** au-dessus de la Plaie, avec sa place réservée. Il rend dans cet ordre : les vivants, qui descendent doucement, ce qui a un contenu, les objets, rangés dans des tonneaux, puis le sol, qui devient les Remparts. Un col reste ouvert devant la route.
 - **Ce qui vole n'est qu'une image** : la vraie chose ne quitte le registre qu'à l'instant où elle est posée.
+- **Les poissons et les axolotls reviennent dans leur seau**, dans un tonneau : il n'y a pas d'eau en Aphélie.
+- **Les Remparts soulèvent qui s'y trouve** au lieu de l'emmurer, et rien n'y réagit en revenant : ni charge, ni redstone, ni sable.
+- **Ce qui ne peut pas revenir aujourd'hui attend sans bloquer le reste** (bloc d'un mod retiré, ligne abîmée). Aphélie se rendort alors, et le trou blanc réessaie toutes les 10 minutes.
 - **Rien ne ressort avant que l'autre monde ait été enregistré sans lui.** Deux dimensions ne s'écrivent jamais en même temps sur le disque : sans cette attente de quelques secondes, un plantage entre les deux pouvait tout doubler. 48 plantages différents sont testés.
 - **Un trou blanc garde son monde éveillé** : une dimension sans joueur s'endort après 15 secondes.
 - **Il se ferme** trois jours après que son trou noir a disparu, s'il n'a plus rien à rendre. Jamais devant quelqu'un, et le dernier reste.
@@ -52,7 +55,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Le trou déchaîné (`Devourer`)
 
 - **Il n'explose plus : il descend et mange**, une gorgée toutes les 2 secondes, du centre vers le bord. De 1 min 30 à 3 minutes, jusqu'à 100 blocs de l'ancre. Coffres, machines et créatures compris : le registre garde tout.
-- **Jamais touchés** : les blocs incassables, les terrains protégés, l'ancre d'une autre étoile allumée.
+- **Jamais touchés** : les blocs incassables, les terrains protégés avec leurs animaux et leurs cadres, l'ancre d'une autre étoile allumée. Et un bloc qui refuse d'être sauvegardé : il reste en place, le repas continue.
+- **Cadres et tableaux partent un peu avant leur mur**, dans le registre, quelles que soient les règles du monde sur les objets lâchés. Si les dégâts au terrain sont désactivés, ils restent.
 - **Il vit dans les notes de son registre**, pas dans son ancre, qu'il mange aussi. Un monde fermé en plein repas reprend au même endroit. Si le monde a été enregistré avant l'accident, l'accident n'a pas eu lieu.
 - **Les joueurs passent**, sans une égratignure, avec une boussole vers la Faille. Les créatures sauvages aussi, dans un trou calme. Ce qui appartient à quelqu'un est toujours recraché.
 - **Un repas à la fois par dimension** : l'alarme d'un autre trou s'arrête 10 secondes avant la fin, et attend.
