@@ -202,6 +202,11 @@ public final class StarState {
 		owed = owed.plus(meal);
 	}
 
+	/** Its stability once it has felt everything that already tired it. Whoever asks it for an effort looks at this one. */
+	public double stabilityLeft() {
+		return stability + Math.min(0, owed.stability);
+	}
+
 	/** Lets a quarter of it escape. This always works. */
 	public void vent() {
 		mass *= 0.75;

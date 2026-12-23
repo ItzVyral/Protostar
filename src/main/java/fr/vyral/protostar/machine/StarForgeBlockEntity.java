@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -229,6 +230,11 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			return plan.status;
 		}
 		anchor = seen.star().anchor();
+		StarAnchorBlockEntity ring = ring(level);
+		if (ring != null && ring.star().stabilityLeft() < CALM) {
+			anchor = null;
+			return MachineStatus.STAR_TIRED;
+		}
 		laps = 0;
 		needed = plan.recipe.laps();
 		enter(level, RISING);
@@ -270,7 +276,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	/** The star is not in a state to play: everything comes home as it left. */
 	private boolean troubled(ServerLevel level) {
 		StarAnchorBlockEntity ring = ring(level);
-		return ring == null || ring.star().phase() != StarPhase.BURNING || ring.star().stability() < SCARED;
+		return ring == null || ring.star().phase() != StarPhase.BURNING || ring.star().stabilityLeft() < SCARED;
 	}
 
 	private int lapTicks(ServerLevel level) {
@@ -416,6 +422,10 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		}
 		ServerLevel level = player.level();
 		if (phase == IDLE) {
+			if (seen.star() != null && !level.mayInteract(player, seen.star().anchor())) {
+				player.sendOverlayMessage(Component.translatable("message.protostar.hammer_not_yours"));
+				return false;
+			}
 			MachineStatus refusal = launch(level);
 			if (refusal != null) {
 				player.sendOverlayMessage(refusal.hint(statusValueFor(refusal)));

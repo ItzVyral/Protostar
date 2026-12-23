@@ -329,7 +329,11 @@ public class StellarGameTest {
 	// ---- The forge
 
 	private static StarForgeBlockEntity forge(StarArena arena) {
-		BlockPos pos = arena.anchor().offset(8, 0, 3);
+		return forge(arena, 3);
+	}
+
+	private static StarForgeBlockEntity forge(StarArena arena, int z) {
+		BlockPos pos = arena.anchor().offset(8, 0, z);
 		arena.level().setBlock(pos, ModBlocks.STAR_FORGE.defaultBlockState(), Block.UPDATE_ALL);
 		StarForgeBlockEntity forge = (StarForgeBlockEntity) arena.level().getBlockEntity(pos);
 		forge.setItem(0, new ItemStack(Items.NETHERITE_SCRAP, 2));
@@ -409,6 +413,62 @@ public class StellarGameTest {
 		helper.runAfterDelay(130, () -> {
 			helper.assertFalse(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "without room, it stays");
 			helper.assertValueEqual(MachineStatus.OUTPUT_FULL, forge.status(), "status when full");
+			arena.leave(player);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
+	/** Six forges that dare everything at once: a healthy star gets tired, and never angry. */
+	@GameTest(maxTicks = 420)
+	public void sixForgesNeverBreakAStar(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		StarAnchorBlockEntity anchor = dwarf(helper, arena, 60, 7_500, 1);
+		ServerPlayer player = arena.witness(helper);
+		java.util.List<StarForgeBlockEntity> forges = new java.util.ArrayList<>();
+		for (int number = 0; number < 6; number++) {
+			forges.add(forge(arena, number * 2 - 6));
+		}
+		double[] least = {1};
+		int[] most = {0};
+		helper.runAfterDelay(30, () -> forges.forEach(forge -> helper.assertTrue(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "it leaves, says " + forge.status())));
+		helper.onEachTick(() -> {
+			if (anchor.star() == null) {
+				return;
+			}
+			anchor.fillUp();
+			least[0] = Math.min(least[0], anchor.star().stability());
+			for (StarForgeBlockEntity forge : forges) {
+				most[0] = Math.max(most[0], forge.laps());
+				if (forge.phase() == StarForgeBlockEntity.RISING || forge.phase() == StarForgeBlockEntity.CIRCLING) {
+					forge.hurry(arena.level());
+				}
+			}
+		});
+		// What they took is only felt little by little.
+		helper.runAfterDelay(390, () -> {
+			helper.assertTrue(most[0] >= 3, "they should have worked, " + most[0] + " laps");
+			helper.assertTrue(least[0] > 0.05, "the star went down to " + least[0]);
+			helper.assertValueEqual(StarPhase.BURNING, anchor.star().phase(), "phase");
+			arena.leave(player);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
+	/** The one who may not touch the star may not send anything to it either. */
+	@GameTest(maxTicks = 60)
+	public void aStrangerForgesElsewhere(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		dwarf(helper, arena, 60, 7_500, 1);
+		ServerPlayer player = arena.witness(helper);
+		StarForgeBlockEntity forge = forge(arena);
+		helper.runAfterDelay(30, () -> {
+			var zone = fr.vyral.protostar.test.TestProtection.protect(arena.anchor(), arena.anchor());
+			helper.assertFalse(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "the star belongs to somebody else");
+			helper.assertValueEqual(StarForgeBlockEntity.IDLE, forge.phase(), "phase");
+			fr.vyral.protostar.test.TestProtection.open(zone);
+			helper.assertTrue(forge.pressButton(player, StarForgeBlockEntity.LAUNCH_BUTTON), "it is free again");
 			arena.leave(player);
 			arena.close();
 			helper.succeed();

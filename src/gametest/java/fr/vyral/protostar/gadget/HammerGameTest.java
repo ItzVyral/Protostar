@@ -189,6 +189,26 @@ public class HammerGameTest {
 		});
 	}
 
+	/** What a star owes counts at once, even before it is felt. */
+	@GameTest(maxTicks = 40)
+	public void twoHammersDoNotCountTheSameCalmTwice(GameTestHelper helper) {
+		Range range = new Range(helper, StarStage.YELLOW_DWARF);
+		ServerPlayer second = helper.makeMockServerPlayerInLevel();
+		second.setGameMode(GameType.SURVIVAL);
+		second.setNoGravity(true);
+		second.snapTo(range.player.getX() + 1, range.player.getY(), range.player.getZ());
+		ItemStack other = OrbitalHammerItem.charged();
+		range.star.anchor.star().set(80, 9_000, 0.7);
+		helper.runAfterDelay(10, () -> {
+			calls(helper, range);
+			other.set(ModComponents.STAR_LINK, range.star.link());
+			helper.assertValueEqual("tired", OrbitalHammer.call(second, other, Vec3.atCenterOf(range.top).add(0, 0.5, 0)), "a second hammer in the same tick");
+			range.level.getServer().getPlayerList().remove(second);
+			range.close();
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 120)
 	public void withoutItsOwnerItIsOnlyLight(GameTestHelper helper) {
 		Range range = new Range(helper, StarStage.PULSAR);

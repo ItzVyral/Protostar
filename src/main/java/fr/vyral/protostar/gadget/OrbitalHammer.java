@@ -343,6 +343,9 @@ public final class OrbitalHammer {
 		if (refusal == null && anchor == null) {
 			refusal = "waking";
 		}
+		if (refusal == null && anchor.star().stabilityLeft() < CALM) {
+			refusal = "tired";
+		}
 		if (refusal == null && !player.hasInfiniteMaterials() && OrbitalHammerItem.getStored(hammer) < USE) {
 			refusal = "no_energy";
 		}
