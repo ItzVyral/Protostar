@@ -289,7 +289,8 @@ public final class Crater {
 		if (eats) {
 			// Polished by what went over it: the ground itself, and not the top of a tree.
 			surface = ground(anchor.getX() + x, surface, anchor.getZ() + z);
-			return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl, surface)));
+			// Over the void, or close to the bottom of the world, there is nothing lower to polish, nor to show.
+			return Math.max(level.getMinY(), Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl, surface))));
 		}
 		double rough = (hills(x / 3.6, z / 3.6) - 0.5) * 3.4 + (random(x, z, 1) - 0.5) * 0.9;
 		return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl + rough, surface)));
