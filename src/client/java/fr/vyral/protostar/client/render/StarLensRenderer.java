@@ -5,7 +5,7 @@ import com.mojang.math.Axis;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.LightBeams;
-import fr.vyral.protostar.client.star.StarCues;
+import fr.vyral.protostar.client.star.StarComfort;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
@@ -98,7 +98,7 @@ public final class StarLensRenderer implements BlockEntityRenderer<StarLensBlock
 		if (state.flash > 0) {
 			Vec3 seen = state.eye.subtract(camera.pos);
 			int light = state.caught ? 0xFFF1ECFF : StarTint.of(StarTint.PULSAR, 0.4F);
-			float strength = state.flash * (state.caught ? 0.95F : 0.35F) * (StarCues.flashesAllowed() ? 1 : 0.5F);
+			float strength = state.flash * (state.caught ? 0.95F : 0.35F) * StarComfort.flashing(0.5F, 1);
 			collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> StellarLight.glow(matrix, buffer, seen, state.caught ? 1.7 : 0.8, light, strength));
 		}
 		// The light of a pulsar comes in one blow: nothing links them in between.

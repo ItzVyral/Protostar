@@ -61,6 +61,12 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 
 	/** The whole ignition, then the end, as the landscape gets them: without flashes, never a jolt. */
 	private static void withoutFlashes() {
+		for (int tick = 0; tick < 700; tick++) {
+			float turns = (StarComfort.quickening(tick + 1, 400) - StarComfort.quickening(tick, 400)) / (float) (2 * Math.PI);
+			if (turns <= 0 || turns > StarComfort.FASTEST_BEAT + 1.0E-3F) {
+				throw new AssertionError("a light beats " + turns * 20 + " times each second at tick " + tick);
+			}
+		}
 		StarComfort comfort = new StarComfort();
 		float light = 0;
 		float dark = 0;

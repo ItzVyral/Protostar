@@ -71,13 +71,13 @@ public final class PulsarBeams {
 		if (!shown(star, gameTime, partialTick)) {
 			return;
 		}
-		boolean calm = !StarCues.flashesAllowed() || !ProtostarConfig.get().animations();
+		float bright = ProtostarConfig.get().animations() ? StarComfort.flashing(0.45F, 0.85F) : 0.45F;
 		Vec3 middle = star.centre(gameTime, partialTick);
 		Vec3 low = direction(star, gameTime, partialTick);
 		double length = toGround(level, middle, low);
 		Vec3 end = middle.add(low.scale(length));
 		Vec3 top = middle.subtract(low.scale(SKY_LENGTH));
-		float strength = (star.view().asleep() ? 0.35F : 1) * (calm ? 0.45F : 0.85F) * (star.view().phase() == StarPhase.COLLAPSING ? 1 : Math.min(1, show.beams()));
+		float strength = (star.view().asleep() ? 0.35F : 1) * bright * (star.view().phase() == StarPhase.COLLAPSING ? 1 : Math.min(1, show.beams()));
 		int violet = StarTint.of(StarTint.PULSAR, 0.55F);
 		if (frustum.isVisible(new AABB(middle, end).inflate(3))) {
 			// The spot only lies on the ground that the beam really reaches.
@@ -170,11 +170,8 @@ public final class PulsarBeams {
 		if (!shown(star, gameTime, partialTick)) {
 			return 0;
 		}
-		if (!StarCues.flashesAllowed()) {
-			return 0.35F;
-		}
 		Vec3 way = direction(star, gameTime, partialTick).multiply(1, 0, 1).normalize();
 		Vec3 here = camera.subtract(star.view().centre()).multiply(1, 0, 1).normalize();
-		return StarShow.smooth((float) way.dot(here), 0.8F, 1);
+		return StarComfort.flashing(0.35F, StarShow.smooth((float) way.dot(here), 0.8F, 1));
 	}
 }

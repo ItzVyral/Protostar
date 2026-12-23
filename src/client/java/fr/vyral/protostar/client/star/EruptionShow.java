@@ -38,14 +38,13 @@ final class EruptionShow {
 		Vec3 tip = Pylons.tip(view.anchor(), Math.floorMod(motion.direction(), Pylons.COUNT)).subtract(camera);
 		float grown = StarShow.smooth(age, 0, Eruption.WARNING);
 		float torn = StarShow.smooth(age, Eruption.WARNING, Eruption.END + 40);
-		boolean calm = !StarCues.flashesAllowed();
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
 			arch(matrix, buffer, middle, out, show.radius(), grown, torn, seconds);
 			if (age >= Eruption.WARNING - 4) {
 				jet(matrix, buffer, middle, out, show.radius(), age, 1 - StarShow.smooth(age, Eruption.END - 30, Eruption.END + 30));
 			}
-			// Where to run: the head of that pylon beats, faster and faster.
-			float beat = calm ? 0.6F : 0.55F + 0.45F * Mth.sin(age * age / 260F);
+			// Where to run: the head of that pylon beats, faster and faster, but never faster than the eyes can bear.
+			float beat = StarComfort.flashing(0.6F, 0.55F + 0.45F * Mth.sin(StarComfort.quickening(age, Eruption.WARNING)));
 			float left = 1 - torn;
 			int blue = StarTint.of(StarTint.GIANT, 0.6F);
 			StellarLight.glow(matrix, buffer, tip, 2.2 + 2.2 * grown, blue, beat * left);
