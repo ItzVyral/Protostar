@@ -39,6 +39,8 @@ import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarTicket;
 import fr.vyral.protostar.story.Memories;
+import fr.vyral.protostar.water.Slicks;
+import fr.vyral.protostar.water.Sparks;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -88,6 +90,8 @@ public final class Protostar implements ModInitializer {
 		Ledgers.initialize();
 		WhiteHoles.initialize();
 		Devourer.initialize();
+		Slicks.initialize();
+		Sparks.initialize();
 		ProtostarCommand.register();
 	}
 

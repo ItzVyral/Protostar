@@ -560,6 +560,11 @@ public final class Crater {
 		return FakePlayer.get(level, NOBODY);
 	}
 
+	/** Whether something that belongs to nobody may change a block there: not in a protected place, nor beyond the border. */
+	public static boolean mayChange(ServerLevel level, BlockPos pos) {
+		return level.mayInteract(nobody(level), pos);
+	}
+
 	/** Whether the land may be touched there: the protected spawn, and what the other mods say of it. */
 	private boolean allowed(BlockPos pos) {
 		return asked.computeIfAbsent(new BlockPos(pos.getX(), 0, pos.getZ()), column -> mayTouch(level, pos));

@@ -27,10 +27,12 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.HOSE_PUMP);
 						output.accept(ModBlocks.ELECTROLYZER);
 						output.accept(ModBlocks.CENTRIFUGE);
+						output.accept(ModBlocks.OUTFALL);
 						output.accept(ModBlocks.FLUID_TANK);
 						output.accept(ModBlocks.FLUID_PIPE);
 						output.accept(ModBlocks.MAGNETIC_RAIL);
 						output.accept(ModBlocks.RESONANCE_SORTER);
+						output.accept(ModItems.CONTAMINATED_WATER_BUCKET);
 						output.accept(ModItems.LINK_TABLET);
 						output.accept(ModItems.JETPACK);
 						output.accept(ModItems.GRAVITY_GLOVE);

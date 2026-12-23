@@ -118,7 +118,24 @@ public enum MachineStatus {
 	GATE_HUNGRY(Signal.BLOCKED),
 	GATE_CLOSED(Signal.OFF),
 	/** The value is how far the other gate is, in blocks, or 0 when it is in another dimension. */
-	GATE_OPEN(Signal.ON);
+	GATE_OPEN(Signal.ON),
+	/** The value is the level of the tanks above which it opens, out of a hundred. */
+	WAITING_OVERFLOW(Signal.OFF),
+	NO_WATER_AROUND(Signal.BLOCKED),
+	/** The water still hides everything. */
+	RELEASING(Signal.ON),
+	/** The value is how many blocks are spoiled. */
+	SPOILING_WATER(Signal.BLOCKED),
+	WATER_SATURATED(Signal.BLOCKED),
+	PUMPING_SPOILED(Signal.BLOCKED),
+	/** Hydrogen and oxygen come out mixed. The value is the pressure, out of a hundred. */
+	PRESSURE_RISING(Signal.BLOCKED),
+	/** The value is the time left, in seconds. */
+	PRESSURE_ALARM(Signal.BLOCKED),
+	PRESSURE_HELD(Signal.OFF),
+	CHOKED(Signal.BLOCKED),
+	/** Makes clean water out of a spoiled one. */
+	WASHING_WATER(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 
@@ -130,6 +147,11 @@ public enum MachineStatus {
 
 	public Signal signal() {
 		return signal;
+	}
+
+	/** Whether mixed gases are building up inside. */
+	public boolean isUnderPressure() {
+		return this == PRESSURE_RISING || this == PRESSURE_ALARM;
 	}
 
 	public static MachineStatus byIndex(int index) {

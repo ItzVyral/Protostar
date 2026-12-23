@@ -1,5 +1,6 @@
 package fr.vyral.protostar.registry;
 
+import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.cable.CableBlock;
 import fr.vyral.protostar.item.MachineBlockItem;
 import fr.vyral.protostar.gate.GateClawBlock;
@@ -22,12 +23,16 @@ import fr.vyral.protostar.star.StarAnchorBlock;
 import fr.vyral.protostar.star.StarAnchorItem;
 import fr.vyral.protostar.star.StarForgeBlock;
 import fr.vyral.protostar.star.StarLensBlock;
+import fr.vyral.protostar.water.ContaminatedWaterBlock;
+import fr.vyral.protostar.water.SlickFireBlock;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemId;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +40,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -70,6 +76,15 @@ public final class ModBlocks {
 	public static final MachineBlock ELECTROLYZER = machine(ModBlockItemIds.ELECTROLYZER, MachineKind.ELECTROLYZER, () -> ModBlockEntities.ELECTROLYZER, 7,
 			Shapes.or(Block.box(0, 0, 0, 16, 13, 16), Block.box(2, 13, 2, 14, 16, 8)));
 	public static final MachineBlock CENTRIFUGE = machine(ModBlockItemIds.CENTRIFUGE, MachineKind.CENTRIFUGE, () -> ModBlockEntities.CENTRIFUGE, 0, Shapes.block());
+
+	/** All its sides are open on the water. */
+	public static final MachineBlock OUTFALL = machine(ModBlockItemIds.OUTFALL, MachineKind.OUTFALL, () -> ModBlockEntities.OUTFALL, 5, Shapes.block());
+
+	public static final ContaminatedWaterBlock CONTAMINATED_WATER = register("contaminated_water", properties -> new ContaminatedWaterBlock(ModFluids.CONTAMINATED_WATER, properties),
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).replaceable().noCollision().strength(100).pushReaction(PushReaction.POPPED).noLootTable().liquid().noSound());
+	/** The flames over a burning lake. */
+	public static final SlickFireBlock LAKE_FIRE = register("lake_fire", SlickFireBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).replaceable().noCollision().instabreak().lightLevel(state -> 15 - 3 * state.getValue(SlickFireBlock.AGE)).sound(BlockSoundSets.FIRE).noTerrainParticles().noLootTable().pushReaction(PushReaction.POPPED));
 
 	public static final Block MAGNETIC_RAIL = register(ModBlockItemIds.MAGNETIC_RAIL, properties -> new RailBlock(5, properties), rail(), MachineBlockItem::new);
 	public static final Block RESONANCE_SORTER = register(ModBlockItemIds.RESONANCE_SORTER, SorterBlock::new, rail().lightLevel(state -> 5), MachineBlockItem::new);
@@ -126,6 +141,12 @@ public final class ModBlocks {
 	/** Machines drop whatever the tool: they carry energy and items that must never be lost. */
 	private static MachineBlock machine(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, int light, VoxelShape shape) {
 		return register(id, properties -> new MachineBlock(kind, type, shape, properties), metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? light : 0), MachineBlockItem::new);
+	}
+
+	/** A block that nobody ever holds. */
+	private static <T extends Block> T register(String name, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Protostar.id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
 	}
 
 	private static <T extends Block> T register(BlockItemId id, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties,

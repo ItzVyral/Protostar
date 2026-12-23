@@ -11,6 +11,7 @@ import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.machine.HosePumpBlockEntity;
 import fr.vyral.protostar.gate.GateCoreBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
+import fr.vyral.protostar.machine.OutfallBlockEntity;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
@@ -42,6 +43,7 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<HosePumpBlockEntity> HOSE_PUMP = register("hose_pump", HosePumpBlockEntity::new, ModBlocks.HOSE_PUMP);
 	public static final BlockEntityType<ElectrolyzerBlockEntity> ELECTROLYZER = register("electrolyzer", ElectrolyzerBlockEntity::new, ModBlocks.ELECTROLYZER);
 	public static final BlockEntityType<CentrifugeBlockEntity> CENTRIFUGE = register("centrifuge", CentrifugeBlockEntity::new, ModBlocks.CENTRIFUGE);
+	public static final BlockEntityType<OutfallBlockEntity> OUTFALL = register("outfall", OutfallBlockEntity::new, ModBlocks.OUTFALL);
 	public static final BlockEntityType<RailBlockEntity> MAGNETIC_RAIL = register("magnetic_rail", RailBlockEntity::new, ModBlocks.MAGNETIC_RAIL);
 	public static final BlockEntityType<SorterBlockEntity> RESONANCE_SORTER = register("resonance_sorter", SorterBlockEntity::new, ModBlocks.RESONANCE_SORTER);
 	public static final BlockEntityType<PlasmaChamberBlockEntity> PLASMA_CORE = register("plasma_core", PlasmaChamberBlockEntity::new, ModBlocks.PLASMA_CORE);
@@ -53,7 +55,7 @@ public final class ModBlockEntities {
 
 	public static final BlockEntityType<GateCoreBlockEntity> GATE_CORE = register("gate_core", GateCoreBlockEntity::new, ModBlocks.GATE_CORE);
 
-	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, STAR_ANCHOR, STAR_LENS, STAR_FORGE);
+	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, OUTFALL, STAR_ANCHOR, STAR_LENS, STAR_FORGE);
 
 	private ModBlockEntities() {
 	}

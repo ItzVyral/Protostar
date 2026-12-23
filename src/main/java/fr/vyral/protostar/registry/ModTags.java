@@ -14,6 +14,12 @@ public final class ModTags {
 	public static final TagKey<Block> GLOVE_IMMUNE_BLOCKS = TagKey.create(Registries.BLOCK, Protostar.id("glove_immune"));
 	/** Creatures too strong for the gravity glove, starting with the bosses. */
 	public static final TagKey<EntityType<?>> GLOVE_IMMUNE_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Protostar.id("glove_immune"));
+	/** Next to a spoiled water, they set it on fire. Those that can be put out only count when they burn. */
+	public static final TagKey<Block> LIGHTS_WATER = TagKey.create(Registries.BLOCK, Protostar.id("lights_water"));
+	/** What can be struck at a spoiled water. */
+	public static final TagKey<Item> STRIKES_WATER = TagKey.create(Registries.ITEM, Protostar.id("strikes_water"));
+	/** Whoever holds one of these is warned by the smell. */
+	public static final TagKey<Item> FLAMES_IN_HAND = TagKey.create(Registries.ITEM, Protostar.id("flames_in_hand"));
 	/** What a click on a battery fills. */
 	public static final TagKey<Item> CHARGEABLE = TagKey.create(Registries.ITEM, Protostar.id("chargeable"));
 	/** Plain stone: the plasma lance makes it vanish. */

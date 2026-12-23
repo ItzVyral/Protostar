@@ -1,11 +1,13 @@
 package fr.vyral.protostar.pipe;
 
 import fr.vyral.protostar.machine.FluidTankBlockEntity;
+import fr.vyral.protostar.machine.OutfallBlockEntity;
 import fr.vyral.protostar.network.BlockNetwork;
 import fr.vyral.protostar.network.Budget;
 import fr.vyral.protostar.network.FairShare;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +28,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Moves fluids and gases. Nothing stays inside, so two gases can share the same pipes without ever mixing:
  * each one simply goes to the machines that want it.
+ *
+ * <p>An outfall is served last, and only with what the tanks hold above the level that it was given.
  */
 public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeContent> {
 	/** Two buckets per second for a whole network. */
@@ -114,8 +118,15 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 		List<Endpoint<Storage<FluidVariant>>> consumers = new ArrayList<>();
 		List<Endpoint<Storage<FluidVariant>>> tanks = new ArrayList<>();
 		List<Endpoint<Storage<FluidVariant>>> emptyTanks = new ArrayList<>();
+		List<Endpoint<Storage<FluidVariant>>> outfalls = new ArrayList<>();
 		// A side can offer one fluid and ask for another, so roles are found again for each fluid.
 		for (Endpoint<Storage<FluidVariant>> endpoint : rotatedEndpoints()) {
+			if (outfall(endpoint) != null) {
+				if (takes(endpoint.storage()) && StorageUtil.simulateInsert(endpoint.storage(), fluid, 1, null) > 0) {
+					outfalls.add(endpoint);
+				}
+				continue;
+			}
 			boolean gives = gives(endpoint.storage()) && StorageUtil.simulateExtract(endpoint.storage(), fluid, 1, null) > 0;
 			boolean takes = takes(endpoint.storage()) && StorageUtil.simulateInsert(endpoint.storage(), fluid, 1, null) > 0;
 			if (gives && takes) {
@@ -137,6 +148,9 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 			sources.addAll(tanks);
 			share(fluid, sources, consumers);
 		}
+		for (Endpoint<Storage<FluidVariant>> outfall : outfalls) {
+			overflow(fluid, outfall, producers, tanks, emptyTanks);
+		}
 		if (!tanks.isEmpty() && !producers.isEmpty() && budget.left > 0) {
 			share(fluid, producers, tanks);
 		}
@@ -147,6 +161,50 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 			share(fluid, producers, List.of(chosen));
 		}
 		return before - budget.left;
+	}
+
+	private @Nullable OutfallBlockEntity outfall(Endpoint<Storage<FluidVariant>> endpoint) {
+		return level.getBlockEntity(endpoint.pos()) instanceof OutfallBlockEntity outfall ? outfall : null;
+	}
+
+	/** What the tanks hold above the level of the outfall, all of them together, or less than nothing when they are under it. */
+	private long excess(FluidVariant fluid, OutfallBlockEntity outfall, List<Endpoint<Storage<FluidVariant>>> tanks, List<Endpoint<Storage<FluidVariant>>> emptyTanks) {
+		long amount = 0;
+		long capacity = 0;
+		Set<BlockPos> counted = new HashSet<>();
+		for (List<Endpoint<Storage<FluidVariant>>> group : List.of(tanks, emptyTanks)) {
+			for (Endpoint<Storage<FluidVariant>> tank : group) {
+				if (counted.add(tank.pos())) {
+					for (StorageView<FluidVariant> view : tank.storage()) {
+						if (view.isResourceBlank() || view.getResource().equals(fluid)) {
+							amount += view.getAmount();
+							capacity += view.getCapacity();
+						}
+					}
+				}
+			}
+		}
+		return amount - (long) (capacity * (double) outfall.threshold());
+	}
+
+	/** Without any tank, everything that no machine wanted goes. */
+	private void overflow(FluidVariant fluid, Endpoint<Storage<FluidVariant>> endpoint, List<Endpoint<Storage<FluidVariant>>> producers, List<Endpoint<Storage<FluidVariant>>> tanks, List<Endpoint<Storage<FluidVariant>>> emptyTanks) {
+		OutfallBlockEntity outfall = outfall(endpoint);
+		long excess = outfall == null ? -1 : excess(fluid, outfall, tanks, emptyTanks);
+		if (excess < 0 || budget.left <= 0) {
+			return;
+		}
+		if (!producers.isEmpty()) {
+			share(fluid, producers, List.of(endpoint));
+		}
+		long most = Math.min(budget.left, excess);
+		for (Endpoint<Storage<FluidVariant>> tank : tanks) {
+			if (most > 0) {
+				long moved = StorageUtil.move(tank.storage(), endpoint.storage(), fluid::equals, most, null);
+				most -= moved;
+				budget.left -= moved;
+			}
+		}
 	}
 
 	/** Whether what goes in can come out again: a tank, not the input or the output of a machine. */
@@ -195,11 +253,14 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 	long pushFromOutside(FluidVariant fluid, long maxAmount, TransactionContext transaction) {
 		long left = Math.min(maxAmount, budget.left);
 		long pushed = 0;
-		for (Endpoint<Storage<FluidVariant>> endpoint : endpoints()) {
-			if (left > 0 && takes(endpoint.storage())) {
-				long inserted = endpoint.storage().insert(fluid, left, transaction);
-				left -= inserted;
-				pushed += inserted;
+		// The outfalls only get what nobody else could take.
+		for (boolean last : new boolean[] {false, true}) {
+			for (Endpoint<Storage<FluidVariant>> endpoint : endpoints()) {
+				if (left > 0 && takes(endpoint.storage()) && outfall(endpoint) != null == last) {
+					long inserted = endpoint.storage().insert(fluid, left, transaction);
+					left -= inserted;
+					pushed += inserted;
+				}
 			}
 		}
 		if (pushed > 0) {

@@ -17,6 +17,13 @@ public final class ModSounds {
 	public static final SoundEvent PUMP = register("machine.pump");
 	public static final SoundEvent BUBBLES = register("machine.bubbles");
 	public static final SoundEvent CENTRIFUGE = register("machine.centrifuge");
+	public static final SoundEvent OUTFALL_BUBBLES = register("block.outfall.bubbles");
+	public static final SoundEvent LAKE_IGNITES = register("block.lake.ignites");
+	public static final SoundEvent LAKE_ROARS = register("block.lake.roars");
+	/** The mixed gases that look for a way out of an electrolyzer. */
+	public static final SoundEvent PRESSURE_WHISTLE = register("block.electrolyzer.whistle");
+	public static final SoundEvent PRESSURE_SIREN = register("block.electrolyzer.siren");
+	public static final SoundEvent GAS_BLAST = register("block.electrolyzer.blast");
 	public static final SoundEvent THRUST = register("item.jetpack");
 	public static final SoundEvent SLAM = register("item.jetpack.slam");
 	public static final SoundEvent REFUEL = register("item.jetpack.refuel");

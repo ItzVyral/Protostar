@@ -7,6 +7,7 @@ import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.registry.ModTags;
+import fr.vyral.protostar.water.Sparks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -206,6 +207,7 @@ public final class PlasmaLance {
 		Vec3 seen = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getLocation();
 		EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, player, eyes, seen, player.getBoundingBox().expandTowards(seen.subtract(eyes)).inflate(1),
 				entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator(), 0.15F);
+		Sparks.ray(level, eyes, entityHit == null ? seen : entityHit.getLocation());
 		boolean strikes = strikesNow(player);
 		if (entityHit != null) {
 			if (strikes) {

@@ -183,6 +183,11 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		return new int[0];
 	}
 
+	/** Whether its inputs take any fluid at all for now. */
+	protected boolean takesFluids() {
+		return true;
+	}
+
 	/** A button that only this machine has, numbered from 0. Returns whether it did something. */
 	public boolean pressButton(ServerPlayer player, int button) {
 		return false;
@@ -441,7 +446,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			parts.add(new FilteringStorage<>(tank) {
 				@Override
 				protected boolean canInsert(FluidVariant fluid) {
-					return !isRemoved() && role != TankSpec.Role.OUTPUT && face(side).insertsFluids();
+					return !isRemoved() && role != TankSpec.Role.OUTPUT && face(side).insertsFluids() && takesFluids();
 				}
 
 				@Override

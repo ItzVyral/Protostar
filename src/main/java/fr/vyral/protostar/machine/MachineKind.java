@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.material.Fluids;
@@ -45,14 +46,15 @@ public enum MachineKind {
 			List.of(),
 			Modes.FLUID,
 			EnumSet.allOf(UpgradeType.class),
-			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(Fluids.WATER)), new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 4, MachineKind::isWater), new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true),
 					new TankSpec(TankSpec.Role.OUTPUT, 8, fluid -> true))),
 	CENTRIFUGE(20_000, 320, 0,
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 63, 18), new SlotSpec(SlotSpec.Role.INPUT, 117, 18),
 					new SlotSpec(SlotSpec.Role.OUTPUT, 63, 56), new SlotSpec(SlotSpec.Role.OUTPUT, 117, 56)),
 			List.of(FaceMode.values()),
 			EnumSet.allOf(UpgradeType.class),
-			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.OXYGEN)))),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.OXYGEN)), new TankSpec(TankSpec.Role.INPUT, 4, fluid -> fluid.isOf(ModFluids.CONTAMINATED_WATER)),
+					new TankSpec(TankSpec.Role.OUTPUT, 4, fluid -> true), new TankSpec(TankSpec.Role.OUTPUT, 4, fluid -> true))),
 	/** The core of a multiblock: its sides are the ports around it. */
 	PLASMA_CHAMBER(100_000, 320, 0,
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 74, 19), new SlotSpec(SlotSpec.Role.INPUT, 92, 19), new SlotSpec(SlotSpec.Role.INPUT, 74, 37), new SlotSpec(SlotSpec.Role.INPUT, 92, 37),
@@ -83,7 +85,13 @@ public enum MachineKind {
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 40, 19), new SlotSpec(SlotSpec.Role.INPUT, 40, 37), new SlotSpec(SlotSpec.Role.INPUT, 40, 55),
 					new SlotSpec(SlotSpec.Role.OUTPUT, 151, 19), new SlotSpec(SlotSpec.Role.OUTPUT, 151, 37), new SlotSpec(SlotSpec.Role.OUTPUT, 151, 55)),
 			Modes.SOLID,
-			EnumSet.of(UpgradeType.SILENCE));
+			EnumSet.of(UpgradeType.SILENCE)),
+	/** Its tank only sees the gases go by. */
+	OUTFALL(0, 0, 0,
+			List.of(),
+			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.SILENCE),
+			List.of(new TankSpec(TankSpec.Role.INPUT, 1, OutfallBlockEntity::carries)));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
 	private static final class Modes {
@@ -118,6 +126,11 @@ public enum MachineKind {
 		this.slots = slots;
 		this.faceModes = faceModes;
 		this.upgrades = upgrades;
+	}
+
+	/** Clean or not: an electrolyzer drinks both, and pays for the second one. */
+	private static boolean isWater(FluidVariant fluid) {
+		return fluid.isOf(Fluids.WATER) || fluid.isOf(ModFluids.CONTAMINATED_WATER);
 	}
 
 	public String id() {

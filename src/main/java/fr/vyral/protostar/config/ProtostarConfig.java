@@ -27,6 +27,8 @@ public final class ProtostarConfig {
 	private boolean starAccidents = true;
 	/** Real craters, as big as the star was. Without them, an accident only destroys what held the star. */
 	private boolean starTerrainDamage = true;
+	/** Without it, what an outfall releases vanishes in the water, and leaves no trace. */
+	private boolean waterPollution = true;
 	/** The most stars in one dimension. */
 	private int starLimit = 8;
 	/** The great bursts of fire that the giants have by themselves. What is thrown into a star still makes it lose a few drops. */
@@ -89,6 +91,10 @@ public final class ProtostarConfig {
 
 	public boolean starTerrainDamage() {
 		return starTerrainDamage;
+	}
+
+	public boolean waterPollution() {
+		return waterPollution;
 	}
 
 	public int starLimit() {

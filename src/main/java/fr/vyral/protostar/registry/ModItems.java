@@ -31,7 +31,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.equipment.ArmorMaterial;
@@ -48,6 +50,7 @@ public final class ModItems {
 	public static final Item JETPACK = register("jetpack", JetpackItem::new, new Item.Properties().stacksTo(1).equippable(EquipmentSlot.CHEST));
 	public static final Item LINK_TABLET = register("link_tablet", LinkTabletItem::new, new Item.Properties().stacksTo(1));
 	public static final Item GRAVITY_GLOVE = register("gravity_glove", GravityGloveItem::new, new Item.Properties().stacksTo(1).component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 0.9F)));
+	public static final Item CONTAMINATED_WATER_BUCKET = register("contaminated_water_bucket", properties -> new BucketItem(ModFluids.CONTAMINATED_WATER, properties), new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
 	public static final Item MAGNET = register("magnet", MagnetItem::new, new Item.Properties());
 	public static final Item COPPER_COIL = register("copper_coil", Item::new, new Item.Properties());
 	public static final Item IRON_DUST = register("iron_dust", Item::new, new Item.Properties());

@@ -1,0 +1,14 @@
+{
+	"values": [
+		"#protostar:strikes_water",
+		"#minecraft:candles",
+		"minecraft:torch",
+		"minecraft:soul_torch",
+		{"id": "minecraft:copper_torch", "required": false},
+		"minecraft:campfire",
+		"minecraft:soul_campfire",
+		"minecraft:lava_bucket",
+		"minecraft:tnt",
+		"protostar:plasma_lance"
+	]
+}
