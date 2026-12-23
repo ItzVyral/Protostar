@@ -272,14 +272,17 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 	}
 
 	/** The heart of the fire, soon hidden by it, and its light on the land: white, then blood orange. */
-	private static StarShow burst(StarFury fury, float age) {
+	private static StarShow burst(StarFury fury, float real) {
+		float age = real / (float) Collapse.slowness(fury);
+		int second = Collapse.secondBlow(fury);
+		float again = second > 0 && real > second ? 0.9F * (float) Math.exp((second - real) / 14) * smooth(real, second, second + 3) : 0;
 		if (age >= LAST_LIGHT) {
 			return NOTHING;
 		}
 		float radius = age < 18 ? (float) fury.fireball() * 0.6F * (1 - (float) Math.exp(-age / 5)) : 0;
 		float glare = (float) Math.exp(-age / 16);
 		float flicker = 1 + 0.07F * Mth.sin(age * 1.3F) + 0.05F * Mth.sin(age * 2.9F);
-		float light = (2 * (float) Math.exp(-age / 24) + 1.15F * (float) Math.exp(-age / 95)) * flicker * (1 - smooth(age, LAST_LIGHT - 80, LAST_LIGHT));
+		float light = (2 * (float) Math.exp(-age / 24) + 1.15F * (float) Math.exp(-age / 95)) * flicker * (1 - smooth(age, LAST_LIGHT - 80, LAST_LIGHT)) + again;
 		return new StarShow(radius, 0.26F + 0.74F * (float) Math.exp(-age / 45), 0.5F, glare, radius > 0 ? 1.6F : 0, 0, 0, light, 0);
 	}
 

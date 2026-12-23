@@ -82,16 +82,23 @@ public final class StarPipelines {
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR));
 
 	/** The fire and the smoke of an explosion: balls painted on flat squares. They hide what is behind them, so their order does not matter. */
-	public static final RenderType PUFFS = RenderType.create("protostar_star_puffs", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Protostar.id("pipeline/star_puffs"))
-			.withVertexShader(Protostar.id("core/star"))
-			.withFragmentShader(Protostar.id("core/star_puff"))
-			.withVertexBinding(0, FORMAT)
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withCull(false)
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.build()).createRenderSetup());
+	public static final RenderType PUFFS = puffs("star_puffs", false);
+
+	/** The same for the hottest moments of the big ones, far from the ground: their balls are flat, and what they hide costs nothing. */
+	public static final RenderType FLAT_PUFFS = puffs("star_flat_puffs", true);
+
+	private static RenderType puffs(String name, boolean flat) {
+		RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+				.withLocation(Protostar.id("pipeline/" + name))
+				.withVertexShader(Protostar.id("core/star"))
+				.withFragmentShader(Protostar.id("core/star_puff"))
+				.withVertexBinding(0, FORMAT)
+				.withPrimitiveTopology(PrimitiveTopology.QUADS)
+				.withCull(false)
+				.withColorTargetState(ColorTargetState.DEFAULT)
+				.withDepthStencilState(DepthStencilState.DEFAULT);
+		return RenderType.create("protostar_" + name, RenderSetup.nonOitBuilder((flat ? builder.withShaderDefine("FLAT_PUFF") : builder).build()).createRenderSetup());
+	}
 
 	/** The ball of the simplified mode, painted corner by corner with a shader of the game. */
 	public static final RenderType SIMPLE_SURFACE = RenderType.create("protostar_simple_star", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)

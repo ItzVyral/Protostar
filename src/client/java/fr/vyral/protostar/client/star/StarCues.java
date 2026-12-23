@@ -11,7 +11,6 @@ import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
-import fr.vyral.protostar.star.StarView;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -89,7 +88,7 @@ public final class StarCues {
 		}
 		for (ClientStar star : ClientStars.all()) {
 			double distance = star.view().centre().distanceTo(player.position());
-			if (distance < SEEN) {
+			if (distance < SEEN + 4 * star.view().radius()) {
 				follow(star, MEMORIES.computeIfAbsent(star, key -> new Memory()), level.getGameTime(), distance);
 			}
 		}
@@ -130,7 +129,7 @@ public final class StarCues {
 			born(star, tick, distance);
 		}
 		memory.bornPlayed = born;
-		if ((memory.hum == null || memory.hum.isStopped()) && Hum.wanted(star, age) && distance < HUM_RANGE * 2) {
+		if ((memory.hum == null || memory.hum.isStopped()) && Hum.wanted(star, age) && distance < HUM_RANGE * 2 + star.view().radius()) {
 			memory.hum = new Hum(star);
 			Minecraft.getInstance().getSoundManager().play(memory.hum);
 		}
@@ -193,7 +192,7 @@ public final class StarCues {
 
 	private static void alarm(ClientStar star, int tick, double distance) {
 		// An alarm that nobody heard waits in silence, as if it slept.
-		if (distance > HEARD || star.view().asleep()) {
+		if (distance > HEARD + 2 * star.view().radius() || star.view().asleep()) {
 			return;
 		}
 		if (tick == 0 && star.view().danger() > 0) {
@@ -229,7 +228,7 @@ public final class StarCues {
 			play(ModSounds.HOLE_NOTE, star.view().centre(), 12, 0.7F);
 		}
 		if (tick < Collapse.HOLE_EATS - 20 && tick % 22 == 0) {
-			play(ModSounds.STAR_RUBBLE, star.view().centre().add(0, -StarView.HEIGHT, 0), 7, 0.6F + tick / 500F);
+			play(ModSounds.STAR_RUBBLE, star.view().centre().add(0, -star.view().height(), 0), 7, 0.6F + tick / 500F);
 		}
 		if (tick < Collapse.HOLE_EATS && tick % 50 == 25) {
 			play(ModSounds.HOLE_GULP, star.view().centre(), 8, 0.5F);
@@ -304,7 +303,7 @@ public final class StarCues {
 	private static void burst(ClientStar star, int tick, double distance) {
 		Vec3 middle = star.view().centre();
 		StarFury fury = StarFury.of(star.view());
-		float loud = (float) Math.clamp(fury.wave() / 10, 7, 24);
+		float loud = (float) Math.clamp(fury.wave() / 10, 7, 32);
 		float deep = (float) Math.clamp(0.95 - 0.2 * fury.scale(), 0.5, 0.9);
 		int late = (int) Math.round(distance / SOUND_SPEED);
 		if (tick == 0) {
@@ -320,19 +319,38 @@ public final class StarCues {
 		if (tick == late + 9) {
 			play(ModSounds.STAR_BURST, middle, loud, deep * 0.8F);
 		}
-		if (tick == late + 26 || tick == late + 74) {
-			play(ModSounds.STAR_ECHO, middle, loud * (tick == late + 26 ? 1 : 0.7F), tick == late + 26 ? 0.9F : 0.7F);
+		float slow = (float) Collapse.slowness(fury);
+		int second = Collapse.secondBlow(fury);
+		if (second > 0) {
+			// The heart of it goes off in its turn: deeper, and without any crack.
+			if (tick == second + late) {
+				play(ModSounds.STAR_BOOM, middle, loud, deep * 0.75F);
+				play(ModSounds.STAR_BURST, middle, loud, deep * 0.62F);
+			}
+			if (tick == second + late + 12) {
+				play(ModSounds.STAR_BOOM, middle, loud, 0.5F);
+			}
+			// Then the land cannot stop grumbling.
+			for (int roll = 0; roll < 5; roll++) {
+				if (tick == second + late + 40 + roll * 46) {
+					play(roll % 2 == 0 ? ModSounds.STAR_RUBBLE : ModSounds.STAR_ECHO, middle.add(0, -star.view().height(), 0), loud * (0.8F - 0.12F * roll), 0.7F - 0.05F * roll);
+				}
+			}
+		}
+		int first = Math.round(26 * slow);
+		if (tick == late + first || tick == late + first + Math.round(48 * slow)) {
+			play(ModSounds.STAR_ECHO, middle, loud * (tick == late + first ? 1 : 0.7F), tick == late + first ? 0.9F : 0.7F);
 		}
 		if (tick == late + 34 || tick == late + 60 && fury.scale() > 0.8) {
-			play(ModSounds.STAR_RUBBLE, middle.add(0, -StarView.HEIGHT, 0), 5, 1);
+			play(ModSounds.STAR_RUBBLE, middle.add(0, -star.view().height(), 0), 5, 1);
 		}
-		if (tick == late + 12 && distance < DEAFENED) {
+		if (tick == late + 12 && distance < Math.max(DEAFENED, 1.2 * fury.fireball())) {
 			play(ModSounds.STAR_RINGING, middle, 4, 1);
 		}
 		if (tick * StarRenderer.SWEEP < fury.wave() && ProtostarConfig.get().animations()) {
 			dust(star, tick * StarRenderer.SWEEP);
 		}
-		if (tick == LAST_WORD && distance < HEARD) {
+		if (tick == Math.round(LAST_WORD * slow) && distance < HEARD + 2 * star.view().radius()) {
 			Minecraft.getInstance().gui.hud.setOverlayMessage(Component.translatable(star.view().danger() > 0 ? "message.protostar.star_burst" : "message.protostar.star_burst.gentle").withStyle(ChatFormatting.GOLD), false);
 		}
 	}
