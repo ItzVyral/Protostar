@@ -1,5 +1,6 @@
 package fr.vyral.protostar.test;
 
+import com.mojang.serialization.Lifecycle;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.aphelia.Aphelion;
 import fr.vyral.protostar.aphelia.AphelionShape;
@@ -10,11 +11,20 @@ import fr.vyral.protostar.hole.Aphelia;
 import fr.vyral.protostar.hole.Ledger;
 import fr.vyral.protostar.hole.Ledgers;
 import fr.vyral.protostar.hole.WhiteHoles;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -26,12 +36,60 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** Aphélie in a real world: its land, its pillar seen from far away, and a white hole that gives back a piece of the spawn. */
+/** Aphélie as a player sees it: its land, its sky, the Rift, a piece that falls, and a white hole that gives back a piece of the spawn. */
 @SuppressWarnings("UnstableApiUsage")
 public class ApheliaClientGameTest implements FabricClientGameTest {
+	/**
+	 * A world from before Aphélie: its files have never heard of it. It must open without a question, and get it. If the game showed its warning about
+	 * experimental worlds, or asked for a backup, the world would never open and this would fail.
+	 */
+	private static void oldWorld(ClientGameTestContext context) {
+		TestWorldSave save;
+		try (TestSingleplayerContext game = context.worldBuilder().create()) {
+			save = game.getWorldSave();
+			check(game.getServer());
+		}
+		Path folder = save.getSaveDirectory();
+		Path file = folder.resolve("data/minecraft/world_gen_settings.dat");
+		try {
+			CompoundTag saved = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+			CompoundTag dimensions = saved.getCompoundOrEmpty("data").getCompoundOrEmpty("dimensions");
+			if (dimensions.size() < 3) {
+				throw new AssertionError("the dimensions of a world are not written there any more: " + saved);
+			}
+			dimensions.remove(Aphelion.LEVEL.identifier().toString());
+			NbtIo.writeCompressed(saved, file);
+			Path land = folder.resolve("dimensions/protostar");
+			if (Files.exists(land)) {
+				try (Stream<Path> files = Files.walk(land)) {
+					for (Path each : files.sorted(Comparator.reverseOrder()).toList()) {
+						Files.delete(each);
+					}
+				}
+			}
+		} catch (IOException wrong) {
+			throw new AssertionError(wrong);
+		}
+		try (TestSingleplayerContext game = save.open()) {
+			check(game.getServer());
+		}
+	}
+
+	private static void check(TestServerContext server) {
+		server.runOnServer(running -> {
+			if (running.getWorldData().worldGenSettingsLifecycle() != Lifecycle.stable()) {
+				throw new AssertionError("the game calls this world experimental");
+			}
+			if (Aphelion.level(running) == null) {
+				throw new AssertionError("Aphélie is missing");
+			}
+		});
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		ProtostarClientGameTest.useFrench(context);
+		oldWorld(context);
 		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext game = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(creator -> creator.setSeed("protostar")).create()) {
 			TestServerContext server = game.getServer();
