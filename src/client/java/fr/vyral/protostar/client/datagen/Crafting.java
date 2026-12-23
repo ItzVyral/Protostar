@@ -68,6 +68,7 @@ final class Crafting {
 			entry('X', null, Items.END_CRYSTAL),
 			entry('B', null, Items.DRAGON_BREATH),
 			entry('e', null, Items.ECHO_SHARD),
+			entry('9', null, Items.IRON_BARS),
 			entry('n', ConventionalItemTags.NETHERITE_INGOTS, Items.NETHERITE_INGOT));
 
 	static final Map<String, Shaped> SHAPED = new LinkedHashMap<>();
@@ -85,6 +86,7 @@ final class Crafting {
 		shaped("hose_pump", ModBlocks.HOSE_PUMP, 1, "iPi", "oMo", "rtr");
 		shaped("electrolyzer", ModBlocks.ELECTROLYZER, 1, "ToT", "oMo", "rRr");
 		shaped("centrifuge", ModBlocks.CENTRIFUGE, 1, "bib", "oMo", "dRd");
+		shaped("outfall", ModBlocks.OUTFALL, 1, "9t9", "tMt", "9c9");
 		shaped("jetpack", ModItems.JETPACK, 1, "TlT", "oMo", "z z");
 		shaped("magnet", ModItems.MAGNET, 2, "r r", "i i", "oio");
 		shaped("magnetic_rail", ModBlocks.MAGNETIC_RAIL, 8, "i i", "mrm", "i i");

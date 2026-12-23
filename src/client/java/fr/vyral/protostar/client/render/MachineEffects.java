@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.render;
 
 import fr.vyral.protostar.client.sound.MachineSounds;
+import fr.vyral.protostar.client.water.GasBlast;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
@@ -25,6 +26,9 @@ public final class MachineEffects {
 		MachineSounds.tick(machine);
 		if (machine.kind() == MachineKind.PLASMA_CHAMBER) {
 			PlasmaEffects.tick(machine);
+		}
+		if (machine.kind() == MachineKind.ELECTROLYZER) {
+			GasBlast.watch(machine);
 		}
 		Level level = machine.getLevel();
 		if (level == null || !ProtostarConfig.get().animations() || machine.getBlockState().getValue(MachineBlock.SIGNAL) != Signal.ON) {

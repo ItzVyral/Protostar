@@ -54,6 +54,7 @@ final class Stars {
 			pressure("balanced", 50, 38, ModBlocks.CENTRIFUGE, "balanced_spin", false, null, "spun"),
 			pressure("jetpack", 110, 40, ModItems.JETPACK, null, false, "jetpack", "hydrogen"),
 			pressure("flight", 110, 16, ModItems.JETPACK, "first_flight", true, null, "jetpack"),
+			pressure("outfall", 162, 74, ModBlocks.OUTFALL, "first_release", false, "outfall", "hydrogen"),
 			pressure("slam", 156, 34, Items.ZOMBIE_HEAD, "monster_slam", false, null, "jetpack"));
 
 	private static Star pressure(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {

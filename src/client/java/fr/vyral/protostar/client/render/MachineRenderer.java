@@ -21,9 +21,11 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -69,6 +71,7 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 		state.spin = ProtostarConfig.get().animations() ? machine.spin(partialTick) : 0;
 		state.tanks = machine.visual().tanks();
 		state.detail = machine.shownDetail(partialTick);
+		state.status = machine.visual().status();
 		state.items.clear();
 		int seed = (int) machine.getBlockPos().asLong();
 		for (ItemStack stack : machine.visual().items()) {
@@ -80,6 +83,7 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 
 	@Override
 	public final void submit(MachineRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		state.towardsCamera.set(camera.orientation).rotateLocalY((state.facing.toYRot() - 180) * Mth.DEG_TO_RAD);
 		pose.pushPose();
 		pose.translate(0.5F, 0, 0.5F);
 		pose.rotateDegrees(Axis.YP, 180 - state.facing.toYRot());
@@ -102,6 +106,14 @@ abstract class MachineRenderer<T extends MachineBlockEntity> implements BlockEnt
 		quad(pose, buffer, sprite, light, color, 1, 0, 0, x2, y2, z2, x2, y2, z1, x2, y1, z1, x2, y1, z2, 16 - z2, 16 - y2, 16 - z1, 16 - y1);
 		quad(pose, buffer, sprite, light, color, 0, 1, 0, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, x1, z1, x2, z2);
 		quad(pose, buffer, sprite, light, color, 0, -1, 0, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, x1, 16 - z2, x2, 16 - z1);
+	}
+
+	/** A picture of light that always faces whoever looks, around a point in pixels. */
+	static void billboard(MachineRenderState state, PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x, float y, float z, float radius, int color) {
+		Vector3f right = state.towardsCamera.transform(new Vector3f(radius, 0, 0));
+		Vector3f up = state.towardsCamera.transform(new Vector3f(0, radius, 0));
+		quad(pose, buffer, sprite, LightCoordsUtil.FULL_BRIGHT, color, 0, 0, 0, x - right.x + up.x, y - right.y + up.y, z - right.z + up.z, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z,
+				x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, x - right.x - up.x, y - right.y - up.y, z - right.z - up.z, 0, 0, 16, 16);
 	}
 
 	/** The same box made of light: all its faces are lit like the top one, because light has no dark side. */

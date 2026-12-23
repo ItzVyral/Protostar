@@ -15,8 +15,10 @@ import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.water.SlickFireBlock;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.StarAnchorBlock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
@@ -34,6 +36,7 @@ import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.renderer.block.dispatch.Variant;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.renderer.block.dispatch.multipart.Condition;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -72,12 +75,30 @@ final class ModModelProvider extends FabricModelProvider {
 		machine(generators, ModBlocks.HOSE_PUMP, MachineModels::hosePump);
 		machine(generators, ModBlocks.ELECTROLYZER, MachineModels::electrolyzer);
 		machine(generators, ModBlocks.CENTRIFUGE, MachineModels::centrifuge);
+		machine(generators, ModBlocks.OUTFALL, MachineModels::outfall);
+		generators.createParticleOnlyBlock(ModBlocks.CONTAMINATED_WATER);
+		lakeFire(generators);
 		cable(generators);
 		pipe(generators);
 		rail(generators);
 		sorter(generators);
 		chamber(generators);
 		star(generators);
+	}
+
+	/** Two drawings turned four ways: no two flames next to each other look the same. */
+	private static void lakeFire(BlockModelGenerators generators) {
+		Block fire = ModBlocks.LAKE_FIRE;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(fire).with(PropertyDispatch.initial(SlickFireBlock.AGE).generate(age -> {
+			List<Variant> variants = new ArrayList<>();
+			for (boolean second : new boolean[] {false, true}) {
+				Identifier model = ModelLocationUtils.getModelLocation(fire, "_" + age + (second ? "_b" : "_a"));
+				generators.modelOutput.accept(model, MachineModels.lakeFire(age, second));
+				Variant variant = BlockModelGenerators.plainModel(model);
+				variants.addAll(List.of(variant, variant.with(BlockModelGenerators.Y_ROT_90), variant.with(BlockModelGenerators.Y_ROT_180), variant.with(BlockModelGenerators.Y_ROT_270)));
+			}
+			return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
+		})));
 	}
 
 	private static void star(BlockModelGenerators generators) {
@@ -315,6 +336,7 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.TUNING_WRENCH, ModelTemplates.FLAT_HANDHELD_ITEM);
 		generators.generateFlatItem(ModItems.JETPACK, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.CONTAMINATED_WATER_BUCKET, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.MAGNET, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.LINK_TABLET, ModelTemplates.FLAT_ITEM);
 		inRelief(generators, ModItems.GRAVITY_GLOVE, MagnetModels.glove());

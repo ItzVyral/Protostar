@@ -2,16 +2,21 @@ package fr.vyral.protostar.client.screen;
 
 import fr.vyral.protostar.client.render.HeatColor;
 import fr.vyral.protostar.fluid.FluidColors;
+import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineKind;
+import fr.vyral.protostar.machine.MachineStatus;
+import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RelativeSide;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.machine.SlotSpec;
 import fr.vyral.protostar.machine.menu.MachineMenu;
 import fr.vyral.protostar.machine.menu.MachineView;
+import fr.vyral.protostar.registry.ModFluids;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,6 +26,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,6 +43,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private static final int SIDES_X = MachineMenu.PANEL_X + 8;
 	private static final int SIDES_Y = 72;
 	private static final int STATUS_Y = 76;
+	private static final int PRESSURE_X = 69;
+	private static final int PRESSURE_Y = 40;
+	private static final int PRESSURE_WIDTH = 38;
 
 	/** The six sides laid flat, like an unfolded box. */
 	private enum Cell {
@@ -63,12 +72,14 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private final @Nullable PlasmaPanel plasma;
 	private final @Nullable StarPanel star;
 	private final @Nullable ForgePanel forge;
+	private final @Nullable OutfallPanel outfall;
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		plasma = menu.kind() == MachineKind.PLASMA_CHAMBER ? new PlasmaPanel(this::press) : null;
 		star = menu.kind() == MachineKind.STAR_ANCHOR ? new StarPanel(this::press) : null;
 		forge = menu.kind() == MachineKind.STAR_FORGE ? new ForgePanel(this::press) : null;
+		outfall = menu.kind() == MachineKind.OUTFALL ? new OutfallPanel(this::press) : null;
 	}
 
 	@Override
@@ -107,8 +118,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case BATTERY -> drawBattery(graphics, view);
 			case FLUID_TANK -> drawTankContent(graphics, view);
 			case HOSE_PUMP -> drawSpinner(graphics, view, 81, 44);
-			case ELECTROLYZER -> graphics.text(font, "→", 85, 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
+			case ELECTROLYZER -> drawElectrolyzer(graphics, view);
 			case CENTRIFUGE -> drawSpinner(graphics, view, 98, 45);
+			case OUTFALL -> outfall.draw(graphics, view, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case PLASMA_CHAMBER -> plasma.draw(graphics, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_ANCHOR -> star.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_LENS -> drawLens(graphics, view);
@@ -129,7 +141,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case FLUID_TANK -> List.of(new Gauge(8, 18, 64, 54));
 			case HOSE_PUMP -> List.of(new Gauge(138, 18, 30, 54));
 			case ELECTROLYZER -> List.of(new Gauge(40, 18, 26, 54), new Gauge(110, 18, 26, 54), new Gauge(142, 18, 26, 54));
-			case CENTRIFUGE -> List.of(new Gauge(30, 18, 16, 54));
+			case CENTRIFUGE -> List.of(new Gauge(30, 18, 14, 54), new Gauge(46, 18, 14, 54), new Gauge(138, 18, 14, 54), new Gauge(154, 18, 14, 54));
 			case STAR_ANCHOR -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54));
 			case PLASMA_CHAMBER -> List.of(new Gauge(27, 18, 12, 54), new Gauge(40, 18, 12, 54), new Gauge(53, 18, 12, 54));
 			default -> List.of();
@@ -171,8 +183,51 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 				lines.add(tank.amount() == 0 ? Component.translatable("gui.protostar.tank_empty")
 						: FluidVariantAttributes.getName(tank.fluid()).copy().withColor(FluidColors.of(tank.fluid()) & 0xFFFFFF));
 				lines.add(Component.translatable("gui.protostar.tank", Theme.number(tank.amount() / 81), Theme.number(tank.capacity() / 81)).withStyle(ChatFormatting.GRAY));
+				String use = tankUse(index, tank.fluid());
+				if (use != null) {
+					for (String line : Theme.wrap(font, Component.translatable("gui.protostar.tank_use." + use).getString(), 180)) {
+						lines.add(Component.literal(line).withStyle(ChatFormatting.DARK_GRAY));
+					}
+				}
 			}
 		}
+	}
+
+	/** What a tank is for, where its place alone does not say it. */
+	private @Nullable String tankUse(int index, FluidVariant fluid) {
+		boolean spoiled = fluid.isOf(ModFluids.CONTAMINATED_WATER);
+		return switch (menu.kind()) {
+			case CENTRIFUGE -> new String[] {"oxygen", "spoiled", "clean", "rescued"}[index];
+			case ELECTROLYZER -> spoiled ? "mixed" : null;
+			case PLASMA_CHAMBER -> index == PlasmaChamberBlockEntity.WATER ? "coolant" : null;
+			case HOSE_PUMP, FLUID_TANK -> spoiled ? "beware" : null;
+			default -> null;
+		};
+	}
+
+	/** The arrow of the work, and under it the pressure of the mixed gases, once there is any. */
+	private void drawElectrolyzer(GuiGraphicsExtractor graphics, MachineView view) {
+		int pressure = view.dial(ElectrolyzerBlockEntity.DIAL_PRESSURE);
+		boolean pressed = pressure > 0 || view.status() == MachineStatus.CHOKED || view.status() == MachineStatus.PRESSURE_HELD;
+		graphics.text(font, "→", 85, pressed ? 26 : 41, view.intensity() > 0.05F ? Theme.ENERGY : Theme.DIM, false);
+		if (!pressed) {
+			return;
+		}
+		boolean alarm = view.status() == MachineStatus.PRESSURE_ALARM;
+		boolean blink = alarm && Util.getMillis() / 200 % 2 == 0;
+		Theme.draw(graphics, Theme.WELL, PRESSURE_X, PRESSURE_Y, PRESSURE_WIDTH, 11);
+		int inner = PRESSURE_WIDTH - 4;
+		int end = Math.round(inner * pressure / 1000F);
+		for (int column = 0; column < inner; column++) {
+			float place = (float) column / inner;
+			int color = place < 0.5F ? ARGB.srgbLerp(place * 2, 0xFF7A5BE0, 0xFFFF8FD2) : ARGB.srgbLerp(place * 2 - 1, 0xFFFF8FD2, 0xFFFF5A3D);
+			graphics.fill(PRESSURE_X + 2 + column, PRESSURE_Y + 2, PRESSURE_X + 3 + column, PRESSURE_Y + 9, column < end ? blink ? 0xFFFFF7DC : color : ARGB.srgbLerp(0.82F, color, 0xFF090C18));
+		}
+		if (alarm) {
+			graphics.outline(PRESSURE_X - 1, PRESSURE_Y - 1, PRESSURE_WIDTH + 2, 13, blink ? 0xFFFFF7DC : 0xFFFF6A3D);
+		}
+		String percent = pressure / 10 + " %";
+		graphics.text(font, percent, PRESSURE_X + (PRESSURE_WIDTH - font.width(percent)) / 2, PRESSURE_Y + 14, alarm ? 0xFFFFA04A : Theme.DIM, false);
 	}
 
 	private void drawSlot(GuiGraphicsExtractor graphics, Slot slot) {
@@ -441,7 +496,16 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_FORGE -> forge.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case GATE_CORE -> GatePanel.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
-			case BATTERY, FLUID_TANK, ELECTROLYZER, STAR_LENS -> {
+			case OUTFALL -> outfall.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case ELECTROLYZER -> {
+				if (view.dial(ElectrolyzerBlockEntity.DIAL_PRESSURE) > 0 && over(graphics, PRESSURE_X, PRESSURE_Y, PRESSURE_WIDTH, 24)) {
+					lines.add(Component.translatable("gui.protostar.pressure", view.dial(ElectrolyzerBlockEntity.DIAL_PRESSURE) / 10));
+					for (String line : Theme.wrap(font, Component.translatable("gui.protostar.pressure.hint").getString(), 180)) {
+						lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+					}
+				}
+			}
+			case BATTERY, FLUID_TANK, STAR_LENS -> {
 			}
 		}
 	}
@@ -474,6 +538,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			if (forge != null && forge.click(event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
+			if (outfall != null && outfall.click(event.x() - leftPos, event.y() - topPos)) {
+				return true;
+			}
 			if (isHovering(RESET_X, RESET_Y, 9, 9, event.x(), event.y())) {
 				press(MachineMenu.RESET_BUTTON);
 				return true;
@@ -485,6 +552,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		return plasma != null && plasma.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical)
+				|| outfall != null && outfall.scroll(mouseX - leftPos, mouseY - topPos, vertical)
 				|| star != null && star.scroll(menu.view(), mouseX - leftPos, mouseY - topPos, vertical) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
 	}
 

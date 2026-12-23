@@ -432,6 +432,67 @@ final class MachineModels {
 		return model;
 	}
 
+	/** Like the helmet of a diver: a brass grille on each side, and nothing behind but the dark. */
+	static BoxModel outfall(Signal signal, boolean item) {
+		BoxModel model = start("outfall_grille");
+		frame(model, 16, sides -> true);
+		for (Direction side : Direction.values()) {
+			double[] from = {1.5, 1.5, 1.5};
+			double[] to = {14.5, 14.5, 14.5};
+			int axis = side.getAxis().ordinal();
+			boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+			from[axis] = positive ? 14.4 : 1.6;
+			to[axis] = from[axis];
+			model.box(from, to, box -> box.face(side, "outfall_grille").face(side.getOpposite(), "outfall_grille"));
+			// The rim of the mouth, in relief.
+			rim(model, side);
+		}
+		model.box(5.5, 5.5, 5.5, 10.5, 10.5, 10.5, box -> {
+			box.all("seal");
+			if (item || signal != Signal.OFF) {
+				box.all("glow").glowing(13);
+			}
+		});
+		model.texture("glow", block("pipe_flow_hydrogen"));
+		lamp(model, 7, 0.7, 0.5, signal);
+		return model;
+	}
+
+	private static void rim(BoxModel model, Direction side) {
+		int axis = side.getAxis().ordinal();
+		boolean positive = side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+		int across = (axis + 1) % 3;
+		int along = (axis + 2) % 3;
+		for (double[] piece : new double[][] {{5, 1.9, 11, 3}, {5, 13, 11, 14.1}, {1.9, 5, 3, 11}, {13, 5, 14.1, 11}, {3, 3, 5, 4.1}, {11, 3, 13, 4.1}, {3, 11.9, 5, 13}, {11, 11.9, 13, 13}, {3, 4.1, 4.1, 5}, {11.9, 4.1, 13, 5}, {3, 11, 4.1, 11.9}, {11.9, 11, 13, 11.9}}) {
+			double[] from = new double[3];
+			double[] to = new double[3];
+			from[axis] = positive ? 14.3 : 0.6;
+			to[axis] = positive ? 15.4 : 1.7;
+			from[across] = piece[0];
+			from[along] = piece[1];
+			to[across] = piece[2];
+			to[along] = piece[3];
+			model.box(from, to, box -> box.all("brass").without(side.getOpposite()));
+		}
+	}
+
+	/** Two crossed pairs of sheets of fire. The front is two blocks high. */
+	static BoxModel lakeFire(int age, boolean second) {
+		String texture = age == 0 ? "lake_fire_front" : "lake_fire";
+		BoxModel model = new BoxModel().texture("particle", block(texture)).texture("fire", block(texture)).ambientOcclusion(false);
+		double u = second ? 8 : 0;
+		double v = age == 2 ? 8 : 0;
+		double high = age == 0 ? 32 : 16;
+		double tall = age == 0 ? 16 : 8;
+		// The surface of the water is two pixels under the block that burns.
+		double low = -1.8;
+		for (double depth : new double[] {3.5, 12.5}) {
+			model.box(0, low, depth, 16, high + low, depth, box -> box.face(Direction.NORTH, "fire", u, v, u + 8, v + tall).face(Direction.SOUTH, "fire", u + 8, v, u, v + tall).glowing(15));
+			model.box(depth, low, 0, depth, high + low, 16, box -> box.face(Direction.WEST, "fire", u + 8, v, u, v + tall).face(Direction.EAST, "fire", u, v, u + 8, v + tall).glowing(15));
+		}
+		return model;
+	}
+
 	/** The same open bucket as the one drawn by the renderer. */
 	private static void bucket(BoxModel model, double x) {
 		model.box(x, 12.6, 5.8, x + 4.4, 13.2, 10.2, "polished");
@@ -448,7 +509,7 @@ final class MachineModels {
 
 	/** What flows in a pipe can be read at night, and lava is as bright as anywhere else. */
 	private static int glow(PipeContent content) {
-		return content == PipeContent.LAVA ? 13 : 8;
+		return content == PipeContent.LAVA ? 13 : content == PipeContent.CONTAMINATED_WATER ? 11 : 8;
 	}
 
 	static BoxModel pipeCore(PipeContent content) {

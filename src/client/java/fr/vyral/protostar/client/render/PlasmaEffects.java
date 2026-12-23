@@ -34,6 +34,7 @@ public final class PlasmaEffects {
 
 	private static final Map<BlockPos, Memory> MEMORIES = new HashMap<>();
 	private static int flash;
+	private static int flashColor = 0xFFF7DC;
 
 	private PlasmaEffects() {
 	}
@@ -56,7 +57,7 @@ public final class PlasmaEffects {
 		MachineStatus status = chamber.visual().status();
 		if (status == MachineStatus.RECOVERING && memory.status == MachineStatus.OVERHEATING) {
 			memory.burst = level.getGameTime();
-			dazzle(chamber);
+			dazzle(chamber.getBlockPos(), 0xFFF7DC);
 		}
 		memory.status = status;
 		if (ProtostarConfig.get().animations()) {
@@ -64,10 +65,12 @@ public final class PlasmaEffects {
 		}
 	}
 
-	private static void dazzle(MachineBlockEntity chamber) {
+	/** A flash of a colour, for those who are close enough and who want any. */
+	public static void dazzle(BlockPos from, int color) {
 		var player = Minecraft.getInstance().player;
-		if (player != null && ProtostarConfig.get().flashes() && player.position().closerThan(Vec3.atCenterOf(chamber.getBlockPos()), FLASH_RANGE)) {
+		if (player != null && ProtostarConfig.get().flashes() && player.position().closerThan(Vec3.atCenterOf(from), FLASH_RANGE)) {
 			flash = FLASH_TICKS;
+			flashColor = color;
 		}
 	}
 
@@ -103,7 +106,7 @@ public final class PlasmaEffects {
 	private static void drawFlash(GuiGraphicsExtractor graphics) {
 		if (flash > 0) {
 			int alpha = Math.clamp(flash * 235 / FLASH_TICKS, 0, 235);
-			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24 | 0xFFF7DC);
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24 | flashColor);
 		}
 	}
 }

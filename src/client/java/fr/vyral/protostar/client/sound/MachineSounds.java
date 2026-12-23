@@ -74,7 +74,7 @@ public final class MachineSounds {
 			case COIL_FURNACE -> ModSounds.COILS;
 			case BATTERY, FLUID_TANK, STAR_ANCHOR, STAR_LENS, STAR_FORGE, GATE_CORE -> ModSounds.BATTERY;
 			case HOSE_PUMP -> ModSounds.PUMP;
-			case ELECTROLYZER -> ModSounds.BUBBLES;
+			case ELECTROLYZER, OUTFALL -> ModSounds.BUBBLES;
 			case CENTRIFUGE -> ModSounds.CENTRIFUGE;
 			case PLASMA_CHAMBER -> ModSounds.PLASMA;
 		};

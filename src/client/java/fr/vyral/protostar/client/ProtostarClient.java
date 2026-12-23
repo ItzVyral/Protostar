@@ -57,6 +57,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
+import fr.vyral.protostar.client.water.SlickLook;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -76,6 +77,7 @@ public final class ProtostarClient implements ClientModInitializer {
 	@SuppressWarnings("unchecked")
 	public void onInitializeClient() {
 		MachineRenderers.register();
+		SlickLook.initialize();
 		ArmorRenderer.register(JetpackRenderer::new, ModItems.JETPACK);
 		StarTintSource.register();
 		ArmorRenderer.register(StellarArmorRenderer::new, ModItems.STELLAR_HELMET, ModItems.STELLAR_CHESTPLATE, ModItems.STELLAR_LEGGINGS, ModItems.STELLAR_BOOTS);
