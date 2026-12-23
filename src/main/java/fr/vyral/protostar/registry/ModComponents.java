@@ -36,6 +36,9 @@ public final class ModComponents {
 	/** The lens that a tuning wrench is about to aim. */
 	public static final DataComponentType<BlockPos> AIMED_LENS = register("aimed_lens", BlockPos.CODEC);
 
+	/** Which gate a core is, or the one that a thread is tied to. */
+	public static final DataComponentType<java.util.UUID> GATE = register("gate", net.minecraft.core.UUIDUtil.CODEC);
+
 	private ModComponents() {
 	}
 

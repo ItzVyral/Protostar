@@ -1,0 +1,24 @@
+{
+	"values": [
+		{"id": "#c:bosses", "required": false},
+		"minecraft:ender_dragon",
+		"minecraft:wither",
+		"minecraft:end_crystal",
+		"minecraft:item_frame",
+		"minecraft:glow_item_frame",
+		"minecraft:painting",
+		"minecraft:leash_knot",
+		"minecraft:falling_block",
+		"minecraft:block_display",
+		"minecraft:item_display",
+		"minecraft:text_display",
+		"minecraft:interaction",
+		"minecraft:marker",
+		"minecraft:area_effect_cloud",
+		"minecraft:evoker_fangs",
+		"minecraft:experience_orb",
+		"minecraft:fishing_bobber",
+		"minecraft:lightning_bolt",
+		"protostar:star_drop"
+	]
+}

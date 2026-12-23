@@ -9,6 +9,7 @@ import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
 import fr.vyral.protostar.machine.FluidTankBlockEntity;
 import fr.vyral.protostar.machine.HosePumpBlockEntity;
+import fr.vyral.protostar.gate.GateCoreBlockEntity;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.machine.RollerMillBlockEntity;
@@ -49,6 +50,8 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<StarAnchorBlockEntity> STAR_ANCHOR = register("star_anchor", StarAnchorBlockEntity::new, ModBlocks.STAR_ANCHOR);
 	public static final BlockEntityType<StarLensBlockEntity> STAR_LENS = register("star_lens", StarLensBlockEntity::new, ModBlocks.STAR_LENS);
 	public static final BlockEntityType<StarForgeBlockEntity> STAR_FORGE = register("star_forge", StarForgeBlockEntity::new, ModBlocks.STAR_FORGE);
+
+	public static final BlockEntityType<GateCoreBlockEntity> GATE_CORE = register("gate_core", GateCoreBlockEntity::new, ModBlocks.GATE_CORE);
 
 	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, STAR_ANCHOR, STAR_LENS, STAR_FORGE);
 

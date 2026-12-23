@@ -239,6 +239,11 @@ public final class LiftedBlockEntity extends Entity {
 		return player != null || owner == null ? player : FakePlayer.get(level, new GameProfile(owner.getUUID(), "glove"));
 	}
 
+	/** It has gone through a gate: what falls out of this world comes back here, and not to a base that is far away. */
+	public void arrived(ServerLevel level, BlockPos pos) {
+		home = GlobalPos.of(level.dimension(), pos.immutable());
+	}
+
 	/** Back to where it was lifted, even if nobody is there any more: a block must never be lost with all it holds. */
 	private void goHome(ServerLevel level) {
 		ServerLevel there = home == null ? null : level.getServer().getLevel(home.dimension());

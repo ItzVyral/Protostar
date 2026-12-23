@@ -111,7 +111,7 @@ public class MachineBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 		// Let the wrench and the tablet work instead of opening the interface.
-		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
+		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) || stack.is(ModItems.SPACE_THREAD) ? InteractionResult.PASS : InteractionResult.TRY_WITH_EMPTY_HAND;
 	}
 
 	/** Fills a jetpack, or pours and fills buckets. */

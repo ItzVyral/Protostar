@@ -77,6 +77,12 @@ public enum MachineKind {
 			List.of(new SlotSpec(SlotSpec.Role.INPUT, 10, 20), new SlotSpec(SlotSpec.Role.INPUT, 28, 20), new SlotSpec(SlotSpec.Role.INPUT, 10, 38), new SlotSpec(SlotSpec.Role.INPUT, 28, 38),
 					new SlotSpec(SlotSpec.Role.INPUT, 19, 57), new SlotSpec(SlotSpec.Role.OUTPUT, 121, 22), new SlotSpec(SlotSpec.Role.OUTPUT, 143, 22)),
 			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.OUTPUT, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.SILENCE)),
+	/** One end of a passage. What is laid in the first slots leaves for the other end, where it waits in the last ones. */
+	GATE_CORE(400_000, 640, 640,
+			List.of(new SlotSpec(SlotSpec.Role.INPUT, 40, 19), new SlotSpec(SlotSpec.Role.INPUT, 40, 37), new SlotSpec(SlotSpec.Role.INPUT, 40, 55),
+					new SlotSpec(SlotSpec.Role.OUTPUT, 151, 19), new SlotSpec(SlotSpec.Role.OUTPUT, 151, 37), new SlotSpec(SlotSpec.Role.OUTPUT, 151, 55)),
+			Modes.SOLID,
 			EnumSet.of(UpgradeType.SILENCE));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */

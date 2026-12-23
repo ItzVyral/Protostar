@@ -46,7 +46,7 @@ public class PartBlock extends Block {
 			return placed;
 		}
 		// Let the wrench and the tablet work instead of opening the interface.
-		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
+		return stack.is(ModItems.TUNING_WRENCH) || stack.is(ModItems.LINK_TABLET) || stack.is(ModItems.SPACE_THREAD) ? InteractionResult.PASS : super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 
 	@Override

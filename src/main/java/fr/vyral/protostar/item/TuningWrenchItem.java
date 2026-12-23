@@ -1,5 +1,6 @@
 package fr.vyral.protostar.item;
 
+import fr.vyral.protostar.gate.GateCoreBlockEntity;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineAccess;
@@ -13,6 +14,7 @@ import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailBlockEntity;
 import fr.vyral.protostar.rail.RailSide;
 import fr.vyral.protostar.registry.ModComponents;
+import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -25,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +62,11 @@ public final class TuningWrenchItem extends Item {
 		}
 		ItemStack wrench = context.getItemInHand();
 		if (aimLens(player, wrench, context.getClickedPos(), machine)) {
+			return InteractionResult.SUCCESS;
+		}
+		if (player.isShiftKeyDown() && machine instanceof GateCoreBlockEntity gate && gate.cut(player.level())) {
+			player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.SPACE_THREAD), Prediction.SERVER_ONLY);
+			player.sendOverlayMessage(Component.translatable("message.protostar.gate_cut"));
 			return InteractionResult.SUCCESS;
 		}
 		if (player.isShiftKeyDown()) {

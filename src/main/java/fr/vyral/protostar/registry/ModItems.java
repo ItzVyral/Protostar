@@ -15,6 +15,7 @@ import fr.vyral.protostar.item.StarChartItem;
 import fr.vyral.protostar.item.TuningWrenchItem;
 import fr.vyral.protostar.machine.UpgradeType;
 import fr.vyral.protostar.remote.LinkTabletItem;
+import fr.vyral.protostar.gate.SpaceThreadItem;
 import fr.vyral.protostar.star.StarSeed;
 import fr.vyral.protostar.star.StarSeedItem;
 import java.util.EnumMap;
@@ -75,6 +76,8 @@ public final class ModItems {
 	public static final Item STELLAR_BOOTS = armor("stellar_boots", ArmorType.BOOTS, properties -> new StellarArmorItem(ArmorType.BOOTS, properties));
 	public static final Item ORBITAL_HAMMER = register("orbital_hammer", OrbitalHammerItem::new, new Item.Properties().stacksTo(1).fireResistant().component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 0.7F)));
 	public static final Map<StarSeed, Item> SEEDS = new EnumMap<>(StarSeed.class);
+	/** Ties two gates together. */
+	public static final Item SPACE_THREAD = register("space_thread", SpaceThreadItem::new, new Item.Properties().stacksTo(16).fireResistant());
 	/** Torn from the edge of a black hole. */
 	public static final Item EXOTIC_MATTER = register("exotic_matter", MagnetItem::new, new Item.Properties().fireResistant());
 

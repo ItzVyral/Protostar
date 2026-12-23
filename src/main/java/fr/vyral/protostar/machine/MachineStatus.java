@@ -106,7 +106,19 @@ public enum MachineStatus {
 	/** For the forge: a lap would make it a star again. The value is its mass. */
 	HOLE_TOO_LIGHT(Signal.BLOCKED),
 	/** What lies on the claws is only forged around a black hole. */
-	NEEDS_HOLE(Signal.BLOCKED);
+	NEEDS_HOLE(Signal.BLOCKED),
+	/** A gate without a thread. */
+	GATE_ALONE(Signal.OFF),
+	/** The other gate is not loaded: it wakes up when somebody comes close to this one. */
+	GATE_ASLEEP(Signal.OFF),
+	/** The other gate has lost some of its blocks. */
+	GATE_BROKEN(Signal.BLOCKED),
+	GATE_CARRIED(Signal.OFF),
+	/** The value is the missing energy, on the poorer side. */
+	GATE_HUNGRY(Signal.BLOCKED),
+	GATE_CLOSED(Signal.OFF),
+	/** The value is how far the other gate is, in blocks, or 0 when it is in another dimension. */
+	GATE_OPEN(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 
@@ -134,7 +146,7 @@ public enum MachineStatus {
 			StarStage stage = StarStage.values()[Math.clamp(value / 1_000, 0, StarStage.values().length - 1)];
 			return Component.translatable(key(), Component.translatable(stage.translationKey()), value % 1_000);
 		}
-		return Component.translatable(key(), value);
+		return Component.translatable(this == GATE_OPEN && value == 0 ? key() + ".elsewhere" : key(), value);
 	}
 
 	public Component hint(int value) {

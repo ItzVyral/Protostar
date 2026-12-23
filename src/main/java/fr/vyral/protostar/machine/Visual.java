@@ -16,7 +16,7 @@ public record Visual(MachineStatus status, int statusValue, float intensity, flo
 		).apply(instance, Level::new));
 	}
 
-	static final Visual NONE = new Visual(MachineStatus.WAITING_INPUT, 0, 0, 0, false, List.of(), List.of(), 0);
+	public static final Visual NONE = new Visual(MachineStatus.WAITING_INPUT, 0, 0, 0, false, List.of(), List.of(), 0);
 	static final Codec<Visual> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.xmap(MachineStatus::byIndex, MachineStatus::ordinal).fieldOf("status").forGetter(Visual::status),
 			Codec.INT.optionalFieldOf("value", 0).forGetter(Visual::statusValue),

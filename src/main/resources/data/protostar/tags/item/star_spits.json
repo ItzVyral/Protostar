@@ -3,6 +3,8 @@
 		"minecraft:written_book",
 		"minecraft:writable_book",
 		"minecraft:filled_map",
+		"protostar:gate_core",
+		"protostar:space_thread",
 		"#protostar:stellar",
 		"protostar:sail_module",
 		"protostar:gaze_module",

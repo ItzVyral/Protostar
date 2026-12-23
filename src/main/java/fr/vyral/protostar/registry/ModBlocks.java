@@ -2,6 +2,9 @@ package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.cable.CableBlock;
 import fr.vyral.protostar.item.MachineBlockItem;
+import fr.vyral.protostar.gate.GateClawBlock;
+import fr.vyral.protostar.gate.GateCoreBlock;
+import fr.vyral.protostar.gate.GateCoreItem;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
@@ -90,6 +93,12 @@ public final class ModBlocks {
 	public static final StarForgeBlock STAR_FORGE = register(ModBlockItemIds.STAR_FORGE, properties -> new StarForgeBlock(MachineKind.STAR_FORGE, () -> ModBlockEntities.STAR_FORGE,
 			Shapes.or(Block.box(0, 0, 0, 16, 6, 16), Block.box(4, 6, 4, 12, 9, 12), Block.box(0.5, 6, 0.5, 4.5, 15, 4.5), Block.box(11.5, 6, 0.5, 15.5, 15, 4.5), Block.box(0.5, 6, 11.5, 4.5, 15, 15.5), Block.box(11.5, 6, 11.5, 15.5, 15, 15.5)), properties),
 			metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 10 : 0), MachineBlockItem::new);
+
+	// The gates
+	/** It resists any explosion, as an anchor does: somebody may be on the other side. */
+	public static final GateCoreBlock GATE_CORE = register(ModBlockItemIds.GATE_CORE, properties -> new GateCoreBlock(MachineKind.GATE_CORE, () -> ModBlockEntities.GATE_CORE, Shapes.block(), properties),
+			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(GateCoreBlock.OPEN) ? 11 : 0), GateCoreItem::new);
+	public static final Block GATE_CLAW = register(ModBlockItemIds.GATE_CLAW, GateClawBlock::new, metal().lightLevel(state -> state.getValue(GateClawBlock.OPEN) ? 9 : 0), MachineBlockItem::new);
 
 	private ModBlocks() {
 	}

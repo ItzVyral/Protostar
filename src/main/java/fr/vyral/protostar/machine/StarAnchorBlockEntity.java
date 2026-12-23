@@ -125,6 +125,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** This many lenses together make music, and this many turns of it make a drop. */
 	private static final int CHORD_LENSES = 6;
 	private static final int CHORD_TURNS = 40;
+	/** A hole kept for a whole hour without a single alarm. Said again every minute, for those who come home late. */
+	private static final int KEPT_TICKS = 72_000;
+	private static final int KEPT_INTERVAL = 1_200;
 	/** The least that a hole gains from anything, and what really calms it: exotic matter, or a star of the Nether. */
 	private static final double LEAST_BITE = 0.002;
 	private static final double SOOTHING = 0.2;
@@ -491,6 +494,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		star.setAge(star.age() + 1);
 		if (star.phase() == StarPhase.BURNING && star.age() == BIRTH_HONOURS) {
 			honour(level, "star_lit");
+		}
+		if (star.stage() == StarStage.BLACK_HOLE && star.phase() == StarPhase.BURNING && star.age() >= KEPT_TICKS && star.age() % KEPT_INTERVAL == 0) {
+			honour(level, "hole_kept");
 		}
 		int standing = Integer.bitCount(standingPylons());
 		long wantedHydrogen = Math.round(StarBalance.hydrogenUse(star.stage(), valve) * MILLIBUCKET);
@@ -982,6 +988,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			StarIndex.tell(level, new StarPayloads.Ate(worldPosition, food.show(), from));
 		}
 		honour(level, "star_fed");
+		if (star.stage() == StarStage.BLACK_HOLE) {
+			honour(level, "hole_fed");
+		}
 		if (food.show() == StarFood.Show.CREEPER) {
 			honour(level, "creeper_swallowed");
 		}
