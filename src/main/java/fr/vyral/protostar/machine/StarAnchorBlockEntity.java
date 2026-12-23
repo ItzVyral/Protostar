@@ -36,6 +36,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +47,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -109,9 +112,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final double CELEBRATION_RANGE = 128;
 	private static final double INTERFACE_RANGE = 40;
 	/** The free space that a star needs around its middle, in blocks. */
-	private static final int CLEARANCE = 6;
-	private static final int ROOM_ABOVE = 12;
-	private static final double LEAST_DISTANCE = 64;
+	private static final int CLEARANCE = 7;
+	/** Up to the top of the heaviest yellow dwarf. */
+	private static final int ROOM_ABOVE = 27;
+	private static final double LEAST_DISTANCE = 160;
 	private static final int LENS_MEMORY = 40;
 	/** The most that one lens gathers, per tick. */
 	private static final double LENS = 160;
@@ -492,6 +496,13 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	private void burn(ServerLevel level, StarState star) {
 		star.setAge(star.age() + 1);
+		if (star.grown() && clock % SKY_INTERVAL == 0 && watched(level)) {
+			star.toldGrown();
+			int zone = (int) Math.ceil(danger(StarFury.of(star.stage(), star.radius())));
+			Component told = zone > 0 ? Component.translatable("message.protostar.star_grown", zone) : Component.translatable("message.protostar.star_grown.gentle");
+			Vec3 here = Vec3.atCenterOf(worldPosition);
+			level.players().stream().filter(player -> player.position().closerThan(here, WITNESS_RANGE)).forEach(player -> player.sendSystemMessage(told));
+		}
 		if (star.phase() == StarPhase.BURNING && star.age() == BIRTH_HONOURS) {
 			honour(level, "star_lit");
 		}
@@ -602,10 +613,25 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		int blocked = 0;
 		BlockPos first = null;
-		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-room, -high, -room), middle.offset(room, high, room))) {
-			if (pos.distSqr(flat ? middle.atY(pos.getY()) : middle) <= room * room && Cluster.isPresent(level, pos) && !level.getBlockState(pos).isAir()) {
-				blocked++;
-				first = first == null ? pos.immutable() : first;
+		// Hundreds of thousands of places, nearly all of them in sections where there is nothing at all.
+		SectionPos from = SectionPos.of(middle.offset(-room, -high, -room));
+		SectionPos to = SectionPos.of(middle.offset(room, high, room));
+		for (int x = from.x(); x <= to.x(); x++) {
+			for (int z = from.z(); z <= to.z(); z++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+				for (int y = Math.max(from.y(), level.getMinSectionY()); chunk != null && y <= Math.min(to.y(), level.getMaxSectionY()); y++) {
+					LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(y));
+					if (section.hasOnlyAir()) {
+						continue;
+					}
+					for (BlockPos pos : BlockPos.betweenClosed(SectionPos.of(x, y, z).origin(), SectionPos.of(x, y, z).origin().offset(15, 15, 15))) {
+						if (Math.abs(pos.getY() - middle.getY()) <= high && pos.distSqr(flat ? middle.atY(pos.getY()) : middle) <= room * room
+								&& !section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15).isAir()) {
+							blocked++;
+							first = first == null ? pos.immutable() : first;
+						}
+					}
+				}
 			}
 		}
 		return first == null ? null : Component.translatable("message.protostar.seed_blocked", blocked, first.getX() + " " + first.getY() + " " + first.getZ());
@@ -710,8 +736,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** @param harvest whether the giant itself is happy to see it picked up */
 	private void throwDrop(ServerLevel level, StarState star, int way, boolean harvest) {
-		Vec3 out = Eruption.direction(way);
-		Vec3 from = middle().add(out.scale(star.radius() + 0.6)).add(0, star.radius() * 0.15, 0);
+		Vec3 from = middle().add(Eruption.mouth(way).scale(star.radius() + 0.6));
 		Vec3 landing = Eruption.landing(worldPosition, way, level.getRandom());
 		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(landing.x), (int) Math.floor(landing.z));
 		StarDropEntity drop = StarDropEntity.launch(level, from, Eruption.launch(from, new Vec3(landing.x, ground, landing.z), 0.18 + level.getRandom().nextDouble() * 0.2));
@@ -823,8 +848,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		if (star.age() >= StarBalance.ALARM_TICKS) {
 			star.enter(StarPhase.COLLAPSING);
-			StarTicket.renew(level, worldPosition);
-			StarAccident.pull(level, worldPosition);
+			keepAwake(level);
+			StarAccident.pull(level, worldPosition, danger(StarFury.of(star.stage(), star.radius())));
 			reportNow(level, MachineStatus.COLLAPSING, Collapse.TICKS / 20);
 			publish(level, true);
 			return true;
@@ -833,10 +858,15 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		return true;
 	}
 
+	/** All the land that its end will touch: it comes during the last seconds, and not at the worst moment. */
+	private void keepAwake(ServerLevel level) {
+		StarTicket.renew(level, worldPosition, danger(StarFury.of(star.stage(), star.radius())));
+	}
+
 	private void collapse(ServerLevel level, StarState star) {
 		star.setAge(star.age() + 1);
 		if (clock % StarTicket.RENEWAL == 0) {
-			StarTicket.renew(level, worldPosition);
+			keepAwake(level);
 		}
 		report(MachineStatus.COLLAPSING, seconds(Collapse.TICKS - star.age()));
 		if (star.age() < Collapse.TICKS) {

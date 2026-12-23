@@ -37,6 +37,11 @@ public final class Eruption {
 		return new Vec3(foot.getX(), 0, foot.getZ()).normalize();
 	}
 
+	/** Where the fire comes out, from the middle of the star: low on its side, or a drop would have to go back through it to fall near the ring. */
+	public static Vec3 mouth(int pylon) {
+		return direction(pylon).scale(0.77).add(0, -0.64, 0);
+	}
+
 	/** Where a drop should fall, at the height of the anchor. */
 	public static Vec3 landing(BlockPos anchor, int pylon, RandomSource random) {
 		double away = NEAREST + random.nextDouble() * (FURTHEST - NEAREST);

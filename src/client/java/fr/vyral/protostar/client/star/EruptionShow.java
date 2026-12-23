@@ -34,7 +34,7 @@ final class EruptionShow {
 			return;
 		}
 		Vec3 middle = star.centre(gameTime, partialTick).subtract(camera);
-		Vec3 out = Eruption.direction(motion.direction());
+		Vec3 out = Eruption.mouth(motion.direction());
 		Vec3 tip = Pylons.tip(view.anchor(), Math.floorMod(motion.direction(), Pylons.COUNT)).subtract(camera);
 		float grown = StarShow.smooth(age, 0, Eruption.WARNING);
 		float torn = StarShow.smooth(age, Eruption.WARNING, Eruption.END + 40);
