@@ -2,6 +2,7 @@ package fr.vyral.protostar.progress;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fr.vyral.protostar.story.Memories;
 import java.util.Optional;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
@@ -18,6 +19,7 @@ public final class MachineEventTrigger extends SimpleCriterionTrigger<MachineEve
 
 	public void trigger(ServerPlayer player, String event) {
 		trigger(player, instance -> instance.event.equals(event));
+		Memories.heard(player, event);
 	}
 
 	public Criterion<Instance> when(String event) {

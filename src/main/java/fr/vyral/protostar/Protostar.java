@@ -33,6 +33,7 @@ import fr.vyral.protostar.star.StarFoods;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarTicket;
+import fr.vyral.protostar.story.Memories;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -76,6 +77,7 @@ public final class Protostar implements ModInitializer {
 		ExoticMatter.initialize();
 		QuietNights.initialize();
 		WholeSky.initialize();
+		Memories.initialize();
 		ProtostarCommand.register();
 	}
 

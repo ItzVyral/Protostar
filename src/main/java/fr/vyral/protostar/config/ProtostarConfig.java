@@ -33,6 +33,8 @@ public final class ProtostarConfig {
 	private boolean starEruptions = true;
 	private boolean hammerBreaksBlocks = true;
 	private boolean hammerHurtsPlayers = true;
+	/** A few great moments of each player are kept in their own file of the save, and shown to nobody else. */
+	private boolean memories = true;
 
 	/** Comfort of the player: only the values of the client count. */
 	private float machineVolume = 1;
@@ -97,6 +99,10 @@ public final class ProtostarConfig {
 
 	public boolean hammerHurtsPlayers() {
 		return hammerHurtsPlayers;
+	}
+
+	public boolean memories() {
+		return memories;
 	}
 
 	public float flashStrength() {
