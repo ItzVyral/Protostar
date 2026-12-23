@@ -58,6 +58,8 @@ public final class Ledger implements AutoCloseable {
 	private static final byte MARK_B = '*';
 	private static final int HEAD = 7;
 	private static final int TAIL = 4;
+	/** The size of a file that says nothing but the version of the game. */
+	static final int NOTHING = HEAD + Integer.BYTES + TAIL;
 	/** A single thing that is bigger than this is not a thing, it is a damaged file. */
 	private static final int LONGEST = 64 << 20;
 	private static final int READ_AT_ONCE = 1 << 20;

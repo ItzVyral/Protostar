@@ -149,7 +149,8 @@ public final class Ledgers {
 	public static @Nullable Ledger start(MinecraftServer server, UUID hole, Place place) {
 		Open open = OPEN.get(hole);
 		if (open != null) {
-			return open.ledger;
+			// A disk that was full may have cut its very first words.
+			return place(open.ledger) != null || locate(open.ledger, place) ? open.ledger : null;
 		}
 		Path file = folder(server).resolve(hole + ENDING);
 		try {
@@ -158,17 +159,34 @@ public final class Ledgers {
 				return null;
 			}
 			Ledger ledger = Ledger.open(file);
-			CompoundTag note = new CompoundTag();
-			note.store(PLACE, Place.CODEC, place);
-			if (!ledger.note(note)) {
+			if (!locate(ledger, place)) {
 				ledger.abandon();
+				Files.deleteIfExists(file);
 				return null;
 			}
 			OPEN.put(hole, new Open(ledger));
 			return ledger;
 		} catch (IOException wrong) {
 			Protostar.LOGGER.error("No ledger can be started at {}: this hole will not eat anything", file, wrong);
+			forgetEmpty(file);
 			return null;
+		}
+	}
+
+	private static boolean locate(Ledger ledger, Place place) {
+		CompoundTag note = ledger.note();
+		note.store(PLACE, Place.CODEC, place);
+		return ledger.note(note);
+	}
+
+	/** As long as it is there, this hole could not start again. Only when nothing was ever written in it. */
+	private static void forgetEmpty(Path file) {
+		try {
+			if (Files.exists(file) && Files.size(file) <= Ledger.NOTHING) {
+				Files.delete(file);
+			}
+		} catch (IOException wrong) {
+			Protostar.LOGGER.warn("The empty ledger {} could not be deleted", file, wrong);
 		}
 	}
 
