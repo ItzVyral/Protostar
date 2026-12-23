@@ -40,7 +40,8 @@ public class ContentGameTest {
 	@GameTest
 	public void blocksCanBeMinedAndDrop(GameTestHelper helper) {
 		for (Block block : BuiltInRegistries.BLOCK) {
-			if (BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Protostar.MOD_ID)) {
+			// Water and flames are never mined.
+			if (BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Protostar.MOD_ID) && block.asItem() != net.minecraft.world.item.Items.AIR) {
 				helper.assertTrue(block.defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE) || block.defaultBlockState().is(BlockTags.MINEABLE_WITH_SHOVEL), block + " has no mining tool");
 				helper.assertTrue(block.getLootTable().isPresent(), block + " has no loot table");
 			}
