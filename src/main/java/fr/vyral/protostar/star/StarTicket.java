@@ -12,7 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 public final class StarTicket {
 	/** It has to be asked again this often, in ticks: forgotten, it ends by itself. */
 	public static final int RENEWAL = 20;
-	/** In chunks: the widest crater must find all its land there. */
+	/** In chunks: enough for the ring. */
 	private static final int RADIUS = 4;
 	private static final TicketType TYPE = Registry.register(BuiltInRegistries.TICKET_TYPE, Protostar.id("star"), new TicketType(60, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
 
@@ -23,6 +23,11 @@ public final class StarTicket {
 	}
 
 	public static void renew(ServerLevel level, BlockPos anchor) {
-		level.getChunkSource().addTicketWithRadius(TYPE, ChunkPos.containing(anchor), RADIUS);
+		renew(level, anchor, 0);
+	}
+
+	/** @param reach in blocks: the crater must find all its land there */
+	public static void renew(ServerLevel level, BlockPos anchor, double reach) {
+		level.getChunkSource().addTicketWithRadius(TYPE, ChunkPos.containing(anchor), Math.max(RADIUS, (int) Math.ceil(reach / 16) + 1));
 	}
 }

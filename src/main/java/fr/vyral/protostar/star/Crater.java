@@ -7,7 +7,6 @@ import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.registry.ModTags;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,16 +40,25 @@ import org.jspecify.annotations.Nullable;
  * The hole that a star leaves. It is dug column by column from the middle outwards, a little every tick: one sees it
  * grow, and the server never stops for it. Each column is eaten from its top, so nothing is left hanging in the air.
  *
+ * <p>A small one grows block by block. A big one goes a whole chunk at a time: the players then draw each piece of the land
+ * two or three times, and not at each tick.
+ *
  * <p>A black hole does it the other way round: it eats the land from the edge to the middle, keeps everything, and only
  * gives it back at the end. Plain rock and earth are crushed for good; whatever else was there falls back in stacks.
  *
  * <p>What holds something is never touched, nor what stands under it: a chest ends up on top of its own pillar, with all
- * it had. Everything else gives its items back, in whole stacks.
+ * it had. Everything else gives its items back, in whole stacks. Only plain rock and earth are ground to dust after a while:
+ * a hill is worth thousands of stacks.
  */
 final class Crater {
 	private static final GameProfile NOBODY = new GameProfile(UUID.nameUUIDFromBytes("protostar:star".getBytes(StandardCharsets.UTF_8)), "star");
 	/** Of a tick, for the digging alone. The rest waits for the next one. */
 	private static final long BUDGET_NANOS = 4_000_000;
+	/** For the ones that take a whole hill. */
+	private static final long BIG_BUDGET_NANOS = 7_000_000;
+	private static final double BIG = 45;
+	/** What is given back of plain rock and earth, in blocks: more than any house. */
+	static final int PLAIN_KEPT = 48 * 64;
 	/** The light needs this long to come down. */
 	private static final int FIRST_TICK = 3;
 	/** Blocks travelled for each block per tick of speed, before it lands. */
@@ -59,6 +67,7 @@ final class Crater {
 	private static final double FALL = 34;
 	private static final int UNKNOWN = Integer.MAX_VALUE;
 
+	/** {@code away}: when it goes, as a distance from the anchor. Those of a piece of a big crater go together. */
 	private record Column(int x, int z, double out, double away) {
 	}
 
@@ -69,6 +78,10 @@ final class Crater {
 	private final int height;
 	private final int size;
 	private final int[] floors;
+	/** Every place that might be dug, in the order of the digging: how far it is, then where. */
+	private final long[] places;
+	private final int pieces;
+	private int looked;
 	private final List<Column> columns = new ArrayList<>();
 	/** What the frames and the paintings hang on. */
 	private final Set<BlockPos> supports = new HashSet<>();
@@ -77,8 +90,10 @@ final class Crater {
 	private final List<ItemStack> eaten = new ArrayList<>();
 	private final boolean eats;
 	private final Map<BlockPos, Boolean> asked = new HashMap<>();
+	private boolean known;
 	private int next;
 	private int flying;
+	private int plain;
 	/** For the measures: the longest that a single column took, and the end, in nanoseconds. */
 	long slowestColumn;
 	long finishing;
@@ -92,19 +107,62 @@ final class Crater {
 		this.height = height;
 		eats = fury.eats();
 		size = fury.danger();
+		pieces = fury.reach() > BIG ? 16 : 1;
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
+		java.util.Arrays.fill(floors, UNKNOWN);
+		places = places();
+	}
+
+	/** Sorted once, as plain numbers: tens of thousands of them, in less than a tick. */
+	private long[] places() {
+		long[] found = new long[floors.length];
+		int count = 0;
 		for (int x = -size; x <= size; x++) {
 			for (int z = -size; z <= size; z++) {
-				double out = fury.outward(seed, x, z);
-				boolean inside = out < 1 && Cluster.isPresent(level, anchor.offset(x, 0, z));
-				floors[index(x, z)] = inside ? floor(x, z, out) : UNKNOWN;
-				if (inside) {
-					columns.add(new Column(x, z, out, Math.sqrt(x * x + z * z)));
+				int square = x * x + z * z;
+				if (square <= size * size) {
+					found[count++] = (long) (pieceAway(x, z) * 64) << 40 | (long) square << 20 | index(x, z);
 				}
 			}
 		}
-		Comparator<Column> outwards = Comparator.comparingDouble(Column::away);
-		columns.sort(eats ? outwards.reversed() : outwards);
+		found = java.util.Arrays.copyOf(found, count);
+		java.util.Arrays.sort(found);
+		if (eats) {
+			for (int i = 0; i < count / 2; i++) {
+				long swap = found[i];
+				found[i] = found[count - 1 - i];
+				found[count - 1 - i] = swap;
+			}
+		}
+		return found;
+	}
+
+	/** From the anchor to a place, or to the middle of the chunk where it is. */
+	private double pieceAway(int x, int z) {
+		if (pieces == 1) {
+			return Math.sqrt(x * x + z * z);
+		}
+		int middleX = (anchor.getX() + x & -pieces) + pieces / 2 - anchor.getX();
+		int middleZ = (anchor.getZ() + z & -pieces) + pieces / 2 - anchor.getZ();
+		return Math.min(fury.reach() * 0.98, Math.sqrt(middleX * middleX + middleZ * middleZ));
+	}
+
+	/** Finds how deep each column goes, while the land is still whole. @return whether everything is known */
+	private boolean look(long end) {
+		int side = 2 * size + 1;
+		while (looked < places.length) {
+			int place = (int) (places[looked++] & 0xFFFFF);
+			int x = place / side - size;
+			int z = place % side - size;
+			double out = fury.outward(seed, x, z);
+			if (out < 1 && here(anchor.offset(x, 0, z))) {
+				floors[place] = floor(x, z, out);
+				columns.add(new Column(x, z, out, pieceAway(x, z)));
+			}
+			if ((looked & 63) == 0 && System.nanoTime() > end) {
+				return looked == places.length;
+			}
+		}
 		for (BlockAttachedEntity hung : level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(anchor).inflate(size + 1, level.getHeight(), size + 1))) {
 			supports.add(hung.getPos());
 			if (hung instanceof HangingEntity flat) {
@@ -112,6 +170,16 @@ final class Crater {
 				BlockPos.betweenClosedStream(flat.getBoundingBox().move(back).deflate(1.0E-7)).map(BlockPos::immutable).forEach(supports::add);
 			}
 		}
+		known = true;
+		return true;
+	}
+
+	/** With its four neighbours: whatever changes there must never wake up a chunk in the middle of a tick. */
+	private boolean here(BlockPos column) {
+		int x = column.getX() & 15;
+		int z = column.getZ() & 15;
+		return Cluster.isPresent(level, column) && (x > 0 || Cluster.isPresent(level, column.west())) && (x < 15 || Cluster.isPresent(level, column.east()))
+				&& (z > 0 || Cluster.isPresent(level, column.north())) && (z < 15 || Cluster.isPresent(level, column.south()));
 	}
 
 	private int index(int x, int z) {
@@ -163,7 +231,10 @@ final class Crater {
 	/** @return whether there is still something to dig, or to give back */
 	boolean tick(int age) {
 		long now = System.nanoTime();
-		long end = now + BUDGET_NANOS;
+		long end = now + (pieces > 1 ? BIG_BUDGET_NANOS : BUDGET_NANOS);
+		if (!known && !look(end)) {
+			return true;
+		}
 		int first = next;
 		while (next < columns.size() && reached(columns.get(next).away(), age) && now < end) {
 			dig(columns.get(next++));
@@ -202,6 +273,8 @@ final class Crater {
 
 	/** Gives back what is still in hand: also when the world closes in the middle of it. */
 	void finish() {
+		known = true;
+		looked = places.length;
 		next = columns.size();
 		for (ItemStack stack : eaten) {
 			throwStack(stack, anchor.above(2));
@@ -300,7 +373,7 @@ final class Crater {
 	}
 
 	private void collect(BlockPos pos, BlockState state) {
-		if (eats && (state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS))) {
+		if ((state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS)) && (eats || ++plain > PLAIN_KEPT)) {
 			// Thousands of stacks of dirt are worth nothing to anybody.
 			return;
 		}
@@ -352,7 +425,7 @@ final class Crater {
 		}
 		RandomSource random = level.getRandom();
 		// Out of the hole, whatever it takes: what falls back into it would fill it again.
-		double far = fury.reach() - column.away + 3 + 14 * random.nextDouble() * Math.clamp(fury.scale(), 0.6, 1.6);
+		double far = fury.reach() - column.away + 3 + 14 * random.nextDouble() * Math.clamp(fury.scale(), 0.6, 2);
 		Vec3 away = away(column.x, column.z).scale(far / THROW);
 		return LiftedBlockEntity.launch(level, pos, new Vec3(away.x, 0.8 + 0.4 * random.nextDouble(), away.z), 1.1);
 	}
