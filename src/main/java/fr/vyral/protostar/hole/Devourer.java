@@ -56,6 +56,8 @@ public final class Devourer {
 	private static final long BUDGET_NANOS = 4_000_000;
 	/** Loose items leave the ground before it does. */
 	private static final double LOOSE = 1.3;
+	/** The land goes by whole chunks: what hangs on a wall leaves it well before its wall does. */
+	private static final double HANGING = 32;
 	private static final double PULLED = 1.6;
 	/** Its mouth, for the players, as a part of its radius. */
 	private static final double MOUTH = 1.4;
@@ -229,12 +231,16 @@ public final class Devourer {
 		BlockPos anchor = meal.star.anchor();
 		Vec3 foot = Vec3.atBottomCenterOf(anchor);
 		double top = anchor.getY() + meal.star.height() + meal.fury.reach();
-		AABB box = new AABB(foot.x, meal.level.getMinY(), foot.z, foot.x, top, foot.z).inflate(front * LOOSE, 0, front * LOOSE);
+		double wide = Math.max(front * LOOSE, front + HANGING);
+		AABB box = new AABB(foot.x, meal.level.getMinY(), foot.z, foot.x, top, foot.z).inflate(wide, 0, wide);
 		for (Entity entity : meal.level.getEntities((Entity) null, box, entity -> !(entity instanceof Player) && !entity.isPassenger() && !entity.isRemoved())) {
 			double away = Math.hypot(entity.getX() - foot.x, entity.getZ() - foot.z);
 			// What is under the bowl keeps its floor.
 			double deep = anchor.getY() - 1 - meal.fury.depth() * (1 - Math.min(1, away * away / (meal.fury.reach() * meal.fury.reach())));
-			if (away <= (entity instanceof ItemEntity ? front * LOOSE : front) && entity.getY() > deep - 1 && !entity.is(ModTags.GATE_IMMUNE) && Crater.mayTouch(meal.level, entity.blockPosition())) {
+			boolean hangs = entity instanceof BlockAttachedEntity;
+			double far = entity instanceof ItemEntity ? front * LOOSE : hangs ? Math.min(front + HANGING, meal.fury.reach() + 1) : front;
+			// Pictures and frames belong to their walls: where those stay, so do they.
+			if (away <= far && entity.getY() > deep - 1 && (hangs ? meal.star.danger() > 0 : !entity.is(ModTags.GATE_IMMUNE)) && Crater.mayTouch(meal.level, entity.blockPosition())) {
 				meal.prey.add(entity);
 			}
 		}
@@ -252,9 +258,7 @@ public final class Devourer {
 				continue;
 			}
 			if (entity instanceof BlockAttachedEntity hanging) {
-				// A picture without a wall is only an item. It goes with the next gulp.
-				hanging.dropItem(meal.level, null);
-				hanging.discard();
+				Swallow.hanging(meal.level, meal.ledger, hanging);
 			} else {
 				Swallow.entity(meal.level, meal.ledger, meal.hole, entity);
 			}

@@ -6,12 +6,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
@@ -24,6 +30,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -171,6 +179,45 @@ final class Swallow {
 		// The gentlest way out: whatever is discarded drops what it holds, and here it still holds it.
 		root.getSelfAndPassengers().toList().forEach(rider -> rider.remove(Entity.RemovalReason.UNLOADED_WITH_PLAYER));
 		return true;
+	}
+
+	/** Without a wall, a picture or a frame is only an item, and so is what it shows: whatever the rules of this world say of drops. @return whether it is gone */
+	static boolean hanging(ServerLevel level, Ledger ledger, BlockAttachedEntity hanging) {
+		ItemStack shown = ItemStack.EMPTY;
+		if (hanging instanceof ItemFrame frame) {
+			shown = frame.getItem().copy();
+			frame.setItem(ItemStack.EMPTY, false);
+		}
+		ItemStack itself = hanging instanceof LeashFenceKnotEntity ? null : hanging.getPickResult();
+		if (itself == null || itself.isEmpty()) {
+			hanging.dropItem(level, null);
+			hanging.discard();
+			return true;
+		}
+		itself.set(DataComponents.CUSTOM_NAME, hanging.getCustomName());
+		long first = shown.isEmpty() ? 0 : loose(level, ledger, hanging, shown);
+		if (first < 0 || loose(level, ledger, hanging, itself) < 0) {
+			if (first > 0) {
+				ledger.cancel(first, first);
+			}
+			if (hanging instanceof ItemFrame frame) {
+				frame.setItem(shown, false);
+			}
+			return false;
+		}
+		MapId map = shown.get(DataComponents.MAP_ID);
+		if (map != null && MapItem.getSavedData(map, level) instanceof MapItemSavedData drawn) {
+			drawn.removedFromFrame(hanging.getPos(), hanging.getId());
+		}
+		hanging.discard();
+		return true;
+	}
+
+	/** An item that never lay there: it goes straight to the ledger. @return its number, or -1 */
+	private static long loose(ServerLevel level, Ledger ledger, Entity from, ItemStack stack) {
+		ItemEntity item = new ItemEntity(level, from.getX(), from.getY(), from.getZ(), stack);
+		CompoundTag whole = save(level, item);
+		return whole == null ? -1 : ledger.eatEntity(item.getUUID(), item.blockPosition(), whole, true);
 	}
 
 	/** @return null for what the game itself never saves, and for what it cannot */
