@@ -70,6 +70,9 @@ final class Crater {
 	private final Map<BlockPos, Boolean> asked = new HashMap<>();
 	private int next;
 	private int flying;
+	/** For the measures: the longest that a single column took, and the end, in nanoseconds. */
+	long slowestColumn;
+	long finishing;
 
 	/** @param height that of the star above its anchor */
 	Crater(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height) {
@@ -140,10 +143,14 @@ final class Crater {
 	/** @return whether there is still something to dig */
 	boolean tick(int age) {
 		double front = fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
-		long end = System.nanoTime() + BUDGET_NANOS;
+		long now = System.nanoTime();
+		long end = now + BUDGET_NANOS;
 		int first = next;
-		while (next < columns.size() && columns.get(next).away() <= front && System.nanoTime() < end) {
+		while (next < columns.size() && columns.get(next).away() <= front && now < end) {
 			dig(columns.get(next++));
+			long after = System.nanoTime();
+			slowestColumn = Math.max(slowestColumn, after - now);
+			now = after;
 		}
 		for (int puff = 0; puff < 3 && next > first; puff++) {
 			Column column = columns.get(first + level.getRandom().nextInt(next - first));
@@ -152,7 +159,9 @@ final class Crater {
 		if (next < columns.size()) {
 			return true;
 		}
+		now = System.nanoTime();
 		finish();
+		finishing = System.nanoTime() - now;
 		return false;
 	}
 

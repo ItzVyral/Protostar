@@ -649,9 +649,9 @@ public class StellarGameTest {
 				}
 			}
 			helper.assertTrue(arena.level().getBlockState(chest).is(Blocks.CHEST) && arena.level().getBlockState(chest.below()).is(Blocks.STONE), "a chest stays on its pillar");
-			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms on average, {} ms for the longest one", stage.id(), furthest, deepest, ticks,
+			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms on average, {} ms for the longest one (slowest column {}, end {})", stage.id(), furthest, deepest, ticks,
 					String.format(java.util.Locale.ROOT, "%.2f", all / 1.0E6 / ticks),
-					String.format(java.util.Locale.ROOT, "%.2f", longest / 1.0E6));
+					String.format(java.util.Locale.ROOT, "%.2f", longest / 1.0E6), String.format(java.util.Locale.ROOT, "%.2f", crater.slowestColumn / 1.0E6), String.format(java.util.Locale.ROOT, "%.2f", crater.finishing / 1.0E6));
 			helper.assertTrue(stage == StarStage.PULSAR ? furthest > 20 && deepest < 12 : furthest > 30 && deepest > 15, "a " + stage.id() + " dug " + furthest + " wide and " + deepest + " deep");
 			arena.level().removeBlock(chest, false);
 		}
