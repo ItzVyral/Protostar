@@ -108,6 +108,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** The honours of a birth wait for the end of the show: a message over the first light would spoil it. */
 	private static final int BIRTH_HONOURS = 200;
 	private static final int RETRY_TICKS = 100;
+	/** Beyond what its end would destroy: whoever has run far enough to be safe still sees it, and it does not wait for them. */
 	private static final double WITNESS_RANGE = 96;
 	private static final double CELEBRATION_RANGE = 128;
 	private static final double INTERFACE_RANGE = 40;
@@ -911,7 +912,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	private boolean watched(ServerLevel level) {
 		Vec3 here = Vec3.atCenterOf(worldPosition);
-		return level.players().stream().anyMatch(player -> !player.isSpectator() && player.position().closerThan(here, WITNESS_RANGE));
+		double range = WITNESS_RANGE + (star == null ? 0 : danger(StarFury.of(star.stage(), star.radius())));
+		return level.players().stream().anyMatch(player -> !player.isSpectator() && player.position().closerThan(here, range));
 	}
 
 	// ---- What the ring shows
