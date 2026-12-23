@@ -438,6 +438,8 @@ public final class OrbitalHammer {
 			victim.setDeltaMovement(victim.getDeltaMovement().multiply(0.5, 0, 0.5).add(0, 1.9, 0));
 			victim.syncVelocity = true;
 			victim.resetFallDistance();
+			// Landing at the bottom of its own hole costs nothing. Falling further does, as after a wind charge.
+			victim.setIgnoreFallDamageFromCurrentImpulse(true, new Vec3(victim.getX(), Math.min(victim.getY(), target.y) - call.style.depth - 2, victim.getZ()));
 			ModCriteria.MACHINE_EVENT.trigger(owner, "hammer_jump");
 			return;
 		}

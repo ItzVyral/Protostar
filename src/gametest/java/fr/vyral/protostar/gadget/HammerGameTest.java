@@ -170,6 +170,25 @@ public class HammerGameTest {
 		});
 	}
 
+	/** Thrown up by its own light, its owner lands in the hole and lives. Another fall is a fall like any other. */
+	@GameTest(maxTicks = 120)
+	public void whoeverJumpsWithItSurvives(GameTestHelper helper) {
+		Range range = new Range(helper, StarStage.BLUE_GIANT);
+		range.player.snapTo(range.top.getX() + 0.5, range.top.getY() + 1, range.top.getZ() + 0.5);
+		helper.runAfterDelay(5, () -> calls(helper, range));
+		helper.runAfterDelay(5 + OrbitalHammer.FALL + 5, () -> {
+			helper.assertTrue(range.player.getDeltaMovement().y > 0.5, "it should have thrown its owner up");
+			range.player.setPos(range.top.getX() + 0.5, range.top.getY() - OrbitalHammer.Style.GIANT.depth(), range.top.getZ() + 0.5);
+			range.player.causeFallDamage(28, 1, range.level.damageSources().fall());
+			helper.assertValueEqual(20F, range.player.getHealth(), "health after the landing");
+			range.player.resetCurrentImpulseContext();
+			range.player.causeFallDamage(10, 1, range.level.damageSources().fall());
+			helper.assertTrue(range.player.getHealth() < 20, "another fall must hurt");
+			range.close();
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 120)
 	public void withoutItsOwnerItIsOnlyLight(GameTestHelper helper) {
 		Range range = new Range(helper, StarStage.PULSAR);
