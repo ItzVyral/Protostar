@@ -17,6 +17,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -75,6 +79,7 @@ final class GiveBack {
 			return false;
 		}
 		ChunkMarks.placed(chunk, hole, thing.id, thing.id);
+		lift(level, cells.stream().map(cell -> at.offset(cell.pos().subtract(first))).toList());
 		for (Ledger.Cell cell : cells) {
 			BlockPos pos = at.offset(cell.pos().subtract(first));
 			level.updateNeighborsAt(pos, cell.state().getBlock());
@@ -120,7 +125,26 @@ final class GiveBack {
 			level.setBlock(places.get(index), rooted(cells.get(index).state()), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | flags);
 		}
 		ChunkMarks.placed(chunk, hole, from, to);
+		lift(level, places);
 		return true;
+	}
+
+	/** Whoever stands where something comes back goes up with it: a mountain must never close on anybody. */
+	private static void lift(ServerLevel level, List<BlockPos> places) {
+		AABB box = new AABB(places.getFirst());
+		for (BlockPos pos : places) {
+			box = box.minmax(new AABB(pos));
+		}
+		for (Entity entity : level.getEntities((Entity) null, box, entity -> !entity.isPassenger() && !entity.isSpectator() && !entity.noPhysics && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof VehicleEntity))) {
+			AABB body = entity.getBoundingBox().deflate(1.0E-3);
+			double up = 0;
+			while (body.minY + up < level.getMaxY() && !level.noBlockCollision(entity, body.move(0, up, 0))) {
+				up = Math.floor(body.minY + up) + 1 - entity.getY();
+			}
+			if (up > 0) {
+				entity.teleportTo(entity.getX(), entity.getY() + up, entity.getZ());
+			}
+		}
 	}
 
 	/** Leaves without their tree would wither, one after the other. */
@@ -213,6 +237,7 @@ final class GiveBack {
 			ChunkMarks.placed(chunk, hole, gone.get(index).id, gone.get(index).id);
 		}
 		barrel.setChanged();
+		lift(level, List.of(at));
 		return gone.size();
 	}
 }
