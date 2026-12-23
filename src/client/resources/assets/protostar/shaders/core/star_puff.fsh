@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
 #include <protostar:star.glsl>
 
 // A ball of fire or of smoke, painted on a flat square. See star.vsh for the names; here they mean:
@@ -17,7 +18,19 @@ layout(location = 5) flat in float time;
 
 layout(location = 0) out vec4 fragColor;
 
+// The depth of a place, as the screen keeps it.
+float depthOf(vec3 place) {
+    vec4 clip = ProjMat * ModelViewMat * vec4(place, 1.0);
+    float depth = clip.z / clip.w;
+    #ifndef RENDERPEARL_DEPTH_IS_ZERO_TO_ONE
+    depth = depth * 0.5 + 0.5;
+    #endif
+    return clamp(depth, 0.0, 1.0);
+}
+
 void main() {
+    // The radius of the ball in blocks. Asked before anything is discarded: afterwards the answer would be wrong.
+    float ball = length(dFdx(position)) / max(length(dFdx(sheet.xy)), 1.0e-6);
     float heat = look.x;
     float gone = look.y;
     float seed = look.z * 97.0;
@@ -54,4 +67,8 @@ void main() {
     smoke += vec3(1.0, 0.4, 0.15) * floor(lit * (0.35 + 0.65 * relief) * 6.0 + 0.5) / 6.0 * 0.75;
     vec3 color = mix(smoke, heatStep(clamp(fire, 0.0, 0.88 - 0.1 * relief)), smoothstep(0.1, 0.2, fire));
     fragColor = vec4(color, 1.0) * ColorModulator;
+    // The square is flat, the ball is round: it meets the ground and the other balls along curves, never along straight lines.
+    // Never as far as the eye, for the one who stands inside.
+    float far = length(position);
+    gl_FragDepth = depthOf(position * (1.0 - min(ball * seen.z * 0.8, far * 0.9) / max(far, 1.0e-6)));
 }
