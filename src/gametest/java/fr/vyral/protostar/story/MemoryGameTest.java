@@ -61,6 +61,7 @@ public class MemoryGameTest {
 		ModCriteria.MACHINE_EVENT.trigger(player, "creeper_thrown");
 		helper.assertTrue(Memories.of(player).kept().containsKey(Moment.ARRIVAL), "the first arrival is a moment");
 		helper.assertTrue(Memories.of(player).creepers() == 2, "every creeper counts");
+		Memories.first(player);
 		helper.succeedWhen(() -> {
 			for (Moment moment : List.of(Moment.GENERATOR, Moment.CREEPER)) {
 				helper.assertTrue(Memories.of(player).kept().get(moment).unpacked().length == Panorama.WIDTH * Panorama.HEIGHT, "no picture yet of " + moment.id());

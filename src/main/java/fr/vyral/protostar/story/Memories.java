@@ -196,6 +196,13 @@ public final class Memories {
 		return DRAWINGS.stream().anyMatch(drawing -> drawing.moment == moment && drawing.owner.equals(owner));
 	}
 
+	/** For the tests, where a crowd of players waits for its pictures: those of this one come before the others. */
+	static void first(ServerPlayer player) {
+		List<Drawing> own = DRAWINGS.stream().filter(drawing -> drawing.owner.equals(player.getUUID())).toList();
+		DRAWINGS.removeAll(own);
+		own.reversed().forEach(DRAWINGS::addFirst);
+	}
+
 	private static void forget(UUID owner) {
 		DRAWINGS.removeIf(drawing -> drawing.owner.equals(owner));
 	}

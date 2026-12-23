@@ -294,8 +294,8 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void end(ClientGameTestContext context, TestServerContext server) {
-		server.runCommand("fill -30 -60 20 30 -57 34 minecraft:spruce_log");
-		server.runCommand("fill -30 -56 20 30 -56 34 minecraft:mossy_cobblestone");
+		server.runCommand("fill -30 -60 20 30 -57 64 minecraft:spruce_log");
+		server.runCommand("fill -30 -56 20 30 -56 64 minecraft:mossy_cobblestone");
 		ProtostarClientGameTest.view(context, server, AROUND);
 		server.runCommand("protostar star 0 -60 0 accident");
 		context.waitTicks(30);
@@ -303,6 +303,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		open(context, server);
 		shot(context, "p5-gui-alarm");
 		context.runOnClient(client -> client.player.closeContainer());
+		int danger = server.computeOnServer(running -> fr.vyral.protostar.star.StarFury.of(fr.vyral.protostar.star.StarIndex.of(running.overworld()).at(ANCHOR)).danger());
 		onAnchor(server, anchor -> anchor.star().setAge(StarBalance.ALARM_TICKS - 5));
 		context.waitTicks(75);
 		shot(context, "p5-real-collapse-1");
@@ -316,7 +317,7 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 		shot(context, "p5-real-burst-3");
 		context.waitTicks(80);
 		shot(context, "p5-real-after");
-		boolean whole = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(0, -56, 25)).is(Blocks.MOSSY_COBBLESTONE));
+		boolean whole = server.computeOnServer(running -> running.overworld().getBlockState(new BlockPos(0, -56, danger + 1)).is(Blocks.MOSSY_COBBLESTONE));
 		if (!whole) {
 			throw new AssertionError("beyond the red line, nothing should have changed");
 		}

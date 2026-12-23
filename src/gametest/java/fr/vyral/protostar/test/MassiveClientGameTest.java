@@ -75,10 +75,19 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 				speed(context, server);
 			}
 			if (only.isEmpty() || only.contains("blast")) {
-				if (only.contains("hd")) {
-					context.getInput().resizeWindow(1920, 1080);
-				}
+				context.getInput().resizeWindow(1920, 1080);
 				blast(context, server, StarStage.BLUE_GIANT, 100, "giant");
+				context.getInput().resizeWindow(1280, 720);
+			}
+			if (only.contains("bare")) {
+				// What each part of it costs: without the hole, then without our shaders.
+				context.getInput().resizeWindow(1920, 1080);
+				StarClientGameTest.setting("starTerrainDamage", false);
+				blast(context, server, StarStage.BLUE_GIANT, 100, "bare");
+				StarClientGameTest.quality("simple");
+				blast(context, server, StarStage.BLUE_GIANT, 100, "plain");
+				StarClientGameTest.quality("auto");
+				StarClientGameTest.setting("starTerrainDamage", true);
 				context.getInput().resizeWindow(1280, 720);
 			}
 			if (only.contains("bang")) {

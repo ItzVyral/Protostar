@@ -375,6 +375,8 @@ public class SingularityGameTest {
 		StarView last = arena.last(StarStage.BLACK_HOLE, 100, true);
 		BlockPos anchor = arena.anchor();
 		wake(arena, 8);
+		// As an alarm does, long before: the one who asks for permissions takes a moment to create.
+		Crater.nobody(arena.level());
 		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-104, -46, -104), anchor.offset(104, -1, 104))) {
 			arena.level().setBlock(pos, (pos.getY() == anchor.getY() - 1 ? Blocks.OAK_PLANKS : Blocks.STONE).defaultBlockState(), flags);
