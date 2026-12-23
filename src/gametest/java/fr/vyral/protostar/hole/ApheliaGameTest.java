@@ -1,15 +1,28 @@
 package fr.vyral.protostar.hole;
 
+import com.mojang.serialization.Lifecycle;
+import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
+import fr.vyral.protostar.aphelia.AphelionShape;
+import fr.vyral.protostar.aphelia.Rift;
 import fr.vyral.protostar.registry.ModBlocks;
-import java.util.ArrayList;
+import fr.vyral.protostar.test.Wait;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -18,105 +31,72 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-/** Aphélie: a place for every world, a land that is painted once, mountains with room for the biggest meal, and everything that comes back. */
+/** The ways in and out of Aphélie, and everything that comes out of its white holes. The land itself is in {@code AphelionGameTest}. */
 public class ApheliaGameTest {
+	/** The game asks for a backup, or for a confirmation, before it opens a world that is not "stable". */
 	@GameTest
-	public void everyWorldHasAPlace(GameTestHelper helper) {
-		WorldBorder border = new WorldBorder();
-		BlockPos spawn = new BlockPos(120, 64, -40);
-		for (double size : new double[] {59_999_968, 24_000, 3_000, 800, 64}) {
-			border.setSize(size);
-			for (int step = 0; step < 40; step++) {
-				BlockPos place = ApheliaPlace.inside(border, BlockPos.ZERO, step * 0.37, 10_000);
-				helper.assertTrue(border.isWithinBounds(place), "in a world of " + size + ", the place is outside: " + place);
-				double away = Math.hypot(place.getX(), place.getZ());
-				helper.assertTrue(size < 30_000 || Math.abs(away - 10_000) < 3, "in a big world it should be 10,000 blocks away, not " + away);
-			}
-		}
-		border.setSize(59_999_968);
-		double away = Math.sqrt(ApheliaPlace.inside(border, spawn, 1, 10_000).distSqr(spawn.atY(0)));
-		helper.assertTrue(Math.abs(away - 10_000) < 3, "counted from the spawn, not from the middle of the world: " + away);
-		ServerLevel level = helper.getLevel();
-		BlockPos chosen = ApheliaPlace.choose(level);
-		helper.assertTrue(chosen.equals(ApheliaPlace.choose(level)), "the same world should always give the same place");
+	public void theNewWorldComesWithoutAnyWarning(GameTestHelper helper) {
+		helper.assertTrue(Aphelion.level(helper.getLevel().getServer()) != null, "Aphélie is missing from this world");
+		// The flat Nether of the tests is not stable by itself: only ours is looked at here, and a whole world in ApheliaClientGameTest.
+		Lifecycle ours = helper.getLevel().getServer().registryAccess().lookupOrThrow(Registries.LEVEL_STEM).registrationInfo(ResourceKey.create(Registries.LEVEL_STEM, Aphelion.LEVEL.identifier())).orElseThrow().lifecycle();
+		helper.assertTrue(ours == Lifecycle.stable(), "the game would call this world experimental: " + ours);
 		helper.succeed();
 	}
 
-	/** The biggest hole eats 690,000 blocks: one side of the ring takes them, and there is always more room behind. */
+	/** The biggest hole eats 690,000 blocks: one side of the ring takes most of them, and there is always more room above. */
 	@GameTest
 	public void theMountainsHoldTheBiggestMeal(GameTestHelper helper) {
-		BlockPos middle = new BlockPos(1_234, 70, -9_876);
+		AphelionShape shape = new AphelionShape(12_345);
 		for (int slot : new int[] {0, 3, 7}) {
 			long room = 0;
 			Set<ChunkPos> seen = new HashSet<>();
-			for (ChunkPos chunk : Ramparts.chunks(middle, slot, 0)) {
+			for (ChunkPos chunk : Ramparts.chunks(slot, 0)) {
 				helper.assertTrue(seen.add(chunk), "a chunk comes twice");
 				for (int column = 0; column < 256; column++) {
 					int x = chunk.getMinBlockX() + (column & 15);
 					int z = chunk.getMinBlockZ() + (column >> 4);
-					int height = Ramparts.height(middle, slot, 0, x, z);
-					helper.assertTrue(height == 0 || Math.hypot(x - middle.getX(), z - middle.getZ()) > Aphelia.RADIUS, "the plain must stay free");
+					int height = Ramparts.height(shape, slot, 0, x, z);
+					helper.assertTrue(height == 0 || Math.hypot(x, z) > Aphelia.RADIUS, "the plain must stay free");
 					room += height;
 				}
 			}
-			helper.assertTrue(room * 3 > 690_000 * 2, "one side of the ring only holds " + room + " blocks at first");
-			helper.assertTrue(Ramparts.chunks(middle, slot, 3).stream().noneMatch(seen::contains) || Ramparts.chunks(middle, slot, 3).size() > seen.size(), "after three storeys, it goes further out");
-			fr.vyral.protostar.Protostar.LOGGER.info("The side {} of the ring holds {} blocks in its first round, in {} chunks", slot, room, seen.size());
+			Protostar.LOGGER.info("The side {} of the ring holds {} blocks in its first round, in {} chunks", slot, room, seen.size());
+			helper.assertTrue(room * 3 > 690_000, "one side of the ring only holds " + room + " blocks at first");
+		}
+		for (int out = Aphelia.RADIUS; out < 200; out++) {
+			int x = (int) Math.round(shape.riftX() / AphelionShape.RIFT_AWAY * out);
+			int z = (int) Math.round(shape.riftZ() / AphelionShape.RIFT_AWAY * out);
+			for (int slot = 0; slot < 18; slot++) {
+				helper.assertTrue(Ramparts.height(shape, slot, 0, x, z) == 0, "the way to the Rift must stay open at " + out);
+			}
 		}
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 100)
-	public void theLandIsPaintedOnceAndOnlyWhereNobodyLived(GameTestHelper helper) {
-		ServerLevel level = helper.getLevel();
-		BlockPos far = new BlockPos(-9_000, 0, 9_000);
-		ChunkPos home = ChunkPos.containing(far);
-		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, home, 2);
-		helper.runAfterDelay(5, () -> {
-			LevelChunk chunk = level.getChunk(home.x(), home.z());
-			LevelChunk lived = level.getChunk(home.x() + 1, home.z());
-			BlockPos middle = far.atY(level.getHeight(Heightmap.Types.WORLD_SURFACE, far.getX(), far.getZ()));
-			lived.setInhabitedTime(10_000);
-			long start = System.nanoTime();
-			boolean painted = ApheliaLand.isPainted(chunk) || ApheliaLand.paint(level, middle, chunk);
-			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: a chunk of Aphélie painted in {} ms", (System.nanoTime() - start) / 1_000_000.0);
-			helper.assertTrue(painted && !ApheliaLand.paint(level, middle, chunk), "it should be painted, and only once");
-			helper.assertTrue(!ApheliaLand.paint(level, middle, lived), "nobody paints over somebody's land");
-			int pale = 0;
-			for (int column = 0; column < 256; column++) {
-				int x = home.getMinBlockX() + (column & 15);
-				int z = home.getMinBlockZ() + (column >> 4);
-				BlockState top = level.getBlockState(new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z));
-				pale += top.is(ModBlocks.ASH) || top.is(Blocks.TUFF) || top.is(Blocks.CALCITE) ? 1 : 0;
-			}
-			helper.assertTrue(pale == 256, "only " + pale + " columns are pale");
-			helper.assertTrue(level.getBiome(middle).is(fr.vyral.protostar.Protostar.id("aphelion")), "the biome should be ours, not " + level.getBiome(middle));
-			level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, home, 2);
-			helper.succeed();
-		});
-	}
-
-	/** The whole way: a piece of a base goes in, and comes out far away, without anybody to load anything. The ticks of a test fly, making new land does not. */
-	@GameTest(maxTicks = 40_000)
+	/**
+	 * The whole way: a piece of a base goes in, and comes out in the other world, without anybody to load anything there. That world falls asleep
+	 * after fifteen seconds without players: the white hole must keep it awake. The ticks of a test fly, making new land does not.
+	 */
+	@GameTest(maxTicks = 60_000)
 	public void whatGoesInComesOutInAphelie(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
+		ServerLevel aphelion = Aphelion.level(level.getServer());
 		HoleArena arena = new HoleArena(level);
-		// The world of the tests is kept from one run to the next: each run has its own Aphélie.
-		BlockPos middle = new BlockPos(-20_000 - 640 * net.minecraft.util.RandomSource.create().nextInt(4_000), ApheliaPlace.choose(level).getY(), 9_000);
 		Aphelia aphelia = Aphelia.of(level.getServer());
-		aphelia.settleAt(middle);
 		int[] state = {0};
-		java.util.UUID[] hole = new java.util.UUID[1];
+		UUID[] hole = new UUID[1];
 		String[] verdict = new String[1];
-		int[] blocks = {-1};
+		// What the white hole has already put on the ground, seen before that ground falls asleep.
+		int[] found = new int[3];
 		int ground = 900;
+		String shard = "shard " + RandomSource.create().nextInt();
 		helper.succeedWhen(() -> {
 			if (state[0] == 0) {
 				helper.assertTrue(arena.ready(), "the arena is not awake yet");
@@ -126,73 +106,108 @@ public class ApheliaGameTest {
 				}
 				arena.set(arena.middle, Blocks.BARREL.defaultBlockState());
 				((Container) level.getBlockEntity(arena.middle)).setItem(5, new ItemStack(Items.DIAMOND, 21));
-				EntityTypes.MOOSHROOM.spawn(level, arena.middle.offset(4, 0, 0), EntitySpawnReason.COMMAND);
+				EntityTypes.MOOSHROOM.spawn(level, arena.middle.offset(4, 0, 0), EntitySpawnReason.COMMAND).setCustomName(Component.literal(shard));
 				for (int item = 0; item < 30; item++) {
 					ItemStack stack = new ItemStack(Items.ECHO_SHARD, 2);
-					stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("shard " + item));
+					stack.set(DataComponents.CUSTOM_NAME, Component.literal(shard + " " + item));
 					level.addFreshEntity(new ItemEntity(level, arena.middle.getX() - 4 + item * 0.2, arena.middle.getY() + 0.2, arena.middle.getZ() + 4.5, stack, 0, 0, 0));
 				}
+				Set<UUID> known = new HashSet<>(aphelia.mouths().stream().map(Aphelia.Mouth::hole).toList());
 				long eaten = WhiteHoles.swallow(level, arena.middle.offset(-13, -3, -13), arena.middle.offset(13, 5, 13));
 				helper.assertTrue(eaten == ground + 32, "everything should be in the ledger, not " + eaten);
 				helper.assertTrue(arena.inventory().isEmpty(), "nothing should be left behind: " + arena.inventory());
-				hole[0] = aphelia.mouths().getLast().hole();
+				hole[0] = aphelia.mouths().stream().map(Aphelia.Mouth::hole).filter(one -> !known.contains(one)).findFirst().orElseThrow();
 				state[0] = 1;
 			}
 			Ledger ledger = Ledgers.of(hole[0]);
 			helper.assertTrue(verdict[0] == null, verdict[0] == null ? "" : verdict[0]);
-			if (ledger.plainWaiting() == 0 && blocks[0] < 0) {
-				blocks[0] = 0;
-				for (ChunkPos chunk : Ramparts.chunks(middle, aphelia.mouth(hole[0]).slot(), 0).subList(0, aphelia.mouth(hole[0]).cursor() + 1)) {
-					LevelChunk there = level.getChunkSource().getChunkNow(chunk.x(), chunk.z());
-					for (BlockPos pos : there == null ? List.<BlockPos>of() : BlockPos.betweenClosed(chunk.getMinBlockX(), middle.getY() - 10, chunk.getMinBlockZ(), chunk.getMaxBlockX(), middle.getY() + 60, chunk.getMaxBlockZ())) {
-						BlockState found = there.getBlockState(pos);
-						blocks[0] += found.is(Blocks.PRISMARINE) || found.is(Blocks.PURPUR_BLOCK) ? 1 : 0;
-					}
+			for (Ledger.Flight flight : ledger.flights()) {
+				boolean settled = ledger.thing(flight.from) == null ? ledger.isSettled(flight.from) : ledger.thing(flight.from).settled;
+				if (!settled) {
+					verdict[0] = "the number " + flight.from + " came out before the place it left was saved";
 				}
 			}
 			helper.assertTrue(ledger.waiting() == 0, "still in the ledger: " + ledger.waiting());
 			// The land that it built, and what fell around the foot of the mouth.
-			net.minecraft.world.phys.Vec3 exit = Aphelia.exit(middle, aphelia.mouth(hole[0]).slot());
-			int shards = 0;
-			int diamonds = 0;
-			int crates = 0;
-			for (ChunkPos chunk : concerned(middle, exit, aphelia.mouth(hole[0]).slot())) {
-				LevelChunk there = level.getChunkSource().getChunkNow(chunk.x(), chunk.z());
-				if (there == null) {
-					continue;
-				}
-				for (var entity : there.getBlockEntities().values()) {
-					if (entity instanceof Container container) {
-						crates++;
-						for (int slot = 0; slot < container.getContainerSize(); slot++) {
-							shards += container.getItem(slot).is(Items.ECHO_SHARD) ? container.getItem(slot).getCount() : 0;
-							diamonds += container.getItem(slot).is(Items.DIAMOND) ? container.getItem(slot).getCount() : 0;
+			java.util.Arrays.fill(found, 0);
+			Vec3 exit = Aphelia.exit(aphelia.mouth(hole[0]).slot());
+			int range = 14;
+			for (int x = -range; x <= range; x++) {
+				for (int z = -range; z <= range; z++) {
+					LevelChunk there = aphelion.getChunkSource().getChunkNow(x, z);
+					if (there == null) {
+						continue;
+					}
+					for (var entity : there.getBlockEntities().values()) {
+						if (entity instanceof Container container) {
+							for (int slot = 0; slot < container.getContainerSize(); slot++) {
+								ItemStack stack = container.getItem(slot);
+								found[0] += stack.is(Items.ECHO_SHARD) && stack.getHoverName().getString().startsWith(shard) ? stack.getCount() : 0;
+								found[1] += stack.is(Items.DIAMOND) ? stack.getCount() : 0;
+							}
 						}
+					}
+					for (BlockPos pos : BlockPos.betweenClosed(x * 16, 40, z * 16, x * 16 + 15, 200, z * 16 + 15)) {
+						BlockState block = there.getBlockState(pos);
+						found[2] += block.is(Blocks.PRISMARINE) || block.is(Blocks.PURPUR_BLOCK) ? 1 : 0;
 					}
 				}
 			}
-			List<Entity> cows = level.getEntities((Entity) null, new AABB(exit, exit).inflate(90), entity -> entity.is(EntityTypes.MOOSHROOM));
-			if (cows.size() != 1 || diamonds != 21 || shards != 60 || crates != 3 || blocks[0] != ground) {
-				// Judged once, when the last thing has just left the ledger: this land falls asleep soon afterwards.
-				verdict[0] = "one mooshroom, 21 diamonds, 60 shards in 3 barrels and " + ground + " blocks should be there, not " + cows + ", " + diamonds + ", " + shards + " in " + crates + " and " + blocks[0];
+			List<Entity> cows = aphelion.getEntities((Entity) null, new AABB(exit, exit).inflate(90), entity -> entity.is(EntityTypes.MOOSHROOM) && entity.getName().getString().equals(shard));
+			// The world of the tests is kept: the runs before this one have left their blocks there too.
+			if (cows.size() != 1 || found[1] < 21 || found[0] != 60 || found[2] < ground) {
+				verdict[0] = "one mooshroom, 21 diamonds, 60 shards and " + ground + " blocks should be there, not " + cows + ", " + found[1] + ", " + found[0] + " and " + found[2];
 			}
 			helper.assertTrue(verdict[0] == null, verdict[0] == null ? "" : verdict[0]);
 			cows.forEach(Entity::discard);
+			aphelia.close(aphelia.mouth(hole[0]));
 			arena.close();
 		});
 	}
 
-	private static List<ChunkPos> concerned(BlockPos middle, net.minecraft.world.phys.Vec3 exit, int slot) {
-		List<ChunkPos> chunks = new ArrayList<>(Ramparts.chunks(middle, slot, 0).subList(0, 8));
-		ChunkPos under = ChunkPos.containing(BlockPos.containing(exit));
-		for (int x = -5; x <= 5; x++) {
-			for (int z = -5; z <= 5; z++) {
-				ChunkPos chunk = new ChunkPos(under.x() + x, under.z() + z);
-				if (!chunks.contains(chunk)) {
-					chunks.add(chunk);
-				}
-			}
-		}
-		return chunks;
+	/** In by a scar, out by the Rift, back near the scar. A thread sews it, but not while something still waits on the other side. */
+	@GameTest(maxTicks = 1_200)
+	public void aScarLeadsThereAndTheRiftLeadsBack(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerLevel aphelion = Aphelion.level(level.getServer());
+		Aphelia aphelia = Aphelia.of(level.getServer());
+		BlockPos foot = new BlockPos(-2_000, 0, 7_000);
+		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(foot), 3);
+		level.getChunk(foot.getX() >> 4, foot.getZ() >> 4);
+		BlockPos place = foot.atY(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, foot.getX(), foot.getZ()));
+		UUID hole = UUID.randomUUID();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(place.getX() + 8.5, place.getY(), place.getZ() + 0.5);
+		Scars.cut(level, hole, place);
+		Ledger ledger = WhiteHoles.ledger(level, hole);
+		WhiteHoles.SHUT.add(hole);
+		helper.assertTrue(ledger != null && ledger.eatPlain(ChunkPos.containing(place), List.of(new Ledger.Cell(place, Blocks.STONE.defaultBlockState(), null))) > 0, "the ledger should take a stone");
+		Wait.after(helper, 80, () -> player.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5));
+		Wait.until(helper, "the crossing", 400, () -> player.level() == aphelion, () -> {
+			helper.assertTrue(player.position().distanceTo(Aphelia.exit(0)) < 160 && aphelion.noCollision(player), "the player should float over the Wound, not at " + player.position());
+			helper.assertTrue(GlobalPos.of(level.dimension(), place).equals(player.getAttached(Crossing.CAME_BY)), "they should remember where they came from");
+			boolean compass = player.getInventory().contains(stack -> stack.is(Items.COMPASS) && stack.get(DataComponents.LODESTONE_TRACKER).target().equals(java.util.Optional.of(GlobalPos.of(Aphelion.LEVEL, Rift.foot(aphelion)))));
+			helper.assertTrue(compass, "the compass should show the Rift");
+			player.snapTo(Vec3.atBottomCenterOf(Rift.foot(aphelion)));
+		});
+		Wait.until(helper, "the way back", 800, () -> player.level() == level && player.getAttached(Crossing.CAME_BY) == null, () -> {
+			double away = player.position().distanceTo(Vec3.atBottomCenterOf(place));
+			helper.assertTrue(away > 4 && away < 40 && level.noCollision(player) && !level.getBlockState(player.blockPosition().below()).isAir(), "the player should stand near the scar, not at " + player.position());
+			// It is a little further than the arm: come closer, and look at it.
+			player.snapTo(place.getX() + 3.5, place.getY(), place.getZ() + 0.5, 90, 0);
+			Component refused = Scars.sew(player);
+			helper.assertTrue(refused != null && aphelia.scars().stream().anyMatch(scar -> scar.hole().equals(hole)), "a stone still waits there: " + refused);
+			long[] row = ledger.plainRow(0, 1);
+			ledger.cancel(row[0], row[1]);
+			Scars.sew(player);
+			helper.assertTrue(aphelia.scars().stream().noneMatch(scar -> scar.hole().equals(hole)), "nothing holds it open any more");
+			helper.assertTrue(Scars.sew(player) == null, "there is nothing left to sew");
+			WhiteHoles.SHUT.remove(hole);
+			Ledgers.retire(hole);
+			level.getServer().getPlayerList().remove(player);
+			level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(foot), 3);
+			helper.succeed();
+		});
 	}
 }

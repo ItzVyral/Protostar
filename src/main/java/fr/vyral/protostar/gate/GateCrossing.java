@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * place where it is: under a sail, one is on the other side of the ball before anybody has seen it. Nothing is paid, and
  * nothing moves, before everything is known to be fine at the other end.
  */
-final class GateCrossing {
+public final class GateCrossing {
 	private static final double MOUTH = 0.9;
 	/** Everything within this distance is followed, so that its way is known when it reaches the middle. */
 	private static final double WATCHED = 6;
@@ -119,7 +119,7 @@ final class GateCrossing {
 		// The same height as here: whoever walks goes on walking.
 		double high = Math.max(1, entity.getY() - gate.getBlockPos().getY());
 		// Every player of the lot brings its own animals: on a horse or in a boat too.
-		Map<Entity, ServerPlayer> company = company(level, entity);
+		Map<Entity, ServerPlayer> company = company(level, entity, gate.middle());
 		// Nothing moves before every one of them is known to fit at the other end, and to be paid for.
 		Map<Entity, Vec3> exits = new LinkedHashMap<>();
 		List<Entity> travellers = new ArrayList<>(List.of(entity));
@@ -153,7 +153,11 @@ final class GateCrossing {
 			ServerPlayNetworking.send(traveller, new StarPayloads.Iris(false));
 			ModCriteria.MACHINE_EVENT.trigger(traveller, "gate_crossed");
 		});
-		company.forEach((friend, owner) -> follow(level, there, friend, owner, exits.get(friend), way));
+		company.forEach((friend, owner) -> {
+			if (!follow(level, there, friend, owner, exits.get(friend), way)) {
+				refund(price(friend));
+			}
+		});
 		return true;
 	}
 
@@ -210,11 +214,11 @@ final class GateCrossing {
 	// ---- Those who come along
 
 	/** The animals that follow a player, and those at the end of a lead: nobody is left behind by surprise. Each with its player. */
-	private Map<Entity, ServerPlayer> company(ServerLevel level, Entity entity) {
+	private static Map<Entity, ServerPlayer> company(ServerLevel level, Entity entity, Vec3 around) {
 		Map<Entity, ServerPlayer> company = new LinkedHashMap<>();
 		List<ServerPlayer> players = entity.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList();
 		for (ServerPlayer player : players) {
-			for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(gate.middle(), gate.middle()).inflate(COMPANY), GateCrossing::mayCross)) {
+			for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(around, around).inflate(COMPANY), GateCrossing::mayCross)) {
 				boolean pet = mob instanceof TamableAnimal animal && animal.isOwnedBy(player) && !animal.isOrderedToSit() && !animal.isLeashed();
 				if (mob != entity && (pet || mob.getLeashHolder() == player)) {
 					company.putIfAbsent(mob, player);
@@ -238,16 +242,39 @@ final class GateCrossing {
 		});
 	}
 
-	/** Already paid for, and known to fit. */
-	private void follow(ServerLevel level, ServerLevel there, Entity friend, ServerPlayer player, Vec3 exit, Vec3 way) {
+	/**
+	 * A player goes to another world for good, with what carries them and the animals that follow. For the ways that are not gates: nobody pays.
+	 *
+	 * @return whether they are gone
+	 */
+	public static boolean bring(ServerPlayer player, ServerLevel there, Vec3 exit, float turn, float tilt) {
+		ServerLevel level = player.level();
+		Entity whole = player.getRootVehicle();
+		Map<Entity, ServerPlayer> company = company(level, whole, whole.position());
+		letGo(whole, company.keySet());
+		whole.setYRot(turn);
+		whole.setXRot(tilt);
+		whole.setDeltaMovement(Vec3.ZERO);
+		Entity arrived = whole.teleport(new TeleportTransition(there, exit, Vec3.ZERO, turn, tilt, TeleportTransition.DO_NOTHING));
+		if (arrived == null) {
+			return false;
+		}
+		arrived.getSelfAndPassengers().forEach(Entity::resetFallDistance);
+		company.forEach((friend, owner) -> {
+			if (friend.canTeleport(level, there)) {
+				follow(level, there, friend, owner, exit, Vec3.ZERO);
+			}
+		});
+		return true;
+	}
+
+	/** Known to fit. @return whether it has left */
+	private static boolean follow(ServerLevel level, ServerLevel there, Entity friend, ServerPlayer player, Vec3 exit, Vec3 way) {
 		boolean led = friend instanceof Leashable leashed && leashed.isLeashed();
 		if (led) {
 			((Leashable) friend).removeLeash();
 		}
 		Entity arrived = send(level, there, friend, exit, way);
-		if (arrived == null) {
-			refund(price(friend));
-		}
 		if (led && (arrived == null ? friend : arrived) instanceof Leashable leashed) {
 			leashed.setLeashedTo(player, true);
 			if (arrived == null) {
@@ -255,6 +282,6 @@ final class GateCrossing {
 				leashed.dropLeash();
 			}
 		}
+		return arrived != null;
 	}
-
 }

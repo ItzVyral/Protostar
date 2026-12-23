@@ -20,18 +20,17 @@
       "argument": [
         {
           "particle": {
-            "type": "minecraft:white_ash"
+            "type": "minecraft:ash"
           },
-          "probability": 0.022
+          "probability": 0.012
         }
       ],
       "modifier": "append"
     },
-    "minecraft:visual/fog_color": "#b7b3bd",
-    "minecraft:visual/sky_color": "#8f93a8"
+    "minecraft:visual/fog_color": "#5a2f33"
   },
   "carvers": [],
-  "downfall": 0.0,
+  "downfall": 0,
   "effects": {
     "water_color": "#5d6a86",
     "grass_color": "#8d8f86",

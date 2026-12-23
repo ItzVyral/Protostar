@@ -1,6 +1,7 @@
 package fr.vyral.protostar.hole;
 
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.aphelia.Aphelion;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -344,9 +345,13 @@ public class LedgerGameTest {
 	}
 
 	private static Ledger reopen(Path file, byte[] disk, HoleArena arena) throws IOException {
+		return reopen(file, disk, arena, arena);
+	}
+
+	private static Ledger reopen(Path file, byte[] disk, HoleArena from, HoleArena to) throws IOException {
 		Files.write(file, disk);
 		Ledger ledger = Ledger.open(file);
-		Recovery recovery = new Recovery(ledger, HOLE, arena.level, arena.level);
+		Recovery recovery = new Recovery(ledger, HOLE, from.level, to.level);
 		for (int tick = 0; !recovery.tick(); tick++) {
 			if (tick > 200) {
 				throw new AssertionError("the recovery never ends");
@@ -371,10 +376,14 @@ public class LedgerGameTest {
 
 	/** In a test, everything happens between two ticks: the disk is the one that the test pretends. */
 	private static void inArena(GameTestHelper helper, String name, java.util.function.BiConsumer<HoleArena, Path> test) {
+		inArena(helper, name, () -> true, test);
+	}
+
+	private static void inArena(GameTestHelper helper, String name, java.util.function.BooleanSupplier ready, java.util.function.BiConsumer<HoleArena, Path> test) {
 		HoleArena arena = new HoleArena(helper.getLevel());
 		RuntimeException[] wrong = new RuntimeException[1];
 		helper.succeedWhen(() -> {
-			helper.assertTrue(arena.ready(), "the creatures of the arena are not awake yet");
+			helper.assertTrue(ready.getAsBoolean() & arena.ready(), "the creatures of the arena are not awake yet");
 			if (wrong[0] != null) {
 				// Once is enough: the arena is not what it was any more.
 				throw wrong[0];
@@ -508,6 +517,60 @@ public class LedgerGameTest {
 				again.abandon();
 			}
 		}));
+	}
+
+	/**
+	 * A hole in one world, its white hole in another: they are never saved at the same time. Sixteen crashes while eating, sixteen while giving
+	 * back, with any part of any of the two worlds saved: everything is there once, here, there or in the ledger. And if the order of the saves
+	 * was broken all the same, things may be there twice, but never zero times.
+	 */
+	@GameTest(maxTicks = 400)
+	public void aCrashBetweenTwoWorldsLosesNothing(GameTestHelper helper) {
+		ServerLevel aphelion = Aphelion.level(helper.getLevel().getServer());
+		helper.assertTrue(aphelion != null, "Aphélie is missing from this world");
+		HoleArena there = new HoleArena(aphelion);
+		boolean[] awake = new boolean[1];
+		inArena(helper, "worlds", () -> awake[0] |= there.ready(), (arena, file) -> attempt(() -> {
+			there.wipe();
+			village(arena);
+			List<String> before = arena.inventory();
+			List<HoleArena.Saved> full = arena.saveAll();
+			List<HoleArena.Saved> nothing = there.saveAll();
+			Ledger ledger = Ledger.open(file);
+			eat(arena, ledger, arena.chunks());
+			List<HoleArena.Saved> empty = arena.saveAll();
+			ledger.force();
+			byte[] eaten = Files.readAllBytes(file);
+			giveBack(there, ledger, 14);
+			List<HoleArena.Saved> given = there.saveAll();
+			ledger.abandon();
+			byte[] disk = Files.readAllBytes(file);
+			for (int which = 0; which < 48; which++) {
+				boolean eating = which < 16;
+				boolean wrongOrder = which >= 32;
+				arena.crash(eating || wrongOrder ? mixed(full, empty, which & 15) : empty);
+				there.crash(eating ? nothing : wrongOrder ? given : mixed(nothing, given, which & 15));
+				Ledger again = reopen(file, eating ? eaten : disk, arena, there);
+				helper.assertTrue(again.flights().isEmpty(), "after a check, nothing is in the air");
+				List<String> after = new ArrayList<>(arena.inventory());
+				after.addAll(there.inventory());
+				there.wipe();
+				giveBack(there, again, Integer.MAX_VALUE);
+				after.addAll(there.inventory());
+				Collections.sort(after);
+				helper.assertTrue(missing(before, after).isEmpty() && (wrongOrder || after.equals(before)), "crash " + which + ", missing " + missing(before, after) + ", twice " + missing(after, before));
+				again.abandon();
+			}
+			there.close();
+		}));
+	}
+
+	private static List<HoleArena.Saved> mixed(List<HoleArena.Saved> old, List<HoleArena.Saved> young, int which) {
+		List<HoleArena.Saved> mixed = new ArrayList<>();
+		for (int chunk = 0; chunk < 4; chunk++) {
+			mixed.add((which >> chunk & 1) == 0 ? old.get(chunk) : young.get(chunk));
+		}
+		return mixed;
 	}
 
 	/** Something else stands there after the crash, or the same with another content: both are kept. */

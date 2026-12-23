@@ -284,22 +284,21 @@ public final class Devourer {
 		}
 	}
 
-	/** It closes. What it could not digest is still there, and something that shows where the rest has gone. */
+	/** It closes. What it could not digest is still there, and a scar that leads to the rest. */
 	private static void close(Meal meal) {
 		if (meal.crater != null) {
 			meal.crater.finish();
 		}
 		BlockPos anchor = meal.star.anchor();
 		BlockPos ground = anchor.atY(meal.level.getHeight(Heightmap.Types.MOTION_BLOCKING, anchor.getX(), anchor.getZ()));
-		for (int piece = 0; piece <= EXOTIC_LEFT; piece++) {
+		for (int piece = 0; piece < EXOTIC_LEFT; piece++) {
 			double angle = Math.PI * 2 * (piece + 0.5) / EXOTIC_LEFT;
-			double out = piece == EXOTIC_LEFT ? 0 : 1.6;
-			ItemStack stack = piece == EXOTIC_LEFT ? Crossing.compassToAphelia(meal.level) : new ItemStack(ModItems.EXOTIC_MATTER);
-			ItemEntity item = new ItemEntity(meal.level, ground.getX() + 0.5 + Math.cos(angle) * out, ground.getY() + 0.6, ground.getZ() + 0.5 + Math.sin(angle) * out, stack, 0, 0, 0);
+			ItemEntity item = new ItemEntity(meal.level, ground.getX() + 0.5 + Math.cos(angle) * 1.8, ground.getY() + 0.6, ground.getZ() + 0.5 + Math.sin(angle) * 1.8, new ItemStack(ModItems.EXOTIC_MATTER), 0, 0, 0);
 			item.setPermanentlyInvulnerable(true);
 			item.setUnlimitedLifetime();
 			meal.level.addFreshEntity(item);
 		}
+		Scars.cut(meal.level, meal.hole, ground);
 		forget(meal);
 		Survivors.protectAll(meal.level, Vec3.atCenterOf(anchor), meal.fury.reach() * PULLED, MERCY);
 		StarIndex.farewell(meal.level, meal.star, StarPhase.BURST);

@@ -44,7 +44,8 @@
 			"fr.vyral.protostar.cinema.AudienceGameTest",
 			"fr.vyral.protostar.hole.LedgerGameTest",
 			"fr.vyral.protostar.hole.ApheliaGameTest",
-			"fr.vyral.protostar.hole.DevourerGameTest"
+			"fr.vyral.protostar.hole.DevourerGameTest",
+			"fr.vyral.protostar.aphelia.AphelionGameTest"
 		],
 		"fabric-client-gametest": ["fr.vyral.protostar.test.MusicClientGameTest", "fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.MassiveClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest", "fr.vyral.protostar.test.SingularityClientGameTest", "fr.vyral.protostar.test.CinemaClientGameTest", "fr.vyral.protostar.test.ApheliaClientGameTest", "fr.vyral.protostar.test.DevourerClientGameTest"]
 	},

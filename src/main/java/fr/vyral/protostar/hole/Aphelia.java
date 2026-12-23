@@ -3,11 +3,11 @@ package fr.vyral.protostar.hole;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
@@ -18,11 +18,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Aphélie: the place at the far end of the world where everything that a black hole swallows comes out. It is chosen once, when the
- * first of them is born, and never moves. Each hole has its white hole there, in a slot of its own.
+ * The ways into Aphélie: the white holes that hang over its Wound, one for each black hole, in a slot of its own, and the scars that
+ * the black holes left where they went out.
  */
 public final class Aphelia extends SavedData {
-	/** The land that is painted, in blocks around the middle. */
+	/** The plain under the white holes, in blocks around the middle: nothing is built there. */
 	public static final int RADIUS = 100;
 	private static final int NEAR_SLOTS = 6;
 	private static final double NEAR_RING = 58;
@@ -58,49 +58,42 @@ public final class Aphelia extends SavedData {
 		}
 	}
 
+	/**
+	 * A thin crack that stays where a black hole got loose and went out. It leads to the Wound for good, or until somebody sews it.
+	 *
+	 * @param foot   the block that it stands on, or rather just above
+	 * @param opened when, in the time of the game
+	 */
+	public record Scar(UUID hole, GlobalPos foot, long opened) {
+		static final Codec<Scar> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+				UUIDUtil.CODEC.fieldOf("hole").forGetter(Scar::hole),
+				GlobalPos.CODEC.fieldOf("foot").forGetter(Scar::foot),
+				Codec.LONG.fieldOf("opened").forGetter(Scar::opened)).apply(fields, Scar::new));
+	}
+
 	private static final Codec<Aphelia> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 			Codec.INT.optionalFieldOf("version", VERSION).forGetter(aphelia -> VERSION),
-			BlockPos.CODEC.optionalFieldOf("middle").forGetter(aphelia -> Optional.ofNullable(aphelia.middle)),
-			Mouth.CODEC.listOf().optionalFieldOf("mouths", List.of()).forGetter(aphelia -> List.copyOf(aphelia.mouths))
-	).apply(fields, (version, middle, mouths) -> new Aphelia(middle.orElse(null), mouths)));
+			Mouth.CODEC.listOf().optionalFieldOf("mouths", List.of()).forGetter(Aphelia::mouths),
+			Scar.CODEC.listOf().optionalFieldOf("scars", List.of()).forGetter(Aphelia::scars)
+	).apply(fields, (version, mouths, scars) -> new Aphelia(mouths, scars)));
 	private static final SavedDataType<Aphelia> TYPE = new SavedDataType<>(Protostar.id("aphelia"), Aphelia::new, CODEC, null);
 
-	/** On the ground. */
-	private @Nullable BlockPos middle;
 	private final List<Mouth> mouths = new ArrayList<>();
+	private final List<Scar> scars = new ArrayList<>();
 
 	public Aphelia() {
 	}
 
-	private Aphelia(@Nullable BlockPos middle, List<Mouth> mouths) {
-		this.middle = middle;
+	private Aphelia(List<Mouth> mouths, List<Scar> scars) {
 		this.mouths.addAll(mouths);
+		this.scars.addAll(scars);
 	}
 
 	public static Aphelia of(MinecraftServer server) {
 		return server.getDataStorage().computeIfAbsent(TYPE);
 	}
 
-	/** Null as long as no hole was ever born. */
-	public @Nullable BlockPos middle() {
-		return middle;
-	}
-
-	/** Chooses the place, if that was not done yet. */
-	public BlockPos settle(MinecraftServer server) {
-		if (middle == null) {
-			settleAt(ApheliaPlace.choose(server.overworld()));
-			Protostar.LOGGER.info("The holes of this world open at {}", middle);
-		}
-		return middle;
-	}
-
-	/** For the tests, and for a command: a world has only one. */
-	void settleAt(@Nullable BlockPos place) {
-		middle = place == null ? null : place.immutable();
-		mouths.clear();
-		setDirty();
-	}
+	// ---- White holes
 
 	public List<Mouth> mouths() {
 		return List.copyOf(mouths);
@@ -116,7 +109,6 @@ public final class Aphelia extends SavedData {
 		if (known != null) {
 			return known;
 		}
-		settle(server);
 		int slot = 0;
 		while (isTaken(slot)) {
 			slot++;
@@ -146,9 +138,26 @@ public final class Aphelia extends SavedData {
 		return slot < NEAR_SLOTS ? Mth.TWO_PI * slot / NEAR_SLOTS : Mth.TWO_PI * (slot - NEAR_SLOTS + 0.5) / FAR_SLOTS;
 	}
 
-	/** Where a white hole hangs. The middle stays free. */
-	public static Vec3 exit(BlockPos middle, int slot) {
-		double out = slot < NEAR_SLOTS ? NEAR_RING : RADIUS + (slot - NEAR_SLOTS) / FAR_SLOTS * 30;
-		return Vec3.atCenterOf(middle).add(Math.cos(angle(slot)) * out, HEIGHT, Math.sin(angle(slot)) * out);
+	/** Where a white hole hangs. The middle stays free, and all of them hang over the Wound, however many there are. */
+	public static Vec3 exit(int slot) {
+		double out = slot < NEAR_SLOTS ? NEAR_RING : RADIUS + (slot - NEAR_SLOTS) / FAR_SLOTS % 3 * 22;
+		return Vec3.atCenterOf(Aphelion.MIDDLE).add(Math.cos(angle(slot)) * out, HEIGHT, Math.sin(angle(slot)) * out);
+	}
+
+	// ---- Scars
+
+	public List<Scar> scars() {
+		return List.copyOf(scars);
+	}
+
+	void cut(Scar scar) {
+		scars.removeIf(old -> old.hole.equals(scar.hole) || old.foot.equals(scar.foot));
+		scars.add(scar);
+		setDirty();
+	}
+
+	void sew(Scar scar) {
+		scars.remove(scar);
+		setDirty();
 	}
 }

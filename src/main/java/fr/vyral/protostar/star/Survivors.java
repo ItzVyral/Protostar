@@ -29,7 +29,7 @@ public final class Survivors {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SPARED.clear());
 	}
 
-	static void protect(ServerLevel level, LivingEntity entity, int ticks) {
+	public static void protect(ServerLevel level, LivingEntity entity, int ticks) {
 		if (SPARED.size() > CLEANING) {
 			SPARED.values().removeIf(end -> end < level.getGameTime());
 		}

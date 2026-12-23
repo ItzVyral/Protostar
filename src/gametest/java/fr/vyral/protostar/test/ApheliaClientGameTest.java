@@ -1,8 +1,11 @@
 package fr.vyral.protostar.test;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
+import fr.vyral.protostar.aphelia.AphelionShape;
+import fr.vyral.protostar.aphelia.DebrisRain;
+import fr.vyral.protostar.aphelia.Rift;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
-import fr.vyral.protostar.client.star.ApheliaSky;
 import fr.vyral.protostar.hole.Aphelia;
 import fr.vyral.protostar.hole.Ledger;
 import fr.vyral.protostar.hole.Ledgers;
@@ -11,7 +14,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -22,6 +24,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 /** Aphélie in a real world: its land, its pillar seen from far away, and a white hole that gives back a piece of the spawn. */
 @SuppressWarnings("UnstableApiUsage")
@@ -43,72 +46,143 @@ public class ApheliaClientGameTest implements FabricClientGameTest {
 				client.options.broadcastOptions();
 				client.options.fov().set(70);
 			});
-			context.waitTicks(60);
-			long eaten = server.computeOnServer(running -> meal(running.overworld()));
-			BlockPos middle = server.computeOnServer(running -> Aphelia.of(running).middle());
-			Protostar.LOGGER.info("Aphélie is at {}, {} things on their way", middle, eaten);
-			context.waitFor(client -> middle.equals(ApheliaSky.middle()), 100);
 			context.runOnClient(client -> {
-				if (client.gui.hud.isHidden()) {
-					client.gui.hud.toggle();
-				}
+				client.options.enableVsync().set(false);
+				client.options.framerateLimit().set(260);
+				client.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
 			});
-			context.setScreen(ObservatoryScreen::new);
-			context.waitTicks(10);
-			ProtostarClientGameTest.shot(context, "aphelia-observatory");
-			context.setScreen(() -> null);
+			context.waitTicks(40);
+			String parts = System.getProperty("protostar.parts", "land,sky,holes");
+			BlockPos rift = server.computeOnServer(running -> Rift.foot(Aphelion.level(running)));
 			context.runOnClient(client -> client.gui.hud.toggle());
-
-			look(context, server, middle, 700, 60, 0, 8, 100);
-			ProtostarClientGameTest.shot(context, "aphelia-far-day");
-			server.runCommand("time set 18000");
-			context.waitTicks(20);
-			ProtostarClientGameTest.shot(context, "aphelia-far-night");
-			server.runCommand("time set 5000");
-			look(context, server, middle, 150, 70, 30, 24, 260);
-			ProtostarClientGameTest.shot(context, "aphelia-land-early");
-			for (int turn = 0; turn < 3; turn++) {
+			server.runCommand("protostar aphelia");
+			context.waitFor(client -> client.level.dimension() == Aphelion.LEVEL, 200);
+			server.runCommand("gamemode spectator @a");
+			double home = Math.toDegrees(Math.atan2(-rift.getX(), rift.getZ()));
+			if (parts.contains("land")) {
+				shot(context, server, "arrival", 0, 63, 0, home + 180, -6, 400);
+				shot(context, server, "arrival-home", 0, 63, 0, home, -6, 20);
+				Protostar.LOGGER.info("Benchmark: {} pictures per second in the middle of the Wound, 720p", fps(context));
+				double[] edge = at(rift, -300, 0);
+				shot(context, server, "wound", edge[0], 150, edge[1], home, 20, 300);
+				double[] side = at(rift, 180, 330);
+				shot(context, server, "slabs", side[0], 118, side[1], home + 200, 4, 300);
+				double[] under = at(rift, 330, -260);
+				shot(context, server, "below", under[0], 14, under[1], home + 60, -34, 300);
+				double[] road = at(rift, 330, 4);
+				shot(context, server, "road", road[0], 100, road[1], home, 16, 300);
+				double[] sea = server.computeOnServer(running -> wave(Aphelion.shape(Aphelion.level(running))));
+				shot(context, server, "sea", sea[0], 66, sea[1], sea[2], -2, 400);
+				shot(context, server, "sea-high", sea[0], 120, sea[1], sea[2] + 40, 22, 20);
+				shot(context, server, "sea-under", sea[3], 52, sea[4], sea[5], -14, 60);
+			}
+			if (parts.contains("sky")) {
+				double[] near = at(rift, 1_120, 0);
+				shot(context, server, "rift-near", near[0], 97, near[1], home, -18, 300);
+				double[] far = at(rift, 700, 40);
+				shot(context, server, "rift-far", far[0], 120, far[1], home, -4, 260);
+				shot(context, server, "sky-moon", 0, 64, 0, home - 72, -30, 300);
+				shot(context, server, "sky-ring", 0, 64, 0, home + 141, -34, 10);
+				shot(context, server, "sky-planet", 0, 64, 0, home + 68, -18, 10);
+				server.runOnServer(running -> DebrisRain.drop(Aphelion.level(running), Vec3.atCenterOf(Aphelion.MIDDLE)));
+				context.waitTicks(36);
+				shot(context, server, "debris-1", 0, 90, 0, home - 72, 24, 0);
+				context.waitTicks(20);
+				ProtostarClientGameTest.shot(context, "aphelion-debris-2");
+				BlockPos fallen = server.computeOnServer(running -> DebrisRain.drop(Aphelion.level(running), new Vec3(0, 60, 120)));
+				if (fallen != null) {
+					shot(context, server, "debris-shadow", fallen.getX() + 14, fallen.getY() + 12, fallen.getZ() + 0.5, 90, 38, 30);
+					context.waitTicks(60);
+					ProtostarClientGameTest.shot(context, "aphelion-debris-crater");
+				}
+			}
+			if (parts.contains("holes")) {
+				long eaten = server.computeOnServer(running -> meal(running.overworld()));
+				Protostar.LOGGER.info("{} things on their way", eaten);
+				shot(context, server, "hole", 10, 66, 26, -118, -26, 60);
+				for (int turn = 0; turn < 3; turn++) {
+					context.waitTicks(260);
+					shot(context, server, "giving-" + turn, -60, 92, 60, -122, 12, 4);
+				}
+				for (int left = 0; left < 90 && server.computeOnServer(ApheliaClientGameTest::waiting) > 0; left++) {
+					context.waitTicks(40);
+				}
+				shot(context, server, "after", 60, 100, -50, -60, 14, 100);
+				server.runOnServer(running -> fr.vyral.protostar.hole.ScarsForTests.cut(running.overworld(), top(running.overworld()).offset(30, 0, 0)));
+				server.runCommand("execute in minecraft:overworld run tp @a 0 0 0");
+				BlockPos scar = server.computeOnServer(running -> Aphelia.of(running).scars().getLast().foot().pos());
+				server.runCommand(String.format(java.util.Locale.ROOT, "execute in minecraft:overworld run tp @a %d %d %d 90 0", scar.getX() + 9, scar.getY() + 2, scar.getZ()));
 				context.waitTicks(160);
-				ProtostarClientGameTest.shot(context, "aphelia-giving-" + turn);
-			}
-			look(context, server, middle, 20, 6, 200, -22, 60);
-			ProtostarClientGameTest.shot(context, "aphelia-below-day");
-			server.runCommand("time set 18000");
-			context.waitTicks(20);
-			ProtostarClientGameTest.shot(context, "aphelia-below-night");
-			server.runCommand("time set 5000");
-			StarClientGameTest.quality("simple");
-			context.waitTicks(5);
-			ProtostarClientGameTest.shot(context, "aphelia-simple");
-			StarClientGameTest.quality("auto");
-			for (int left = 0; left < 60 && server.computeOnServer(ApheliaClientGameTest::waiting) > 0; left++) {
-				context.waitTicks(40);
-			}
-			long left = server.computeOnServer(ApheliaClientGameTest::waiting);
-			look(context, server, middle, 175, 95, 60, 26, 160);
-			ProtostarClientGameTest.shot(context, "aphelia-after");
-			look(context, server, middle, 40, 5, 100, 4, 100);
-			ProtostarClientGameTest.shot(context, "aphelia-ground");
-			if (left > 0) {
-				throw new AssertionError(left + " things never came back");
+				ProtostarClientGameTest.shot(context, "aphelion-scar");
+				context.setScreen(ObservatoryScreen::new);
+				context.waitTicks(10);
+				ProtostarClientGameTest.shot(context, "aphelion-observatory");
+				context.setScreen(() -> null);
+				long left = server.computeOnServer(ApheliaClientGameTest::waiting);
+				if (left > 0) {
+					throw new AssertionError(left + " things never came back");
+				}
 			}
 			context.runOnClient(client -> client.gui.hud.toggle());
 		}
 	}
 
-	private static long waiting(net.minecraft.server.MinecraftServer server) {
-		Aphelia.Mouth mouth = Aphelia.of(server).mouths().getFirst();
-		Ledger ledger = Ledgers.of(mouth.hole());
-		return ledger == null ? 0 : ledger.waiting();
+	private static int fps(ClientGameTestContext context) {
+		context.waitTicks(40);
+		return context.computeOnClient(net.minecraft.client.Minecraft::getFps);
 	}
 
-	/** The camera turns around the middle, and looks at it. */
-	private static void look(ClientGameTestContext context, TestServerContext server, BlockPos middle, double away, double high, double degrees, double down, int wait) {
-		double turn = Math.toRadians(degrees);
-		double x = middle.getX() + 0.5 + Math.sin(turn) * away;
-		double z = middle.getZ() + 0.5 - Math.cos(turn) * away;
-		server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.1f %.1f %.1f %.1f %.1f", x, middle.getY() + high, z, degrees, down));
+	/** Along the road from the Wound to the Rift, then to its left. */
+	private static double[] at(BlockPos rift, double along, double aside) {
+		double away = Math.hypot(rift.getX(), rift.getZ());
+		double x = rift.getX() / away;
+		double z = rift.getZ() / away;
+		return new double[] {x * along + z * aside, z * along - x * aside};
+	}
+
+	/** A tall wave of the closest sea: a place in front of it, which way to look, then one inside of its hollow. */
+	private static double[] wave(AphelionShape shape) {
+		AphelionShape.Column column = new AphelionShape.Column();
+		for (int away = 480; away < 4_000; away += 20) {
+			for (int step = 0; step < 90; step++) {
+				double turn = step * Math.PI / 45;
+				int x = (int) (Math.cos(turn) * away);
+				int z = (int) (Math.sin(turn) * away);
+				if (shape.sea(x, z) < 0.1) {
+					continue;
+				}
+				shape.column(x, z, column);
+				if (column.count == 2 && column.kind[1] == AphelionShape.Kind.SEA && column.low[1] - column.high[0] > 20 && column.high[1] > 98) {
+					// The hollow opens to one side: the one where the sea is flat, a little further.
+					for (int side = 0; side < 24; side++) {
+						double look = side * Math.PI / 12;
+						shape.column(x + (int) (Math.cos(look) * 70), z + (int) (Math.sin(look) * 70), column);
+						if (column.count == 1 && column.high[0] < 54) {
+							double yaw = Math.toDegrees(Math.atan2(Math.cos(look), -Math.sin(look)));
+							return new double[] {x + Math.cos(look) * 70, z + Math.sin(look) * 70, yaw, x, z, yaw + 90};
+						}
+					}
+				}
+			}
+		}
+		throw new AssertionError("no wave anywhere");
+	}
+
+	private static void shot(ClientGameTestContext context, TestServerContext server, String name, double x, double y, double z, double yaw, double pitch, int wait) {
+		server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.1f %.1f %.1f %.1f %.1f", x, y, z, yaw, pitch));
 		context.waitTicks(wait);
+		ProtostarClientGameTest.shot(context, "aphelion-" + name);
+	}
+
+	private static BlockPos top(ServerLevel level) {
+		BlockPos spawn = level.getRespawnData().pos();
+		return spawn.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ()));
+	}
+
+	private static long waiting(net.minecraft.server.MinecraftServer server) {
+		Aphelia.Mouth mouth = Aphelia.of(server).mouths().getLast();
+		Ledger ledger = Ledgers.of(mouth.hole());
+		return ledger == null ? 0 : ledger.waiting();
 	}
 
 	/** A small piece of the spawn, with a chest, a machine and some animals. */

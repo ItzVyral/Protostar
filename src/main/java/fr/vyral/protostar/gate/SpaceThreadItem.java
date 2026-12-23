@@ -1,5 +1,6 @@
 package fr.vyral.protostar.gate;
 
+import fr.vyral.protostar.hole.Scars;
 import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModSounds;
@@ -9,13 +10,16 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 /** Ties two gates together: one click on each, wherever they are. One end stays on the first while the other is carried. */
 public final class SpaceThreadItem extends Item {
@@ -32,6 +36,20 @@ public final class SpaceThreadItem extends Item {
 			player.sendOverlayMessage(tie(player, context.getItemInHand(), gate));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** On nothing: it may be a scar, which is only light. */
+	@Override
+	public InteractionResult use(Level level, Player user, InteractionHand hand) {
+		if (!(user instanceof ServerPlayer player)) {
+			return InteractionResult.PASS;
+		}
+		Component told = Scars.sew(player);
+		if (told == null) {
+			return InteractionResult.PASS;
+		}
+		player.sendOverlayMessage(told);
+		return InteractionResult.SUCCESS_SERVER;
 	}
 
 	private static Component tie(ServerPlayer player, ItemStack thread, GateCoreBlockEntity gate) {

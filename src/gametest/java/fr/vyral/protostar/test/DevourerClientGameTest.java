@@ -1,8 +1,8 @@
 package fr.vyral.protostar.test;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
 import fr.vyral.protostar.client.star.ClientStars;
-import fr.vyral.protostar.hole.Aphelia;
 import fr.vyral.protostar.hole.Devourer;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.star.Collapse;
@@ -95,7 +95,7 @@ public class DevourerClientGameTest implements FabricClientGameTest {
 				throw new AssertionError("it should still be eating");
 			}
 			server.runCommand("tp @a " + (anchor.getX() + 0.5) + " " + (anchor.getY() + 20) + " " + (anchor.getZ() + 0.5));
-			context.waitFor(client -> client.player.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(anchor)) > 2_000, 200);
+			context.waitFor(client -> client.level.dimension() == Aphelion.LEVEL, 200);
 			context.waitTicks(60);
 			context.runOnClient(client -> client.player.setXRot(-55));
 			context.waitTicks(4);
@@ -106,15 +106,13 @@ public class DevourerClientGameTest implements FabricClientGameTest {
 			}
 			server.runCommand("gamemode creative @a");
 			fly(server);
-			view(context, server, wide, 100);
+			server.runCommand("execute in minecraft:overworld run tp @a " + wide);
+			context.waitTicks(100);
 			context.waitFor(client -> ClientStars.at(anchor) == null || ClientStars.at(anchor).view().phase() == StarPhase.BURST, 600);
 			context.waitTicks(Collapse.HOLE_BLAST + 6);
 			ProtostarClientGameTest.shot(context, "devourer-flash");
 			context.waitTicks(300);
 			ProtostarClientGameTest.shot(context, "devourer-crater");
-			BlockPos middle = server.computeOnServer(running -> Aphelia.of(running).middle());
-			view(context, server, (middle.getX() - 150.5) + " " + (middle.getY() + 75) + " " + (middle.getZ() - 120.5) + " -51 20", 300);
-			ProtostarClientGameTest.shot(context, "devourer-aphelia");
 			context.runOnClient(client -> client.gui.hud.toggle());
 		}
 	}

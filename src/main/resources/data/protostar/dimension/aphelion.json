@@ -1,0 +1,11 @@
+{
+  "type": "protostar:aphelion",
+  "generator": {
+    "type": "protostar:aphelion",
+    "biomes": {
+      "wound": "protostar:wound",
+      "continents": "protostar:broken_continents",
+      "sea": "protostar:glass_sea"
+    }
+  }
+}

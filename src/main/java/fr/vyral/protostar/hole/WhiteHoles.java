@@ -1,6 +1,8 @@
 package fr.vyral.protostar.hole;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
+import fr.vyral.protostar.aphelia.Rift;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.star.DugPayload;
 import fr.vyral.protostar.star.StarIndex;
@@ -37,7 +39,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,6 +69,7 @@ public final class WhiteHoles {
 	private static final double GRAVITY = 0.05;
 	private static final double DRAG = 0.98;
 	private static final int STUCK = 600;
+	private static final int SAVE_AFTER = 40;
 	/** Three days without anything to give back. */
 	private static final long CLOSES = 72_000;
 	private static final double ALONE = 128;
@@ -105,7 +107,8 @@ public final class WhiteHoles {
 
 	public static void initialize() {
 		PayloadTypeRegistry.clientboundPlay().register(ApheliaPayload.TYPE, ApheliaPayload.CODEC);
-		ApheliaLand.initialize();
+		Crossing.initialize();
+		Scars.initialize();
 		ServerTickEvents.END_SERVER_TICK.register(WhiteHoles::tick);
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> tell(server, List.of(listener.player)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SPOUTS.clear());
@@ -119,7 +122,7 @@ public final class WhiteHoles {
 		}
 		MinecraftServer server = level.getServer();
 		UUID hole = UUID.randomUUID();
-		Ledger ledger = Ledgers.start(server, hole, new Ledgers.Place(level.dimension(), Level.OVERWORLD));
+		Ledger ledger = Ledgers.start(server, hole, new Ledgers.Place(level.dimension(), Aphelion.LEVEL));
 		if (ledger == null) {
 			return -1;
 		}
@@ -168,7 +171,7 @@ public final class WhiteHoles {
 
 	/** Its ledger, a new one if it never ate anything that lives. @return null when nothing can be written */
 	public static @Nullable Ledger ledger(ServerLevel level, UUID hole) {
-		return Ledgers.start(level.getServer(), hole, new Ledgers.Place(level.dimension(), Level.OVERWORLD));
+		return Ledgers.start(level.getServer(), hole, new Ledgers.Place(level.dimension(), Aphelion.LEVEL));
 	}
 
 	/** A creature went through. @return whether it is gone from here */
@@ -178,8 +181,10 @@ public final class WhiteHoles {
 
 	/** Somebody is close to a hole: the place where they may fall wakes up beforehand. */
 	public static void prepare(MinecraftServer server, Aphelia.Mouth mouth) {
-		Aphelia aphelia = Aphelia.of(server);
-		server.overworld().getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(BlockPos.containing(Aphelia.exit(aphelia.settle(server), mouth.slot()))), 3);
+		ServerLevel level = Aphelion.level(server);
+		if (level != null) {
+			level.getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(BlockPos.containing(Aphelia.exit(mouth.slot()))), 3);
+		}
 	}
 
 	/** Whether its black hole is still somewhere, awake, asleep or eating. */
@@ -199,30 +204,29 @@ public final class WhiteHoles {
 
 	private static void tick(MinecraftServer server) {
 		Aphelia aphelia = Aphelia.of(server);
-		BlockPos middle = aphelia.middle();
-		if (middle == null || aphelia.mouths().isEmpty()) {
+		ServerLevel level = Aphelion.level(server);
+		if (level == null || aphelia.mouths().isEmpty()) {
 			return;
 		}
-		ServerLevel level = server.overworld();
-		boolean seen = level.players().stream().anyMatch(player -> player.position().closerThan(Vec3.atCenterOf(middle), SEEN));
+		boolean seen = level.players().stream().anyMatch(player -> player.position().closerThan(Vec3.atCenterOf(Aphelion.MIDDLE), SEEN));
 		for (Aphelia.Mouth mouth : aphelia.mouths()) {
 			Ledger ledger = Ledgers.of(mouth.hole());
 			boolean empty = ledger == null || ledger.isEmpty();
 			if (empty) {
-				rest(server, aphelia, mouth);
+				rest(server, level, aphelia, mouth);
 			} else if (Ledgers.isReady(mouth.hole()) && !SHUT.contains(mouth.hole()) && ledger.waiting() > 0 && (seen || !eating.test(mouth.hole()))) {
 				Spout spout = SPOUTS.get(mouth.hole());
 				if (spout == null) {
 					SPOUTS.put(mouth.hole(), spout = new Spout());
 					tell(server, server.getPlayerList().getPlayers());
 				}
-				flow(level, aphelia, middle, mouth, ledger, spout);
+				flow(level, aphelia, mouth, ledger, spout);
 			}
 		}
 	}
 
 	/** Nothing to give back. A mouth whose hole has gone closes in the end, never in front of somebody, and one of them always stays. */
-	private static void rest(MinecraftServer server, Aphelia aphelia, Aphelia.Mouth mouth) {
+	private static void rest(MinecraftServer server, ServerLevel level, Aphelia aphelia, Aphelia.Mouth mouth) {
 		if (SPOUTS.remove(mouth.hole()) != null) {
 			tell(server, server.getPlayerList().getPlayers());
 		}
@@ -234,19 +238,23 @@ public final class WhiteHoles {
 		if (mouth.alone() < 0 || now % 200 != 0 || now - Math.max(mouth.alone(), mouth.opened()) < CLOSES || aphelia.mouths().size() < 2) {
 			return;
 		}
-		Vec3 exit = Aphelia.exit(aphelia.middle(), mouth.slot());
-		if (server.overworld().players().stream().noneMatch(player -> player.position().closerThan(exit, ALONE))) {
+		Vec3 exit = Aphelia.exit(mouth.slot());
+		if (level.players().stream().noneMatch(player -> player.position().closerThan(exit, ALONE))) {
 			Ledgers.retire(mouth.hole());
 			aphelia.close(mouth);
 			tell(server, server.getPlayerList().getPlayers());
 		}
 	}
 
-	/** Tells players where Aphélie is, and what is open above it. */
+	/** Tells players which ways lead to Aphélie, what is open above it, and where it can be left. */
 	public static void tell(MinecraftServer server, List<ServerPlayer> players) {
 		Aphelia aphelia = Aphelia.of(server);
-		ApheliaPayload payload = new ApheliaPayload(java.util.Optional.ofNullable(aphelia.middle()),
-				aphelia.mouths().stream().map(mouth -> new ApheliaPayload.Mouth(mouth.slot(), mouth.seed(), mouth.opened(), SPOUTS.containsKey(mouth.hole()))).toList());
+		ServerLevel level = Aphelion.level(server);
+		if (level == null) {
+			return;
+		}
+		ApheliaPayload payload = new ApheliaPayload(Rift.foot(level), aphelia.mouths().stream().map(mouth -> new ApheliaPayload.Mouth(mouth.slot(), mouth.seed(), mouth.opened(), SPOUTS.containsKey(mouth.hole()))).toList(),
+				aphelia.scars().stream().map(scar -> new ApheliaPayload.Scar(scar.foot(), scar.opened())).toList());
 		for (ServerPlayer player : players) {
 			if (ServerPlayNetworking.canSend(player, ApheliaPayload.TYPE)) {
 				ServerPlayNetworking.send(player, payload);
@@ -256,10 +264,10 @@ public final class WhiteHoles {
 
 	// ---- One mouth, one tick
 
-	static void flow(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Ledger ledger, Spout spout) {
+	static void flow(ServerLevel level, Aphelia aphelia, Aphelia.Mouth mouth, Ledger ledger, Spout spout) {
 		long end = System.nanoTime() + BUDGET_NANOS;
-		Vec3 exit = Aphelia.exit(middle, mouth.slot());
-		BlockPos under = BlockPos.containing(exit.x, middle.getY(), exit.z);
+		Vec3 exit = Aphelia.exit(mouth.slot());
+		BlockPos under = BlockPos.containing(exit.x, Aphelion.MIDDLE.getY(), exit.z);
 		if (spout.clock++ % RENEWAL == 0) {
 			level.getChunkSource().addTicketWithRadius(TICKET, ChunkPos.containing(under), LANDING + 1);
 		}
@@ -273,10 +281,13 @@ public final class WhiteHoles {
 			moved |= fling(level, ledger, exit, under, spout);
 		}
 		if (ledger.waiting(thing -> !spout.flying.contains(thing.id)).isEmpty()) {
-			moved |= build(level, aphelia, middle, mouth, ledger, spout, end);
+			moved |= build(level, aphelia, mouth, ledger, spout, end);
+		}
+		if (spout.idle % SAVE_AFTER == SAVE_AFTER - 1 && !eating.test(mouth.hole())) {
+			Ledgers.saveSource(level.getServer(), mouth.hole());
 		}
 		spout.idle = moved || !spout.falling.isEmpty() ? 0 : spout.idle + 1;
-		if (spout.idle > 0 && spout.idle % STUCK == 0) {
+		if (spout.idle > 0 && spout.idle % STUCK == 0 && ledger.waitsForRoom()) {
 			for (ServerPlayer player : level.players()) {
 				if (player.position().closerThan(exit, ALONE)) {
 					player.sendOverlayMessage(Component.translatable("message.protostar.white_hole_full", ledger.waiting()));
@@ -299,7 +310,7 @@ public final class WhiteHoles {
 
 	/** One each tick. Whoever breathes comes down slowly, the rest is set on the ground. */
 	private static boolean creature(ServerLevel level, Ledger ledger, Vec3 exit, BlockPos under, Spout spout) {
-		for (Ledger.Thing thing : ledger.waiting(thing -> thing.uuid != null && !thing.loose && !spout.flying.contains(thing.id))) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.settled && thing.uuid != null && !thing.loose && !spout.flying.contains(thing.id))) {
 			double turn = level.getRandom().nextDouble() * Math.PI * 2;
 			Vec3 speed = new Vec3(Math.cos(turn), 0.1, Math.sin(turn)).scale(0.25 + 0.3 * level.getRandom().nextDouble());
 			Entity entity = GiveBack.entity(level, ledger, thing, exit, speed);
@@ -326,7 +337,7 @@ public final class WhiteHoles {
 
 	/** Things that hold something, then barrels full of loose items: a picture of them leaves, and they stay in the ledger until it falls. */
 	private static boolean fling(ServerLevel level, Ledger ledger, Vec3 exit, BlockPos under, Spout spout) {
-		for (Ledger.Thing thing : ledger.waiting(thing -> thing.uuid == null && !spout.flying.contains(thing.id))) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.settled && thing.uuid == null && !spout.flying.contains(thing.id))) {
 			spout.flying.add(thing.id);
 			try {
 				BlockState state = ledger.cells(thing).getFirst().state();
@@ -339,7 +350,7 @@ public final class WhiteHoles {
 			}
 		}
 		List<Long> crate = new ArrayList<>();
-		for (Ledger.Thing thing : ledger.waiting(thing -> thing.loose && !spout.flying.contains(thing.id))) {
+		for (Ledger.Thing thing : ledger.waiting(thing -> thing.settled && thing.loose && !spout.flying.contains(thing.id))) {
 			if (crate.size() == GiveBack.CRATE) {
 				break;
 			}
@@ -413,7 +424,7 @@ public final class WhiteHoles {
 
 	// ---- The mountains
 
-	private static boolean build(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Ledger ledger, Spout spout, long end) {
+	private static boolean build(ServerLevel level, Aphelia aphelia, Aphelia.Mouth mouth, Ledger ledger, Spout spout, long end) {
 		if (ledger.plainWaiting() == 0) {
 			show(level, spout);
 			return false;
@@ -421,14 +432,14 @@ public final class WhiteHoles {
 		boolean moved = false;
 		do {
 			Aphelia.Mouth now = aphelia.mouth(mouth.hole());
-			if (spout.work == null && !open(level, aphelia, middle, now, spout)) {
+			if (spout.work == null && !open(level, aphelia, now, spout)) {
 				return moved;
 			}
 			if (spout.work == null) {
 				continue;
 			}
 			long[] row = ledger.plainRow(0, Math.min(ROW, spout.work.places.size() - spout.used));
-			if (row == null) {
+			if (row == null || !ledger.isSettled(row[0])) {
 				break;
 			}
 			List<BlockPos> places = spout.work.places.subList(spout.used, spout.used + (int) (row[1] - row[0] + 1));
@@ -457,13 +468,13 @@ public final class WhiteHoles {
 	}
 
 	/** Wakes up the next chunks, and measures the first of them. @return false when it still sleeps */
-	private static boolean open(ServerLevel level, Aphelia aphelia, BlockPos middle, Aphelia.Mouth mouth, Spout spout) {
+	private static boolean open(ServerLevel level, Aphelia aphelia, Aphelia.Mouth mouth, Spout spout) {
 		int round = 0;
 		int cursor = mouth.cursor();
 		// A round further out has more chunks than the first ones.
 		for (; ; round++) {
 			if (round == spout.rounds.size()) {
-				spout.rounds.add(Ramparts.chunks(middle, mouth.slot(), round));
+				spout.rounds.add(Ramparts.chunks(mouth.slot(), round));
 			}
 			if (cursor < spout.rounds.get(round).size()) {
 				break;
@@ -478,7 +489,7 @@ public final class WhiteHoles {
 		if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
 			return false;
 		}
-		List<BlockPos> places = Ramparts.places(level, middle, mouth.slot(), round, chunk);
+		List<BlockPos> places = Ramparts.places(level, Aphelion.shape(level), mouth.slot(), round, chunk);
 		if (places.isEmpty()) {
 			aphelia.put(mouth.further());
 			return true;

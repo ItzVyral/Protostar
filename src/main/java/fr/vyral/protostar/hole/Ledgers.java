@@ -39,6 +39,8 @@ public final class Ledgers {
 	/** Once a chunk was handed over to be saved, the disk has it for sure after this many ticks. */
 	private static final int SAVED_FOR_SURE = 200;
 	private static final int INTERVAL = 20;
+	/** That we ask for ourselves, in ticks. */
+	private static final int BETWEEN_SAVES = 1_200;
 
 	/** Where a hole eats, and where it gives back. */
 	public record Place(ResourceKey<Level> from, ResourceKey<Level> to) {
@@ -59,6 +61,7 @@ public final class Ledgers {
 	/** Those that are there, but could not be read. The chunks must not forget them. */
 	private static final Set<UUID> SHUT = new HashSet<>();
 	private static int clock;
+	private static long lastSaved = -BETWEEN_SAVES;
 
 	private Ledgers() {
 	}
@@ -72,7 +75,7 @@ public final class Ledgers {
 		// The world has been saved for the last time.
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> closeAll());
 		ServerTickEvents.END_SERVER_TICK.register(Ledgers::tick);
-		ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> OPEN.values().forEach(open -> creaturesSaved(open.ledger, server.overworld().getGameTime())));
+		ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> OPEN.values().forEach(open -> creaturesSaved(open.ledger, server.overworld().getGameTime(), true, true)));
 		ServerEntityEvents.ENTITY_LOAD.register(Ledgers::reappeared);
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
 			if (!generated && chunk.hasAttached(ChunkMarks.TYPE)) {
@@ -213,8 +216,12 @@ public final class Ledgers {
 			} else if (now) {
 				Place place = place(open.ledger);
 				ServerLevel to = place == null ? null : server.getLevel(place.to);
+				ServerLevel from = place == null ? null : server.getLevel(place.from);
 				if (to != null) {
 					land(open.ledger, entry.getKey(), to, server.overworld().getGameTime());
+				}
+				if (from != null) {
+					leave(open.ledger, from, server.overworld().getGameTime());
 				}
 			}
 			if (now) {
@@ -246,11 +253,53 @@ public final class Ledgers {
 		return thing != null && thing.uuid != null && !thing.loose;
 	}
 
-	private static void creaturesSaved(Ledger ledger, long now) {
+	private static void creaturesSaved(Ledger ledger, long now, boolean left, boolean arrived) {
 		for (Ledger.Flight flight : ledger.flights()) {
-			if (flight.savedSince < 0 && isAlive(ledger.thing(flight.from))) {
+			if (arrived && flight.savedSince < 0 && isAlive(ledger.thing(flight.from))) {
 				flight.savedSince = now;
 			}
+		}
+		for (Ledger.Thing thing : ledger.things()) {
+			if (left && thing.uuid != null && thing.savedSince < 0) {
+				thing.savedSince = now;
+			}
+		}
+	}
+
+	/**
+	 * The two worlds of a hole are not saved at the same time. What was eaten may only come out once the place it left was saved without it:
+	 * a crash between the two then finds it once, in one of them or in the ledger.
+	 */
+	static void leave(Ledger ledger, ServerLevel from, long now) {
+		for (Ledger.Batch batch : ledger.batches()) {
+			if (!batch.settled) {
+				batch.savedSince = batch.savedSince < 0 && isSaved(from, batch.chunk) ? now : batch.savedSince;
+				batch.settled = batch.savedSince >= 0 && now - batch.savedSince >= SAVED_FOR_SURE;
+			}
+		}
+		for (Ledger.Thing thing : ledger.things()) {
+			if (!thing.settled) {
+				thing.savedSince = thing.savedSince < 0 && thing.uuid == null && isSaved(from, thing.chunk) ? now : thing.savedSince;
+				thing.settled = thing.savedSince >= 0 && now - thing.savedSince >= SAVED_FOR_SURE;
+			}
+		}
+	}
+
+	private static boolean isSaved(ServerLevel level, ChunkPos pos) {
+		LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+		return chunk == null || !chunk.isUnsaved();
+	}
+
+	/** Creatures and loose items are only saved every five minutes, and the rest too when the server is busy. When nothing else is left to give back, nobody waits for that. */
+	static void saveSource(MinecraftServer server, UUID hole) {
+		Open open = OPEN.get(hole);
+		Place place = open == null ? null : place(open.ledger);
+		ServerLevel from = place == null ? null : server.getLevel(place.from);
+		long now = server.overworld().getGameTime();
+		if (from != null && !from.noSave() && Math.abs(now - lastSaved) > BETWEEN_SAVES && (open.ledger.things().stream().anyMatch(thing -> thing.savedSince < 0 && !thing.settled) || open.ledger.batches().stream().anyMatch(batch -> batch.savedSince < 0 && !batch.settled))) {
+			lastSaved = now;
+			from.save(null, false, false);
+			creaturesSaved(open.ledger, now, true, false);
 		}
 	}
 

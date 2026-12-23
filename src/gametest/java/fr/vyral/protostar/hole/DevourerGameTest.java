@@ -1,6 +1,8 @@
 package fr.vyral.protostar.hole;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.aphelia.Aphelion;
+import fr.vyral.protostar.aphelia.Rift;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.star.Collapse;
@@ -142,7 +144,7 @@ public class DevourerGameTest {
 				WhiteHoles.SHUT.remove(hole);
 				helper.assertValueEqual(0, lying(arena, Items.OAK_PLANKS) + lying(arena, Items.COBBLESTONE), "blocks lying around");
 				helper.assertValueEqual(4, lying(arena, ModItems.EXOTIC_MATTER), "exotic matter left behind");
-				helper.assertValueEqual(1, lying(arena, Items.COMPASS), "compass to Aphélie");
+				helper.assertTrue(Aphelia.of(arena.level().getServer()).scars().stream().anyMatch(scar -> scar.hole().equals(hole)), "a scar should stay where it went out");
 				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(-StarArena.LAND, -1, 0)).is(Blocks.STONE), "nothing changes beyond the line");
 				helper.assertTrue(arena.level().getBlockState(arena.anchor().offset(-9, -3, 0)).isAir(), "there must be a bowl");
 				sweep(arena, depth);
@@ -163,14 +165,13 @@ public class DevourerGameTest {
 		BlockPos home = helper.absolutePos(BlockPos.ZERO);
 		Aphelia.Mouth mouth = WhiteHoles.open(level, home, 77);
 		helper.assertTrue(Crossing.through(player, mouth), "the player should have gone");
-		BlockPos middle = Aphelia.of(level.getServer()).middle();
-		helper.assertTrue(player.position().distanceTo(Aphelia.exit(middle, mouth.slot())) < 20 && player.getHealth() == 1, "the player should be under the white hole, unhurt: " + player.position());
+		helper.assertTrue(player.position().distanceTo(Aphelia.exit(mouth.slot())) < 20 && player.getHealth() == 1, "the player should be under the white hole, unhurt: " + player.position());
 		Crossing.through(player, mouth);
 		int compasses = 0;
 		for (ItemStack stack : player.getInventory()) {
-			compasses += stack.is(Items.COMPASS) && stack.get(DataComponents.LODESTONE_TRACKER).target().equals(java.util.Optional.of(GlobalPos.of(level.dimension(), home))) ? 1 : 0;
+			compasses += stack.is(Items.COMPASS) && stack.get(DataComponents.LODESTONE_TRACKER).target().equals(java.util.Optional.of(GlobalPos.of(Aphelion.LEVEL, Rift.foot(Aphelion.level(level.getServer()))))) ? 1 : 0;
 		}
-		helper.assertValueEqual(1, compasses, "compasses that show the way home");
+		helper.assertValueEqual(1, compasses, "compasses that show the Rift");
 		level.getServer().getPlayerList().remove(player);
 		helper.succeed();
 	}

@@ -85,8 +85,10 @@ public final class Ledger implements AutoCloseable {
 		final long offset;
 		final int version;
 		final ChunkPos chunk;
-		/** Whether the world was closed properly since: then it was saved without these blocks. */
+		/** Whether the place they left was saved without them since. Before that, they must not appear anywhere else: after a crash they would be there twice. */
 		boolean settled;
+		/** When that saving was seen, or -1. */
+		long savedSince = -1;
 
 		private Batch(long first, int count, long offset, int version, ChunkPos chunk) {
 			this.first = first;
@@ -113,6 +115,7 @@ public final class Ledger implements AutoCloseable {
 		final boolean loose;
 		/** The same as for a {@link Batch}. */
 		boolean settled;
+		long savedSince = -1;
 		Step step = Step.WAITING;
 
 		private Thing(long id, long offset, int version, ChunkPos chunk, @Nullable UUID uuid, boolean loose) {
@@ -422,6 +425,17 @@ public final class Ledger implements AutoCloseable {
 		long first = plainWaiting.next(from);
 		Batch batch = first < 0 ? null : batchOf(first);
 		return batch == null ? null : new long[] {first, Math.min(Math.min(plainWaiting.runFrom(first), batch.last()), first + most - 1)};
+	}
+
+	/** Whether something could come out right now, and does not. */
+	boolean waitsForRoom() {
+		return plainWaiting.next(0) >= 0 && isSettled(plainWaiting.next(0)) || !waiting(thing -> thing.settled).isEmpty();
+	}
+
+	/** Whether these blocks have left the world for good, on the disk too. */
+	boolean isSettled(long id) {
+		Batch batch = batchOf(id);
+		return batch != null && batch.settled;
 	}
 
 	/** Free words of whoever uses it, written with the rest: where the hole was, how far it had gone. */

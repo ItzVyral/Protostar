@@ -1,0 +1,50 @@
+{
+  "ambient_light": 0.12,
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.basalt_deltas.mood",
+        "tick_delay": 4000
+      }
+    },
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "destroy_on_use": false,
+      "error_message": {
+        "translate": "message.protostar.no_sleep"
+      }
+    },
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:gameplay/can_start_raid": false,
+    "minecraft:gameplay/straw_bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "destroy_on_use": false,
+      "error_message": {
+        "translate": "message.protostar.no_sleep"
+      }
+    },
+    "minecraft:visual/ambient_light_color": "#2b2230",
+    "minecraft:visual/fog_color": "#5a2f33",
+    "minecraft:visual/fog_start_distance": 60.0,
+    "minecraft:visual/fog_end_distance": 560.0,
+    "minecraft:visual/sky_color": "#20142c",
+    "minecraft:visual/sky_light_color": "#ff9e7a",
+    "minecraft:visual/sky_light_factor": 0.42
+  },
+  "coordinate_scale": 1.0,
+  "has_ceiling": true,
+  "has_ender_dragon_fight": false,
+  "has_fixed_time": true,
+  "has_skylight": true,
+  "height": 512,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "logical_height": 512,
+  "min_y": -128,
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "skybox": "none"
+}
