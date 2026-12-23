@@ -346,6 +346,10 @@ public class SingularityGameTest {
 		helper.assertTrue(left < planks && left > 0, "it should be in the middle of its meal");
 		crater.finish();
 		helper.assertValueEqual(planks, planks(arena) + items(arena, Items.OAK_PLANKS), "planks after a stop");
+		// Before the blast, what a hole cannot digest has not come out yet.
+		StarAccident.burst(arena.level(), last);
+		StarAccident.end(arena.anchor()::equals);
+		helper.assertValueEqual(4, items(arena, ModItems.EXOTIC_MATTER), "exotic matter after a stop");
 		sweep(arena, 6);
 		arena.close();
 		helper.succeed();

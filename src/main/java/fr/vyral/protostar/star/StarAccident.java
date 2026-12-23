@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -181,6 +182,10 @@ public final class StarAccident {
 			if (crater != null) {
 				crater.finish();
 			}
+			// Not yet left behind: the blast never came.
+			if (star.stage() == StarStage.BLACK_HOLE && age <= Collapse.fuse(star.stage())) {
+				leaveExotic();
+			}
 			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
 		}
 	}
@@ -191,13 +196,21 @@ public final class StarAccident {
 	public static void initialize() {
 		Survivors.initialize();
 		ServerTickEvents.END_LEVEL_TICK.register(StarAccident::tick);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			BURSTS.forEach(Burst::end);
-			BURSTS.clear();
-		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> end(anchor -> true));
 		ServerLevelEvents.UNLOAD.register((server, level) -> {
 			FLIGHTS.keySet().removeIf(place -> place.dimension() == level.dimension());
 			BURSTS.removeIf(burst -> burst.level == level);
+		});
+	}
+
+	/** Brings to their end, at once, the bursts of these anchors. */
+	static void end(Predicate<BlockPos> which) {
+		BURSTS.removeIf(burst -> {
+			if (!which.test(burst.anchor)) {
+				return false;
+			}
+			burst.end();
+			return true;
 		});
 	}
 
