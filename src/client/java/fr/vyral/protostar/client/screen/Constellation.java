@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The stars of one tier, read from assets/protostar/observatory. */
-record Constellation(String name, List<Star> stars) {
-	record Star(String constellation, String name, int x, int y, ItemStack icon, boolean goal, List<String> parents, @Nullable Recipe recipe, @Nullable Blueprint blueprint) {
+public record Constellation(String name, List<Star> stars) {
+	public record Star(String constellation, String name, int x, int y, ItemStack icon, boolean goal, List<String> parents, @Nullable Recipe recipe, @Nullable Blueprint blueprint) {
 		Identifier advancement() {
 			return Protostar.id(constellation + "/" + name);
 		}
@@ -36,10 +36,10 @@ record Constellation(String name, List<Star> stars) {
 	}
 
 	/** @param laps the turns around a star, for what comes out of a stellar forge. 0 for the crafting table */
-	record Recipe(List<List<ItemStack>> rows, ItemStack result, int laps) {
+	public record Recipe(List<List<ItemStack>> rows, ItemStack result, int laps) {
 	}
 
-	static Constellation load(String name) {
+	public static Constellation load(String name) {
 		List<Star> stars = new ArrayList<>();
 		Identifier file = Protostar.id("observatory/" + name + ".json");
 		try (Reader reader = Minecraft.getInstance().getResourceManager().openAsReader(file)) {

@@ -6,6 +6,7 @@ import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.client.star.StarPicture;
 import fr.vyral.protostar.multiblock.Blueprint;
+import fr.vyral.protostar.progress.WholeSky;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
@@ -50,11 +51,9 @@ public final class ObservatoryScreen extends Screen {
 	/** Between the living star and the links that leave it. */
 	private static final int LINK_GAP = 4;
 	/** The tiers of the mod, from the first spark to the singularity. */
-	private static final int TIERS = 7;
+	private static final int TIERS = WholeSky.TIERS.size();
 
-	private static final String[] NAMES = {"spark", "pressure", "magnetism", "plasma", "ignition", "stellar"};
-
-	private final List<Constellation> constellations = Arrays.stream(NAMES).map(Constellation::load).toList();
+	private final List<Constellation> constellations = WholeSky.TIERS.stream().map(Constellation::load).toList();
 	private Constellation constellation = constellations.getFirst();
 	private @Nullable Star selected;
 	private int left;

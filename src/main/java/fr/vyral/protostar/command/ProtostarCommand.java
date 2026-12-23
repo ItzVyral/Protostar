@@ -9,7 +9,9 @@ import fr.vyral.protostar.machine.MachineAccess;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.PlasmaChamberBlockEntity;
 import fr.vyral.protostar.plasma.HeatBalance;
+import fr.vyral.protostar.progress.WholeSky;
 import java.util.Collection;
+import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
@@ -26,7 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ProtostarCommand {
 	private static final SimpleCommandExceptionType NOT_A_MACHINE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_machine"));
 	private static final SimpleCommandExceptionType NOT_A_CHAMBER = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_a_chamber"));
-	private static final String[] TIERS = {"spark", "pressure", "magnetism", "plasma", "ignition", "stellar"};
+	private static final List<String> TIERS = WholeSky.TIERS;
 
 	private ProtostarCommand() {
 	}
@@ -40,7 +42,9 @@ public final class ProtostarCommand {
 						.then(Commands.argument("kelvin", IntegerArgument.integer((int) HeatBalance.COLD, (int) HeatBalance.HOTTEST)).executes(ProtostarCommand::setHeat))))
 				.then(Commands.literal("accident").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(ProtostarCommand::startAccident)))
 				.then(StarCommand.create())
-				.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, TIERS.length)).executes(ProtostarCommand::setTier)))));
+				.then(GateCommand.create())
+				.then(Commands.literal("sky").executes(ProtostarCommand::showSky))
+				.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, TIERS.size())).executes(ProtostarCommand::setTier)))));
 	}
 
 	private static int setEnergy(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -78,6 +82,13 @@ public final class ProtostarCommand {
 	}
 
 	/** Lights every star up to a tier for the player, and puts out the others. */
+	/** The last show, for whoever asks. */
+	private static int showSky(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		WholeSky.start(context.getSource().getPlayerOrException());
+		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.sky"), true);
+		return Command.SINGLE_SUCCESS;
+	}
+
 	private static int setTier(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		int tier = IntegerArgument.getInteger(context, "tier");
@@ -88,7 +99,7 @@ public final class ProtostarCommand {
 			}
 			boolean lit = false;
 			for (int index = 0; index < tier; index++) {
-				lit |= star.id().getPath().startsWith(TIERS[index] + "/");
+				lit |= star.id().getPath().startsWith(TIERS.get(index) + "/");
 			}
 			AdvancementProgress progress = player.getAdvancements().getOrStartProgress(star);
 			if (lit) {

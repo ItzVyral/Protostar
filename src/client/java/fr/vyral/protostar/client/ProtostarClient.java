@@ -7,6 +7,7 @@ import fr.vyral.protostar.client.gadget.HammerClient;
 import fr.vyral.protostar.client.gadget.JetpackClient;
 import fr.vyral.protostar.client.gadget.LanceClient;
 import fr.vyral.protostar.client.gadget.SuitClient;
+import fr.vyral.protostar.client.lens.ClientGates;
 import fr.vyral.protostar.client.lens.Iris;
 import fr.vyral.protostar.client.lens.LensPass;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
@@ -30,6 +31,7 @@ import fr.vyral.protostar.client.screen.StatusOverlay;
 import fr.vyral.protostar.client.screen.TabletScreen;
 import fr.vyral.protostar.client.sound.MachineSounds;
 import fr.vyral.protostar.client.star.ClientStars;
+import fr.vyral.protostar.client.star.Finale;
 import fr.vyral.protostar.client.star.StarCues;
 import fr.vyral.protostar.client.star.StarDebris;
 import fr.vyral.protostar.client.star.StarFoodTooltip;
@@ -107,11 +109,13 @@ public final class ProtostarClient implements ClientModInitializer {
 		RaisedWords.initialize();
 
 		LensPass.initialize();
+		ClientGates.initialize();
 		ClientStars.initialize();
 		StarRenderer.initialize();
 		StarSky.initialize();
 		StarCues.initialize();
 		StarDebris.initialize();
+		Finale.initialize();
 		Iris.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;

@@ -7,11 +7,13 @@ import fr.vyral.protostar.gadget.GravityGlove;
 import fr.vyral.protostar.gadget.HammerPayloads;
 import fr.vyral.protostar.gadget.JetpackFlight;
 import fr.vyral.protostar.gadget.OrbitalHammer;
+import fr.vyral.protostar.gate.GatePayloads;
 import fr.vyral.protostar.gadget.PlasmaLance;
 import fr.vyral.protostar.gadget.StellarSuit;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
+import fr.vyral.protostar.progress.WholeSky;
 import fr.vyral.protostar.rail.RailNetworks;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -66,12 +68,14 @@ public final class Protostar implements ModInitializer {
 		OrbitalHammer.initialize();
 		StarFoods.initialize();
 		StarPayloads.initialize();
+		GatePayloads.initialize();
 		StarIndex.initialize();
 		StarTicket.initialize();
 		StarAccident.initialize();
 		StarEater.initialize();
 		ExoticMatter.initialize();
 		QuietNights.initialize();
+		WholeSky.initialize();
 		ProtostarCommand.register();
 	}
 

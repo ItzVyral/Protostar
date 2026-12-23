@@ -123,6 +123,10 @@ public final class StarSky {
 			lastColor = color;
 			lastHeat = heat / weight;
 		}
+		// The last show takes the day away for a minute, wherever the player is.
+		float shade = Finale.shade(partialTick);
+		dark = Math.max(dark, shade);
+		context.levelState().skyRenderState.rainBrightness *= 1 - Math.min(1, shade * 1.25F);
 		COMFORT.follow(gameTime + partialTick, weight, dark, StarCues.flashesAllowed(), ProtostarConfig.get().flashStrength());
 		boolean moving = weight != COMFORT.light() || dark != COMFORT.dark();
 		weight = COMFORT.light() * ProtostarConfig.get().starLight();
