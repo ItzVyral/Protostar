@@ -563,7 +563,7 @@
 	"status.protostar.weak_field.hint": "Add a cable, or aim a lens at the anchor.",
 	"status.protostar.starving": "It is hungry: mass %s",
 	"status.protostar.starving.hint": "Open the hydrogen valve. It shrinks, without danger.",
-	"status.protostar.star_burning": "Stability: %s%%",
+	"status.protostar.star_burning": "%s: %s%% stable",
 	"status.protostar.star_burning.hint": "It is fine. Throw something at it, just to see.",
 	"status.protostar.sky_blocked": "Blocks where the star goes: %s",
 	"status.protostar.sky_blocked.hint": "They are outlined in red, 22 blocks above the anchor.",

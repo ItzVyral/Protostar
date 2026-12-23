@@ -467,7 +467,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		ampoules = 0;
 		star.enter(StarPhase.BURNING);
 		star.set(StarBalance.BIRTH_MASS, StarBalance.BIRTH_KELVIN, StarBalance.BIRTH_STABILITY);
-		reportNow(level, MachineStatus.STAR_BURNING, (int) (star.stability() * 100));
+		reportNow(level, MachineStatus.STAR_BURNING, MachineStatus.burning(star));
 		publish(level, true);
 		setChanged();
 	}
@@ -531,7 +531,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		} else if (hydrogen < wantedHydrogen || valve == 0 && star.stage() != StarStage.PULSAR) {
 			report(MachineStatus.STARVING, (int) Math.round(star.mass()));
 		} else {
-			report(MachineStatus.STAR_BURNING, (int) Math.round(star.stability() * 100));
+			report(MachineStatus.STAR_BURNING, MachineStatus.burning(star));
 		}
 	}
 
@@ -615,7 +615,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		sound(level, ModSounds.STAR_CHOIR, 6, stage == StarStage.PULSAR ? 1.4F : 0.6F);
 		tellAround(level, Component.translatable("message.protostar.new_stage", Component.translatable(stage.translationKey())));
 		honour(level, "stage_" + stage.id());
-		reportNow(level, MachineStatus.STAR_BURNING, (int) (star.stability() * 100));
+		reportNow(level, MachineStatus.STAR_BURNING, MachineStatus.burning(star));
 		publish(level, true);
 		setChanged();
 	}

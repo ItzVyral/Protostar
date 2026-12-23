@@ -1,5 +1,7 @@
 package fr.vyral.protostar.machine;
 
+import fr.vyral.protostar.star.StarStage;
+import fr.vyral.protostar.star.StarState;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 
@@ -114,7 +116,16 @@ public enum MachineStatus {
 		return VALUES[Math.floorMod(index, VALUES.length)];
 	}
 
+	/** The number that goes with {@link #STAR_BURNING}: which star it is, and how steady. */
+	static int burning(StarState star) {
+		return star.stage().ordinal() * 1_000 + (int) Math.round(star.stability() * 100);
+	}
+
 	public Component text(int value) {
+		if (this == STAR_BURNING) {
+			StarStage stage = StarStage.values()[Math.clamp(value / 1_000, 0, StarStage.values().length - 1)];
+			return Component.translatable(key(), Component.translatable(stage.translationKey()), value % 1_000);
+		}
 		return Component.translatable(key(), value);
 	}
 
