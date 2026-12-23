@@ -1,4 +1,7 @@
 {
+	"music.protostar": {
+		"sounds": [{"name": "fabric-sound-api-v1:empty", "stream": true}]
+	},
 	"machine.firebox": {
 		"subtitle": "subtitles.protostar.machine.firebox",
 		"sounds": [{"name": "minecraft:minecart/inside", "volume": 0.3, "pitch": 0.5}]

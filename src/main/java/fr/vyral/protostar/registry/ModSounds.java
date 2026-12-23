@@ -7,8 +7,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
-/** All of them are vanilla sounds put together differently: see sounds.json. */
+/** All of them are vanilla sounds put together differently: see sounds.json. The music is the exception: it is computed while it plays. */
 public final class ModSounds {
+	public static final SoundEvent MUSIC = register("music.protostar");
 	public static final SoundEvent FIREBOX = register("machine.firebox");
 	public static final SoundEvent MILL = register("machine.mill");
 	public static final SoundEvent COILS = register("machine.coils");
