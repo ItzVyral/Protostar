@@ -196,12 +196,14 @@ public final class HammerClient {
 		if (age < OrbitalHammer.FALL + 4) {
 			call(pose, buffer, level, strike, age, camera);
 			float left = Math.clamp(1 - (age - OrbitalHammer.FALL) / 4, 0F, 1F);
+			// Six rings on top of each other would turn the screen white.
+			float share = (strike.style().strokes() > 1 ? 0.35F : 1) * (StarCues.flashesAllowed() ? 1 : 0.6F);
 			for (int stroke = 0; stroke < strike.style().strokes(); stroke++) {
 				Vec3 place = strike.target().add(strike.style().stroke(stroke, strike.angle()));
-				circle(pose, buffer, level, place, reach, color, 0.95F * left, camera, 1 + age * 0.06F);
+				circle(pose, buffer, level, place, reach, color, 0.95F * share * left, camera, (1 + age * 0.06F) * share);
 				// Waves that run to the middle, faster and faster: this is the time to leave.
 				float wave = Mth.frac(age * age / 420F);
-				circle(pose, buffer, level, place, reach * (2.4 - 1.4 * wave), color, 0.6F * wave * left, camera, 0.4F);
+				circle(pose, buffer, level, place, reach * (2.4 - 1.4 * wave), color, 0.6F * share * wave * left, camera, 0.4F * share);
 			}
 		}
 		for (int stroke = 0; stroke < strike.style().strokes(); stroke++) {
