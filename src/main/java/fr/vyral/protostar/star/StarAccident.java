@@ -64,9 +64,10 @@ public final class StarAccident {
 	private static final float WORST_DAMAGE = 10;
 	/** How long nobody can die of it, in ticks: the time to land, and to get out of the hole. */
 	private static final int MERCY = 300;
-	/** The drops of a giant fall once the hole is open. */
-	private static final int CONSOLATION = 130;
-	private static final int CONSOLATION_DROPS = 12;
+	/** The drops of a giant fall once the hole is open and the smoke has thinned: they must be seen. */
+	private static final int CONSOLATION = 300;
+	static final int CONSOLATION_DROPS = 12;
+	private static final int CONSOLATION_INTERVAL = 8;
 	/** The last word waits until the dust has settled. */
 	private static final int LAST_WORD = 520;
 
@@ -115,7 +116,7 @@ public final class StarAccident {
 				}
 				crater = crater.tick(age) ? crater : null;
 			}
-			if (star.stage() == StarStage.BLUE_GIANT && age >= CONSOLATION && age < CONSOLATION + CONSOLATION_DROPS * 4 && age % 4 == 0) {
+			if (star.stage() == StarStage.BLUE_GIANT && age >= CONSOLATION && age < CONSOLATION + CONSOLATION_DROPS * CONSOLATION_INTERVAL && (age - CONSOLATION) % CONSOLATION_INTERVAL == 0) {
 				console();
 			}
 			if (age * WAVE_SPEED < fury.wave() + WAVE_SPEED) {
@@ -132,7 +133,7 @@ public final class StarAccident {
 		private void console() {
 			RandomSource random = level.getRandom();
 			double angle = random.nextDouble() * Math.PI * 2;
-			double away = fury.reach() * 0.6 * Math.sqrt(random.nextDouble());
+			double away = fury.reach() * (0.3 + 0.6 * random.nextDouble());
 			Vec3 from = star.centre().add(Math.cos(angle) * away, 6 + random.nextDouble() * 8, Math.sin(angle) * away);
 			StarDropEntity.launch(level, from, new Vec3(0, -0.1, 0));
 		}

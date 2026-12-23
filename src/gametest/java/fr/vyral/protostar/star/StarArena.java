@@ -135,7 +135,7 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 
 	/** The last picture of a star over this anchor, with its danger or without. */
 	StarView last(StarStage stage, float mass, boolean digs) {
-		float reach = digs ? (float) StarFury.of(stage, StarBalance.radius(mass)).reach() : 0;
+		float reach = digs ? (float) StarFury.of(stage, StarBalance.radius(stage, mass)).reach() : 0;
 		return new StarView(anchor, "", stage, mass, 7_000, 0, StarPhase.COLLAPSING, level.getGameTime(), 4_242 + (int) mass, StarView.ALL_PYLONS, 0, false, reach);
 	}
 

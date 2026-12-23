@@ -18,10 +18,13 @@ import net.minecraft.world.phys.Vec3;
 /** A knot of living fire: two cubes that turn inside each other, a glow, and a tail that says where it comes from. */
 public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarDropRenderer.State> {
 	private static final float MIDDLE = 0.25F;
+	/** The corners of the light it sheds on the ground. */
+	private static final int PUDDLE = 16;
 
 	public static final class State extends EntityRenderState {
 		private float warmth;
 		private float time;
+		private boolean landed;
 		private final Vec3[] tail = new Vec3[StarDropEntity.TAIL + 1];
 		private Vec3 place = Vec3.ZERO;
 	}
@@ -40,6 +43,7 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 	public void extractRenderState(StarDropEntity drop, State state, float partialTick) {
 		super.extractRenderState(drop, state, partialTick);
 		state.warmth = drop.warmth(partialTick);
+		state.landed = drop.onGround();
 		state.time = ProtostarConfig.get().animations() ? drop.tickCount + partialTick + drop.getId() * 13 % 100 : 0;
 		state.place = new Vec3(state.x, state.y, state.z);
 		state.tail[0] = Vec3.ZERO;
@@ -64,7 +68,7 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 		pose.pushPose();
 		pose.translate(0, MIDDLE, 0);
 		for (int layer = 0; layer < 2; layer++) {
-			// A white heart, seen through a shell of thinner fire.
+			// A white heart, seen through a shell of thinner fire. The heart is solid: improved transparency would mix it with its shell.
 			int shade = layer == 0 ? ARGB.color(150, color) : pale;
 			float half = (layer == 0 ? 3 : 1.9F) * size;
 			pose.pushPose();
@@ -72,7 +76,7 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 			pose.rotateDegrees(Axis.XP, 35 + state.time * (layer == 0 ? 3.3F : 4.9F));
 			pose.rotateDegrees(Axis.ZP, layer * 45);
 			pose.translate(-0.5F, -0.5F, -0.5F);
-			collector.submitCustomGeometry(pose, MachineRenderer.glow(), (matrix, buffer) -> MachineRenderer.glowingBox(matrix, buffer, fire, 8 - half, 8 - half, 8 - half, 8 + half, 8 + half, 8 + half, shade));
+			collector.submitCustomGeometry(pose, layer == 0 ? MachineRenderer.glow() : MachineRenderer.cutout(), (matrix, buffer) -> MachineRenderer.glowingBox(matrix, buffer, fire, 8 - half, 8 - half, 8 - half, 8 + half, 8 + half, 8 + half, shade));
 			pose.popPose();
 		}
 		pose.popPose();
@@ -80,8 +84,16 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 		Vec3 seen = state.place.subtract(camera.pos).add(0, MIDDLE, 0);
 		double far = 1 + Math.max(0, seen.length() - 12) / 30;
 		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
-			StellarLight.glow(matrix, buffer, seen, (0.95 + 0.12 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.45F + 0.4F * state.warmth);
-			StellarLight.glow(matrix, buffer, seen, 0.4 * far * size, pale, 0.55F * state.warmth);
+			if (state.landed) {
+				// The ground would cut a wide glow in two: most of its light lies on it instead.
+				StellarLight.glow(matrix, buffer, seen, 0.34 * far, color, 0.45F + 0.4F * state.warmth);
+				Vec3 ground = seen.add(0, 0.03 - MIDDLE, 0);
+				StellarLight.ring(matrix, buffer, side -> ground, ARGB.color(0.5F * (0.4F + 0.6F * state.warmth), color),
+						side -> ground.add(1.6 * Mth.cos(Mth.TWO_PI * side / PUDDLE), 0, 1.6 * Mth.sin(Mth.TWO_PI * side / PUDDLE)), ARGB.color(0, color), PUDDLE);
+			} else {
+				StellarLight.glow(matrix, buffer, seen, (0.95 + 0.12 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.45F + 0.4F * state.warmth);
+				StellarLight.glow(matrix, buffer, seen, 0.4 * far * size, pale, 0.55F * state.warmth);
+			}
 			StellarLight.tail(matrix, buffer, state.tail.length, step -> state.tail[step] == null ? null : state.tail[step].add(seen), 0.26 * Math.sqrt(far), color, 0.85F);
 		});
 		if (SuitClient.seesThroughWalls()) {

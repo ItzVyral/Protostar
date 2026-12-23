@@ -545,6 +545,33 @@ public class StellarGameTest {
 		helper.succeed();
 	}
 
+	/** Twelve drops, no more and no less, and all of them inside the hole. */
+	@GameTest(maxTicks = 460)
+	public void aDeadGiantLeavesTwelveDrops(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		arena.apron();
+		BlockPos anchor = arena.anchor();
+		double reach = StarFury.of(StarStage.BLUE_GIANT, StarBalance.radius(StarStage.BLUE_GIANT, 100)).reach();
+		Set<UUID> seen = new HashSet<>();
+		helper.runAfterDelay(5, () -> StarAccident.burst(arena.level(), arena.last(StarStage.BLUE_GIANT, 100, false)));
+		helper.onEachTick(() -> {
+			for (StarDropEntity drop : arena.level().getEntitiesOfClass(StarDropEntity.class, new AABB(anchor).inflate(80, 90, 80))) {
+				if (seen.add(drop.getUUID())) {
+					double away = Math.hypot(drop.getX() - anchor.getX() - 0.5, drop.getZ() - anchor.getZ() - 0.5);
+					helper.assertTrue(away < reach, "a drop appeared " + away + " blocks away, out of the hole");
+				}
+			}
+		});
+		helper.runAfterDelay(290, () -> helper.assertValueEqual(0, seen.size(), "drops while the smoke is still thick"));
+		helper.runAfterDelay(430, () -> {
+			helper.assertValueEqual(StarAccident.CONSOLATION_DROPS, seen.size(), "drops of consolation");
+			arena.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(anchor).inflate(90, 90, 90), entity -> !(entity instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+			arena.removeApron();
+			arena.close();
+			helper.succeed();
+		});
+	}
+
 	/** The trenches of a pulsar go further than its crater, and never past the line that everybody can see. */
 	@GameTest
 	public void aPulsarCarvesTrenches(GameTestHelper helper) {
