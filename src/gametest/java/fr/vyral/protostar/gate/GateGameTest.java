@@ -5,6 +5,7 @@ import fr.vyral.protostar.command.GateCommand;
 import fr.vyral.protostar.gadget.GloveBridge;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.machine.MachineStatus;
+import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModItems;
@@ -15,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -384,6 +386,30 @@ public class GateGameTest {
 				helper.assertTrue(pair.one.isOpen(), "put down again, it is found again: " + pair.one.status());
 				pair.close();
 				clear(pair.there, pos);
+				helper.succeed();
+			});
+		});
+	}
+
+	/** The glove takes the block without breaking it: the list of the gates must hear of it all the same. */
+	@GameTest(maxTicks = 900)
+	public void aGateCarriedByTheGloveKeepsItsNameWhereverItLands(GameTestHelper helper) {
+		pair(helper, helper.getLevel(), pair -> {
+			BlockPos from = pair.other.getBlockPos();
+			UUID name = pair.other.id();
+			ServerPlayer player = player(helper, pair);
+			LiftedBlockEntity lifted = GloveBridge.lift(player, from);
+			helper.assertTrue(lifted != null, "the glove takes a core");
+			lifted.discard();
+			// Nobody may keep the old place awake.
+			pair.level.getServer().getPlayerList().remove(player);
+			pair.there.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(from), RADIUS);
+			Wait.until(helper, "the old place asleep", 700, () -> !Cluster.isPresent(pair.there, from), () -> {
+				GateIndex index = GateIndex.of(pair.level.getServer());
+				UUID settled = index.settle(pair.level.getServer(), name, GlobalPos.of(pair.there.dimension(), from.above(20)));
+				helper.assertValueEqual(name, settled, "name of the gate where it lands");
+				helper.assertTrue(index.partner(name) != null && index.partner(name).id().equals(pair.one.id()), "and the same partner");
+				pair.close();
 				helper.succeed();
 			});
 		});

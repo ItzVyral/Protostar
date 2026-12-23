@@ -399,6 +399,11 @@ public final class GateCoreBlockEntity extends MachineBlockEntity implements Por
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
+		lifted();
+	}
+
+	/** Its core leaves this place, broken or carried away: the list of the gates must stop believing in it. */
+	public void lifted() {
 		if (level instanceof ServerLevel serverLevel && settled && id != null) {
 			GateIndex.of(serverLevel.getServer()).lift(id, here(serverLevel));
 		}

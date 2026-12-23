@@ -1,5 +1,6 @@
 package fr.vyral.protostar.gadget;
 
+import fr.vyral.protostar.gate.GateCoreBlockEntity;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModItems;
@@ -378,7 +379,7 @@ public final class GravityGlove {
 	}
 
 	/** Turns a block into an entity with all its content. Returns null when another mod forbids it. */
-	private static @Nullable LiftedBlockEntity lift(ServerPlayer player, BlockPos pos) {
+	static @Nullable LiftedBlockEntity lift(ServerPlayer player, BlockPos pos) {
 		ServerLevel level = player.level();
 		BlockState state = level.getBlockState(pos);
 		BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -393,6 +394,9 @@ public final class GravityGlove {
 			return null;
 		}
 		// The content now belongs to the entity: the block must vanish without dropping it.
+		if (blockEntity instanceof GateCoreBlockEntity gate) {
+			gate.lifted();
+		}
 		level.removeBlockEntity(pos);
 		level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
 		return lifted;
