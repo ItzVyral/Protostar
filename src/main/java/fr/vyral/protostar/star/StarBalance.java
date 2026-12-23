@@ -76,8 +76,8 @@ public final class StarBalance {
 	private static final double HELD = 0.98;
 	/** Above it, an alarm stops. */
 	public static final double RESCUED = 0.25;
-	/** From the alarm to the burst, whatever happens. */
-	public static final int ALARM_TICKS = 1_500;
+	/** From the alarm to the burst, whatever happens. Time to let go of the star, or to run out of the biggest zone. */
+	public static final int ALARM_TICKS = 600;
 	/** A protostar shudders: its stability drops at once, and it wants more for a moment. */
 	public static final double SHUDDER = 0.12;
 	public static final int SHUDDER_TICKS = 60;
@@ -212,6 +212,11 @@ public final class StarBalance {
 		}
 		double strain = squeeze == 3 ? 1.0 / 12_000 : squeeze >= 4 ? 1.0 / 6_000 : 0;
 		return change - (stage == StarStage.PROTOSTAR ? 2 * strain : strain);
+	}
+
+	/** How long a star that is held again takes to get out of its alarm, in ticks. Letting go of it is three times quicker. */
+	public static double rescueTicks(double stability, int squeeze) {
+		return calmest(squeeze) <= RESCUED ? Double.POSITIVE_INFINITY : Math.max(0, RESCUED - stability) * CALM_TICKS / (squeeze == 0 ? 3 : 1);
 	}
 
 	private static double calmTicks(StarStage stage) {

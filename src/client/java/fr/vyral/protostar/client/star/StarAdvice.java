@@ -1,13 +1,14 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import net.minecraft.network.chat.Component;
 
 /** The one thing to do for a star in alarm: what is wrong with it, never a list to try. */
 public final class StarAdvice {
-	/** Under this many seconds, only one answer is quick enough. */
-	private static final int LAST_CHANCE = 20;
+	/** The time to read, to walk to the anchor and to click, in ticks. */
+	private static final int REACTION = 40;
 	/** From this notch on, the squeeze costs more than most bases can give. */
 	private static final int HARD_SQUEEZE = 3;
 
@@ -22,12 +23,16 @@ public final class StarAdvice {
 	}
 
 	private static String cause(StarView star, int left) {
-		// It started from nothing: if it has some again, the player has already found the answer.
-		if (star.stability() > 0.02F) {
+		int ticks = left * 20;
+		// It started from nothing: if it has some again, the player has already found an answer. Still, it must be quick enough.
+		if (star.stability() > 0.02F && StarBalance.rescueTicks(star.stability(), star.squeeze()) <= ticks) {
 			return "hold";
 		}
-		if (left <= LAST_CHANCE) {
+		if (StarBalance.rescueTicks(star.stability(), 0) + REACTION > ticks) {
 			return "purge";
+		}
+		if (star.stability() > 0.02F) {
+			return "squeeze";
 		}
 		if (star.pylons() != StarView.ALL_PYLONS) {
 			return "ring";

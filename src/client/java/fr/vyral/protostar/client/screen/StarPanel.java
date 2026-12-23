@@ -388,7 +388,7 @@ final class StarPanel {
 			hint(lines, Component.translatable("gui.protostar.star_kelvin.hint", Theme.number(dial(view, StarAnchorBlockEntity.DIAL_SETTLED_KELVIN))));
 		} else if (overRow(mouseX, mouseY, GAUGES_Y[2], GAUGE_WIDTH, GAUGE_HEIGHT)) {
 			lines.add(Component.translatable("gui.protostar.stability", dial(view, StarAnchorBlockEntity.DIAL_STABILITY) / 10));
-			hint(lines, Component.translatable("gui.protostar.stability.hint"));
+			hint(lines, Component.translatable("gui.protostar.stability.hint", StarBalance.ALARM_TICKS / 20));
 		}
 	}
 

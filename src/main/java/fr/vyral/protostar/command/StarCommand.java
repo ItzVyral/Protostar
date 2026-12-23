@@ -154,6 +154,6 @@ final class StarCommand {
 		if (star.phase() != StarPhase.ALARM) {
 			anchor.setChanged();
 		}
-		return done(context, Component.translatable("commands.protostar.star_accident"));
+		return done(context, Component.translatable("commands.protostar.star_accident", StarBalance.ALARM_TICKS / 20));
 	}
 }

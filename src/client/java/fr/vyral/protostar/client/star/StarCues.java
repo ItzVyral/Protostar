@@ -31,6 +31,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -51,7 +52,6 @@ public final class StarCues {
 	private static final double DUST_SEEN = 36;
 	/** Once the dust has settled. */
 	private static final int LAST_WORD = 640;
-	private static final int BREATH = 40;
 	private static final int EMBER_TICKS = 90;
 	/** The notes of the eight pylons: a scale that ends where it started, higher. */
 	private static final float[] NOTES = {0.5F, 0.561F, 0.63F, 0.749F, 0.841F, 0.944F, 1.122F, 1.5F};
@@ -198,7 +198,7 @@ public final class StarCues {
 		if (tick == 0 && star.view().danger() > 0) {
 			title(Component.translatable("title.protostar.star_alarm").withStyle(ChatFormatting.RED), Component.translatable("title.protostar.star_alarm.hint"), 5, 90, 20);
 		}
-		if (tick % BREATH == 0) {
+		if (tick == 0 || Mth.floor(StarShow.klaxons(tick)) > Mth.floor(StarShow.klaxons(tick - 1))) {
 			play(ModSounds.KLAXON, star.view().centre(), 7, (float) Math.clamp(0.95 - 0.2 * StarFury.of(star.view()).scale(), 0.6, 0.9));
 		}
 		if (tick % 10 == 0) {

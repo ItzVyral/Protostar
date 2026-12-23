@@ -114,6 +114,40 @@ public class StarModelGameTest {
 		helper.succeed();
 	}
 
+	/** What the advice of an alarm counts on: it must never say « hold on » to somebody who will be too late. */
+	@GameTest
+	public void theTimeOfARescueIsTheOneAnnounced(GameTestHelper helper) {
+		for (int squeeze = 0; squeeze <= 4; squeeze++) {
+			StarState star = StarState.igniting(0);
+			star.set(60, 8_000, 0.05);
+			star.enter(StarPhase.ALARM);
+			double announced = StarBalance.rescueTicks(0.05, squeeze);
+			RandomSource random = RandomSource.create(6);
+			int ticks = 0;
+			while (star.stability() < StarBalance.RESCUED && ticks++ < 1_000) {
+				star.live(new StarState.Supply(0, false, squeeze, 1), random);
+			}
+			if (squeeze > 2) {
+				helper.assertTrue(Double.isInfinite(announced) && ticks > 1_000, "nothing calms a star at notch " + squeeze + ", but it took " + ticks);
+			} else {
+				near(helper, "ticks of a rescue at notch " + squeeze, announced, ticks, 3);
+			}
+		}
+		helper.assertTrue(StarBalance.rescueTicks(0, 0) < StarBalance.ALARM_TICKS / 2, "letting go must leave the time to get there");
+		helper.succeed();
+	}
+
+	/** Somebody who runs away from the foot of the anchor when the klaxon starts is out before the star falls in. */
+	@GameTest
+	public void theBiggestZoneCanBeLeftOnFoot(GameTestHelper helper) {
+		double sprint = 5.6 / 20;
+		for (StarStage stage : StarStage.values()) {
+			int zone = StarFury.of(stage, StarBalance.radius(stage, StarBalance.MOST_MASS)).danger();
+			helper.assertTrue(zone / sprint < StarBalance.ALARM_TICKS * 0.7, "leaving the zone of " + stage + ", " + zone + " blocks, takes " + zone / sprint + " ticks");
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void aMealIsDigestedSlowlyAndWhole(GameTestHelper helper) {
 		StarState star = StarState.igniting(0);

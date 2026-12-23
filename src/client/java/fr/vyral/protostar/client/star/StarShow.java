@@ -42,6 +42,10 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 	private static final StarShow NOTHING = new StarShow(0, 0, 0, 0, 0, 0, 0, 0, 0);
 	/** How long an explosion lights the land, in ticks. */
 	private static final float LAST_LIGHT = 330;
+	/** Ticks between two calls of the klaxon, and between the last ones. */
+	private static final float KLAXON = 40;
+	private static final float HURRIED = 24;
+	private static final int LAST_KLAXONS = 10;
 	/** The knot of plasma before the birth, in blocks. */
 	private static final float KNOT = 0.75F;
 
@@ -195,6 +199,12 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		return away >= 1 ? 0 : (1 - away) * (1 - away);
 	}
 
+	/** How many times the klaxon has rung since the alarm: every two seconds, then faster and faster near the end. */
+	static float klaxons(float age) {
+		float last = StarBalance.ALARM_TICKS - LAST_KLAXONS * HURRIED;
+		return age < last ? age / KLAXON : last / KLAXON + (age - last) / HURRIED;
+	}
+
 	private static StarShow burning(ClientStar star, long gameTime, float partialTick, float age) {
 		float radius = star.radius(partialTick);
 		float heat = star.view().stage().heat(star.kelvin(partialTick));
@@ -206,7 +216,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		if (star.view().phase() == StarPhase.ALARM) {
 			strain = 0.7F + 0.3F * Math.min(1, age / StarBalance.ALARM_TICKS);
 			// The whole landscape breathes with the klaxon.
-			float breath = 0.5F + 0.5F * Mth.sin(age * Mth.TWO_PI / 40);
+			float breath = 0.5F + 0.5F * Mth.sin(klaxons(age) * Mth.TWO_PI);
 			light = 0.55F + 0.75F * breath;
 			glare = 0.12F * breath;
 		}
