@@ -8,15 +8,15 @@ import com.mojang.serialization.Codec;
  */
 public enum StarStage {
 	/** A red and nervous ember. */
-	PROTOSTAR("protostar", 3_000, 12_000, StarTint.HEAT, 1),
+	PROTOSTAR("protostar", 3_000, 12_000, StarTint.HEAT, 4.4, 0.116, 1.6),
 	/** Golden and steady. */
-	YELLOW_DWARF("yellow_dwarf", 6_000, 12_000, StarTint.HEAT, 1.125),
-	/** Huge and blue. It bursts out every few minutes, and wants four times more field. */
-	BLUE_GIANT("blue_giant", 16_000, 25_000, StarTint.GIANT, 0.42),
+	YELLOW_DWARF("yellow_dwarf", 6_000, 12_000, StarTint.HEAT, 4.4, 0.116, 1.75),
+	/** Eighty blocks wide, and blue. It bursts out every few minutes, and wants four times more field. */
+	BLUE_GIANT("blue_giant", 16_000, 25_000, StarTint.GIANT, 0, 0.4, 1),
 	/** Tiny, white and heavy. Two beams turn around it like those of a lighthouse. */
-	PULSAR("pulsar", 600_000, 600_000, StarTint.PULSAR, 6.2),
+	PULSAR("pulsar", 600_000, 600_000, StarTint.PULSAR, 3, 0, 5.2),
 	/** Nothing at all, and a disc of fire around it. The temperature is that of the disc: it only burns while it is fed. */
-	BLACK_HOLE("black_hole", 4_000, 44_000, StarTint.HOLE, 2.5);
+	BLACK_HOLE("black_hole", 4_000, 44_000, StarTint.HOLE, 0.6, 0.154, 3.39);
 
 	/** A name nobody knows gives the first stage: a star is never lost for that. */
 	public static final Codec<StarStage> CODEC = Codec.STRING.xmap(StarStage::byId, stage -> stage.id);
@@ -25,13 +25,17 @@ public enum StarStage {
 	private final int warmth;
 	private final int hottest;
 	private final int tint;
+	private final double base;
+	private final double slope;
 	private final double temper;
 
-	StarStage(String id, int warmth, int hottest, int tint, double temper) {
+	StarStage(String id, int warmth, int hottest, int tint, double base, double slope, double temper) {
 		this.id = id;
 		this.warmth = warmth;
 		this.hottest = hottest;
 		this.tint = tint;
+		this.base = base;
+		this.slope = slope;
 		this.temper = temper;
 	}
 
@@ -59,6 +63,11 @@ public enum StarStage {
 		// A giant is never cold: its whole list of blues is for what really happens to it.
 		double coldest = this == BLUE_GIANT ? 11_000 : this == BLACK_HOLE ? warmth : 0;
 		return (float) Math.clamp((kelvin - coldest) / (hottest - coldest), 0, 1);
+	}
+
+	/** In blocks, for its mass. That of a hole is the radius of its shadow: its disc reaches almost three times further. */
+	public double radius(double mass) {
+		return base + slope * Math.max(0, mass);
 	}
 
 	/** How violent its end is for its size, see {@link StarFury}. */

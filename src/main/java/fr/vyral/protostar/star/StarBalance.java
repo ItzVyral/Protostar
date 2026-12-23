@@ -51,9 +51,8 @@ public final class StarBalance {
 	/** After this long without hydrogen nor any meal, it is hungry. */
 	public static final int FASTING_TICKS = 600;
 	/** The free space that the disc needs: a wide and flat one. */
-	public static final int HOLE_ROOM = 15;
-	public static final int HOLE_ROOM_HIGH = 7;
-	private static final int HOLE_HEIGHT = 26;
+	public static final int HOLE_ROOM = 45;
+	public static final int HOLE_ROOM_HIGH = 18;
 	private static final double HOLE_FIELD = 6;
 	private static final double HOLE_CALM_TICKS = 4_800;
 	private static final double HUNGER_TICKS = 9_600;
@@ -62,10 +61,12 @@ public final class StarBalance {
 	private static final double HOLE_INERTIA = 600;
 	private static final double HOLE_LIGHT = 6_000;
 	/** The free space that a giant needs around its middle, in blocks. */
-	public static final int GIANT_ROOM = 13;
-	private static final double PULSAR_RADIUS = 1.3;
-	private static final int DWARF_HEIGHT = 22;
-	private static final int GIANT_GROUND = 17;
+	public static final int GIANT_ROOM = 42;
+	/** Whatever the size of a star, the base below it stays clear: this much between the anchor and its surface. */
+	private static final int GROUND = 18;
+	/** The disc of a hole leans: its middle is a little higher. */
+	private static final double HOLE_LIFT = 1.2;
+	private static final int PULSAR_HEIGHT = 26;
 	private static final double GIANT_FIELD = 4;
 	private static final double GIANT_CALM_TICKS = 9_600;
 	/** What each beam that finds no lens takes from a pulsar, for each position of the valve. The slowest ones forgive everything. */
@@ -98,28 +99,18 @@ public final class StarBalance {
 	private StarBalance() {
 	}
 
-	/** In blocks. */
+	/** Of a star that is not a giant, in blocks. */
 	public static double radius(double mass) {
-		return 1.6 + 0.34 * Math.sqrt(Math.max(0, mass));
+		return radius(StarStage.YELLOW_DWARF, mass);
 	}
 
 	public static double radius(StarStage stage, double mass) {
-		return switch (stage) {
-			case BLUE_GIANT -> 4 + 0.08 * Math.max(0, mass);
-			case PULSAR -> PULSAR_RADIUS;
-			// That of its shadow. The disc reaches almost three times further.
-			case BLACK_HOLE -> 2 + 0.03 * Math.max(0, mass);
-			default -> radius(mass);
-		};
+		return stage.radius(mass);
 	}
 
-	/** From the anchor to the middle of the star. A giant rises as it grows: whatever its size, the base below it stays clear. */
+	/** From the anchor to the middle of the star: it rises as it grows. */
 	public static double height(StarStage stage, double mass) {
-		return switch (stage) {
-			case BLUE_GIANT -> GIANT_GROUND + radius(stage, mass);
-			case BLACK_HOLE -> HOLE_HEIGHT;
-			default -> DWARF_HEIGHT;
-		};
+		return stage == StarStage.PULSAR ? PULSAR_HEIGHT : GROUND + (stage == StarStage.BLACK_HOLE ? HOLE_LIFT : 1) * radius(stage, mass);
 	}
 
 	/** From the seed to the new star. */

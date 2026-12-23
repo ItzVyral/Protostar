@@ -8,15 +8,15 @@ package fr.vyral.protostar.star;
  * a later stage has nothing else to choose.
  *
  * @param stage whose end it is: a pulsar cuts trenches, a black hole leaves a smooth bowl
- * @param power about 6 for a star that has just been born, 14 for a young yellow dwarf, 20 for the heaviest one
+ * @param power about 13 for a star that has just been born, 25 for a young yellow dwarf, 84 for the heaviest giant
  */
 public record StarFury(StarStage stage, double power) {
 	/** The biggest crater, whatever the star: a world has to live with it. */
-	private static final double WIDEST = 39;
-	private static final double DEEPEST = 22;
+	private static final double WIDEST = 90;
+	private static final double DEEPEST = 40;
 	/** Nothing is worse than a hole that opens. */
-	private static final double HOLE_WIDEST = 48;
-	private static final double HOLE_DEEPEST = 30;
+	private static final double HOLE_WIDEST = 100;
+	private static final double HOLE_DEEPEST = 45;
 	/** A pulsar carves this many trenches, in both ways, with beams that nothing holds any more. */
 	private static final int PULSAR_ARMS = 3;
 	private static final double ARM_LENGTH = 3.3;
@@ -33,7 +33,7 @@ public record StarFury(StarStage stage, double power) {
 	}
 
 	public static StarFury of(StarStage stage, double radius) {
-		return new StarFury(stage, Math.pow(Math.max(0, radius), 1.8) * stage.temper());
+		return new StarFury(stage, Math.pow(Math.max(0, radius), 1.2) * stage.temper());
 	}
 
 	/** The trenches that cross in the middle, for the stars that have beams. */
@@ -62,7 +62,7 @@ public record StarFury(StarStage stage, double power) {
 
 	/** In the middle, in blocks below the anchor. */
 	public double depth() {
-		return Math.min(eats() ? HOLE_DEEPEST : DEEPEST, 0.66 * power);
+		return Math.min(eats() ? HOLE_DEEPEST : DEEPEST, 0.47 * power);
 	}
 
 	/** The ball of fire, from its middle to its edge. */
@@ -72,12 +72,12 @@ public record StarFury(StarStage stage, double power) {
 
 	/** How far the shock is felt. */
 	public double wave() {
-		return 12.9 * Math.pow(power, 0.835);
+		return 12.9 * Math.pow(power, 0.72);
 	}
 
 	/** Blocks torn out of the ground that really fly and land somewhere. */
 	public int debris() {
-		return (int) Math.clamp(Math.round(3 * power), 12, 72);
+		return (int) Math.clamp(Math.round(3 * power), 12, 120);
 	}
 
 	/** 1 for a young yellow dwarf: for the sounds, the shakes, and how far things fly. */

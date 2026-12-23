@@ -40,8 +40,8 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 		).apply(fields, Motion::new));
 	}
 
-	/** From the anchor to the middle of a star that is not a giant. */
-	public static final int HEIGHT = 22;
+	/** From the anchor to the middle of a star that is about to be born. */
+	public static final int HEIGHT = 24;
 	public static final int ALL_PYLONS = 0xFF;
 	public static final int LONGEST_NAME = 64;
 
