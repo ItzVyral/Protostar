@@ -1,0 +1,155 @@
+title Holding it
+# Every bar lasts two seconds, so that a layer can come or go, and an ending begin, at any of them. Six beats that turn like the thing itself.
+# "pulse" is always there; "bass", "strings", "bells" and "choir" follow the danger. The strings ask the question in B minor.
+room decay=2.8 size=1.05 damp=0.38 wait=18 level=0.85 gain=.85 rest=2
+
+section loop
+tempo 180
+meter 6
+track heart heart layer=pulse gain=1.15 send=0.1
+| mf x:1 x:5? | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | % | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | x:1 x:5? | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | % | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? |
+| mf x:1 x:5? | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | % | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | x:1 x:5? | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? | % | x:1 x:5? | x:1 x:5? | x:1 x:2? x:3? |
+track turning spiccato layer=pulse gain=1.9 send=0.28 pan=-0.18 human=5
+| mp B2:1! F#3:1? B2:1? D3:1 F#3:1? B2:1? | B2:1! F#3:1? D3:1 F#3:1? C#3:1 F#3:1? | G2:1! D3:1? G2:1? B2:1 D3:1? G2:1? | G2:1! D3:1? B2:1 D3:1? A2:1 D3:1? |
+| E2:1! B2:1? E2:1? G2:1 B2:1? E2:1? | E2:1! B2:1? G2:1 B2:1? F#2:1 B2:1? | F#2:1! C#3:1? F#2:1? A2:1 C#3:1? F#2:1? | F#2:1! C#3:1? A2:1 C#3:1? G2:1! C#3:1? |
+| B2:1! F#3:1? B2:1? D3:1 F#3:1? B2:1? | A2:1! E3:1? C#3:1 E3:1? A2:1 E3:1? | G2:1! D3:1? G2:1? B2:1 D3:1? G2:1? | F#2:1! D3:1? A2:1 D3:1? F#2:1 A2:1? |
+| E2:1! B2:1? E2:1? G2:1 B2:1? E2:1? | G2:1! D3:1? B2:1 D3:1? G2:1 B2:1? | A2:1! E3:1? A2:1? C#3:1 E3:1? A2:1? | A2:1! E3:1? C#3:1 E3:1? B2:1 C#3:1? |
+| G2:1! D3:1? G2:1? B2:1 D3:1? G2:1? | A2:1! E3:1? A2:1? C#3:1 E3:1? A2:1? | B2:1! F#3:1? D3:1 F#3:1? B2:1 D3:1? | D3:1! A3:1? F#3:1 A3:1? D3:1 F#3:1? |
+| G2:1! D3:1? B2:1 D3:1? G2:1 D3:1? | A2:1! E3:1? C#3:1 E3:1? A2:1 E3:1? | F#2:1! C#3:1? F#2:1? A2:1 C#3:1? F#2:1? | F#2:1! C#3:1? A2:1 C#3:1? E2:1 A2:1? |
+| E2:1! B2:1? E2:1? G2:1 B2:1? E2:1? | E2:1! G2:1? B2:1 E3:1? B2:1 G2:1? | B2:1! F#3:1? B2:1? D3:1 F#3:1? B2:1? | A2:1! F#3:1? D3:1 F#3:1? B2:1 D3:1? |
+| E2:1! C#3:1? G2:1 C#3:1? E2:1 G2:1? | E2:1! B2:1? G2:1 D3:1? B2:1 G2:1? | F#2:1! C#3:1? F#2:1? B2:1 C#3:1? F#2:1? | F#2:1! C#3:1? F#2:1 A2:1? G2:1! C#3:1? |
+track ground sub layer=pulse gain=0.14 send=0 attack=0.4 release=0.8
+| mp B1:6& | B1:6 | G1:6& | G1:6 | E1:6& | E1:6 | F#1:6& | F#1:6 | B1:6 | A1:6 | G1:6 | F#1:6 | E1:6 | G1:6 | A1:6& | A1:6 | G1:6 | A1:6 | B1:6 | D2:6 | G1:6 | A1:6 | F#1:6& | F#1:6 | E1:6& | E1:6 | B1:6 | A1:6 | E1:6& | E1:6 | F#1:6& | F#1:6 |
+track far piano layer=pulse gain=2 send=0.75 pan=0.3 human=14 pedal=12
+| . | .:3 p F#5:3 | . | . | .:4 p B4:2 | . | . | . | . | .:3 p C#5:3 | . | . | . | .:3 p D5:3 | . | . | . | . | .:4 p F#5:2 | . | . | . | .:3 p C#5:3 | . | . | .:3 p B4:3 | . | . | . | . | .:4 p F#4:2 | . |
+
+track skins drum layer=bass gain=.72 send=0.3
+| f x:3! x:2 x:1? | mf x:3 x:1 x:1? x:1 | f x:3 x:3? | mf x:2 x:2 x:1? x:1 | f x:3! x:2 x:1? | mf x:3 x:1 x:1? x:1 | f x:3 x:3? | mf x:2 x:2 f x:1 x:1 |
+| f x:3! x:2 x:1? | mf x:3 x:1 x:1? x:1 | f x:3 x:3? | mf x:2 x:2 x:1? x:1 | f x:3! x:2 x:1? | mf x:3 x:1 x:1? x:1 | f x:2 x:2? x:2 | mf < x:1 x:1 x:1 x:1 x:1 x:1 ff |
+| f x:3! x:3 | x:3 x:2 x:1? | x:3 x:3 | x:2 x:2 x:2 | x:3! x:3 | x:3 x:2 x:1? | x:3! mf x:3? | x:4 x:1? x:1 |
+| f x:2! x:2 x:2 | mf x:2 x:2 x:1 x:1 | f x:3! x:2 x:1? | mf x:3 x:1 x:1? x:1 | f x:2! x:2 x:2 | mf x:2 x:2 x:1 x:1 | f x:2! x:1 x:2! x:1 | < x:1 x:1 x:1 x:1 x:1 x:1 ff |
+track deep bass layer=bass gain=.85 send=0.18 pan=0.12
+| f B1:5 B1:1' | B1:3 C#2:2 D2:1 | G1:5 G1:1' | G1:3 A1:2 B1:1 | E2:5 E2:1' | E2:3 D2:2 B1:1 | F#1:5 F#1:1' | F#1:4 G1:2 |
+| B1:5 B1:1' | A1:5 A1:1' | G1:5 G1:1' | F#1:5 F#1:1' | E1:5 E1:1' | G1:5 G1:1' | A1:5 A1:1' | A1:3 B1:2 C#2:1 |
+| G1:5 G1:1' | A1:5 A1:1' | B1:5 C#2:1 | D2:5 D2:1' | G1:5 G1:1' | A1:5 A1:1' | F#1:5 F#1:1' | F#1:3 E1:3 |
+| E1:2 E1:2 E1:2 | E1:3 G1:3 | B1:5 B1:1' | A1:5 A1:1' | E1:2 E1:2 E1:2 | E1:3 E1:3 | F#1:3 F#1:3 | F#1:3 G1:3 |
+track calls horn layer=bass gain=.6 send=0.4 pan=-0.2 attack=0.07
+| . | .:3 mf F#2+B2:3 | . | .:3 G2+D3:3 | . | .:3 E2+B2:3 | . | f F#2+C#3:3 G2+D3:3 | . | mf A2+E3:6 | . | F#2+D3:6 | . | G2+D3:6 | A2+E3:6& | A2+E3:6 |
+| mf G2+D3:6 | A2+E3:6 | B2+F#3:6 | D3+A3:6 | G2+D3:6 | A2+E3:6 | f F#2+C#3:6& | F#2+C#3:6 | . | mf E2+B2:3 G2+D3:3 | F#2+B2:6 | . | . | mf E2+B2:3 G2+D3:3 | f F#2+C#3:6& | F#2+C#3:3 G2+D3:3 |
+
+track line strings layer=strings gain=1.05 send=0.4 pan=0.2 attack=0.14 release=0.45
+curve 1=0.7 8=0.75 13=0.95 16=0.7 20=1 24=0.65 26=0.95 28=0.7 31=1 32=0.8 33=0.7
+| f B4+B5:3 D5+D6:3 | C#5+C#6:5 B4+B5:1 | B4+B5:3 G4+G5:3 | A4+A5:2 B4+B5:1 D4+D5:3 | E4+E5:3 G4+G5:3 | B4+B5:5 A4+A5:1 | A4+A5:3 F#4+F#5:3& | F#4+F#5:3 F#4+F#5:3 |
+| B4+B5:3 D5+D6:3 | E5+E6:5 C#5+C#6:1 | D5+D6:3 B4+B5:3 | A4+A5:5 D5+D6:1 | G5:3 F#5:2 E5:1 | D5:4 B4:2 | C#5:3 E5:3 | C#5:3 B4:2 A4:1 |
+| G4+B4:4 B4+D5:2 | A4+C#5:4 C#5+E5:2 | B4+D5:4 D5+F#5:2 | F#5+A5:5 D5+F#5:1 | D5+G5:3 B4+D5:3 | C#5+E5:3 A4+C#5:3 | A4+C#5:6 | F#4+A4:3 F#4:3 |
+| E5:2 G5:2 E5:2 | G5+B5:4 F#5+A5:2 | D5+F#5:6 | B4+D5:3 F#4+B4:3 | G4+C#5:2 C#5+E5:2 E5+G5:2 | G5+B5:3 E5+G5:3 | C#5+F#5:6& | C#5+F#5:3 F#4+F#5:3 |
+track sparks spiccato layer=strings gain=1 send=0.3 pan=0.42 human=4
+| mf F#4:.5! B4:.5 D5:.5 B4:.5 F#4:.5 B4:.5 D5:.5! B4:.5 F#4:.5 B4:.5 C#5:.5 B4:.5 | % | G4:.5! B4:.5 D5:.5 B4:.5 G4:.5 B4:.5 D5:.5! B4:.5 G4:.5 B4:.5 A4:.5 B4:.5 | % |
+| E4:.5! G4:.5 B4:.5 G4:.5 E4:.5 G4:.5 B4:.5! G4:.5 E4:.5 G4:.5 F#4:.5 G4:.5 | % | C#4:.5! F#4:.5 A4:.5 F#4:.5 C#4:.5 F#4:.5 A4:.5! F#4:.5 C#4:.5 F#4:.5 G4:.5 F#4:.5 | % |
+| F#4:.5! B4:.5 D5:.5 F#5:.5 D5:.5 B4:.5 F#4:.5! B4:.5 D5:.5 F#5:.5 D5:.5 B4:.5 | E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 | D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 | D4:.5! F#4:.5 A4:.5 D5:.5 A4:.5 F#4:.5 D4:.5! F#4:.5 A4:.5 D5:.5 A4:.5 F#4:.5 |
+| E4:.5! G4:.5 B4:.5 E5:.5 B4:.5 G4:.5 E4:.5! G4:.5 B4:.5 E5:.5 B4:.5 G4:.5 | D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 | E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 | % |
+| D4:1! B4:.5 D5:.5 G4:1! B4:.5 D5:.5 B4:1! G4:1 | E4:1! C#5:.5 E5:.5 A4:1! C#5:.5 E5:.5 C#5:1! A4:1 | F#4:1! D5:.5 F#5:.5 B4:1! D5:.5 F#5:.5 D5:1! B4:1 | A4:1! D5:.5 F#5:.5 D5:1! F#5:.5 A5:.5 F#5:1! D5:1 |
+| D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5! G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 | E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5! A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 | C#4:.5! F#4:.5 A4:.5 F#4:.5 C#4:.5 F#4:.5 A4:.5! F#4:.5 C#4:.5 F#4:.5 G4:.5 F#4:.5 | % |
+| E4:.5! E4:.5 G4:.5 G4:.5 B4:.5! B4:.5 G4:.5 G4:.5 E4:.5! E4:.5 G4:.5 G4:.5 | % | F#4:.5! B4:.5 D5:.5 B4:.5 F#4:.5 B4:.5 D5:.5! B4:.5 F#4:.5 B4:.5 C#5:.5 B4:.5 | % |
+| E4:.5! E4:.5 G4:.5 G4:.5 C#5:.5! C#5:.5 G4:.5 G4:.5 E4:.5! E4:.5 G4:.5 G4:.5 | E4:.5! E4:.5 G4:.5 G4:.5 B4:.5! B4:.5 D5:.5 D5:.5 E5:.5! E5:.5 D5:.5 D5:.5 | F#4:.5! B4:.5 C#5:.5 B4:.5 F#4:.5 B4:.5 C#5:.5! B4:.5 F#4:.5 B4:.5 C#5:.5 B4:.5 | F#4:.5! A4:.5 C#5:.5 A4:.5 F#4:.5 A4:.5 G4:.5! A4:.5 C#5:.5 A4:.5 G4:.5 A4:.5 |
+track middle strings layer=strings gain=.6 send=0.35 pan=-0.35 attack=0.2 release=0.5
+| mf F#3+D4:6& | F#3+D4:6 | G3+D4:6& | G3+B3:6 | G3+B3:6& | G3+B3:6 | F#3+C#4:6& | F#3+A3:6 | F#3+D4:6 | E3+C#4:6 | G3+D4:6 | F#3+D4:6 | G3+B3:6 | G3+D4:6 | A3+E4:6& | A3+C#4:6 |
+| G3+D4:6 | A3+E4:6 | B3+F#4:6 | A3+F#4:6 | G3+D4:6 | A3+E4:6 | F#3+C#4:6& | F#3+C#4:6 | G3+B3:6& | G3+B3:6 | F#3+D4:6& | F#3+D4:6 | G3+C#4:6& | G3+D4:6 | F#3+C#4:6& | F#3+C#4:6 |
+
+track alarm bell layer=bells gain=1 send=0.5 pan=-0.3
+| f F#5:3 G5:3 | F#5:6 | . | mf F#5:3 G5:3 | f F#5:3 G5:3 | F#5:6 | . | mf F#5:2 G5:2 F#5:2 | f F#5:3 G5:3 | E5:6 | . | mf F#5:3 G5:3 | f F#5:3 G5:3 | D5:6 | . | mf E5:2 F#5:2 G5:2 |
+| f D5:3 G5:3 | C#5:3 E5:3 | D5:3 F#5:3 | A5:6 | f G5:3 D5:3 | E5:3 C#5:3 | F#5:3 G5:3 | F#5:3 G5:3 | f G5:3 F#5:3 | G5:3 F#5:3 | F#5:3 G5:3 | F#5:6 | f G5:3 F#5:3 | G5:3 F#5:3 | F#5:2 G5:2 F#5:2 | F#5:2 G5:2 F#5:2 |
+track shiver strings layer=bells gain=.5 send=0.5 pan=0.45 attack=0.02 release=0.05 bright=0.9
+curve 1=0.4 4=1 5=0.4 8=1 9=0.4 12=1 13=0.4 16=1 17=0.5 24=1 25=0.6 32=1 33=0.4
+| mf F#5+G5:6& | F#5+G5:6& | F#5+G5:6& | F#5+G5:6 | F#5+G5:6& | F#5+G5:6& | F#5+G5:6& | F#5+G5:6 | F#5+A5:6& | F#5+A5:6& | F#5+A5:6& | F#5+A5:6 | G5+A5:6& | G5+A5:6& | G5+A5:6& | G5+A5:6 |
+| mf G5+B5:6 | A5+C#6:6 | B5+D6:6 | A5+D6:6 | G5+B5:6 | A5+C#6:6 | G5+A5:6& | G5+A5:6 | G5+B5:6& | G5+B5:6 | F#5+G5:6& | F#5+G5:6 | G5+C#6:6& | G5+C#6:6 | F#5+G5:6& | F#5+G5:6 |
+track gusts air layer=bells gain=.8 send=0.3 rise=2 attack=0.3 release=0.15
+| . | . | f D4~D6:6& | D6~F#6:6 | . | . | F#4~F#6:6& | F#6:6 | . | . | D4~D6:6& | D6~F#6:6 | . | . | A4~A6:6& | A6:6 | . | . | D4~D6:6& | D6~A6:6 | . | . | F#4~F#6:6& | F#6:6 | . | . | D4~D6:6& | D6~F#6:6 | . | . | F#4~F#6:6& | F#6~A6:6 |
+track hurry drum layer=bells body=0.09 gain=.85 send=0.2 pan=0.25
+| mf B2:.5 B2:.5? B2:1? B2:.5 B2:.5? B2:1? B2:.5 B2:.5? B2:1? | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % | % |
+
+track voices choir layer=choir gain=1.1 send=0.6 attack=0.35 release=0.7
+curve 1=0.75 4=0.95 8=0.7 12=1 16=0.8 20=1 24=0.7 27=0.95 32=1
+| f B3+F#4+D5:6& | B3+F#4+D5:6 | B3+G4+D5:6& | B3+G4+D5:6 | B3+G4+E5:6& | B3+G4+E5:6 | A3+F#4+C#5:6& | A3+F#4+C#5:6 | B3+F#4+D5:6 | A3+E4+C#5:6 | B3+G4+D5:6 | A3+F#4+D5:6 | B3+E4+G4:6 | B3+G4+D5:6 | A3+E4+C#5:6& | A3+E4+C#5:6 |
+| B3+D4+G4:6 | C#4+E4+A4:6 | D4+F#4+B4:6 | D4+A4+F#5:6 | D4+B4+G5:6 | C#4+A4+E5:6 | C#4+F#4+A4:6& | C#4+F#4+A4:6 | B3+G4+E5:6& | B3+G4+E5:6 | B3+F#4+D5:6& | B3+F#4+D5:6 | C#4+G4+E5:6 | B3+G4+D5:6 | B3+F#4+C#5:6 | A3+F#4+C#5:6 |
+track hope horn layer=choir gain=.9 send=0.45 pan=0.1 attack=0.08
+| f F#3:3 B3:3 | D4:4 C#4:2& | C#4:3 D4:3 | B3:6 | E3:3 G3:3 | B3:6 | A3:6& | A3:3 F#3:3 | F#3:3 B3:3 | E4:4 C#4:2 | D4:3 G4:3 | F#4:6 | E4:3 G4:3 | D4:6 | C#4:3 A3:3 | E4:6 |
+| D4:4 B3:2 | E4:4 C#4:2 | F#4:4 D4:2 | A4:6 | G4:3 D4:3 | E4:3 A3:3 | C#4:6& | C#4:6 | E4:3 G3:3 | B3:3 E4:3 | D4:6 | B3:3 F#3:3 | G3:2 C#4:2 E4:2 | G4:3 D4:3 | C#4:6& | C#4:3 F#3:3 |
+
+section break
+tempo 180
+meter 6
+silence 2
+track end drum gain=0.8 send=0.4
+| ff x:6! | . |
+track end_low sub gain=0.35 send=0 attack=0.02 release=0.4
+| f F#1~E1:6 | . |
+
+# Nobody breathes. It can last as long as it must.
+section held
+tempo 180
+meter 6
+track heart heart gain=1 send=0.05
+| mp x:1 x:5? | x:1 x:5? |
+
+section won
+tempo 180 16~150 17~120 18~96
+meter 6
+track inhale air gain=0.2 send=0.2 rise=2 attack=0.3 release=0.05
+| f A4~A6:6 | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . |
+track rise strings rise=1.6 gain=0.45 send=0.3 attack=0.4 release=0.08
+| mf A3+E4+A4:6 | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . |
+track skins drum gain=0.8 send=0.35
+| . | ff x:3! mf x:3 | f x:3 x:2 x:1? | x:3 x:3 | x:3 x:1 x:1 x:1 | f x:3! x:3 | x:3 x:2 x:1? | x:3 x:3 | mf < x:1 x:1 x:1 x:1 x:1 x:1 ff | x:3! f x:3 | x:3 x:2 x:1? | x:3 x:3 | x:3 x:1 x:1 x:1 | x:3 x:3 | mf < x:1 x:1 x:1 x:1 x:1 x:1 ff | ff x:6! | . | . | p x:6 | . |
+track ground sub gain=0.2 send=0 attack=0.05 release=1
+| . | f D2:6 | C#2:6 | B1:3 G1:3 | A1:6 | G1:6 | A1:6 | E1:6 | A1:6 | B1:6 | F#1:6 | G1:6 | F#1:6 | E1:6 | A1:6 | D1:6& | D1:6& | D1:6& | D1:6& | D1:6 |
+track deep bass gain=0.6 send=0.2 pan=0.1 release=0.8
+| . | f D2:5 D2:1' | C#2:5 C#2:1' | B1:3 G1:3 | A1:5 A1:1' | G1:5 G1:1' | A1:5 A1:1' | E2:5 E2:1' | A1:3 A1:3 | B1:5 B1:1' | F#1:5 F#1:1' | G1:5 G1:1' | F#1:5 F#1:1' | E2:3 G1:3 | A1:3 A1:3 | D2+A2:6& | D2+A2:6& | D2+A2:6& | D2+A2:6& | D2+A2:6 |
+track line strings gain=1 send=0.4 pan=0.18 attack=0.1 release=0.9
+curve 1=0.9 9=1 16=1 18=0.6 21=0.05
+| . | ff A4+A5:3 D5+D6:3 | F#5+F#6:4 E5+E6:2& | E5+E6:3 C#5+C#6:3 | D5+D6:3 B4+B5:3 | A4+A5:3 B4+B5:3 | C#5+C#6:3 E5+E6:3 | G5+G6:4 F#5+F#6:2 | E5+E6:6 | D5+D6:3 F#5+F#6:3 | E5+E6:5 C#5+C#6:1 | D5+D6:3 G5+G6:3 | F#5+F#6:6 | G5+G6:4 E5+E6:2 | B5:3 A5:3 | F#5+A5:6& | F#5+A5:6& | F#5+A5:6& | F#5+A5:6& | F#5+A5:6 |
+track middle strings gain=0.55 send=0.35 pan=-0.3 attack=0.12 release=0.9
+curve 1=0.9 16=0.9 18=0.5 21=0.05
+| . | f D3+A3+F#4:6 | E3+A3+C#4:6 | D3+F#3+B3:3 D3+G3+B3:3 | E3+A3+D4:3 E3+A3+C#4:3 | D3+G3+B3:6 | E3+A3+C#4:6 | E3+G3+B3:6 | D3+E3+A3:3 C#3+E3+A3:3 | D3+F#3+B3:6 | C#3+F#3+A3:6 | D3+G3+B3:6 | D3+A3+D4:6 | E3+G3+B3:3 D3+G3+B3:3 | E3+A3+D4:3 E3+A3+C#4:3 | D3+A3+F#4:6& | D3+A3+F#4:6& | D3+A3+F#4:6& | D3+A3+F#4:6& | D3+A3+F#4:6 |
+track hope horn gain=.85 send=0.45 pan=-0.05 attack=0.08 release=0.9
+curve 1=1 16=1 18=0.5 21=0.05
+| . | ff A3:3 D4:3 | F#4:4 E4:2& | E4:3 C#4:3 | D4:3 B3:3 | A3:3 B3:3 | C#4:3 E4:3 | G4:4 F#4:2 | E4:6 | D4:3 F#4:3 | E4:5 C#4:1 | D4:3 G4:3 | F#4:6 | G4:4 E4:2 | B3:3 C#4:3 | A3+D4:6& | A3+D4:6& | A3+D4:6& | A3+D4:6& | A3+D4:6 |
+track voices choir gain=1.15 send=0.6 attack=0.2 release=1
+curve 1=1 16=1 18=0.7 21=0.05
+| . | ff D4+A4+F#5:6 | C#4+A4+E5:6 | D4+B4+F#5:3 D4+B4+G5:3 | D4+A4+E5:3 C#4+A4+E5:3 | B3+G4+D5:6 | C#4+A4+E5:6 | E4+B4+G5:6 | D4+A4+E5:3 C#4+A4+E5:3 | D4+B4+F#5:6 | C#4+A4+E5:6 | D4+B4+G5:6 | D4+A4+F#5:6 | E4+B4+G5:6 | E4+B4+E5:3 E4+A4+E5:3 | D4+A4+F#5:6& | D4+A4+F#5:6& | D4+A4+F#5:6& | D4+A4+F#5:6& | D4+A4+F#5:6 |
+track sparks harp gain=.95 send=0.4 pan=0.35 human=5
+| . | f D4:.5 F#4:.5 A4:.5 D5:.5 F#5:.5 A5:.5 D6:.5 A5:.5 F#5:.5 D5:.5 A4:.5 F#4:.5 | E4:.5 A4:.5 C#5:.5 E5:.5 A5:.5 C#6:.5 E6:.5 C#6:.5 A5:.5 E5:.5 C#5:.5 A4:.5 | D4:.5 F#4:.5 B4:.5 D5:.5 F#5:.5 B5:.5 G5:.5 D5:.5 B4:.5 G4:.5 D4:.5 B3:.5 | . | mf D4:.5 G4:.5 B4:.5 D5:.5 G5:.5 B5:.5 D6:.5 B5:.5 G5:.5 D5:.5 B4:.5 G4:.5 | E4:.5 A4:.5 C#5:.5 E5:.5 A5:.5 C#6:.5 E6:.5 C#6:.5 A5:.5 E5:.5 C#5:.5 A4:.5 | . | . | f D4:.5 F#4:.5 B4:.5 D5:.5 F#5:.5 B5:.5 D6:.5 B5:.5 F#5:.5 D5:.5 B4:.5 F#4:.5 | C#4:.5 F#4:.5 A4:.5 C#5:.5 F#5:.5 A5:.5 C#6:.5 A5:.5 F#5:.5 C#5:.5 A4:.5 F#4:.5 | D4:.5 G4:.5 B4:.5 D5:.5 G5:.5 B5:.5 D6:.5 B5:.5 G5:.5 D5:.5 B4:.5 G4:.5 | . | . | . | f D3:.5 A3:.5 D4:.5 E4:.5 F#4:.5 A4:.5 D5:.5 E5:.5 F#5:.5 A5:.5 D6:.5 E6:.5 | . | . | . | . |
+track bells bell gain=1.1 send=0.6
+| . | f D4:6 | . | . | . | . | . | . | . | f B3:6 | . | . | . | . | . | f D4:6 | . | mf A4:6 | . | . |
+track alone piano gain=2 send=0.6 pedal=12 human=14
+| . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | .:3 mp A4:3 | D5:3 F#5:3& | F#5:6 |
+
+section lost
+tempo 180 7~140 11~100
+meter 6
+track skins drum gain=0.9 send=0.4
+| ff x:6! | . | f x:6 | . | mf x:6 | . | . | mp x:6 | . | . | . |
+track fall sub gain=0.35 send=0 attack=0.02 release=2
+| ff B1~F#1:6& | F#1~E1:6& | E1~D1:6& | D1:6& | D1~C#1:6& | C#1:6& | C#1~B0:6& | B0:6& | B0:6& | B0:6 | . |
+track voices choir gain=0.95 send=0.8 attack=0.05 release=1.5
+curve 1=1 5=0.7 9=0.4 12=0.05
+| ff F#4+G4+D5:6 | F#4+C#5~B4:6& | F#4+B4:6 | E4+G4~F#4:6 | D4+F#4:6 | C#4+E4:6& | C#4+E4:6 | B3+D4:6& | B3+D4:6& | B3+D4:6 | . |
+track song horn gain=0.6 send=0.7 attack=0.3 release=1.5
+curve 1=1 5=0.8 11=0.3 12=0.1
+| f F#3+C#4:6& | F#3+C#4:3 D4:3& | D4:6 | B3:6& | B3:6 | mp A3:6& | A3:6 | p F#3:6& | F#3:6& | F#3:6 | . |
+track bells bell gain=0.5 send=0.8
+| ff B3:6 | . | f F#3:6 | . | mf B2:6 | . | . | mp F#3:6 | . | . | . |
+track iron metal gain=0.4 send=0.8 attack=1
+| f B2:6 | . | . | mf F#3:6 | . | . | mf E3:6 | . | . | . | . |
+track heart heart gain=1 send=0.2
+| . | . | . | mf x:1 x:5? | . | mp x:1 x:5? | . | . | p x:1 x:5? | . | n x:6 |
+
+play loop 1-8 pulse
+play loop 9-16 pulse bass
+play loop 17-32 pulse bass strings
+play loop 1-16 pulse bass strings bells
+play loop 17-32 pulse bass strings bells choir
+play break
+play held
+play held
+play won
