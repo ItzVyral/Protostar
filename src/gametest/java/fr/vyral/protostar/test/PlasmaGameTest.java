@@ -744,7 +744,7 @@ public class PlasmaGameTest {
 			chamber.setKelvin(9_000);
 			chambers.add(chamber);
 		}
-		long time = 0;
+		long[] time = new long[200];
 		for (int tick = 0; tick < 400; tick++) {
 			for (PlasmaChamberBlockEntity chamber : chambers) {
 				ChamberKit.fill(chamber);
@@ -755,9 +755,11 @@ public class PlasmaGameTest {
 			}
 			long begin = System.nanoTime();
 			chambers.forEach(chamber -> chamber.serverTick(level));
-			time += tick >= 200 ? System.nanoTime() - begin : 0;
+			if (tick >= 200) {
+				time[tick - 200] = System.nanoTime() - begin;
+			}
 		}
-		double perTick = time / 1e6 / 200;
+		double perTick = Rounds.median(time);
 		fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: {} busy plasma chambers {} ms per tick", chambers.size(), String.format("%.3f", perTick));
 		for (PlasmaChamberBlockEntity chamber : chambers) {
 			helper.assertTrue(chamber.isWhole() && chamber.kelvin() > 7_000, "every chamber should be at work");

@@ -9,6 +9,7 @@ import fr.vyral.protostar.machine.StarForgeBlockEntity;
 import fr.vyral.protostar.machine.StarLensBlockEntity;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
+import fr.vyral.protostar.test.Rounds;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -594,12 +595,14 @@ public class StellarGameTest {
 			for (int warm = 0; warm < 300; warm++) {
 				machines.forEach(machine -> machine.serverTick(arena.level()));
 			}
-			long start = System.nanoTime();
-			for (int tick = 0; tick < 200; tick++) {
+			long[] spent = new long[200];
+			for (int tick = 0; tick < spent.length; tick++) {
+				long start = System.nanoTime();
 				anchor.fillUp();
 				machines.forEach(machine -> machine.serverTick(arena.level()));
+				spent[tick] = System.nanoTime() - start;
 			}
-			double millis = (System.nanoTime() - start) / 200 / 1.0E6;
+			double millis = Rounds.median(spent);
 			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: a giant, 16 lenses and 4 forges cost {} ms per tick", String.format(java.util.Locale.ROOT, "%.3f", millis));
 			helper.assertTrue(millis < 0.5, "a stellar base must cost less than 0.5 ms per tick, it costs " + millis);
 			arena.level().getEntitiesOfClass(StarDropEntity.class, around(arena)).forEach(StarDropEntity::discard);

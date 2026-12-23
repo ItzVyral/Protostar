@@ -7,6 +7,7 @@ import fr.vyral.protostar.machine.MachineTank;
 import fr.vyral.protostar.pipe.PipeNetwork;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.test.Rounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -74,26 +75,26 @@ public class FactoryBenchmarkGameTest {
 			keepBusy(machines);
 			tick(level, network, pipes, machines);
 		}
-		long machineTime = 0;
-		long cableTime = 0;
-		long pipeTime = 0;
+		long[] machineTime = new long[MEASURED];
+		long[] cableTime = new long[MEASURED];
+		long[] pipeTime = new long[MEASURED];
 		for (int tick = 0; tick < MEASURED; tick++) {
 			keepBusy(machines);
 			long begin = System.nanoTime();
 			machines.forEach(machine -> machine.serverTick(level));
 			long middle = System.nanoTime();
 			network.tick();
-			machineTime += middle - begin;
+			machineTime[tick] = middle - begin;
 			long cabled = System.nanoTime();
 			pipes.tick();
-			cableTime += cabled - middle;
-			pipeTime += System.nanoTime() - cabled;
+			cableTime[tick] = cabled - middle;
+			pipeTime[tick] = System.nanoTime() - cabled;
 		}
 		helper.assertTrue(machines.stream().anyMatch(machine -> machine.kind() == MachineKind.FLUID_TANK && !machine.tanks().getFirst().isResourceBlank()
 				&& !machine.tanks().getFirst().variant.isOf(Fluids.WATER)), "gases should have reached the tanks");
-		double machineMs = machineTime / 1e6 / MEASURED;
-		double cableMs = cableTime / 1e6 / MEASURED;
-		double pipeMs = pipeTime / 1e6 / MEASURED;
+		double machineMs = Rounds.median(machineTime);
+		double cableMs = Rounds.median(cableTime);
+		double pipeMs = Rounds.median(pipeTime);
 		Protostar.LOGGER.info("Benchmark: {} machines {} ms, {} cables {} ms, {} pipes {} ms per tick, networks built in {} ms",
 				MACHINES, String.format("%.3f", machineMs), SIDE * SIDE, String.format("%.3f", cableMs), SIDE * SIDE, String.format("%.3f", pipeMs), String.format("%.1f", building));
 
