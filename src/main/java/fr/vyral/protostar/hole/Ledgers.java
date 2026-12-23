@@ -1,0 +1,262 @@
+package fr.vyral.protostar.hole;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fr.vyral.protostar.Protostar;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.storage.LevelResource;
+import org.jspecify.annotations.Nullable;
+
+/** The {@link Ledger} of every hole of this world: opened with it, checked after a crash, and told when the world has been saved. */
+public final class Ledgers {
+	private static final String FOLDER = "protostar/ledger";
+	private static final String ENDING = ".log";
+	private static final String PLACE = "place";
+	/** Once a chunk was handed over to be saved, the disk has it for sure after this many ticks. */
+	private static final int SAVED_FOR_SURE = 200;
+	private static final int INTERVAL = 20;
+
+	/** Where a hole eats, and where it gives back. */
+	public record Place(ResourceKey<Level> from, ResourceKey<Level> to) {
+		private static final Codec<ResourceKey<Level>> LEVEL = ResourceKey.codec(Registries.DIMENSION);
+		private static final Codec<Place> CODEC = RecordCodecBuilder.create(instance -> instance.group(LEVEL.fieldOf("from").forGetter(Place::from), LEVEL.fieldOf("to").forGetter(Place::to)).apply(instance, Place::new));
+	}
+
+	private static final class Open {
+		private final Ledger ledger;
+		private @Nullable Recovery recovery;
+
+		private Open(Ledger ledger) {
+			this.ledger = ledger;
+		}
+	}
+
+	private static final Map<UUID, Open> OPEN = new HashMap<>();
+	/** Those that are there, but could not be read. The chunks must not forget them. */
+	private static final Set<UUID> SHUT = new HashSet<>();
+	private static int clock;
+
+	private Ledgers() {
+	}
+
+	public static void initialize() {
+		ChunkMarks.initialize();
+		Recovery.initialize();
+		// Before the first chunk: what comes back with it may be written here.
+		ServerLifecycleEvents.SERVER_STARTING.register(Ledgers::openAll);
+		ServerLifecycleEvents.SERVER_STARTED.register(Ledgers::recover);
+		// The world has been saved for the last time.
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> closeAll());
+		ServerTickEvents.END_SERVER_TICK.register(Ledgers::tick);
+		ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> OPEN.values().forEach(open -> creaturesSaved(open.ledger, server.overworld().getGameTime())));
+		ServerEntityEvents.ENTITY_LOAD.register(Ledgers::reappeared);
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+			if (!generated && chunk.hasAttached(ChunkMarks.TYPE)) {
+				ChunkMarks.clean(chunk, hole -> OPEN.containsKey(hole) || SHUT.contains(hole));
+			}
+		});
+	}
+
+	private static Path folder(MinecraftServer server) {
+		return server.getWorldPath(LevelResource.ROOT).resolve(FOLDER);
+	}
+
+	private static void openAll(MinecraftServer server) {
+		Path folder = folder(server);
+		if (!Files.isDirectory(folder)) {
+			return;
+		}
+		try (Stream<Path> files = Files.list(folder)) {
+			for (Path file : files.filter(each -> each.toString().endsWith(ENDING)).toList()) {
+				String name = file.getFileName().toString();
+				UUID hole;
+				try {
+					hole = UUID.fromString(name.substring(0, name.length() - ENDING.length()));
+				} catch (IllegalArgumentException other) {
+					continue;
+				}
+				try {
+					OPEN.put(hole, new Open(Ledger.open(file)));
+				} catch (IOException | RuntimeException wrong) {
+					SHUT.add(hole);
+					Protostar.LOGGER.error("The ledger {} cannot be opened. It is left as it is: what it holds will come back once it can be read", file, wrong);
+				}
+			}
+		} catch (IOException wrong) {
+			Protostar.LOGGER.error("The ledgers of the black holes cannot be listed", wrong);
+		}
+	}
+
+	private static void recover(MinecraftServer server) {
+		OPEN.forEach((hole, open) -> {
+			Place place = place(open.ledger);
+			if (open.ledger.isClean() || place == null) {
+				return;
+			}
+			ServerLevel from = server.getLevel(place.from);
+			ServerLevel to = server.getLevel(place.to);
+			if (from != null && to != null) {
+				open.recovery = new Recovery(open.ledger, hole, from, to);
+			}
+		});
+	}
+
+	private static void closeAll() {
+		OPEN.values().forEach(open -> {
+			try {
+				if (open.recovery == null) {
+					open.ledger.close();
+				} else {
+					// Not everything was compared yet: the next start will begin again.
+					open.ledger.abandon();
+				}
+			} catch (IOException wrong) {
+				Protostar.LOGGER.error("The ledger {} was not closed properly: it will be checked at the next start", open.ledger.file(), wrong);
+			}
+		});
+		OPEN.clear();
+		SHUT.clear();
+	}
+
+	/** The ledger of this hole, a new one if it never had any. @return null when it cannot be written: then the hole must not eat */
+	public static @Nullable Ledger start(MinecraftServer server, UUID hole, Place place) {
+		Open open = OPEN.get(hole);
+		if (open != null) {
+			return open.ledger;
+		}
+		Path file = folder(server).resolve(hole + ENDING);
+		try {
+			if (Files.exists(file)) {
+				// It could not be opened when the world started: whatever is in it comes first.
+				return null;
+			}
+			Ledger ledger = Ledger.open(file);
+			CompoundTag note = new CompoundTag();
+			note.store(PLACE, Place.CODEC, place);
+			if (!ledger.note(note)) {
+				ledger.abandon();
+				return null;
+			}
+			OPEN.put(hole, new Open(ledger));
+			return ledger;
+		} catch (IOException wrong) {
+			Protostar.LOGGER.error("No ledger can be started at {}: this hole will not eat anything", file, wrong);
+			return null;
+		}
+	}
+
+	public static @Nullable Ledger of(UUID hole) {
+		Open open = OPEN.get(hole);
+		return open == null ? null : open.ledger;
+	}
+
+	/** Whether things may go in and out: not while a crash is being sorted out. */
+	public static boolean isReady(UUID hole) {
+		Open open = OPEN.get(hole);
+		return open != null && open.recovery == null;
+	}
+
+	public static List<UUID> all() {
+		return List.copyOf(OPEN.keySet());
+	}
+
+	public static @Nullable Place place(Ledger ledger) {
+		return ledger.note().read(PLACE, Place.CODEC, NbtOps.INSTANCE).orElse(null);
+	}
+
+	/** Everything has come back, and the hole is gone. */
+	public static void retire(UUID hole) {
+		Open open = OPEN.get(hole);
+		if (open != null && open.recovery == null && open.ledger.isEmpty()) {
+			OPEN.remove(hole);
+			try {
+				open.ledger.delete();
+			} catch (IOException wrong) {
+				Protostar.LOGGER.warn("The empty ledger {} could not be deleted", open.ledger.file(), wrong);
+			}
+		}
+	}
+
+	private static void tick(MinecraftServer server) {
+		if (OPEN.isEmpty()) {
+			return;
+		}
+		boolean now = ++clock % INTERVAL == 0;
+		for (Map.Entry<UUID, Open> entry : OPEN.entrySet()) {
+			Open open = entry.getValue();
+			if (open.recovery != null) {
+				open.recovery = open.recovery.tick() ? null : open.recovery;
+			} else if (now) {
+				Place place = place(open.ledger);
+				ServerLevel to = place == null ? null : server.getLevel(place.to);
+				if (to != null) {
+					land(open.ledger, entry.getKey(), to, server.overworld().getGameTime());
+				}
+			}
+			if (now) {
+				// A power cut may cost this last second. The disk takes its time, and the game does not wait for it.
+				Util.ioPool().execute(open.ledger::force);
+			}
+		}
+	}
+
+	/** Blocks: as soon as their chunk has been saved. Creatures: their saving cannot be seen, see {@link #creaturesSaved}. */
+	static void land(Ledger ledger, UUID hole, ServerLevel to, long now) {
+		for (Ledger.Flight flight : ledger.flights()) {
+			Ledger.Thing thing = ledger.thing(flight.from);
+			LevelChunk chunk = to.getChunkSource().getChunkNow(flight.where.getX() >> 4, flight.where.getZ() >> 4);
+			if (flight.savedSince < 0 && (thing == null || thing.uuid == null) && (chunk == null || !chunk.isUnsaved())) {
+				flight.savedSince = now;
+			}
+			if (flight.savedSince >= 0 && now - flight.savedSince >= SAVED_FOR_SURE) {
+				ledger.land(flight.from, flight.to);
+				if (chunk != null) {
+					ChunkMarks.settled(chunk, hole, flight.from, flight.to);
+				}
+			}
+		}
+	}
+
+	private static void creaturesSaved(Ledger ledger, long now) {
+		for (Ledger.Flight flight : ledger.flights()) {
+			if (flight.savedSince < 0 && ledger.thing(flight.from) instanceof Ledger.Thing thing && thing.uuid != null) {
+				flight.savedSince = now;
+			}
+		}
+	}
+
+	/** A crash brings back creatures that were already eaten, sometimes much later, with the chunk where they were saved. */
+	private static void reappeared(Entity entity, ServerLevel level) {
+		for (Open open : OPEN.values()) {
+			Ledger.Thing thing = open.ledger.creature(entity.getUUID());
+			if (thing != null && thing.step == Ledger.Step.WAITING) {
+				Recovery.seen(open.ledger, level, thing, entity);
+				return;
+			}
+		}
+	}
+}

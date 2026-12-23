@@ -39,6 +39,15 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **S'accroupir une seconde passe le film.** Une mort, un autre monde, une étoile qui s'éteint ou un départ rendent la caméra tout de suite.
 - **Options** : `cinematics` (`all`, `first`, `none`) et `cinematicBars`. Les secousses et les flashs suivent leurs réglages.
 
+### Le registre d'un trou noir (`hole/`)
+
+- **Rien de ce qu'un trou avale ne peut être perdu, même si l'ordinateur s'arrête.** Chaque trou a son fichier, `<monde>/protostar/ledger`, où l'on ne fait qu'ajouter des lignes. Une chose y est écrite avant de quitter le monde, et l'endroit où elle revient avant d'y être posée. Si l'écriture échoue, rien ne bouge.
+- **Les chunks disent eux-mêmes où ils en étaient** (`ChunkMarks`) : la marque est enregistrée avec leurs blocs, dans la même écriture. Après un plantage, on compare au lieu de deviner. Un doute garde les deux exemplaires : une chose peut exister deux fois, jamais zéro.
+- **Une ligne coupée ou abîmée ne perd qu'elle-même** : chacune a sa somme de contrôle, et la lecture reprend à la suivante.
+- **Mesuré** : 700 000 blocs tiennent dans 2,7 Mo et se relisent en moins de 30 ms.
+- **Eau, lave et feu partent en vapeur.** Une coupure de courant peut coûter la dernière seconde, comme pour le reste du monde.
+- **Les tests rejouent les plantages** : quatre chunks enregistrés avant ou après, dans les seize combinaisons, un fichier coupé n'importe où, et un second plantage pendant la vérification.
+
 ### Musique (`client/music`)
 
 - **Aucun enregistrement** : le mod calcule chaque son pendant qu'il joue. Une partition est un petit fichier texte dans `assets/protostar/music`.

@@ -9,6 +9,7 @@ import fr.vyral.protostar.gadget.HammerPayloads;
 import fr.vyral.protostar.gadget.JetpackFlight;
 import fr.vyral.protostar.gadget.OrbitalHammer;
 import fr.vyral.protostar.gate.GatePayloads;
+import fr.vyral.protostar.hole.Ledgers;
 import fr.vyral.protostar.gadget.PlasmaLance;
 import fr.vyral.protostar.gadget.StellarSuit;
 import fr.vyral.protostar.multiblock.CoreIndex;
@@ -80,6 +81,7 @@ public final class Protostar implements ModInitializer {
 		WholeSky.initialize();
 		Memories.initialize();
 		Audience.initialize();
+		Ledgers.initialize();
 		ProtostarCommand.register();
 	}
 

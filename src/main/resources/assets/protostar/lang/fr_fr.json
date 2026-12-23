@@ -615,6 +615,7 @@
 	"gui.protostar.mass.hint": "Décide de sa taille et de son stade. Aiguille blanche : là où elle va, %s.",
 	"gui.protostar.star_kelvin.hint": "Décide de sa couleur et de sa lumière. Elle va vers %s K. Repère doré : 7 000 K.",
 	"gui.protostar.stability": "Stabilité : %s %%",
+	"container.protostar.wreck": "Épave",
 	"cinema.protostar.skip": "Maintiens %s pour passer",
 	"cinema.protostar.ignition.born": "« %s » est née",
 	"cinema.protostar.ignition.born.unnamed": "Ton étoile est née",

@@ -615,6 +615,7 @@
 	"gui.protostar.mass.hint": "Decides its size and its stage. White needle: where it is going, %s.",
 	"gui.protostar.star_kelvin.hint": "Decides its colour and its light. It is going towards %s K. Golden mark: 7,000 K.",
 	"gui.protostar.stability": "Stability: %s%%",
+	"container.protostar.wreck": "Wreckage",
 	"cinema.protostar.skip": "Hold %s to skip",
 	"cinema.protostar.ignition.born": "“%s” is born",
 	"cinema.protostar.ignition.born.unnamed": "Your star is born",
