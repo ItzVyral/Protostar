@@ -51,7 +51,17 @@ final class HoleArena {
 				level.getChunk((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z);
 			}
 		}
+		sweepBelow();
 		wipe();
+	}
+
+	/** The world of the tests is kept from one run to the next: a meal leaves a bowl of glass under the arena. */
+	private void sweepBelow() {
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-SIDE - 1, -12, -SIDE - 1), middle.offset(SIDE + 1, -3, SIDE + 1))) {
+			if (!level.getBlockState(pos).isAir()) {
+				Swallow.remove(level, pos, Block.UPDATE_CLIENTS);
+			}
+		}
 	}
 
 	/** Whether the creatures of the four chunks are awake: they come later than the blocks. */
@@ -155,6 +165,7 @@ final class HoleArena {
 	}
 
 	void close() {
+		sweepBelow();
 		wipe();
 		level.getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(middle), 3);
 	}
