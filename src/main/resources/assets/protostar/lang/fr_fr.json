@@ -997,5 +997,7 @@
 	"finale.protostar.coal": "Tu as commencé avec un morceau de charbon.",
 	"finale.protostar.hours": "Il t'a fallu %s heures.",
 	"finale.protostar.yours": "Le ciel est à toi.",
-	"commands.protostar.sky": "Le ciel se prépare"
+	"commands.protostar.sky": "Le ciel se prépare",
+
+	"finale.protostar.hour": "Il t'a fallu une heure. Vraiment ?"
 }

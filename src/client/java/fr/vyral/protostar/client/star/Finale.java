@@ -135,7 +135,7 @@ public final class Finale {
 			line(graphics, Component.literal(star), 0.40F, 0xFFFFDB7D, now, JOINED - 60, WORDS + 10);
 		}
 		line(graphics, Component.translatable("finale.protostar.coal"), 0.56F, 0xFFC9D3E0, now, WORDS, WholeSky.TICKS - 12);
-		line(graphics, Component.translatable("finale.protostar.hours", hours), 0.62F, 0xFFC9D3E0, now, WORDS + 50, WholeSky.TICKS - 12);
+		line(graphics, Component.translatable(hours == 1 ? "finale.protostar.hour" : "finale.protostar.hours", hours), 0.62F, 0xFFC9D3E0, now, WORDS + 50, WholeSky.TICKS - 12);
 		line(graphics, Component.translatable("finale.protostar.yours"), 0.70F, 0xFFFFDB7D, now, WORDS + 110, WholeSky.TICKS - 6);
 	}
 

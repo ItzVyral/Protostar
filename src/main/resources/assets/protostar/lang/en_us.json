@@ -997,5 +997,7 @@
 	"finale.protostar.coal": "You started with a piece of coal.",
 	"finale.protostar.hours": "It took you %s hours.",
 	"finale.protostar.yours": "The sky is yours.",
-	"commands.protostar.sky": "The sky is getting ready"
+	"commands.protostar.sky": "The sky is getting ready",
+
+	"finale.protostar.hour": "It took you one hour. Really?"
 }
