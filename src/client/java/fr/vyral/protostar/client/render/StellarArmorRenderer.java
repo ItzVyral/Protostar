@@ -132,7 +132,10 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 		}
 		Vector3f seen = pose.last().pose().transformPosition(x / 16, y / 16, z / 16, new Vector3f());
 		Vec3 center = new Vec3(seen.x, seen.y, seen.z);
-		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> StellarLight.glow(matrix, buffer, center, radius, color, strength));
+		// A little closer to the eye than the armour: its plates would cut straight edges into the light.
+		center = center.scale(Math.max(0.1, 1 - 0.35 / Math.max(0.01, center.length())));
+		Vec3 place = center;
+		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> StellarLight.glow(matrix, buffer, place, radius, color, strength));
 	}
 
 	private void shine(PoseStack.Pose pose, VertexConsumer buffer, double x1, double y1, double z1, double x2, double y2, double z2, int color) {
@@ -218,6 +221,8 @@ public final class StellarArmorRenderer implements ArmorRenderer {
 				span(matrix, buffer, plate, inside, way, 1.6, 5.6, 9.6, 12.6, 5.5, 10.5, lighting, WHITE);
 				span(matrix, buffer, brass, inside, way, -0.3, 5.2, 10.5, 11.2, 5, 11, lighting, WHITE);
 				span(matrix, buffer, brass, inside, way, 1.2, 3, 14.8, 15.5, 5.6, 10.4, lighting, WHITE);
+				// The elbow, darker, so that no sleeve shows between the plates.
+				span(matrix, buffer, steel, inside, way, -0.15, 4.25, 7.3, 10.7, 5.8, 10.2, lighting, JOINT);
 				// The forearm.
 				span(matrix, buffer, plate, inside, way, -0.35, 4.5, 3.4, 7, 5.5, 10.5, lighting, WHITE);
 				span(matrix, buffer, brass, inside, way, -0.45, 4.6, 6.8, 7.5, 5.4, 10.6, lighting, WHITE);
