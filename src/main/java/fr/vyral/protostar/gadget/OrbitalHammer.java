@@ -117,6 +117,11 @@ public final class OrbitalHammer {
 			return radius;
 		}
 
+		/** How far down it digs. */
+		public int depth() {
+			return depth;
+		}
+
 		public int strokes() {
 			return strokes;
 		}

@@ -35,6 +35,8 @@ import net.minecraft.world.phys.Vec3;
 /** What everybody sees of an orbital hammer: the ring that closes on the ground, the light that leaves the star, and the sky that falls. */
 public final class HammerClient {
 	private static final int SIDES = 48;
+	/** How many blocks up or down a ring follows the ground. */
+	private static final int HILL = 3;
 	private static final int REFUSED_COLOR = 0xFFFF4A36;
 	/** How long the column stays, and how long the ground remembers it. */
 	private static final int COLUMN = 26;
@@ -163,18 +165,26 @@ public final class HammerClient {
 	}
 
 	private static Vec3[] around(ClientLevel level, Vec3 middle, double radius, Vec3 camera) {
+		return around(level, middle, radius, HILL, camera);
+	}
+
+	private static Vec3[] around(ClientLevel level, Vec3 middle, double radius, int steep, Vec3 camera) {
 		Vec3[] points = new Vec3[SIDES];
 		for (int side = 0; side < SIDES; side++) {
 			double angle = Mth.TWO_PI * side / SIDES;
-			points[side] = ground(level, middle, Math.cos(angle) * radius, Math.sin(angle) * radius).subtract(camera);
+			points[side] = ground(level, middle, Math.cos(angle) * radius, Math.sin(angle) * radius, steep).subtract(camera);
 		}
 		return points;
 	}
 
 	/** Follows the hills a little, but never jumps on a roof or down a cliff. */
 	private static Vec3 ground(ClientLevel level, Vec3 middle, double x, double z) {
+		return ground(level, middle, x, z, HILL);
+	}
+
+	private static Vec3 ground(ClientLevel level, Vec3 middle, double x, double z, int steep) {
 		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(middle.x + x), Mth.floor(middle.z + z));
-		double y = Math.abs(top - middle.y) <= 3 ? top : middle.y;
+		double y = Math.abs(top - middle.y) <= steep ? top : middle.y;
 		return new Vec3(middle.x + x, y + 0.07, middle.z + z);
 	}
 
@@ -231,11 +241,17 @@ public final class HammerClient {
 			// Thin and bright as it comes down, wide at once, then it thins out.
 			float grown = since < 0 ? 0.12F : since < 2 ? 0.12F + 0.44F * since : 1 - Mth.square(Math.max(0, since - 5) / (COLUMN - 5));
 			float light = calm ? Math.min(1, (since + 3) / 10) * Math.min(1, (COLUMN - since) / 10) : Math.min(1, (COLUMN - since) / 9);
-			double bottom = since < 0 ? SKY * -since / 3 : -1.5;
+			// Down to the bottom of the hole it digs, and a little further, where it melts into the ground.
+			double bottom = since < 0 ? SKY * -since / 3 : -(style.depth() + 1);
 			Vec3 low = place.add(0, bottom, 0).subtract(camera);
 			Vec3 high = place.add(0, SKY, 0).subtract(camera);
-			beam(pose, buffer, low, high, reach * 1.5 * grown, ARGB.color(0.55F * share * light * (0.4F + 0.6F * strength), color));
-			beam(pose, buffer, low, high, reach * 0.75 * grown, ARGB.color(0.9F * share * light * (0.4F + 0.6F * strength), ARGB.linearLerp(0.6F, color, 0xFFFFFFFF)));
+			int soft = ARGB.color(0.55F * share * light * (0.4F + 0.6F * strength), color);
+			int core = ARGB.color(0.9F * share * light * (0.4F + 0.6F * strength), ARGB.linearLerp(0.6F, color, 0xFFFFFFFF));
+			Vec3 under = low.add(0, -1.5, 0);
+			beam(pose, buffer, low, soft, high, faded(soft), reach * 1.5 * grown);
+			beam(pose, buffer, under, ARGB.color(0, soft), low, soft, reach * 1.5 * grown);
+			beam(pose, buffer, low, core, high, faded(core), reach * 0.75 * grown);
+			beam(pose, buffer, under, ARGB.color(0, core), low, core, reach * 0.75 * grown);
 			StellarLight.glow(pose, buffer, place.add(0, 1, 0).subtract(camera), reach * 3 * grown, color, 0.9F * light * strength);
 		}
 		if (since >= 0 && since < 22) {
@@ -243,20 +259,24 @@ public final class HammerClient {
 			circle(pose, buffer, level, place, reach * (1 + 5 * t * (2 - t)), color, 0.9F * (1 - t), camera, 2.5F * (1 - t));
 		}
 		if (since >= 0) {
-			// What is left of the heat in the ground.
+			// What is left of the heat, at the bottom of the hole.
 			float left = 1 - since / 60;
-			Vec3[] rim = around(level, place, reach, camera);
-			Vec3 middle = place.add(0, 0.1, 0).subtract(camera);
+			int steep = style.depth() + 2;
+			Vec3[] rim = around(level, place, reach, steep, camera);
+			Vec3 middle = ground(level, place, 0, 0, steep).subtract(camera);
 			StellarLight.ring(pose, buffer, side -> middle, ARGB.color(0.55F * left, 0xFFFF8A3A), side -> rim[side], ARGB.color(0, 0xFFC93F33), SIDES);
 		}
 	}
 
 	/** A pillar that always faces the camera, bright in its middle. */
-	private static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 low, Vec3 high, double half, int color) {
+	private static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 low, int lowColor, Vec3 high, int highColor, double half) {
 		Vec3 side = new Vec3(0, 1, 0).cross(low.multiply(1, 0, 1).lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : low).normalize().scale(half);
-		int gone = ARGB.color(0, color);
-		int faded = ARGB.color(ARGB.alphaFloat(color) * 0.25F, color);
-		Shapes3D.lightQuad(pose, buffer, low, color, high, faded, high.add(side), gone, low.add(side), gone);
-		Shapes3D.lightQuad(pose, buffer, low, color, high, faded, high.subtract(side), gone, low.subtract(side), gone);
+		int gone = ARGB.color(0, lowColor);
+		Shapes3D.lightQuad(pose, buffer, low, lowColor, high, highColor, high.add(side), gone, low.add(side), gone);
+		Shapes3D.lightQuad(pose, buffer, low, lowColor, high, highColor, high.subtract(side), gone, low.subtract(side), gone);
+	}
+
+	private static int faded(int color) {
+		return ARGB.color(ARGB.alphaFloat(color) * 0.25F, color);
 	}
 }
