@@ -34,6 +34,7 @@ import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -185,11 +186,11 @@ public final class Devourer {
 
 	/** @return whether it goes on */
 	private static boolean tick(Meal meal) {
-		if (meal.age % StarTicket.RENEWAL == 0 || !meal.checked) {
+		if (meal.age % StarTicket.RENEWAL == 0 || meal.crater == null) {
 			StarTicket.renew(meal.level, meal.star.anchor(), Math.max(meal.star.danger(), meal.fury.reach()));
 		}
-		if (!Ledgers.isReady(meal.hole) || !meal.level.isLoaded(meal.star.anchor())) {
-			// After a crash, the ledger is compared with the world first.
+		if (!Ledgers.isReady(meal.hole) || meal.crater == null && !isAwake(meal)) {
+			// After a crash, the ledger is compared with the world first. And after any stop, the land wakes up one chunk after the other.
 			return true;
 		}
 		if (!meal.checked) {
@@ -223,6 +224,20 @@ public final class Devourer {
 		}
 		close(meal);
 		return false;
+	}
+
+	/** Whether all the land of this meal is there, with its creatures: what sleeps when it is measured would be forgotten. */
+	private static boolean isAwake(Meal meal) {
+		BlockPos anchor = meal.star.anchor();
+		int far = meal.fury.danger() + 1;
+		for (int x = anchor.getX() - far >> 4; x <= anchor.getX() + far >> 4; x++) {
+			for (int z = anchor.getZ() - far >> 4; z <= anchor.getZ() + far >> 4; z++) {
+				if (meal.level.getChunkSource().getChunkNow(x, z) == null || !meal.level.areEntitiesLoaded(ChunkPos.pack(x, z))) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/** Whatever stands on the next ring, or lies a little further. */
