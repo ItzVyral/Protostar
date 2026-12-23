@@ -18,7 +18,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ### Grands cratères
 
-- **Un chunk à la fois** au-delà de 45 blocs de portée : chaque morceau de terrain n'est redessiné que deux ou trois fois chez les joueurs. Les petits se creusent toujours bloc par bloc.
+- **Un chunk à la fois** au-delà de 45 blocs de portée. Personne n'est prévenu de chaque bloc : une fois creusé, le chunk est renvoyé entier, avec sa lumière. Un demi-million de changements un par un faisait tomber le jeu à 20 images par seconde. Les petits se creusent toujours bloc par bloc.
 - **Le plan d'abord, la pelle ensuite.** Le fond de chaque colonne est calculé sur les premiers ticks, dans la même limite de temps que le reste.
 - **La roche et la terre deviennent de la poussière après 48 piles.** Tout le reste est rendu, comme avant. Une colline entière aurait fait des milliers de piles par terre.
 - **Une pièce de pylône retombée dans la zone est rendue en objet.** Avant, elle protégeait la colonne sous elle.

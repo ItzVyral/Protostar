@@ -62,7 +62,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **L'anneau** : huit pylônes autour de ta base, et une ancre au milieu. Clique l'ancre avec les pièces, elles volent à leur place.
 - **L'allumage** : 28 secondes. Les pylônes s'éveillent, le ciel s'éteint, le silence tombe. Puis la lumière.
 - **Ton étoile est vivante** : nourris-la d'hydrogène, serre-la pour la chauffer, jette-lui ce que tu veux. Le charbon la nourrit, l'or la calme, le fer l'étouffe. Les creepers passent très bien.
-- **De la braise à la naine jaune** : sa couleur éclaire tout le paysage, et aucun monstre ne naît sous une étoile dorée.
+- **De la braise à la naine jaune** : elle grandit jusqu'à 32 blocs de large. Sa couleur éclaire tout le paysage, et aucun monstre ne naît sous une étoile dorée.
 - **Les lentilles stellaires** changent sa lumière en énergie et l'envoient en rayon, sans câble.
 - **Et si elle s'échappe ?** 75 secondes d'alarme, la zone de danger peinte en rouge au sol, et trois façons de la rattraper. Sinon : boule de feu, onde de choc et cratère, d'autant plus grands que l'étoile était lourde. Tes coffres, tes machines et toi, vous survivez. Le terrain peut aussi être épargné, avec l'option `starTerrainDamage`.
 
@@ -72,7 +72,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![Une géante bleue au-dessus d'une base](docs/images/blue_giant.png)
 
-- **Géante bleue** : une graine au souffle de dragon, et ta naine jaune enfle, blanchit et bleuit. Elle donne énormément, et entre en éruption : attrape ses gouttes au vol.
+- **Géante bleue** : une graine au souffle de dragon, et ta naine jaune enfle, blanchit et bleuit, jusqu'à **80 blocs de large**. Il n'y a plus de ciel au-dessus de ta base. Elle donne énormément, et entre en éruption : attrape ses gouttes au vol.
 - **Pulsar** : étouffe ton étoile avec du fer, puis jette-lui un peu de silence. Ses deux faisceaux balaient la nuit comme un phare. Des lentilles réveillées en rythme jouent une mélodie, et ne perdent rien.
 - **Forge stellaire** : tes pièces font le tour de l'étoile et reviennent en météore, changées en acier stellaire.
 - **Armure stellaire** : à la couleur de *ton* étoile. Elle boit sa lumière, te fait un bouclier et accepte des modules : jetpack, Voile, Regard, Traîne, Impact.
