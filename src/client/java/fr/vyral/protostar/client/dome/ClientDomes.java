@@ -1,10 +1,12 @@
 package fr.vyral.protostar.client.dome;
 
+import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.dome.DomeLift;
 import fr.vyral.protostar.dome.DomePayloads;
 import fr.vyral.protostar.dome.DomeShape;
 import fr.vyral.protostar.dome.DomeView;
 import fr.vyral.protostar.dome.Domes;
+import fr.vyral.protostar.registry.ModSounds;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -15,11 +17,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The domes that this player can see, as the server tells them. */
 public final class ClientDomes {
+	/** Ticks between two breaths of a lift. */
+	private static final int HUM = 35;
 	private static final Map<BlockPos, ClientDome> DOMES = new HashMap<>();
 
 	private ClientDomes() {
@@ -101,6 +106,9 @@ public final class ClientDomes {
 			Vec3 motion = player.getDeltaMovement();
 			player.setDeltaMovement(motion.x * 0.9, motion.y + (speed - motion.y) * 0.35, motion.z * 0.9);
 			player.resetFallDistance();
+			if (player.tickCount % HUM == 0) {
+				player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), ModSounds.DOME_LIFT, SoundSource.BLOCKS, 0.5F * ProtostarConfig.get().machineVolume(), speed < 0 ? 0.9F : 1.1F, false);
+			}
 		}
 	}
 }

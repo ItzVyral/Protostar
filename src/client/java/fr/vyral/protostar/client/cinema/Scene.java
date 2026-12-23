@@ -1,12 +1,17 @@
 package fr.vyral.protostar.client.cinema;
 
+import fr.vyral.protostar.client.dome.ClientDome;
+import fr.vyral.protostar.client.dome.ClientDomes;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
+import fr.vyral.protostar.dome.DomeShape;
+import fr.vyral.protostar.dome.DomeView;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
+import java.util.Collections;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -14,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 /** What is filmed: a star, its base, and the player where they stood when the film began. All the places of a film are counted from here. */
 final class Scene {
+	private final String film;
 	private final BlockPos anchor;
 	private final Vec3 foot;
 	private final Vec3 player;
@@ -22,7 +28,9 @@ final class Scene {
 	private final Vec3 back;
 	private final Vec3 right;
 
-	Scene(BlockPos anchor, Vec3 player, float eyeHeight) {
+	/** @param film it decides of what the time is counted from */
+	Scene(String film, BlockPos anchor, Vec3 player, float eyeHeight) {
+		this.film = film;
 		this.anchor = anchor;
 		this.player = player;
 		foot = Vec3.atBottomCenterOf(anchor);
@@ -36,8 +44,22 @@ final class Scene {
 		return ClientStars.at(anchor);
 	}
 
-	/** The time of a birth, from the first pylon on, or below 0 when there is nothing to see any more. */
+	/** The time of what is filmed, or below 0 when there is nothing to see any more. */
 	float clock(long gameTime, float partialTick) {
+		return switch (film) {
+			case "dome" -> unfolding(gameTime, partialTick);
+			default -> birth(gameTime, partialTick);
+		};
+	}
+
+	/** From the moment when the last rib was given to its foot. */
+	private float unfolding(long gameTime, float partialTick) {
+		ClientDome dome = ClientDomes.at(anchor);
+		return dome == null || dome.view().ribs().contains(DomeView.NONE) ? -1 : Math.max(0, gameTime - Collections.max(dome.view().ribs()) + partialTick);
+	}
+
+	/** From the first pylon on. */
+	private float birth(long gameTime, float partialTick) {
 		ClientStar star = star();
 		if (star == null) {
 			return -1;
@@ -64,6 +86,10 @@ final class Scene {
 
 	/** The middle of the star, or the place where it will be. */
 	Vec3 middle() {
+		if (!film.equals("ignition")) {
+			ClientStar star = star();
+			return star == null ? foot.add(0, DomeShape.CANNON_HEIGHT, 0) : star.view().centre();
+		}
 		return Vec3.atCenterOf(anchor).add(0, StarBalance.height(StarStage.PROTOSTAR, StarBalance.BIRTH_MASS), 0);
 	}
 

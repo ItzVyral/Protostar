@@ -38,12 +38,16 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			server.runCommand("protostar star 0 -60 0 build");
 			ProtostarClientGameTest.view(context, server, TARGET);
 			game.getConnection().waitForChunksRender();
+			StarClientGameTest.setting("cinematics", "all");
 			context.runOnClient(client -> {
 				client.options.fov().set(75);
 				if (!client.gui.hud.isHidden()) {
 					client.gui.hud.toggle();
 				}
 			});
+			if (wanted("film")) {
+				film(context, server);
+			}
 			server.runCommand("protostar dome 0 -60 0 build");
 			context.waitTicks(10);
 			if (wanted("unfold")) {
@@ -97,6 +101,28 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			throw new AssertionError("no dome in the picture " + name);
 		}
 		ProtostarClientGameTest.shot(context, name);
+	}
+
+	/** From the foot of the last rib: the cinematic is counted from its click. */
+	private static void film(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		SingularityClientGameTest.star(server, StarStage.YELLOW_DWARF, 70, 7_800, 3);
+		ProtostarClientGameTest.view(context, server, "3.5 -60 -61.5 20 -20");
+		context.waitTicks(20);
+		server.runCommand("protostar dome 0 -60 0 build");
+		int at = 0;
+		for (int tick : new int[] {24, 60, 86, 110, 160, 200, 250, 300}) {
+			context.waitTicks(tick - at);
+			at = tick;
+			if (context.computeOnClient(client -> fr.vyral.protostar.client.cinema.Cinema.state()) == null) {
+				throw new AssertionError("the film of the dome is not shown at " + tick);
+			}
+			ProtostarClientGameTest.shot(context, String.format("cinema-dome-%03d", tick));
+		}
+		context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.state() == null, 60);
+		server.runCommand("gamemode spectator @a");
+		ProtostarClientGameTest.view(context, server, TARGET);
+		context.waitTicks(20);
 	}
 
 	private static void unfold(ClientGameTestContext context, TestServerContext server) {

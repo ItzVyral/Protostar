@@ -114,7 +114,7 @@ public final class Cinema {
 			return false;
 		}
 		Film film = read(payload.film());
-		Scene scene = new Scene(payload.anchor(), player.position(), player.getEyeHeight());
+		Scene scene = new Scene(payload.film(), payload.anchor(), player.position(), player.getEyeHeight());
 		List<Take> takes = film == null ? null : Take.choose(level, player, film, scene);
 		if (takes == null) {
 			return false;
@@ -331,10 +331,10 @@ public final class Cinema {
 	}
 
 	/** For the tests: every path of a film, once placed around a star, whether it was chosen or not. */
-	public static List<String> blocked(Film film, net.minecraft.core.BlockPos anchor) {
+	public static List<String> blocked(String name, Film film, net.minecraft.core.BlockPos anchor) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		List<String> wrong = new ArrayList<>();
-		if (Take.choose(player.level(), player, film, new Scene(anchor, player.position(), player.getEyeHeight())) == null) {
+		if (Take.choose(player.level(), player, film, new Scene(name, anchor, player.position(), player.getEyeHeight())) == null) {
 			wrong.add("no clear path around " + anchor);
 		}
 		return wrong;

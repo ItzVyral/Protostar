@@ -704,6 +704,8 @@
 	"commands.protostar.aphelia_missing": "La dimension Aphélie manque dans ce monde",
 	"message.protostar.devouring": "Il se nourrit. Rien n'est perdu : tout ressort en Aphélie.",
 	"container.protostar.wreck": "Épave",
+	"cinema.protostar.dome.stands": "Un dôme pour %s",
+	"cinema.protostar.dome.stands.unnamed": "Assez grand pour une étoile",
 	"cinema.protostar.skip": "Maintiens %s pour passer",
 	"cinema.protostar.ignition.born": "« %s » est née",
 	"cinema.protostar.ignition.born.unnamed": "Ton étoile est née",

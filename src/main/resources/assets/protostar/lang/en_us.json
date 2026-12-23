@@ -704,6 +704,8 @@
 	"commands.protostar.aphelia_missing": "The dimension Aphelion is missing from this world",
 	"message.protostar.devouring": "It is feeding. Nothing is lost: it all comes out in Aphelion.",
 	"container.protostar.wreck": "Wreckage",
+	"cinema.protostar.dome.stands": "A dome for %s",
+	"cinema.protostar.dome.stands.unnamed": "Big enough for a star",
 	"cinema.protostar.skip": "Hold %s to skip",
 	"cinema.protostar.ignition.born": "“%s” is born",
 	"cinema.protostar.ignition.born.unnamed": "Your star is born",

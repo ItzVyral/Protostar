@@ -1,6 +1,7 @@
 package fr.vyral.protostar.dome;
 
 import com.mojang.serialization.Codec;
+import fr.vyral.protostar.cinema.Audience;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
@@ -63,6 +64,9 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	private static final int LAID = 7;
 	private static final int CHECKED = 3;
 	private static final int DRESS_INTERVAL = 10;
+	/** How long the cinematic of the dome lasts, in ticks, and who is close enough to see it. */
+	private static final int FILM = 320;
+	private static final double FILM_RANGE = 90;
 	/** How far its great noises are heard. */
 	private static final float LOUD = 7;
 
@@ -79,6 +83,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	private boolean closing;
 	private long since = Long.MIN_VALUE / 4;
 	private boolean lit;
+	private boolean filmSoon;
 	private int used;
 	private @Nullable DomeView shown;
 
@@ -166,6 +171,12 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			look(level, side);
 		}
 		live(level);
+		if (filmSoon) {
+			// The last rib has just been given: everybody at its foot sees the whole dome close.
+			filmSoon = false;
+			publish(level);
+			Audience.invite(level, anchor(), "dome", FILM, FILM_RANGE);
+		}
 		if (clock % DRESS_INTERVAL == 0) {
 			dress(level);
 		}
@@ -186,6 +197,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			if (rib) {
 				DomeIndex.keep(level, anchor(), side);
 				sound(level, worldPosition.offset(DomeBlueprint.socket(side)), ModSounds.DOME_UNFOLDS, LOUD, 1);
+				filmSoon = Arrays.stream(ribs).noneMatch(other -> other == DomeView.NONE);
 			} else {
 				DomeIndex.takeBack(level, anchor(), side);
 			}
