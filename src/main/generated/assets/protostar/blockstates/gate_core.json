@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "protostar:block/gate_core_closed"
+    },
+    "open=true": {
+      "model": "protostar:block/gate_core_open"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:stellar/sail",
+  "criteria": {
+    "held": {
+      "conditions": {
+        "items": [
+          {
+            "items": "protostar:iron_heart"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.heart.description"
+    },
+    "icon": {
+      "id": "protostar:iron_heart"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.heart"
+    }
+  },
+  "requirements": [
+    [
+      "held"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

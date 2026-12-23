@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/heart",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hole_fed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.fed.description"
+    },
+    "icon": {
+      "id": "minecraft:rotten_flesh"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.fed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

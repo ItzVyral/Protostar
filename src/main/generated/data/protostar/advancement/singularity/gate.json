@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/exotic",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "gate_built"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.gate.description"
+    },
+    "icon": {
+      "id": "protostar:gate_core"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.gate"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

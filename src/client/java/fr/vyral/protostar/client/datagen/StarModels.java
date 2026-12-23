@@ -102,6 +102,39 @@ final class StarModels {
 		return model;
 	}
 
+	/** The plate of a gate, flush with the floor around it. The well in its middle shines while space is open. */
+	static BoxModel gateCore(boolean open) {
+		BoxModel model = MachineModels.start("gate_plate", "magnet_light", "core_winding", "stellar_plate");
+		model.box(0, 0, 0, 16, 3, 16, "steel");
+		model.box(1, 3, 1, 15, 11, 15, box -> box.all("core_winding").without(Direction.UP, Direction.DOWN));
+		model.box(0, 11, 0, 16, 16, 16, box -> box.all("shell").face(Direction.UP, "gate_plate"));
+		for (int corner = 0; corner < 4; corner++) {
+			double x = (corner & 1) == 0 ? 0.25 : 13.25;
+			double z = (corner & 2) == 0 ? 0.25 : 13.25;
+			model.box(x, 3, z, x + 2.5, 11, z + 2.5, box -> box.all("brass").without(Direction.UP, Direction.DOWN));
+		}
+		if (open) {
+			model.box(5, 15.5, 5, 11, 16.05, 11, box -> box.face(Direction.UP, "magnet_light").glowing(15));
+		}
+		return model;
+	}
+
+	/** It leaves its mast straight up, then bends over the floor towards the corner opposite to it. */
+	static BoxModel gateClaw(boolean open) {
+		BoxModel model = MachineModels.start("pylon_mast", "magnet_light", "core_winding", "stellar_plate", "seal");
+		model.box(2, 0, 2, 14, 2, 14, "brass");
+		model.box(3, 2, 3, 12, 6, 12, "steel");
+		model.box(2.25, 3, 2.25, 12.75, 4.5, 12.75, box -> box.all("core_winding").without(Direction.UP, Direction.DOWN));
+		model.box(5, 6, 5, 14, 10, 14, "stellar_plate");
+		model.box(4.5, 6, 4.5, 6.5, 11.5, 6.5, "brass");
+		model.box(8.5, 9, 8.5, 16.5, 12.5, 16.5, "steel");
+		model.box(8, 10, 8, 10, 14, 10, "brass");
+		model.box(12.5, 11, 12.5, 19.5, 14, 19.5, "stellar_plate");
+		model.box(17, 10, 17, 22, 13.25, 22, "brass");
+		model.box(20, 8.5, 20, 23.5, 11.5, 23.5, box -> box.all(open ? "magnet_light" : "seal").glowing(open ? 15 : 0));
+		return model;
+	}
+
 	/** A small mount on three steps. The eye that it carries turns towards its star: the renderer draws it. */
 	static BoxModel lens(Signal signal, boolean item) {
 		BoxModel model = MachineModels.start("core_winding", "star_eye", "magnet_light");

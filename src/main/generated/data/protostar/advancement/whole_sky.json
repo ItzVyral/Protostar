@@ -1,0 +1,33 @@
+{
+  "parent": "protostar:singularity/hole",
+  "criteria": {
+    "lit": {
+      "trigger": "minecraft:impossible"
+    },
+    "seen": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.whole_sky.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "protostar:star_chart"
+    },
+    "title": {
+      "translate": "star.protostar.whole_sky"
+    }
+  },
+  "requirements": [
+    [
+      "lit"
+    ],
+    [
+      "seen"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

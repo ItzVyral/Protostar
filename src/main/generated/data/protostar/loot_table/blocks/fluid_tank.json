@@ -11,6 +11,7 @@
               "minecraft:custom_name",
               "minecraft:container",
               "protostar:machine_memory",
+              "protostar:gate",
               "team_reborn_energy:energy"
             ],
             "source": "block_entity"

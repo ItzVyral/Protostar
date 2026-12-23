@@ -32,11 +32,11 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 		dropSelf(ModBlocks.FLUID_PIPE);
 		dropSelf(ModBlocks.MAGNETIC_RAIL);
 		dropSelf(ModBlocks.RESONANCE_SORTER);
-		for (Block part : List.of(ModBlocks.CHAMBER_PORT, ModBlocks.CONFINEMENT_COIL, ModBlocks.CHAMBER_GLASS, ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE, ModBlocks.PYLON_MAST)) {
+		for (Block part : List.of(ModBlocks.CHAMBER_PORT, ModBlocks.CONFINEMENT_COIL, ModBlocks.CHAMBER_GLASS, ModBlocks.RADIATOR, ModBlocks.WATER_JACKET, ModBlocks.THERMOPILE, ModBlocks.PYLON_MAST, ModBlocks.GATE_CLAW)) {
 			dropSelf(part);
 		}
 		for (Block machine : List.of(ModBlocks.FIREBOX_GENERATOR, ModBlocks.ROLLER_MILL, ModBlocks.COIL_FURNACE, ModBlocks.BATTERY,
-				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE, ModBlocks.STAR_ANCHOR, ModBlocks.STAR_LENS, ModBlocks.STAR_FORGE)) {
+				ModBlocks.FLUID_TANK, ModBlocks.HOSE_PUMP, ModBlocks.ELECTROLYZER, ModBlocks.CENTRIFUGE, ModBlocks.PLASMA_CORE, ModBlocks.STAR_ANCHOR, ModBlocks.STAR_LENS, ModBlocks.STAR_FORGE, ModBlocks.GATE_CORE)) {
 			add(machine, dropWithContent(machine));
 		}
 		add(ModBlocks.PYLON_HEAD, createSingleItemTable(ModBlocks.PYLON_HEAD).withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.PLASMA_AMPOULE))
@@ -50,6 +50,7 @@ final class ModBlockLootProvider extends FabricBlockLootSubProvider {
 						.include(DataComponents.CUSTOM_NAME)
 						.include(DataComponents.CONTAINER)
 						.include(ModComponents.MACHINE_MEMORY)
+						.include(ModComponents.GATE)
 						.include(EnergyStorage.ENERGY_COMPONENT))));
 	}
 }

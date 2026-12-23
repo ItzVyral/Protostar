@@ -2,6 +2,8 @@ package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.progress.ModCriteria;
+import fr.vyral.protostar.progress.WholeSky;
+import fr.vyral.protostar.registry.ModItems;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,8 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.advancements.triggers.ImpossibleTrigger;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.core.Holder;
@@ -60,6 +64,13 @@ final class ModAdvancementProvider extends FabricAdvancementProvider {
 				goal = saved;
 			}
 		}
+		// Never by itself: the server lights it once every other one is lit, and the last show was seen.
+		Advancement.Builder.advancement()
+				.parent(goal)
+				.display(ModItems.STAR_CHART, title("whole_sky"), description("whole_sky"), AdvancementType.CHALLENGE, true, true, true)
+				.addCriterion(WholeSky.LIT, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+				.addCriterion(WholeSky.SEEN, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance()))
+				.save(output, WholeSky.ID);
 	}
 
 	private static Component title(String path) {

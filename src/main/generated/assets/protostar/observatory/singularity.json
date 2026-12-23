@@ -1,0 +1,172 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:iron_heart",
+      "name": "heart",
+      "parents": [],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:iron_heart",
+        "rows": [
+          [
+            "protostar:star_steel",
+            "minecraft:iron_block",
+            "protostar:star_steel"
+          ],
+          [
+            "minecraft:iron_block",
+            "minecraft:nether_star",
+            "minecraft:iron_block"
+          ],
+          [
+            "protostar:star_steel",
+            "minecraft:iron_block",
+            "protostar:star_steel"
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 128
+    },
+    {
+      "goal": true,
+      "icon": "minecraft:ender_eye",
+      "name": "hole",
+      "parents": [
+        "heart"
+      ],
+      "x": 109,
+      "y": 75
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:rotten_flesh",
+      "name": "fed",
+      "parents": [
+        "heart"
+      ],
+      "x": 66,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "protostar:exotic_matter",
+      "name": "exotic",
+      "parents": [
+        "fed"
+      ],
+      "recipe": {
+        "count": 1,
+        "laps": 3,
+        "result": "protostar:exotic_matter",
+        "rows": [
+          [
+            "protostar:plasma_ampoule",
+            "minecraft:ender_pearl 2"
+          ],
+          [
+            "",
+            ""
+          ]
+        ]
+      },
+      "x": 28,
+      "y": 75
+    },
+    {
+      "blueprint": "gate",
+      "goal": false,
+      "icon": "protostar:gate_core",
+      "name": "gate",
+      "parents": [
+        "exotic"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:gate_core",
+        "rows": [
+          [
+            "protostar:exotic_matter",
+            "protostar:confinement_coil",
+            "protostar:exotic_matter"
+          ],
+          [
+            "protostar:star_steel",
+            "minecraft:ender_eye",
+            "protostar:star_steel"
+          ],
+          [
+            "protostar:exotic_matter",
+            "protostar:confinement_coil",
+            "protostar:exotic_matter"
+          ]
+        ]
+      },
+      "x": 66,
+      "y": 38
+    },
+    {
+      "goal": false,
+      "icon": "protostar:space_thread",
+      "name": "crossed",
+      "parents": [
+        "gate"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:space_thread",
+        "rows": [
+          [
+            "protostar:exotic_matter",
+            "minecraft:ender_pearl",
+            "protostar:exotic_matter"
+          ],
+          [
+            "minecraft:ender_pearl",
+            "minecraft:string",
+            "minecraft:ender_pearl"
+          ],
+          [
+            "protostar:exotic_matter",
+            "minecraft:ender_pearl",
+            "protostar:exotic_matter"
+          ]
+        ]
+      },
+      "x": 109,
+      "y": 22
+    },
+    {
+      "goal": false,
+      "icon": "protostar:magnetic_rail",
+      "name": "freight",
+      "parents": [
+        "crossed"
+      ],
+      "x": 152,
+      "y": 38
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:feather",
+      "name": "plunge",
+      "parents": [
+        "heart"
+      ],
+      "x": 152,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:clock",
+      "name": "kept",
+      "parents": [
+        "plunge",
+        "freight"
+      ],
+      "x": 190,
+      "y": 75
+    }
+  ]
+}

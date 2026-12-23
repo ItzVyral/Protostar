@@ -3,6 +3,8 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.cable.CableBlock;
 import fr.vyral.protostar.cable.Flow;
 import fr.vyral.protostar.client.render.StarTintSource;
+import fr.vyral.protostar.gate.GateClawBlock;
+import fr.vyral.protostar.gate.GateCoreBlock;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.Signal;
 import fr.vyral.protostar.pipe.FluidPipeBlock;
@@ -85,6 +87,14 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.registerSimpleItemModel(anchor, ModelLocationUtils.getModelLocation(anchor, "_on"));
 		machine(generators, ModBlocks.STAR_LENS, StarModels::lens);
 		machine(generators, ModBlocks.STAR_FORGE, StellarModels::forge);
+		Block core = ModBlocks.GATE_CORE;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(core).with(PropertyDispatch.initial(GateCoreBlock.OPEN)
+				.generate(open -> part(generators, core, open ? "open" : "closed", StarModels.gateCore(open)))));
+		generators.registerSimpleItemModel(core, ModelLocationUtils.getModelLocation(core, "_open"));
+		Block claw = ModBlocks.GATE_CLAW;
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(claw).with(PropertyDispatch.initial(GateClawBlock.OPEN)
+				.generate(open -> part(generators, claw, open ? "open" : "closed", StarModels.gateClaw(open)))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		generators.registerSimpleItemModel(claw, ModelLocationUtils.getModelLocation(claw, "_open"));
 	}
 
 	private static void machine(BlockModelGenerators generators, MachineBlock block, BiFunction<Signal, Boolean, BoxModel> shape) {
@@ -311,6 +321,7 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.STAR_AMPOULE, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.STAR_STEEL, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.EXOTIC_MATTER, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.SPACE_THREAD, ModelTemplates.FLAT_ITEM);
 		for (Item part : ModItems.SUIT_MODULES.values()) {
 			generators.generateFlatItem(part, ModelTemplates.FLAT_ITEM);
 		}

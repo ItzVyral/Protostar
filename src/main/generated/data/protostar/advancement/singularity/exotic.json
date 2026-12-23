@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/fed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "exotic_forged"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.exotic.description"
+    },
+    "icon": {
+      "id": "protostar:exotic_matter"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.exotic"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/heart",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hole_plunge"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.plunge.description"
+    },
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.plunge"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/crossed",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "gate_freight"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.freight.description"
+    },
+    "icon": {
+      "id": "protostar:magnetic_rail"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.freight"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

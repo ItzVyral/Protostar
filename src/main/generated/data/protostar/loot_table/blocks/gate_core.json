@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:custom_name",
+              "minecraft:container",
+              "protostar:machine_memory",
+              "protostar:gate",
+              "team_reborn_energy:energy"
+            ],
+            "source": "block_entity"
+          },
+          "name": "protostar:gate_core"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

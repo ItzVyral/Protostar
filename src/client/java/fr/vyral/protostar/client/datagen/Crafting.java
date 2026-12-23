@@ -60,6 +60,11 @@ final class Crafting {
 			entry('1', null, ModItems.STAR_STEEL),
 			entry('2', ConventionalItemTags.STORAGE_BLOCKS_IRON, Items.IRON_BLOCK),
 			entry('3', null, Items.NETHER_STAR),
+			entry('x', null, ModItems.EXOTIC_MATTER),
+			entry('5', null, ModBlocks.CONFINEMENT_COIL),
+			entry('6', null, Items.ENDER_EYE),
+			entry('7', null, ModBlocks.PYLON_MAST),
+			entry('8', ConventionalItemTags.STRINGS, Items.STRING),
 			entry('X', null, Items.END_CRYSTAL),
 			entry('B', null, Items.DRAGON_BREATH),
 			entry('e', null, Items.ECHO_SHARD),
@@ -103,6 +108,9 @@ final class Crafting {
 		shaped("giant_seed", ModItems.SEEDS.get(StarSeed.GIANT), 1, "aBa", "BXB", "aBa");
 		shaped("pulsar_seed", ModItems.SEEDS.get(StarSeed.PULSAR), 1, "mem", "ene", "mem");
 		shaped("iron_heart", ModItems.SEEDS.get(StarSeed.IRON_HEART), 1, "121", "232", "121");
+		shaped("gate_core", ModBlocks.GATE_CORE, 1, "x5x", "161", "x5x");
+		shaped("gate_claw", ModBlocks.GATE_CLAW, 4, "A A", "7m7", " 7 ");
+		shaped("space_thread", ModItems.SPACE_THREAD, 1, "xEx", "E8E", "xEx");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

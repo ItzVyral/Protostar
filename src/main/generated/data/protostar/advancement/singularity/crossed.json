@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/gate",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "gate_crossed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.crossed.description"
+    },
+    "icon": {
+      "id": "protostar:space_thread"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.crossed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

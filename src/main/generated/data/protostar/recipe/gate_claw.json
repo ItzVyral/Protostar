@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "7": "protostar:pylon_mast",
+    "A": "#c:gems/amethyst",
+    "m": "protostar:magnet"
+  },
+  "pattern": [
+    "A A",
+    "7m7",
+    " 7 "
+  ],
+  "result": {
+    "count": 4,
+    "id": "protostar:gate_claw"
+  }
+}

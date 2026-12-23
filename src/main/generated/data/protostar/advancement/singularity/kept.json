@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:singularity/plunge",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hole_kept"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.singularity.kept.description"
+    },
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "star.protostar.singularity.kept"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

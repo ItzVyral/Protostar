@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "8": "#c:strings",
+    "E": "#c:ender_pearls",
+    "x": "protostar:exotic_matter"
+  },
+  "pattern": [
+    "xEx",
+    "E8E",
+    "xEx"
+  ],
+  "result": {
+    "id": "protostar:space_thread"
+  }
+}

@@ -137,15 +137,31 @@ final class Stars {
 		return new Star("stellar", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw an eye. The hole is its pupil, and it looks back. */
+	static final List<Star> SINGULARITY = List.of(
+			singularity("heart", 109, 128, ModItems.SEEDS.get(StarSeed.IRON_HEART), null, false, "iron_heart"),
+			singularity("hole", 109, 75, Items.ENDER_EYE, "stage_black_hole", true, null, "heart"),
+			singularity("fed", 66, 112, Items.ROTTEN_FLESH, "hole_fed", false, null, "heart"),
+			singularity("exotic", 28, 75, ModItems.EXOTIC_MATTER, "exotic_forged", false, "exotic_matter", "fed"),
+			singularity("gate", 66, 38, ModBlocks.GATE_CORE, "gate_built", false, "gate_core", "exotic"),
+			singularity("crossed", 109, 22, ModItems.SPACE_THREAD, "gate_crossed", false, "space_thread", "gate"),
+			singularity("freight", 152, 38, ModBlocks.MAGNETIC_RAIL, "gate_freight", false, null, "crossed"),
+			singularity("plunge", 152, 112, Items.FEATHER, "hole_plunge", false, null, "heart"),
+			singularity("kept", 190, 75, Items.CLOCK, "hole_kept", false, null, "plunge", "freight"));
+
+	private static Star singularity(String name, int x, int y, ItemLike icon, @Nullable String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("singularity", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR, SINGULARITY);
 	}
 
 	/** The stars whose page shows the plan of a multiblock, and its name. */
-	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber", "ignition/ring", "confinement_ring");
+	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber", "ignition/ring", "confinement_ring", "singularity/gate", "gate");
 
 	private Stars() {
 	}

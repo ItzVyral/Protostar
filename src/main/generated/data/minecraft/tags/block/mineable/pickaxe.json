@@ -24,6 +24,8 @@
     "protostar:pylon_mast",
     "protostar:pylon_head",
     "protostar:star_lens",
-    "protostar:star_forge"
+    "protostar:star_forge",
+    "protostar:gate_core",
+    "protostar:gate_claw"
   ]
 }

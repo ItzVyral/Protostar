@@ -1,0 +1,414 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            13.0,
+            16.0,
+            16.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            13.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            13.0,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#steel",
+          "uv": [
+            0.0,
+            13.0,
+            16.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        3.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#core_winding",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#core_winding",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#core_winding",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#core_winding",
+          "uv": [
+            1.0,
+            5.0,
+            15.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        1.0,
+        3.0,
+        1.0
+      ],
+      "to": [
+        15.0,
+        11.0,
+        15.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#shell",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#shell",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            5.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#shell",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            5.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#shell",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            5.0
+          ]
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#gate_plate",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#shell",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        11.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        0.25,
+        3.0,
+        0.25
+      ],
+      "to": [
+        2.75,
+        11.0,
+        2.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        13.25,
+        3.0,
+        0.25
+      ],
+      "to": [
+        15.75,
+        11.0,
+        2.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        0.25,
+        3.0,
+        13.25
+      ],
+      "to": [
+        2.75,
+        11.0,
+        15.75
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            0.25,
+            5.0,
+            2.75,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            13.25,
+            5.0,
+            15.75,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        13.25,
+        3.0,
+        13.25
+      ],
+      "to": [
+        15.75,
+        11.0,
+        15.75
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "core_winding": "protostar:block/core_winding",
+    "gate_plate": "protostar:block/gate_plate",
+    "lamps": "protostar:block/lamps",
+    "magnet_light": "protostar:block/magnet_light",
+    "particle": "protostar:block/machine_casing",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel",
+    "stellar_plate": "protostar:block/stellar_plate"
+  }
+}

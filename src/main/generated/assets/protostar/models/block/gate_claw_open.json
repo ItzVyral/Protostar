@@ -1,0 +1,683 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "to": [
+        14.0,
+        2.0,
+        14.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            3.0,
+            4.0,
+            12.0,
+            13.0
+          ]
+        },
+        "east": {
+          "texture": "#steel",
+          "uv": [
+            4.0,
+            10.0,
+            13.0,
+            14.0
+          ]
+        },
+        "north": {
+          "texture": "#steel",
+          "uv": [
+            4.0,
+            10.0,
+            13.0,
+            14.0
+          ]
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            3.0,
+            10.0,
+            12.0,
+            14.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            3.0,
+            3.0,
+            12.0,
+            12.0
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            3.0,
+            10.0,
+            12.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        3.0,
+        2.0,
+        3.0
+      ],
+      "to": [
+        12.0,
+        6.0,
+        12.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#core_winding",
+          "uv": [
+            3.25,
+            11.5,
+            13.75,
+            13.0
+          ]
+        },
+        "north": {
+          "texture": "#core_winding",
+          "uv": [
+            3.25,
+            11.5,
+            13.75,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#core_winding",
+          "uv": [
+            2.25,
+            11.5,
+            12.75,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#core_winding",
+          "uv": [
+            2.25,
+            11.5,
+            12.75,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        2.25,
+        3.0,
+        2.25
+      ],
+      "to": [
+        12.75,
+        4.5,
+        12.75
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stellar_plate",
+          "uv": [
+            5.0,
+            2.0,
+            14.0,
+            11.0
+          ]
+        },
+        "east": {
+          "texture": "#stellar_plate",
+          "uv": [
+            2.0,
+            6.0,
+            11.0,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#stellar_plate",
+          "uv": [
+            2.0,
+            6.0,
+            11.0,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#stellar_plate",
+          "uv": [
+            5.0,
+            6.0,
+            14.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#stellar_plate",
+          "uv": [
+            5.0,
+            5.0,
+            14.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#stellar_plate",
+          "uv": [
+            5.0,
+            6.0,
+            14.0,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        5.0,
+        6.0,
+        5.0
+      ],
+      "to": [
+        14.0,
+        10.0,
+        14.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            4.5,
+            9.5,
+            6.5,
+            11.5
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            9.5,
+            4.5,
+            11.5,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            9.5,
+            4.5,
+            11.5,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            4.5,
+            4.5,
+            6.5,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            4.5,
+            4.5,
+            6.5,
+            6.5
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            4.5,
+            4.5,
+            6.5,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        4.5,
+        6.0,
+        4.5
+      ],
+      "to": [
+        6.5,
+        11.5,
+        6.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            8.5,
+            -0.5,
+            16.5,
+            7.5
+          ]
+        },
+        "east": {
+          "texture": "#steel",
+          "uv": [
+            -0.5,
+            3.5,
+            7.5,
+            7.0
+          ]
+        },
+        "north": {
+          "texture": "#steel",
+          "uv": [
+            -0.5,
+            3.5,
+            7.5,
+            7.0
+          ]
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            8.5,
+            3.5,
+            16.5,
+            7.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            8.5,
+            8.5,
+            16.5,
+            16.5
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            8.5,
+            3.5,
+            16.5,
+            7.0
+          ]
+        }
+      },
+      "from": [
+        8.5,
+        9.0,
+        8.5
+      ],
+      "to": [
+        16.5,
+        12.5,
+        16.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            8.0,
+            6.0,
+            10.0,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            6.0,
+            2.0,
+            8.0,
+            6.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            6.0,
+            2.0,
+            8.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            8.0,
+            2.0,
+            10.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            8.0,
+            8.0,
+            10.0,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            8.0,
+            2.0,
+            10.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        8.0,
+        10.0,
+        8.0
+      ],
+      "to": [
+        10.0,
+        14.0,
+        10.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stellar_plate",
+          "uv": [
+            12.5,
+            -3.5,
+            19.5,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#stellar_plate",
+          "uv": [
+            -3.5,
+            2.0,
+            3.5,
+            5.0
+          ]
+        },
+        "north": {
+          "texture": "#stellar_plate",
+          "uv": [
+            -3.5,
+            2.0,
+            3.5,
+            5.0
+          ]
+        },
+        "south": {
+          "texture": "#stellar_plate",
+          "uv": [
+            12.5,
+            2.0,
+            19.5,
+            5.0
+          ]
+        },
+        "up": {
+          "texture": "#stellar_plate",
+          "uv": [
+            12.5,
+            12.5,
+            19.5,
+            19.5
+          ]
+        },
+        "west": {
+          "texture": "#stellar_plate",
+          "uv": [
+            12.5,
+            2.0,
+            19.5,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        12.5,
+        11.0,
+        12.5
+      ],
+      "to": [
+        19.5,
+        14.0,
+        19.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#brass",
+          "uv": [
+            17.0,
+            -6.0,
+            22.0,
+            -1.0
+          ]
+        },
+        "east": {
+          "texture": "#brass",
+          "uv": [
+            -6.0,
+            2.75,
+            -1.0,
+            6.0
+          ]
+        },
+        "north": {
+          "texture": "#brass",
+          "uv": [
+            -6.0,
+            2.75,
+            -1.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#brass",
+          "uv": [
+            17.0,
+            2.75,
+            22.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#brass",
+          "uv": [
+            17.0,
+            17.0,
+            22.0,
+            22.0
+          ]
+        },
+        "west": {
+          "texture": "#brass",
+          "uv": [
+            17.0,
+            2.75,
+            22.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        17.0,
+        10.0,
+        17.0
+      ],
+      "to": [
+        22.0,
+        13.25,
+        22.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#magnet_light",
+          "uv": [
+            20.0,
+            -7.5,
+            23.5,
+            -4.0
+          ]
+        },
+        "east": {
+          "texture": "#magnet_light",
+          "uv": [
+            -7.5,
+            4.5,
+            -4.0,
+            7.5
+          ]
+        },
+        "north": {
+          "texture": "#magnet_light",
+          "uv": [
+            -7.5,
+            4.5,
+            -4.0,
+            7.5
+          ]
+        },
+        "south": {
+          "texture": "#magnet_light",
+          "uv": [
+            20.0,
+            4.5,
+            23.5,
+            7.5
+          ]
+        },
+        "up": {
+          "texture": "#magnet_light",
+          "uv": [
+            20.0,
+            20.0,
+            23.5,
+            23.5
+          ]
+        },
+        "west": {
+          "texture": "#magnet_light",
+          "uv": [
+            20.0,
+            4.5,
+            23.5,
+            7.5
+          ]
+        }
+      },
+      "from": [
+        20.0,
+        8.5,
+        20.0
+      ],
+      "light_emission": 15,
+      "shade_direction_override": "up",
+      "to": [
+        23.5,
+        11.5,
+        23.5
+      ]
+    }
+  ],
+  "textures": {
+    "brass": "protostar:block/brass",
+    "core_winding": "protostar:block/core_winding",
+    "lamps": "protostar:block/lamps",
+    "magnet_light": "protostar:block/magnet_light",
+    "particle": "protostar:block/machine_casing",
+    "pylon_mast": "protostar:block/pylon_mast",
+    "seal": "protostar:block/seal",
+    "shell": "protostar:block/machine_casing",
+    "steel": "protostar:block/steel",
+    "stellar_plate": "protostar:block/stellar_plate"
+  }
+}
