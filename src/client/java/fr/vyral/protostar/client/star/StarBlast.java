@@ -102,14 +102,21 @@ final class StarBlast {
 		}
 		count = 0;
 		if (age < CLOUD_GONE) {
-			cloud(scene);
-			column(scene);
-			eruption(scene);
+			// A hole has nothing left to burn: only light, and the land that comes back.
+			if (view.stage() != StarStage.BLACK_HOLE) {
+				cloud(scene);
+				column(scene);
+				eruption(scene);
+			}
 			surge(scene);
-			pieces(scene);
+			if (view.stage() != StarStage.BLACK_HOLE) {
+				pieces(scene);
+			}
 		}
 		stumps(scene);
-		flames(scene);
+		if (view.stage() != StarStage.BLACK_HOLE) {
+			flames(scene);
+		}
 		paint(scene, camera, pose, collector);
 		boolean flashes = StarCues.flashesAllowed();
 		light(scene, flashes, pose, collector);

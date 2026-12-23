@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import fr.vyral.protostar.gadget.LiftedBlockEntity;
 import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.network.Cluster;
+import fr.vyral.protostar.registry.ModTags;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,6 +41,9 @@ import org.jspecify.annotations.Nullable;
  * The hole that a star leaves. It is dug column by column from the middle outwards, a little every tick: one sees it
  * grow, and the server never stops for it. Each column is eaten from its top, so nothing is left hanging in the air.
  *
+ * <p>A black hole does it the other way round: it eats the land from the edge to the middle, keeps everything, and only
+ * gives it back at the end. Plain rock and earth are crushed for good; whatever else was there falls back in stacks.
+ *
  * <p>What holds something is never touched, nor what stands under it: a chest ends up on top of its own pillar, with all
  * it had. Everything else gives its items back, in whole stacks.
  */
@@ -51,6 +55,8 @@ final class Crater {
 	private static final int FIRST_TICK = 3;
 	/** Blocks travelled for each block per tick of speed, before it lands. */
 	private static final double THROW = 22;
+	/** The same for what rains from the height of a hole. */
+	private static final double FALL = 34;
 	private static final int UNKNOWN = Integer.MAX_VALUE;
 
 	private record Column(int x, int z, double out, double away) {
@@ -67,6 +73,9 @@ final class Crater {
 	/** What the frames and the paintings hang on. */
 	private final Set<BlockPos> supports = new HashSet<>();
 	private final List<ItemStack> heap = new ArrayList<>();
+	/** Only for a hole: whole stacks, until it gives them back. */
+	private final List<ItemStack> eaten = new ArrayList<>();
+	private final boolean eats;
 	private final Map<BlockPos, Boolean> asked = new HashMap<>();
 	private int next;
 	private int flying;
@@ -81,6 +90,7 @@ final class Crater {
 		this.fury = fury;
 		this.seed = seed;
 		this.height = height;
+		eats = fury.eats();
 		size = fury.danger();
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
 		for (int x = -size; x <= size; x++) {
@@ -93,7 +103,8 @@ final class Crater {
 				}
 			}
 		}
-		columns.sort(Comparator.comparingDouble(Column::away));
+		Comparator<Column> outwards = Comparator.comparingDouble(Column::away);
+		columns.sort(eats ? outwards.reversed() : outwards);
 		for (BlockAttachedEntity hung : level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(anchor).inflate(size + 1, level.getHeight(), size + 1))) {
 			supports.add(hung.getPos());
 			if (hung instanceof HangingEntity flat) {
@@ -116,6 +127,10 @@ final class Crater {
 		// The middle resists: the anchor stays on a peak, as in the great craters of the Moon.
 		bowl = Math.max(bowl, ground - Math.max(0, away - 0.9) * 2.4);
 		double rim = Mth.smoothstep((float) Math.clamp((out - 0.7) / 0.3, 0, 1));
+		if (eats) {
+			// Polished by what went over it.
+			return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl, surface)));
+		}
 		double rough = (hills(x / 3.6, z / 3.6) - 0.5) * 3.4 + (random(x, z, 1) - 0.5) * 0.9;
 		return Math.min(surface, (int) Math.round(Mth.lerp(rim, bowl + rough, surface)));
 	}
@@ -140,13 +155,17 @@ final class Crater {
 		return 36 + 2 * fury.reach();
 	}
 
-	/** @return whether there is still something to dig */
+	/** Whether the destruction has reached this distance from the anchor. */
+	private boolean reached(double away, int age) {
+		return eats ? away >= fury.reach() * Collapse.eaten(age) : away <= fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
+	}
+
+	/** @return whether there is still something to dig, or to give back */
 	boolean tick(int age) {
-		double front = fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
 		long now = System.nanoTime();
 		long end = now + BUDGET_NANOS;
 		int first = next;
-		while (next < columns.size() && columns.get(next).away() <= front && now < end) {
+		while (next < columns.size() && reached(columns.get(next).away(), age) && now < end) {
 			dig(columns.get(next++));
 			long after = System.nanoTime();
 			slowestColumn = Math.max(slowestColumn, after - now);
@@ -156,7 +175,10 @@ final class Crater {
 			Column column = columns.get(first + level.getRandom().nextInt(next - first));
 			level.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, anchor.getX() + column.x + 0.5, floors[index(column.x, column.z)] + 1.5, anchor.getZ() + column.z + 0.5, 6, 0.6, 0.5, 0.6, 0.05);
 		}
-		if (next < columns.size()) {
+		if (eats && age >= Collapse.HOLE_BLAST) {
+			rain(Collapse.HOLE_BLAST + Collapse.HOLE_RAIN - age);
+		}
+		if (next < columns.size() || eats && (age < Collapse.HOLE_BLAST || !eaten.isEmpty() || !heap.isEmpty())) {
 			return true;
 		}
 		now = System.nanoTime();
@@ -165,9 +187,26 @@ final class Crater {
 		return false;
 	}
 
+	/** A few stacks each tick, thrown out of the place where the hole was, all over the new bowl. */
+	private void rain(int left) {
+		int count = Math.ceilDiv(eaten.size() + heap.size(), Math.max(1, left));
+		RandomSource random = level.getRandom();
+		for (; count > 0 && (!eaten.isEmpty() || !heap.isEmpty()); count--) {
+			ItemStack stack = (eaten.isEmpty() ? heap : eaten).removeLast();
+			double angle = random.nextDouble() * Math.PI * 2;
+			double far = fury.reach() * 0.9 * Math.sqrt(random.nextDouble());
+			Vec3 away = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(far / FALL);
+			spawn(stack, Vec3.atCenterOf(anchor.above(height)), new Vec3(away.x, 0.2 + 0.5 * random.nextDouble(), away.z));
+		}
+	}
+
 	/** Gives back what is still in hand: also when the world closes in the middle of it. */
 	void finish() {
 		next = columns.size();
+		for (ItemStack stack : eaten) {
+			throwStack(stack, anchor.above(2));
+		}
+		eaten.clear();
 		for (ItemStack stack : heap) {
 			throwStack(stack, anchor.above(2));
 		}
@@ -196,7 +235,7 @@ final class Crater {
 			if (!mayGo(pos, state)) {
 				return;
 			}
-			if (!thrown && flying < fury.debris() && random(column.x, column.z, 2) < 1.6 * fury.debris() / columns.size() && launch(pos, state, column)) {
+			if (!eats && !thrown && flying < fury.debris() && random(column.x, column.z, 2) < 1.6 * fury.debris() / columns.size() && launch(pos, state, column)) {
 				thrown = true;
 				flying++;
 				continue;
@@ -261,6 +300,10 @@ final class Crater {
 	}
 
 	private void collect(BlockPos pos, BlockState state) {
+		if (eats && (state.is(ModTags.LANCE_VAPORIZES) || state.is(ModTags.HAMMER_CLEARS))) {
+			// Thousands of stacks of dirt are worth nothing to anybody.
+			return;
+		}
 		for (ItemStack stack : Block.getDrops(state, level, pos, null, null, ItemStack.EMPTY)) {
 			keep(stack, pos);
 		}
@@ -274,7 +317,11 @@ final class Crater {
 				stack.shrink(moved);
 				if (kept.getCount() >= kept.getMaxStackSize()) {
 					heap.remove(kept);
-					throwStack(kept, pos);
+					if (eats) {
+						eaten.add(kept);
+					} else {
+						throwStack(kept, pos);
+					}
 				}
 				break;
 			}
@@ -287,7 +334,11 @@ final class Crater {
 	private void throwStack(ItemStack stack, BlockPos from) {
 		RandomSource random = level.getRandom();
 		Vec3 away = away(from.getX() - anchor.getX(), from.getZ() - anchor.getZ()).scale(0.15 + 0.25 * random.nextDouble());
-		ItemEntity item = new ItemEntity(level, from.getX() + 0.5, from.getY() + 0.5, from.getZ() + 0.5, stack, away.x, 0.35 + 0.3 * random.nextDouble(), away.z);
+		spawn(stack, Vec3.atCenterOf(from), new Vec3(away.x, 0.35 + 0.3 * random.nextDouble(), away.z));
+	}
+
+	private void spawn(ItemStack stack, Vec3 from, Vec3 speed) {
+		ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, stack, speed.x, speed.y, speed.z);
 		item.setDefaultPickUpDelay();
 		// Between the embers and the lava of a cave cut open, what can be saved must not burn.
 		item.setPermanentlyInvulnerable(true);
@@ -320,11 +371,23 @@ final class Crater {
 			}
 			return;
 		}
-		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || random(column.x, column.z, 3) > 1.25 - 0.65 * column.out) {
+		if (!state.isCollisionShapeFullBlock(level, pos) || !mayGo(pos, state) || !eats && random(column.x, column.z, 3) > 1.25 - 0.65 * column.out) {
 			return;
 		}
 		collect(pos, state);
-		level.setBlock(pos, scorched(random(column.x, column.z, 4), column.out), Block.UPDATE_ALL);
+		level.setBlock(pos, eats ? polished(column.out, random(column.x, column.z, 4)) : scorched(random(column.x, column.z, 4), column.out), Block.UPDATE_ALL);
+	}
+
+	/** Dark glass in thin rings, like the marks of a wheel. Something still weeps in it here and there. */
+	private static BlockState polished(double out, double chance) {
+		if (chance < 0.012) {
+			return Blocks.CRYING_OBSIDIAN.defaultBlockState();
+		}
+		double ring = out * 9 - Math.floor(out * 9);
+		if (ring < 0.16 || out < 0.1) {
+			return Blocks.OBSIDIAN.defaultBlockState();
+		}
+		return (ring < 0.58 ? Blocks.POLISHED_BLACKSTONE : Blocks.SMOOTH_BASALT).defaultBlockState();
 	}
 
 	private static BlockState scorched(double chance, double out) {

@@ -127,7 +127,7 @@ public final class StarIndex extends SavedData {
 		}
 		for (StarView star : List.copyOf(index.stars.values())) {
 			long age = level.getGameTime() - star.since();
-			boolean over = leaving(star) && (age < 0 || age > (star.phase() == StarPhase.BURST ? Collapse.BURST_TICKS : Collapse.FADING_TICKS));
+			boolean over = leaving(star) && (age < 0 || age > (star.phase() == StarPhase.BURST ? Collapse.fuse(star.stage()) + Collapse.BURST_TICKS : Collapse.FADING_TICKS));
 			boolean orphan = !leaving(star) && level.getGameTime() % ORPHAN_INTERVAL == 0 && Cluster.isPresent(level, star.anchor()) && !level.getBlockState(star.anchor()).is(ModBlocks.STAR_ANCHOR);
 			if (over || orphan) {
 				remove(level, star.anchor());

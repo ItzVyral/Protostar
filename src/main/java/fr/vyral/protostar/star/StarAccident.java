@@ -7,6 +7,7 @@ import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.registry.ModBlocks;
+import fr.vyral.protostar.registry.ModItems;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -30,7 +31,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -68,6 +71,7 @@ public final class StarAccident {
 	private static final int CONSOLATION = 300;
 	static final int CONSOLATION_DROPS = 12;
 	private static final int CONSOLATION_INTERVAL = 8;
+	private static final int EXOTIC_LEFT = 4;
 	/** The last word waits until the dust has settled. */
 	private static final int LAST_WORD = 520;
 
@@ -104,29 +108,63 @@ public final class StarAccident {
 
 		/** @return whether something is still to come */
 		private boolean tick() {
+			int since = age - Collapse.fuse(star.stage());
 			// Two pylons at a time: the wave takes a moment to cross the ring, and the server breathes.
-			for (int pylon = age * 2; pylon < Math.min(Pylons.COUNT, age * 2 + 2); pylon++) {
+			for (int pylon = since * 2; pylon >= 0 && pylon < Math.min(Pylons.COUNT, since * 2 + 2); pylon++) {
 				Vec3i foot = Pylons.FEET.get(pylon);
 				boolean onTheEdge = star.danger() > 0 && fury.outward(star.seed(), foot.getX(), foot.getZ()) < 1;
 				breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
 			}
-			if (crater != null) {
+			if (star.stage() == StarStage.BLACK_HOLE) {
+				if (age % StarTicket.RENEWAL == 0 && since < MERCY) {
+					spare();
+				}
+				if (since == 0) {
+					leaveExotic();
+				}
+			}
+			if (crater != null || since < 0) {
 				if (age % StarTicket.RENEWAL == 0) {
 					StarTicket.renew(level, anchor);
 				}
+			}
+			if (crater != null) {
 				crater = crater.tick(age) ? crater : null;
 			}
 			if (star.stage() == StarStage.BLUE_GIANT && age >= CONSOLATION && age < CONSOLATION + CONSOLATION_DROPS * CONSOLATION_INTERVAL && (age - CONSOLATION) % CONSOLATION_INTERVAL == 0) {
 				console();
 			}
-			if (age * WAVE_SPEED < fury.wave() + WAVE_SPEED) {
-				push(this);
+			if (since >= 0 && since * WAVE_SPEED < fury.wave() + WAVE_SPEED) {
+				push(this, since * WAVE_SPEED);
 			}
-			if (++age < LAST_WORD) {
+			if (++age < LAST_WORD + Collapse.fuse(star.stage())) {
 				return true;
 			}
 			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
 			return false;
+		}
+
+		/** The ground goes from under everybody for a long time: nobody may die of it, from the first block to the last stack. */
+		private void spare() {
+			double range = fury.wave();
+			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(anchor).inflate(Math.min(range, CREATURES)))) {
+				Survivors.protect(level, entity, MERCY);
+			}
+			for (ServerPlayer player : level.players()) {
+				if (player.position().closerThan(Vec3.atCenterOf(anchor), range)) {
+					Survivors.protect(level, player, MERCY);
+				}
+			}
+		}
+
+		/** What a hole cannot digest is still there, above the anchor. */
+		private void leaveExotic() {
+			for (int piece = 0; piece < EXOTIC_LEFT; piece++) {
+				double angle = Math.PI * 2 * (piece + 0.5) / EXOTIC_LEFT;
+				ItemEntity item = new ItemEntity(level, anchor.getX() + 0.5 + Math.cos(angle) * 1.6, anchor.getY() + 1.4, anchor.getZ() + 0.5 + Math.sin(angle) * 1.6, new ItemStack(ModItems.EXOTIC_MATTER), 0, 0, 0);
+				item.setPermanentlyInvulnerable(true);
+				level.addFreshEntity(item);
+			}
 		}
 
 		/** What is left of a giant rains into its own crater: not everything was lost. */
@@ -240,7 +278,8 @@ public final class StarAccident {
 		BlockPos anchor = star.anchor();
 		Flight flight = FLIGHTS.get(GlobalPos.of(level.dimension(), anchor.immutable()));
 		if (flight != null) {
-			flight.landing = level.getGameTime() + RETURN_TICKS;
+			// What seemed to fly must be back before a hole really eats it.
+			flight.landing = level.getGameTime() + (star.stage() == StarStage.BLACK_HOLE ? 0 : RETURN_TICKS);
 		}
 		BURSTS.add(new Burst(level, star));
 	}
@@ -272,10 +311,10 @@ public final class StarAccident {
 	}
 
 	/** The pressure reaches everybody in turn. Whoever it throws does not die of it, whatever is under them. */
-	private static void push(Burst burst) {
+	private static void push(Burst burst, double reached) {
 		ServerLevel level = burst.level;
 		Vec3 ground = Vec3.atCenterOf(burst.anchor);
-		double reached = burst.age * WAVE_SPEED;
+
 		for (ServerPlayer player : List.copyOf(level.players())) {
 			if (player.isAlive() && !player.isSpectator() && !(player.getAbilities().flying && player.isCreative())) {
 				strike(burst, player, reached, ground);
