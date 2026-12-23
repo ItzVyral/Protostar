@@ -3,6 +3,8 @@ package fr.vyral.protostar.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.cinema.Cinema;
+import fr.vyral.protostar.client.dome.ClientDomes;
+import fr.vyral.protostar.client.dome.DomeRenderer;
 import fr.vyral.protostar.client.gadget.GloveClient;
 import fr.vyral.protostar.client.gadget.HammerClient;
 import fr.vyral.protostar.client.gadget.JetpackClient;
@@ -116,6 +118,8 @@ public final class ProtostarClient implements ClientModInitializer {
 		LensPass.initialize();
 		ClientGates.initialize();
 		ClientStars.initialize();
+		ClientDomes.initialize();
+		DomeRenderer.initialize();
 		StarRenderer.initialize();
 		ApheliaSky.initialize();
 		StarSky.initialize();

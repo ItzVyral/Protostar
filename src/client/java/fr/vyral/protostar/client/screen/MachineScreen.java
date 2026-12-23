@@ -76,6 +76,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	private final @Nullable StarPanel star;
 	private final @Nullable ForgePanel forge;
 	private final @Nullable OutfallPanel outfall;
+	private final @Nullable DomePanel dome;
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -83,6 +84,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 		star = menu.kind() == MachineKind.STAR_ANCHOR ? new StarPanel(this::press) : null;
 		forge = menu.kind() == MachineKind.STAR_FORGE ? new ForgePanel(this::press) : null;
 		outfall = menu.kind() == MachineKind.OUTFALL ? new OutfallPanel(this::press) : null;
+		dome = menu.kind() == MachineKind.DOME_CORE ? new DomePanel(this::press) : null;
 	}
 
 	@Override
@@ -128,6 +130,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case STAR_ANCHOR -> star.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_LENS -> drawLens(graphics, view);
 			case GATE_CORE -> GatePanel.draw(graphics, menu, font);
+			case DOME_CORE -> dome.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_FORGE -> forge.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
 		drawStatus(graphics, view);
@@ -523,6 +526,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			}
 			case STAR_ANCHOR -> star.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case DOME_CORE -> dome.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_FORGE -> forge.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case GATE_CORE -> GatePanel.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case OUTFALL -> outfall.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
@@ -577,6 +581,9 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 				return true;
 			}
 			if (forge != null && forge.click(event.x() - leftPos, event.y() - topPos)) {
+				return true;
+			}
+			if (dome != null && dome.click(event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
 			if (outfall != null && outfall.click(event.x() - leftPos, event.y() - topPos)) {

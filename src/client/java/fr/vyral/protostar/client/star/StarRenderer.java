@@ -2,6 +2,7 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.vyral.protostar.client.dome.ClientDomes;
 import fr.vyral.protostar.client.lens.HoleLook;
 import fr.vyral.protostar.client.lens.HoleRenderer;
 import fr.vyral.protostar.config.ProtostarConfig;
@@ -97,7 +98,8 @@ public final class StarRenderer {
 		}
 		float seconds = star.seconds(partialTick);
 		float age = star.age(gameTime, partialTick);
-		float standing = pylonsSeen(view, camera.pos);
+		// Under a dome, the lines of the ring are only a memory of what held it before.
+		float standing = pylonsSeen(view, camera.pos) * (ClientDomes.stand(view.anchor()) ? 0.35F : 1);
 		double cage = Math.max(18, show.radius() * 1.3);
 		if (standing > 0 && distance < LINES_SEEN + show.radius() && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(cage, 0, cage).expandTowards(0, centre.y - view.anchor().getY() + cage, 0))) {
 			lines(view, centre, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
@@ -161,7 +163,7 @@ public final class StarRenderer {
 		if (show.kind() == StarTint.HOLE && show.glare() <= 0) {
 			// Before its end, the disc races.
 			float race = view.phase() == StarPhase.COLLAPSING ? 0.0009F * age * age : 0;
-			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds + race, view.seed(), star.mealColor(gameTime, partialTick), faded), middle, pixels, simple, pose, collector);
+			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds + race, view.seed(), star.mealColor(gameTime, partialTick), faded, false, ClientDomes.stand(view.anchor())), middle, pixels, simple, pose, collector);
 			if (pixels < 4) {
 				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(radius, radius * 3 / Math.max(pixels, 0.2F)), 0.8F * faded * show.heat() * show.open(), night, simple, pose, collector);
 			}
@@ -301,7 +303,7 @@ public final class StarRenderer {
 		});
 	}
 
-	static void quad(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, int colorA, Vec3 b, int colorB, Vec3 c, int colorC, Vec3 d, int colorD) {
+	public static void quad(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, int colorA, Vec3 b, int colorB, Vec3 c, int colorC, Vec3 d, int colorD) {
 		corner(pose, buffer, a, colorA);
 		corner(pose, buffer, b, colorB);
 		corner(pose, buffer, c, colorC);

@@ -20,10 +20,15 @@ import net.minecraft.world.phys.Vec3;
  * @param trace  the colour left by what it swallowed last. Its alpha is what remains of it
  * @param shown  how much of it is there at all, between 0 and 1
  * @param white  whether it gives instead of taking: its middle shines, and its disc is pale
+ * @param held   whether a dome stands around it: the walls of a hall must stay walls, so the light only bends close to it
  */
-public record HoleLook(float radius, float heat, float open, float bend, float strain, float time, int seed, int trace, float shown, boolean white) {
+public record HoleLook(float radius, float heat, float open, float bend, float strain, float time, int seed, int trace, float shown, boolean white, boolean held) {
 	public HoleLook(float radius, float heat, float open, float bend, float strain, float time, int seed, int trace, float shown) {
-		this(radius, heat, open, bend, strain, time, seed, trace, shown, false);
+		this(radius, heat, open, bend, strain, time, seed, trace, shown, false, false);
+	}
+
+	public HoleLook(float radius, float heat, float open, float bend, float strain, float time, int seed, int trace, float shown, boolean white) {
+		this(radius, heat, open, bend, strain, time, seed, trace, shown, white, false);
 	}
 
 	/** The shadow looks this much bigger than the horizon that every length of hole.glsl is measured with. */
@@ -49,6 +54,6 @@ public record HoleLook(float radius, float heat, float open, float bend, float s
 				.putVec4(heat, open, bend * comfort(), strain)
 				.putVec4(steps, Math.floorMod(seed, 1_000) / 10F, shown, white ? 1 : 0)
 				.putVec4(ARGB.redFloat(trace), ARGB.greenFloat(trace), ARGB.blueFloat(trace), ARGB.alphaFloat(trace))
-				.putVec4(0, 0, 0, 0).putVec4(0, 0, 0, 0);
+				.putVec4(held ? 1 : 0, 0, 0, 0).putVec4(0, 0, 0, 0);
 	}
 }

@@ -1,5 +1,7 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.client.dome.ClientDome;
+import fr.vyral.protostar.client.dome.ClientDomes;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
@@ -89,6 +91,9 @@ public final class StarSky {
 		float white = 0;
 		float blood = 0;
 		float looming = 0;
+		// Behind closed shutters, there is no land any more, no sky, and only one star.
+		ClientDome hall = ClientDomes.around(camera.pos);
+		float shut = hall == null ? 0 : hall.closed(partialTick);
 		for (ClientStar star : ClientStars.all()) {
 			// Counted from its surface, more or less: a giant is close long before its middle is.
 			float size = star.view().radius();
@@ -97,6 +102,8 @@ public final class StarSky {
 			// The end of a big star is seen from the whole country.
 			float reach = over ? (float) Math.max(REACH, 3 * StarFury.of(star.view()).wave()) : (float) REACH + 6 * size;
 			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE + 2.5F * size, reach);
+			ClientDome own_ = ClientDomes.at(star.view().anchor());
+			near *= own_ == hall ? 1 : 1 - Math.max(shut, own_ == null ? 0 : 0.96F * own_.closed(partialTick));
 			if (near <= 0) {
 				continue;
 			}
@@ -145,11 +152,11 @@ public final class StarSky {
 		dark = COMFORT.dark();
 		// A light that fades keeps the colour it had.
 		color = new Vector3f(lastColor);
-		boolean touched = weight > 0.001F || dark > 0.001F || white > 0.001F || blood > 0.001F;
+		boolean touched = weight > 0.001F || dark > 0.001F || white > 0.001F || blood > 0.001F || shut > 0;
 		if (!touched && !changed) {
 			return;
 		}
-		if (playing || moving || changed && !touched) {
+		if (playing || moving || shut > 0 || changed && !touched) {
 			// The game only looks at its light once per tick: a flash needs better.
 			lightmap.needsUpdate = true;
 		}
@@ -162,8 +169,15 @@ public final class StarSky {
 			lightmap.blockFactor = blockFactor * (1 - 0.7F * dark);
 			lightmap.skyLightColor = new Vector3f(skyLight).lerp(color, shown);
 			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
+			if (shut > 0) {
+				Vector3f inside = hall.inside(partialTick);
+				float strongest = Math.max(0.02F, Math.max(inside.x, Math.max(inside.y, inside.z)));
+				lightmap.skyFactor = Mth.lerp(shut, lightmap.skyFactor, strongest * lit);
+				lightmap.skyLightColor = new Vector3f(lightmap.skyLightColor).lerp(inside.div(strongest), shut);
+				lightmap.ambientColor = new Vector3f(lightmap.ambientColor).mul(1 - 0.6F * shut);
+			}
 		}
-		sky(context, camera, color, shown, dark, looming);
+		sky(context, camera, color, shown, Math.max(dark, 0.94F * shut), looming);
 		if (white > 0.001F || blood > 0.001F) {
 			burning(context, camera, white, blood);
 		}

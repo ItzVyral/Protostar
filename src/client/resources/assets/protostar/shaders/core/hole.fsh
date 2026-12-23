@@ -58,14 +58,20 @@ void main() {
     Ray ray = beside > PASSING * PASSING ? pass(hole, from + way * along, way) : follow(hole, from + way * enters, way, int(More.x), reach - enters);
     vec3 behind = scene.rgb;
     if (!ray.caught && hole.bend > 0.0) {
-        vec3 seen = Middle.xyz + (ray.place + normalize(ray.way) * BEHIND) * unit;
+        vec3 seen = Middle.xyz + (ray.place + normalize(ray.way) * mix(BEHIND, 5.0, High.x)) * unit;
         vec2 bent = screenOf(onto, seen);
         // Out of the picture: what is just inside its edge is the best guess.
         vec2 folded = 1.0 - abs(1.0 - mod(bent, 2.0));
         float lost = bent.x < -8.0 ? 1.0 : smoothstep(0.0, 0.6, max(max(-bent.x, bent.x - 1.0), max(-bent.y, bent.y - 1.0)));
         vec2 place = mix(folded, clamp(bent, 0.0, 1.0), lost);
         // Something that stands in front of the hole must not leak around it: come back towards the straight line.
-        for (int back_ = 0; back_ < 4 && sceneAway(back, place, eye, way) / unit < along; back_++) {
+        // In the hall of a dome, the walls are close: far from the hole, they stay straight.
+        place = mix(place, texCoord, High.x * smoothstep(3.0, 6.0, sqrt(beside)));
+        if (High.x > 0.5 && sceneAway(back, place, eye, way) / unit < along) {
+            // A lattice hangs there: what is behind it is seen straight, rather than in pieces.
+            place = texCoord;
+        }
+        for (int back_ = 0; High.x < 0.5 && back_ < 4 && sceneAway(back, place, eye, way) / unit < along; back_++) {
             place = mix(place, texCoord, 0.34);
         }
         behind = texture(SceneSampler, place).rgb;

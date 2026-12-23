@@ -1,0 +1,136 @@
+package fr.vyral.protostar.client.screen;
+
+import fr.vyral.protostar.client.star.ClientStar;
+import fr.vyral.protostar.client.star.ClientStars;
+import fr.vyral.protostar.client.star.StarPicture;
+import fr.vyral.protostar.dome.DomeCoreBlockEntity;
+import fr.vyral.protostar.dome.DomeShape;
+import fr.vyral.protostar.machine.MachineStatus;
+import fr.vyral.protostar.machine.menu.MachineMenu;
+import fr.vyral.protostar.machine.menu.MachineView;
+import java.util.List;
+import java.util.function.IntConsumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+/** The console of the dome: the dome seen from above, what it still needs, and its shutters. */
+final class DomePanel {
+	private static final int WINDOW_X = 30;
+	private static final int WINDOW_Y = 18;
+	private static final int WINDOW = 56;
+	private static final int LINES_X = 92;
+	private static final int BUTTON_Y = 59;
+	private static final int BUTTON_WIDTH = 76;
+	private static final int BUTTON_HEIGHT = 14;
+	private static final int REACH = 23;
+	private static final int BRASS = 0xFFD8A24A;
+	private static final int CLOSED = 0xFF5B6E92;
+
+	private final IntConsumer press;
+
+	DomePanel(IntConsumer press) {
+		this.press = press;
+	}
+
+	private static boolean over(double x, double y, int left, int top, int width, int height) {
+		return x >= left && x < left + width && y >= top && y < top + height;
+	}
+
+	void draw(GuiGraphicsExtractor graphics, MachineMenu menu, Font font, double mouseX, double mouseY) {
+		MachineView view = menu.view();
+		Theme.draw(graphics, Theme.WELL, WINDOW_X, WINDOW_Y, WINDOW, WINDOW);
+		int middleX = WINDOW_X + WINDOW / 2;
+		int middleY = WINDOW_Y + WINDOW / 2;
+		ClientStar star = ClientStars.at(new BlockPos(view.dial(DomeCoreBlockEntity.DIAL_PLACE), view.dial(DomeCoreBlockEntity.DIAL_PLACE + 1), view.dial(DomeCoreBlockEntity.DIAL_PLACE + 2)));
+		if (star != null && star.view().phase().alight()) {
+			int size = Math.clamp(Math.round(star.view().radius() * REACH / 56 * 1.3F), 4, 16);
+			StarPicture.draw(graphics, StarPicture.look(star.view()), size, 0.7F, Math.round(graphics.pose().m20()) + WINDOW_X + 2, Math.round(graphics.pose().m21()) + WINDOW_Y + 2, WINDOW - 4, WINDOW - 4);
+		}
+		int ribs = view.dial(DomeCoreBlockEntity.DIAL_RIBS);
+		int cannons = view.dial(DomeCoreBlockEntity.DIAL_CANNONS);
+		boolean lit = view.status() != MachineStatus.DOME_DARK;
+		float shut = view.dial(DomeCoreBlockEntity.DIAL_SHUT) / 1_000F;
+		for (int dot = 0; dot < 64; dot++) {
+			double angle = Mth.TWO_PI * dot / 64;
+			// Between two ribs, a shutter closes from both ends.
+			double inside = Math.abs((angle / (Math.PI / 4)) % 1 - 0.5) * 2;
+			int x = middleX + (int) Math.round(Math.sin(angle) * REACH);
+			int y = middleY - (int) Math.round(Math.cos(angle) * REACH);
+			boolean closed = inside >= 1 - shut * 1.01;
+			graphics.fill(x, y, x + (closed ? 2 : 1), y + (closed ? 2 : 1), closed ? CLOSED : 0xFF2A3552);
+		}
+		for (int side = 0; side < DomeShape.SIDES; side++) {
+			double angle = DomeShape.angle(side);
+			int x = middleX + (int) Math.round(Math.sin(angle) * REACH);
+			int y = middleY - (int) Math.round(Math.cos(angle) * REACH);
+			boolean rib = (ribs >> side & 1) != 0;
+			boolean cannon = (cannons >> side & 1) != 0;
+			if (cannon) {
+				for (int step = 3; step < 8; step++) {
+					int px = middleX + (int) Math.round(Math.sin(angle) * (REACH - step));
+					int py = middleY - (int) Math.round(Math.cos(angle) * (REACH - step));
+					graphics.fill(px, py, px + 1, py + 1, lit ? Theme.ENERGY : Theme.DIM);
+				}
+			}
+			graphics.fill(x - 2, y - 2, x + 3, y + 3, rib ? BRASS : Theme.LINE);
+			graphics.fill(x - 1, y - 1, x + 2, y + 2, rib ? lit ? 0xFFDDF3FF : 0xFF3B4A66 : 0xFF12182B);
+		}
+		line(graphics, font, 0, "ribs", Integer.bitCount(ribs));
+		line(graphics, font, 1, "cannons", Integer.bitCount(cannons));
+		int reserve = view.capacity() == 0 ? 0 : (int) (view.energy() * 100 / view.capacity());
+		graphics.text(font, Component.translatable("gui.protostar.dome.reserve", reserve), LINES_X, WINDOW_Y + 25, reserve >= 50 ? Theme.TEXT : 0xFFFFA04A, false);
+		drawButton(graphics, view, font, over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT));
+	}
+
+	private static void line(GuiGraphicsExtractor graphics, Font font, int row, String what, int count) {
+		graphics.text(font, Component.translatable("gui.protostar.dome." + what, count, DomeShape.SIDES), LINES_X, WINDOW_Y + 1 + row * 12, count == DomeShape.SIDES ? Theme.TEXT : Theme.DIM, false);
+	}
+
+	private static boolean canMove(MachineView view) {
+		return view.dial(DomeCoreBlockEntity.DIAL_CLOSING) != 0 || switch (view.status()) {
+			case DOME_CANNONS, DOME_READY, DOME_HOLDS -> true;
+			default -> false;
+		};
+	}
+
+	private static void drawButton(GuiGraphicsExtractor graphics, MachineView view, Font font, boolean hovered) {
+		boolean useful = canMove(view);
+		int edge = hovered && useful ? 0xFFFFF7DC : useful ? BRASS : Theme.LINE;
+		graphics.fill(LINES_X, BUTTON_Y, LINES_X + BUTTON_WIDTH, BUTTON_Y + BUTTON_HEIGHT, edge);
+		graphics.fill(LINES_X + 1, BUTTON_Y + 1, LINES_X + BUTTON_WIDTH - 1, BUTTON_Y + BUTTON_HEIGHT - 1, 0xFF1D2540);
+		Component text = Component.translatable(view.dial(DomeCoreBlockEntity.DIAL_CLOSING) != 0 ? "gui.protostar.dome.open" : "gui.protostar.dome.close");
+		graphics.text(font, text, LINES_X + (BUTTON_WIDTH - font.width(text)) / 2, BUTTON_Y + 3, useful ? Theme.TITLE : Theme.DIM, false);
+	}
+
+	private static void hint(List<Component> lines, Component text) {
+		for (String line : Theme.wrap(Minecraft.getInstance().font, text.getString(), 190)) {
+			lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	void explain(List<Component> lines, MachineView view, double mouseX, double mouseY) {
+		if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+			lines.add(Component.translatable("gui.protostar.dome.shutters").withStyle(ChatFormatting.GOLD));
+			hint(lines, Component.translatable(canMove(view) ? "gui.protostar.dome.shutters.hint" : "gui.protostar.dome.shutters.not_yet"));
+		} else if (over(mouseX, mouseY, WINDOW_X, WINDOW_Y, WINDOW, WINDOW)) {
+			lines.add(Component.translatable("gui.protostar.dome.plan").withStyle(ChatFormatting.GOLD));
+			hint(lines, Component.translatable("gui.protostar.dome.plan.hint"));
+		} else if (over(mouseX, mouseY, LINES_X, WINDOW_Y + 24, BUTTON_WIDTH, 10)) {
+			lines.add(Component.translatable("gui.protostar.dome.used", view.dial(DomeCoreBlockEntity.DIAL_USED)).withStyle(ChatFormatting.AQUA));
+			hint(lines, Component.translatable("gui.protostar.dome.reserve.hint"));
+		}
+	}
+
+	boolean click(double mouseX, double mouseY) {
+		if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+			press.accept(MachineMenu.OWN_BUTTONS + DomeCoreBlockEntity.SHUTTERS_BUTTON);
+			return true;
+		}
+		return false;
+	}
+}
