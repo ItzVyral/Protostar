@@ -29,7 +29,7 @@ public final class ProtostarConfig {
 	private boolean starTerrainDamage = true;
 	/** The most stars in one dimension. */
 	private int starLimit = 8;
-	/** The bursts of fire of the giants, and those of the meals that provoke them. */
+	/** The great bursts of fire that the giants have by themselves. What is thrown into a star still makes it lose a few drops. */
 	private boolean starEruptions = true;
 	private boolean hammerBreaksBlocks = true;
 	private boolean hammerHurtsPlayers = true;

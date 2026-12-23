@@ -624,7 +624,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Announced long before, always in one direction, and never when nobody is there to enjoy it. */
 	private void erupt(ServerLevel level, StarState star) {
-		if (star.phase() != StarPhase.BURNING || !ProtostarConfig.get().starEruptions()) {
+		if (star.phase() != StarPhase.BURNING) {
 			if (star.eruptAge() >= 0) {
 				star.calmDown();
 			}
@@ -642,7 +642,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (clock % 20 == 0 || star.eruptAge() >= 0) {
 			witness = watched(level);
 		}
-		if (witness && star.waitForEruption(level.getRandom())) {
+		// Without them, the drops still come from what is thrown in: nothing could be forged otherwise.
+		if (witness && ProtostarConfig.get().starEruptions() && star.waitForEruption(level.getRandom())) {
 			announce(level, star);
 			return;
 		}
@@ -680,7 +681,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Something has just gone off inside: it hiccups, and loses a few drops. */
 	public void provoke(ServerLevel level, int drops) {
-		if (star != null && ProtostarConfig.get().starEruptions() && star.phase() == StarPhase.BURNING && star.provoke()) {
+		if (star != null && star.phase() == StarPhase.BURNING && star.provoke()) {
 			pendingDrops = drops;
 			pendingIn = PENDING_DELAY;
 			pendingWay = level.getRandom().nextInt(Pylons.COUNT);
@@ -742,7 +743,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (lenses.size() >= CHORD_LENSES && outOfTune == 0) {
 			chord++;
 			honour(level, "chord");
-			if (chord % CHORD_TURNS == 0 && ProtostarConfig.get().starEruptions()) {
+			if (chord % CHORD_TURNS == 0) {
 				throwDrop(level, star, level.getRandom().nextInt(Pylons.COUNT), false);
 			}
 		} else {

@@ -505,6 +505,24 @@ public class StellarGameTest {
 		});
 	}
 
+	/** Whoever wants no eruptions still needs drops to forge anything. */
+	@GameTest(maxTicks = 120)
+	public void withoutEruptionsACreeperStillGivesDrops(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		StarAnchorBlockEntity anchor = dwarf(helper, arena, 60, 7_500, 1);
+		Set<UUID> seen = new HashSet<>();
+		StarArena.set("starEruptions", false);
+		anchor.provoke(arena.level(), 2);
+		helper.onEachTick(() -> arena.level().getEntitiesOfClass(StarDropEntity.class, around(arena)).forEach(drop -> seen.add(drop.getUUID())));
+		helper.runAfterDelay(80, () -> {
+			StarArena.set("starEruptions", true);
+			helper.assertValueEqual(2, seen.size(), "drops");
+			arena.level().getEntitiesOfClass(StarDropEntity.class, around(arena)).forEach(StarDropEntity::discard);
+			arena.close();
+			helper.succeed();
+		});
+	}
+
 	/** Somebody who may not be hurt does not burn either. */
 	@GameTest
 	public void aRefusedSplashDoesNotBurn(GameTestHelper helper) {
