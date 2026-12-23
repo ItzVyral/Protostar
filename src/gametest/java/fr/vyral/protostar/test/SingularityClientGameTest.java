@@ -322,7 +322,7 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 		server.runCommand("time set 6000");
 		server.runCommand("execute in minecraft:overworld run forceload add -72 -40 8 0");
 		server.runCommand("execute in minecraft:overworld run forceload add 192 192 208 208");
-		Vec3 hole = server.computeOnServer(running -> StarIndex.of(running.overworld()).stars().getFirst().centre());
+		Vec3 hole = server.computeOnServer(running -> StarIndex.of(running.overworld()).stars().iterator().next().centre());
 		int high = (int) Math.round(hole.y - GateCoreBlockEntity.HEIGHT);
 		server.runCommand("protostar gate 0 " + high + " -26 build");
 		server.runCommand("protostar gate 200 -61 200 build");
