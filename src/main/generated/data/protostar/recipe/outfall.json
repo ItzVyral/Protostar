@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "9": "minecraft:iron_bars",
+    "M": "protostar:machine_casing",
+    "c": "#c:ingots/copper",
+    "t": "protostar:fluid_pipe"
+  },
+  "pattern": [
+    "9t9",
+    "tMt",
+    "9c9"
+  ],
+  "result": {
+    "id": "protostar:outfall"
+  }
+}

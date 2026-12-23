@@ -98,6 +98,30 @@
 		"subtitle": "subtitles.protostar.block.chamber.lever",
 		"sounds": [{"name": "minecraft:block/copper_bulb/toggle", "volume": 0.8, "pitch": 0.8}]
 	},
+	"block.outfall.bubbles": {
+		"subtitle": "subtitles.protostar.block.outfall.bubbles",
+		"sounds": [{"name": "minecraft:block/bubble_column/bubble1", "volume": 0.9, "pitch": 0.6}, {"name": "minecraft:block/bubble_column/bubble2", "volume": 0.9, "pitch": 0.6}, {"name": "minecraft:block/bubble_column/bubble3", "volume": 0.9, "pitch": 0.55}]
+	},
+	"block.lake.ignites": {
+		"subtitle": "subtitles.protostar.block.lake.ignites",
+		"sounds": [{"name": "minecraft:mob/ghast/fireball4", "volume": 1, "pitch": 0.55}, {"name": "minecraft:random/explode2", "volume": 0.8, "pitch": 0.6}]
+	},
+	"block.lake.roars": {
+		"subtitle": "subtitles.protostar.block.lake.roars",
+		"sounds": [{"name": "minecraft:mob/blaze/breathe1", "volume": 0.9, "pitch": 0.5}, {"name": "minecraft:mob/blaze/breathe3", "volume": 0.9, "pitch": 0.5}, {"name": "minecraft:mob/ghast/fireball4", "volume": 0.6, "pitch": 0.5}]
+	},
+	"block.electrolyzer.whistle": {
+		"subtitle": "subtitles.protostar.block.electrolyzer.whistle",
+		"sounds": [{"name": "minecraft:random/fizz", "volume": 0.5, "pitch": 1.7}]
+	},
+	"block.electrolyzer.siren": {
+		"subtitle": "subtitles.protostar.block.electrolyzer.siren",
+		"sounds": [{"name": "minecraft:note/bit", "volume": 1, "pitch": 0.95}]
+	},
+	"block.electrolyzer.blast": {
+		"subtitle": "subtitles.protostar.block.electrolyzer.blast",
+		"sounds": [{"name": "minecraft:random/explode1", "volume": 1, "pitch": 1.1}, {"name": "minecraft:random/explode4", "volume": 1, "pitch": 1.1}]
+	},
 	"block.chamber.klaxon": {
 		"subtitle": "subtitles.protostar.block.chamber.klaxon",
 		"sounds": [{"name": "minecraft:note/bit", "volume": 0.8, "pitch": 0.55}]

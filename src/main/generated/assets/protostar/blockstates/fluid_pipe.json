@@ -461,6 +461,72 @@
         "content": "helium",
         "down": "true"
       }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_core_contaminated_water"
+      },
+      "when": {
+        "content": "contaminated_water"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_contaminated_water"
+      },
+      "when": {
+        "content": "contaminated_water",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_contaminated_water"
+      },
+      "when": {
+        "content": "contaminated_water",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_contaminated_water",
+        "y": 90
+      },
+      "when": {
+        "content": "contaminated_water",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_contaminated_water",
+        "y": 90
+      },
+      "when": {
+        "content": "contaminated_water",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_north_contaminated_water",
+        "x": 270
+      },
+      "when": {
+        "content": "contaminated_water",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "protostar:block/fluid_pipe_south_contaminated_water",
+        "x": 270
+      },
+      "when": {
+        "content": "contaminated_water",
+        "down": "true"
+      }
     }
   ]
 }

@@ -227,6 +227,37 @@
     },
     {
       "goal": false,
+      "icon": "protostar:outfall",
+      "name": "outfall",
+      "parents": [
+        "hydrogen"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:outfall",
+        "rows": [
+          [
+            "minecraft:iron_bars",
+            "protostar:fluid_pipe",
+            "minecraft:iron_bars"
+          ],
+          [
+            "protostar:fluid_pipe",
+            "protostar:machine_casing",
+            "protostar:fluid_pipe"
+          ],
+          [
+            "minecraft:iron_bars",
+            "minecraft:copper_ingot",
+            "minecraft:iron_bars"
+          ]
+        ]
+      },
+      "x": 162,
+      "y": 74
+    },
+    {
+      "goal": false,
       "icon": "minecraft:zombie_head",
       "name": "slam",
       "parents": [

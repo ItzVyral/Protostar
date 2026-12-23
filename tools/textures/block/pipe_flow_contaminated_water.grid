@@ -1,0 +1,6 @@
+// Water with the pink of the hydrogen in it.
+like block/pipe_flow_water
+scroll 16 2
+color x #FFB4E8
+color z #B25AC8
+color v #5A3C9E

@@ -1,0 +1,22 @@
+// An iron bucket with a film of colours on top.
+color A #6A56BE
+color B #A060CC
+color C #FF9AD8
+color D #BDEBF2
+grid
+________________
+________________
+________________
+____fgGGGGgf____
+___gCCDDCCBBg___
+__fBCDDCBBAABf__
+__gfBCCBBAABfg__
+__gGffffffffge__
+__fgGggggfffee__
+___fGgggffeed___
+___fgGggffeed___
+___efggfffeed___
+____fgffeeed____
+____efffeedc____
+_____eeeddc_____
+________________

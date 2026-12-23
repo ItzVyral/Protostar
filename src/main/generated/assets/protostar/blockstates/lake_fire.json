@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "protostar:block/lake_fire_0_a"
+      },
+      {
+        "model": "protostar:block/lake_fire_0_a",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_0_a",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_0_a",
+        "y": 270
+      },
+      {
+        "model": "protostar:block/lake_fire_0_b"
+      },
+      {
+        "model": "protostar:block/lake_fire_0_b",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_0_b",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_0_b",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "protostar:block/lake_fire_1_a"
+      },
+      {
+        "model": "protostar:block/lake_fire_1_a",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_1_a",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_1_a",
+        "y": 270
+      },
+      {
+        "model": "protostar:block/lake_fire_1_b"
+      },
+      {
+        "model": "protostar:block/lake_fire_1_b",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_1_b",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_1_b",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "protostar:block/lake_fire_2_a"
+      },
+      {
+        "model": "protostar:block/lake_fire_2_a",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_2_a",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_2_a",
+        "y": 270
+      },
+      {
+        "model": "protostar:block/lake_fire_2_b"
+      },
+      {
+        "model": "protostar:block/lake_fire_2_b",
+        "y": 90
+      },
+      {
+        "model": "protostar:block/lake_fire_2_b",
+        "y": 180
+      },
+      {
+        "model": "protostar:block/lake_fire_2_b",
+        "y": 270
+      }
+    ]
+  }
+}

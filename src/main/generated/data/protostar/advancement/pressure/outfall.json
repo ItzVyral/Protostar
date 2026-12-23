@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:pressure/hydrogen",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "first_release"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.pressure.outfall.description"
+    },
+    "icon": {
+      "id": "protostar:outfall"
+    },
+    "title": {
+      "translate": "star.protostar.pressure.outfall"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

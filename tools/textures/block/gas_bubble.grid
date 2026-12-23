@@ -1,0 +1,24 @@
+// A big bubble of gas: a thin bright skin, and almost nothing inside. Painted with the colour of its gas.
+color w #FFFFFFFF
+color p #F0E6F6E6
+color v #B9A6D8D8
+color m #D8CCEA70
+color c #C9F4F0E0
+color t #CFC4E830
+grid
+_______ww_______
+____wwwwwwpp____
+___wwwwwwmmpp___
+__wwwtwttttmmp__
+_wwwwwttttttmpv_
+_wwtwttttttttmv_
+_wwttttttttttmv_
+wwwttttttttttcvv
+wwwttttttttttcvv
+_wmttttttttttcv_
+_pmtttttttttccv_
+_ppmtttttttccvv_
+__pmmtttttcccv__
+___ppmmccccvv___
+____vvvvvvvv____
+_______vv_______
