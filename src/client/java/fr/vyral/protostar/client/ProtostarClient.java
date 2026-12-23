@@ -7,6 +7,7 @@ import fr.vyral.protostar.client.gadget.HammerClient;
 import fr.vyral.protostar.client.gadget.JetpackClient;
 import fr.vyral.protostar.client.gadget.LanceClient;
 import fr.vyral.protostar.client.gadget.SuitClient;
+import fr.vyral.protostar.client.lens.LensPass;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
 import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.client.render.JetpackRenderer;
@@ -104,6 +105,7 @@ public final class ProtostarClient implements ClientModInitializer {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Protostar.id("gaze"), GazeOverlay::draw);
 		RaisedWords.initialize();
 
+		LensPass.initialize();
 		ClientStars.initialize();
 		StarRenderer.initialize();
 		StarSky.initialize();

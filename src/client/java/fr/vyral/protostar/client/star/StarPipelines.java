@@ -57,6 +57,18 @@ public final class StarPipelines {
 			.withFragmentShader(Protostar.id("core/star_flare"))
 			.withVertexBinding(0, FORMAT));
 
+	/** A whole black hole on one square, for the interfaces. */
+	public static final RenderType HOLE_PICTURE = RenderType.create("protostar_hole_picture", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(Protostar.id("pipeline/star_hole"))
+			.withVertexShader(Protostar.id("core/star"))
+			.withFragmentShader(Protostar.id("core/star_hole"))
+			.withVertexBinding(0, FORMAT)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withCull(false)
+			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+			.withDepthStencilState(DepthStencilState.DEFAULT)
+			.build()).createRenderSetup());
+
 	/** Plain light with a colour at each corner. Unlike that of the game's lightning, the fog of the distance never eats it. */
 	public static final RenderType LIGHT = seeThrough("star_light", BlendFunction.LIGHTNING, true, builder -> builder
 			.withVertexShader("core/position_color")

@@ -113,8 +113,8 @@ public class IgnitionClientGameTest implements FabricClientGameTest {
 				}
 			}
 		}
-		// Then the blues of the giant, and the violets of the pulsar.
-		for (int kind = StarTint.GIANT; kind <= StarTint.PULSAR; kind++) {
+		// Then the blues of the giant, the violets of the pulsar, and the embers of a black hole.
+		for (int kind = StarTint.GIANT; kind <= StarTint.HOLE; kind++) {
 			for (int wanted : StarTint.ramp(kind)) {
 				if (!colours.find()) {
 					throw new AssertionError("a colour of the ramp " + kind + " is missing in the shader");

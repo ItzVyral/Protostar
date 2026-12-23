@@ -2,6 +2,8 @@ package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import fr.vyral.protostar.client.lens.HoleLook;
+import fr.vyral.protostar.client.lens.HoleRenderer;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
@@ -57,7 +59,7 @@ public final class StarRenderer {
 	}
 
 	/** Whether the player, or a fast machine, wants the plain look. */
-	static boolean simplified() {
+	public static boolean simplified() {
 		return switch (ProtostarConfig.get().starQuality()) {
 			case "simple" -> true;
 			case "full" -> false;
@@ -137,6 +139,7 @@ public final class StarRenderer {
 		PulsarBeams.draw(star, show, gameTime, partialTick, (float) (radius / Math.max(1, distance) * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2), camera.pos, camera.cullFrustum,
 				level(), pose, collector);
 		EruptionShow.draw(star, show, gameTime, partialTick, seconds, camera.pos, pose, collector);
+		// Around a hole, the picture is bent further than any glow goes.
 		double reach = radius * StarMesh.HALO * 1.5;
 		if (!camera.cullFrustum.isVisible(new AABB(camera.pos.add(middle), camera.pos.add(middle)).inflate(reach))) {
 			return;
@@ -145,6 +148,13 @@ public final class StarRenderer {
 		double inside = Math.max(0.1, Math.sqrt(Math.max(0.01, distance * distance - radius * radius)));
 		float pixels = (float) (radius / inside * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2);
 		boolean simple = simplified();
+		if (show.kind() == StarTint.HOLE && show.glare() <= 0) {
+			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds, view.seed(), star.mealColor(gameTime, partialTick), faded), middle, pixels, simple, pose, collector);
+			if (pixels < 4) {
+				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(radius, radius * 3 / Math.max(pixels, 0.2F)), 0.8F * faded * show.heat() * show.open(), night, simple, pose, collector);
+			}
+			return;
+		}
 		StarLook look = look(star, show, gameTime, partialTick, seconds);
 		Vec3 place = middle;
 		float ball = radius;
@@ -197,7 +207,7 @@ public final class StarRenderer {
 
 	/** The lines hold a giant tightly, and leave some room around a pulsar. */
 	private static float cage(StarShow show) {
-		return show.kind() == StarTint.GIANT ? 0.8F : show.kind() == StarTint.PULSAR ? 1.7F : 1;
+		return show.kind() == StarTint.GIANT ? 0.8F : show.kind() == StarTint.PULSAR ? 1.7F : show.kind() == StarTint.HOLE ? 2.2F : 1;
 	}
 
 	/** The ring that links the heads, and the eight lines that rise from them to the star. */

@@ -23,14 +23,20 @@ import net.minecraft.util.Mth;
  * @param light  what it sheds on the landscape. 1 for a quiet star of a good size
  * @param dark   how much of the light of the world it takes away, between 0 and 1
  * @param kind   which list of colours it takes: see {@link StarTint}
+ * @param open   only for a hole: how much of its disc is lit, from the inside out
+ * @param bend   only for a hole: how much it bends the light, between 0 and 1
  */
-public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark, int kind) {
+public record StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark, int kind, float open, float bend) {
+	private StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark, int kind) {
+		this(radius, heat, strain, glare, halo, violet, beams, light, dark, kind, 1, 1);
+	}
+
 	private StarShow(float radius, float heat, float strain, float glare, float halo, float violet, float beams, float light, float dark) {
 		this(radius, heat, strain, glare, halo, violet, beams, light, dark, StarTint.HEAT);
 	}
 
 	private StarShow in(int kind) {
-		return new StarShow(radius, heat, strain, glare, halo, violet, beams, light, dark, kind);
+		return new StarShow(radius, heat, strain, glare, halo, violet, beams, light, dark, kind, open, bend);
 	}
 
 	private static final StarShow NOTHING = new StarShow(0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -45,7 +51,11 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			case IGNITING -> igniting(age);
 			case BURNING, ALARM -> burning(star, gameTime, partialTick, age).in(star.view().tint());
 			case COLLAPSING -> collapsing(star, partialTick, age).in(star.view().tint());
-			case TURNING -> star.view().motion().next() == StarStage.PULSAR ? intoPulsar(star, partialTick, age) : intoGiant(star, partialTick, age);
+			case TURNING -> switch (star.view().motion().next()) {
+				case PULSAR -> intoPulsar(star, partialTick, age);
+				case BLACK_HOLE -> intoHole(star, partialTick, age);
+				default -> intoGiant(star, partialTick, age);
+			};
 			case BURST -> burst(StarFury.of(star.view()), age);
 			case FADING -> fading(star, partialTick, age).in(star.view().tint());
 		};
@@ -93,16 +103,57 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 
 	/** When the light of the new star runs over the land, counted from the seed. */
 	static int wave(ClientStar star) {
-		return star.view().motion().next() == StarStage.PULSAR ? PULSAR_FLASH : GIANT_WAVE;
+		return switch (star.view().motion().next()) {
+			case PULSAR -> PULSAR_FLASH;
+			case BLACK_HOLE -> HOLE_FLASH;
+			default -> GIANT_WAVE;
+		};
 	}
 
-	/** How much higher than usual it hangs right now: a giant pushes itself up. */
+	/** How much higher than usual it hangs right now: a giant pushes itself up, and falls back down to become a hole. */
 	static float lift(ClientStar star, long gameTime, float partialTick) {
-		if (star.view().phase() != StarPhase.TURNING || star.view().motion().next() != StarStage.BLUE_GIANT) {
+		StarStage next = star.view().motion().next();
+		if (star.view().phase() != StarPhase.TURNING || next != StarStage.BLUE_GIANT && next != StarStage.BLACK_HOLE) {
 			return 0;
 		}
-		float risen = smooth(star.age(gameTime, partialTick), GIANT_BREATH, GIANT_WAVE);
-		return risen * (float) (StarBalance.height(StarStage.BLUE_GIANT, star.view().mass()) - StarBalance.height(star.view().stage(), star.view().mass()));
+		float age = star.age(gameTime, partialTick);
+		float moved = next == StarStage.BLUE_GIANT ? smooth(age, GIANT_BREATH, GIANT_WAVE) : smooth(age, HOLE_FALL, HOLE_FLASH);
+		return moved * (float) (StarBalance.height(next, star.view().mass()) - StarBalance.height(star.view().stage(), star.view().mass()));
+	}
+
+	/** The end of a giant, in ticks: three beats of a heart of iron, the fall, one flash. Then nothing at all, and what is there. */
+	static final int[] HOLE_BEATS = {8, 34, 72};
+	static final int HOLE_FALL = 104;
+	static final int HOLE_FLASH = 160;
+	static final int HOLE_BENDS = 236;
+	static final int HOLE_LIGHTS = 284;
+
+	/** It turns to iron, stops, and falls into itself. Long after the flash, the stars start to slide around something. */
+	private static StarShow intoHole(ClientStar star, float partialTick, float age) {
+		float before = star.radius(partialTick);
+		if (age < HOLE_FLASH) {
+			float crusted = smooth(age, 0, HOLE_FALL - 8);
+			float beat = 0;
+			for (int start : HOLE_BEATS) {
+				beat = Math.max(beat, age < start ? 0 : pulse(age - start));
+			}
+			float fallen = smooth(age, HOLE_FALL, HOLE_FLASH - 12);
+			float radius = before * (1 - 0.12F * crusted) * (1 + 0.05F * beat * (1 - fallen)) * (1 - fallen * fallen);
+			float heat = Mth.lerp(crusted, star.view().heat(), 0) + 0.45F * beat * (1 - fallen) + 0.9F * fallen;
+			return new StarShow(Math.max(0.12F, radius), Math.min(1, heat), 0.5F * crusted, 0.85F * fallen * fallen, 1 - 0.75F * crusted + 0.5F * beat + 0.4F * fallen, 0, 1 - fallen,
+					Math.max(0, 1.1F - 1.1F * crusted + 0.4F * beat * (1 - fallen)), 0.5F * crusted + 0.44F * fallen, StarTint.GIANT);
+		}
+		float since = age - HOLE_FLASH;
+		float dark = 0.94F * smooth(since, 6, 20) * (1 - 0.35F * smooth(age, HOLE_BENDS, StarBalance.HOLE_TURNING_TICKS) - 0.65F * smooth(age, HOLE_LIGHTS, StarBalance.HOLE_TURNING_TICKS));
+		if (age < HOLE_BENDS) {
+			float flash = (float) Math.exp(-since / 5);
+			return new StarShow(since < 14 ? 0.5F + 2.5F * flash : 0, 1, 0, 1, since < 14 ? 2.4F * flash : 0, 0, 0, 2.2F * flash, dark, StarTint.HOLE);
+		}
+		float after = (float) StarBalance.radius(StarStage.BLACK_HOLE, star.view().mass());
+		float grown = smooth(age, HOLE_BENDS, HOLE_BENDS + 70);
+		float opened = smooth(age, HOLE_LIGHTS, StarBalance.HOLE_TURNING_TICKS - 6);
+		float heat = StarStage.BLACK_HOLE.heat(StarBalance.HOLE_BIRTH_KELVIN) * (1 + 0.8F * bump(age, HOLE_LIGHTS + 70, 60));
+		return new StarShow(Math.max(0.05F, after * grown), heat, 0.4F * (1 - opened), 0, 1, 0, opened, 0.9F * opened, dark, StarTint.HOLE, opened, grown);
 	}
 
 	/** It holds its breath, swells, goes white, and comes out blue on the other side. */
@@ -172,6 +223,10 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			halo = 1 + 1.6F * (1 - smooth(born, 0, 130));
 			strain = Math.max(strain, 0.75F * (1 - smooth(born, 60, Ignition.SETTLED)));
 			light = 1 + 1.3F * (1 - smooth(born, 0, 160));
+		}
+		if (star.view().stage() == StarStage.BLACK_HOLE) {
+			// The disc is the only light. Without it, the night is really a night.
+			return new StarShow(radius, heat, strain, 0, halo, 0, 1, light * Math.min(1.05F, 1.7F * heat), 0);
 		}
 		// A bigger star lights better.
 		if (star.view().stage() == StarStage.PULSAR) {

@@ -37,9 +37,10 @@
 			"fr.vyral.protostar.gadget.SuitGameTest",
 			"fr.vyral.protostar.gadget.HammerGameTest",
 			"fr.vyral.protostar.gadget.DropGloveGameTest",
-			"fr.vyral.protostar.star.StarBlastGameTest"
+			"fr.vyral.protostar.star.StarBlastGameTest",
+			"fr.vyral.protostar.star.SingularityGameTest"
 		],
-		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest"]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest", "fr.vyral.protostar.test.SingularityClientGameTest"]
 	},
 	"mixins": ["protostar-test.mixins.json"],
 	"depends": {

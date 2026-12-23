@@ -16,6 +16,8 @@ public final class StarMesh {
 	private static final int MOST_PIXELS = 72;
 	/** The glow reaches this many times the radius. */
 	public static final float HALO = 3.4F;
+	/** The same for a hole, around which the light is bent. */
+	private static final float HOLE = 4.6F;
 	private static final int FLAME_STEPS = 18;
 	private static final int FLAME_ROWS = 3;
 	private static final int SHEETS = 3;
@@ -32,7 +34,7 @@ public final class StarMesh {
 	}
 
 	/** Every corner of a ball of radius 1, four by four, each side of the cube cut into {@code quads} by {@code quads}. */
-	static float[] ball(int quads) {
+	public static float[] ball(int quads) {
 		return BALLS.computeIfAbsent(quads, StarMesh::blow);
 	}
 
@@ -102,6 +104,19 @@ public final class StarMesh {
 			float y = corner < 2 ? -edge : edge;
 			Vec3 place = middle.add(right.scale(x * visible)).add(up.scale(y * visible));
 			corner(pose, buffer, look, color, (float) place.x, (float) place.y, (float) place.z, x, y, edge, pixels);
+		}
+	}
+
+	/**
+	 * The square on which star_hole.fsh draws a whole hole, for the interfaces.
+	 *
+	 * @param look its side of the meal is the axis of the disc, seen from the front
+	 */
+	static void hole(PoseStack.Pose pose, VertexConsumer buffer, StarLook look, Vec3 middle, float radius) {
+		for (int corner = 0; corner < 4; corner++) {
+			float x = corner == 0 || corner == 3 ? -HOLE : HOLE;
+			float y = corner < 2 ? -HOLE : HOLE;
+			corner(pose, buffer, look, 0, (float) middle.x + x * radius, (float) middle.y + y * radius, (float) middle.z, x, y, 0, 0);
 		}
 	}
 

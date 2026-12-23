@@ -1,6 +1,9 @@
 package fr.vyral.protostar.client.star;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import fr.vyral.protostar.client.lens.HoleLook;
+import fr.vyral.protostar.client.lens.HoleRenderer;
+import fr.vyral.protostar.star.StarTint;
 import fr.vyral.protostar.star.StarView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -15,6 +18,10 @@ import org.jspecify.annotations.Nullable;
 public final class StarPicture extends PictureInPictureRenderer<StarPicture.State> {
 	/** Far enough for all the rays to be almost parallel, and still inside the picture. */
 	private static final float FAR = -800;
+	/** The axis of the disc of a hole, seen from the front. The interfaces are drawn upside down. */
+	private static final Vec3 FACE = new Vec3(0.28, -0.93, 0.24).normalize();
+	/** Leans well enough in the simplified look. */
+	private static final int FLAT_SEED = 250;
 
 	/** @param radius in pixels of the interface */
 	public record State(StarLook look, float radius, float glow, int x0, int y0, int x1, int y1, float scale, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {
@@ -42,6 +49,17 @@ public final class StarPicture extends PictureInPictureRenderer<StarPicture.Stat
 		Vec3 middle = new Vec3((state.x1 - state.x0) * zoom / 2, (state.y1 - state.y0) * zoom / 2, FAR);
 		float radius = state.radius * zoom;
 		PoseStack plain = new PoseStack();
+		if (state.look.kind() == StarTint.HOLE) {
+			// Its disc needs the room that the glow of a star takes.
+			float shadow = radius * 0.55F;
+			StarLook tilted = new StarLook(state.look.time(), state.look.heat(), state.look.strain(), state.look.seed(), 0, 0, FACE, StarTint.HOLE);
+			if (!StarRenderer.simplified()) {
+				collector.submitCustomGeometry(plain, StarPipelines.HOLE_PICTURE, (matrix, buffer) -> StarMesh.hole(matrix, buffer, tilted, middle, shadow));
+			} else {
+				HoleRenderer.draw(new HoleLook(shadow, state.look.heat(), 1, 1, state.look.strain(), state.look.time(), FLAT_SEED, 0, 1), middle, shadow, true, plain, collector);
+			}
+			return;
+		}
 		if (StarRenderer.simplified()) {
 			collector.submitCustomGeometry(plain, StarPipelines.SIMPLE_SURFACE, (matrix, buffer) -> SimpleStar.surface(matrix, buffer, state.look, middle, radius));
 			collector.submitCustomGeometry(plain, StarPipelines.LIGHT, (matrix, buffer) -> SimpleStar.halo(matrix, buffer, state.look, middle, radius, 1, state.glow, 0.7F, 0));
