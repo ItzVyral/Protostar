@@ -21,7 +21,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La scène derrière est supposée à 14 rayons du trou.** Avec la vraie distance, un trou lointain aurait retourné la moitié du ciel.
 - **Loin du disque, une seule formule suffit** (`pass`) : les deux tiers des pixels ne suivent aucun rayon. Les matrices sont calculées trois fois par image, et non une fois par pixel.
 - **Les traînées du disque sont une petite image** dessinée une fois (`DiscPicture`) : la carte graphique lit bien plus vite qu'elle ne calcule.
-- **Mesure :** en 1080p, sur la puce graphique d'un portable (Ryzen 5 5500U), un trou qui remplit l'écran laisse 65 images par seconde. Sans trou : 129. Vu de loin ou en mode simplifié : environ 120.
+- **Mesure :** en 1080p, sur la puce graphique d'un portable (Ryzen 5 5500U), un trou qui remplit l'écran laisse 65 à 67 images par seconde. Sans trou : 129 à 143. Vu de loin ou en mode simplifié : environ 120.
 - **`starBending`** (0 à 1) règle la courbure, avec l'option du jeu pour les effets de distorsion. À 0, il reste l'ombre et le disque.
 
 ### Matière exotique
@@ -47,7 +47,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La roche et la terre ordinaires sont broyées**, le reste retombe en piles entières. Sinon, environ 2 000 piles de pierre tomberaient.
 - **Toutes les garanties de la phase 5 tiennent** : 75 secondes d'alarme, zone rouge, contenus, cadres, animaux et terrains protégés épargnés, personne n'en meurt. Un arrêt du serveur en plein repas rend d'abord ce qui est en bouche.
 
-- **Mesures :** le plus gros repas demande 540 à 570 ms de travail en tout, répartis sur 381 ticks, à 4 ms par tick au plus. Huit portes ouvertes, dont une regardée : 0,05 à 0,07 ms par tick (`SingularityGameTest`, `GateGameTest`).
+- **Mesures :** le plus gros repas demande 430 à 570 ms de travail en tout, répartis sur 381 ticks, à environ 4 ms par tick. Selon l'essai, un seul tick a été bien plus long (15 et 53 ms au pire) : sans doute une pause de Java, mais ce n'est pas prouvé. Huit portes ouvertes, dont une regardée : 0,04 à 0,07 ms par tick (`SingularityGameTest`, `GateGameTest`).
 
 ### La fin
 
