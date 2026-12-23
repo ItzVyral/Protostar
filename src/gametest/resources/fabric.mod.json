@@ -5,9 +5,7 @@
 	"name": "Protostar tests",
 	"environment": "*",
 	"entrypoints": {
-		"main": [
-			"fr.vyral.protostar.test.TestBlocks"
-		],
+		"main": ["fr.vyral.protostar.test.TestBlocks"],
 		"fabric-gametest": [
 			"fr.vyral.protostar.test.EnergyApiGameTest",
 			"fr.vyral.protostar.test.ContentGameTest",
@@ -43,13 +41,9 @@
 			"fr.vyral.protostar.star.SingularityGameTest",
 			"fr.vyral.protostar.gate.GateGameTest"
 		],
-		"fabric-client-gametest": [
-			"fr.vyral.protostar.test.SingularityClientGameTest"
-		]
+		"fabric-client-gametest": ["fr.vyral.protostar.test.ProtostarClientGameTest", "fr.vyral.protostar.test.PressureClientGameTest", "fr.vyral.protostar.test.MagnetismClientGameTest", "fr.vyral.protostar.test.PlasmaClientGameTest", "fr.vyral.protostar.test.TransparencyClientGameTest", "fr.vyral.protostar.test.IgnitionClientGameTest", "fr.vyral.protostar.test.BlastClientGameTest", "fr.vyral.protostar.test.StarClientGameTest", "fr.vyral.protostar.test.StellarClientGameTest", "fr.vyral.protostar.test.SingularityClientGameTest"]
 	},
-	"mixins": [
-		"protostar-test.mixins.json"
-	],
+	"mixins": ["protostar-test.mixins.json"],
 	"depends": {
 		"protostar": "*"
 	}

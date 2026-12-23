@@ -255,10 +255,15 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 			}
 			StarClientGameTest.quality(name.equals("simple") ? "simple" : "full");
 			ProtostarClientGameTest.view(context, server, name.equals("far") ? "-30.5 -56 -38.5 -38 -18" : "0.5 -46 -12.5 0 -45");
-			context.waitTicks(40);
-			long start = System.nanoTime();
-			context.waitTicks(200);
-			Protostar.LOGGER.info("Benchmark: 200 pictures in 1080p, {}: {} ms each", name, String.format(java.util.Locale.ROOT, "%.2f", (System.nanoTime() - start) / 200 / 1.0E6));
+			context.runOnClient(client -> {
+				client.options.enableVsync().set(false);
+				client.options.framerateLimit().set(260);
+				// Nobody touches the keyboard here: the game would slow down by itself.
+				client.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+			});
+			context.waitTicks(100);
+			int pictures = context.computeOnClient(net.minecraft.client.Minecraft::getFps);
+			Protostar.LOGGER.info("Benchmark: in 1080p, {}: {} pictures per second", name, pictures);
 			if (name.equals("hole")) {
 				StarClientGameTest.shot(context, "p7-hole-whole-screen", false);
 			}

@@ -60,8 +60,12 @@ public class GateGameTest {
 		}
 	}
 
-	private static void clear(ServerLevel level, BlockPos core) {
+	private static void sweep(ServerLevel level, BlockPos core) {
 		level.getEntitiesOfClass(Entity.class, new AABB(core).inflate(24)).stream().filter(entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+	}
+
+	private static void clear(ServerLevel level, BlockPos core) {
+		sweep(level, core);
 		for (BlockPos pos : BlockPos.betweenClosed(core.offset(-8, -1, -8), core.offset(8, 6, 8))) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
 		}
@@ -95,7 +99,12 @@ public class GateGameTest {
 		}
 		Wait.until(helper, "two gates without a thread", 400, () -> one.status() == MachineStatus.GATE_ALONE && other.status() == MachineStatus.GATE_ALONE, () -> {
 			helper.assertTrue(GateIndex.of(level.getServer()).tie(one.id(), other.id()), "two free gates can be tied");
-			Wait.until(helper, "an open gate", 30, () -> one.isOpen() && other.isOpen(), () -> then.accept(new Pair(level, there, one, other)));
+			Wait.until(helper, "an open gate", 30, () -> one.isOpen() && other.isOpen(), () -> {
+				// What an older run may have left there wakes up a little after its chunk.
+				sweep(level, one.getBlockPos());
+				sweep(there, other.getBlockPos());
+				then.accept(new Pair(level, there, one, other));
+			});
 		});
 	}
 
@@ -167,6 +176,17 @@ public class GateGameTest {
 			launch(pair, lifted, 0.6);
 			lifted.snapTo(lifted.getX() + 1.4, lifted.getY() + 0.6, lifted.getZ());
 			lifted.setDeltaMovement(0.6, 0.1, 0);
+			StringBuilder trace = new StringBuilder();
+			for (int tick = 1; tick < 30; tick++) {
+				Wait.after(helper, tick, () -> {
+					for (GateCoreBlockEntity side : new GateCoreBlockEntity[] {pair.one, pair.other}) {
+						for (LiftedBlockEntity block : around((ServerLevel) side.getLevel(), side, LiftedBlockEntity.class)) {
+							Vec3 at = block.position().subtract(side.middle());
+							trace.append(side == pair.one ? " here " : " there ").append(String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", at.x, at.y, at.z));
+						}
+					}
+				});
+			}
 			Wait.after(helper, 90, () -> {
 				int found = 0;
 				for (BlockPos pos : BlockPos.betweenClosed(pair.other.getBlockPos().offset(-8, 0, -8), pair.other.getBlockPos().offset(8, 6, 8))) {
@@ -174,7 +194,10 @@ public class GateGameTest {
 						found += landed.countItem(Items.EMERALD);
 					}
 				}
-				helper.assertTrue(found == 11, "the chest should land in the Nether with its 11 emeralds, not " + found + ". In flight there: " + around(nether, pair.other, LiftedBlockEntity.class) + ", here: " + around(pair.level, pair.one, LiftedBlockEntity.class));
+				for (BlockPos pos : BlockPos.betweenClosed(pair.one.getBlockPos().offset(-8, 0, -8), pair.one.getBlockPos().offset(8, 6, 8))) {
+					helper.assertFalse(pair.level.getBlockEntity(pos) instanceof ChestBlockEntity, "no chest may be left on this side");
+				}
+				helper.assertTrue(found == 11, "the chest should land in the Nether with its 11 emeralds, not " + found + ". Its way:" + trace);
 				helper.assertTrue(around(pair.level, pair.one, LiftedBlockEntity.class).isEmpty() && around(pair.level, pair.one, ItemEntity.class).isEmpty(), "nothing may be left on this side");
 				pair.close();
 				helper.succeed();
@@ -287,7 +310,7 @@ public class GateGameTest {
 					pair.level.addFreshEntity(ghast);
 					Wait.after(helper, 2, () -> ghast.snapTo(from.x + 3, from.y, from.z, -90, 0));
 					Wait.after(helper, 6, () -> {
-						helper.assertTrue(ghast.position().closerThan(pair.one.middle(), 6), "too big for the exit, it stays");
+						helper.assertTrue(ghast.position().closerThan(pair.one.middle(), 6), "too big for the exit, it stays, and not at " + ghast.position().subtract(pair.one.middle()) + " or " + ghast.position().subtract(pair.other.middle()) + ", removed " + ghast.getRemovalReason());
 						helper.assertTrue(paid - pair.energy() < 6 * 2 * GateCoreBlockEntity.UPKEEP + 200, "and pays nothing: " + (paid - pair.energy()));
 						helper.assertTrue(before - paid >= 5_000, "the player did pay");
 						pair.close();
