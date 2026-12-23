@@ -83,16 +83,18 @@ public final class StarDropRenderer extends EntityRenderer<StarDropEntity, StarD
 		// Its light is drawn from the camera, so that it always faces it.
 		Vec3 seen = state.place.subtract(camera.pos).add(0, MIDDLE, 0);
 		double far = 1 + Math.max(0, seen.length() - 12) / 30;
+		// In front of the heart, which would hide it otherwise.
+		Vec3 front = seen.scale(Math.max(0.1, 1 - 0.4 / Math.max(0.01, seen.length())));
 		collector.submitCustomGeometry(new PoseStack(), Shapes3D.light(), (matrix, buffer) -> {
 			if (state.landed) {
 				// The ground would cut a wide glow in two: most of its light lies on it instead.
-				StellarLight.glow(matrix, buffer, seen, 0.34 * far, color, 0.45F + 0.4F * state.warmth);
+				StellarLight.glow(matrix, buffer, front, 0.34 * far, pale, 0.45F + 0.4F * state.warmth);
 				Vec3 ground = seen.add(0, 0.03 - MIDDLE, 0);
 				StellarLight.ring(matrix, buffer, side -> ground, ARGB.color(0.5F * (0.4F + 0.6F * state.warmth), color),
 						side -> ground.add(1.6 * Mth.cos(Mth.TWO_PI * side / PUDDLE), 0, 1.6 * Mth.sin(Mth.TWO_PI * side / PUDDLE)), ARGB.color(0, color), PUDDLE);
 			} else {
-				StellarLight.glow(matrix, buffer, seen, (0.95 + 0.12 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.45F + 0.4F * state.warmth);
-				StellarLight.glow(matrix, buffer, seen, 0.4 * far * size, pale, 0.55F * state.warmth);
+				StellarLight.glow(matrix, buffer, front, (0.95 + 0.12 * Mth.sin(state.time * 0.23F)) * far * size, color, 0.45F + 0.4F * state.warmth);
+				StellarLight.glow(matrix, buffer, front, 0.4 * far * size, pale, 0.7F * state.warmth);
 			}
 			StellarLight.tail(matrix, buffer, state.tail.length, step -> state.tail[step] == null ? null : state.tail[step].add(seen), 0.26 * Math.sqrt(far), color, 0.85F);
 		});

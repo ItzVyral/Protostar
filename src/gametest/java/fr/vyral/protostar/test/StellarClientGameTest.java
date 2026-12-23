@@ -185,9 +185,17 @@ public class StellarClientGameTest implements FabricClientGameTest {
 		time(context, server, 18_000);
 		// The eruption, seen from its side.
 		server.runCommand("gamemode creative @a");
-		ProtostarClientGameTest.view(context, server, "-26.5 -58 -26.5 -45 -30");
-		StarClientGameTest.onAnchor(server, anchor -> anchor.eruptNow((ServerLevel) anchor.getLevel()));
-		context.waitTicks(200);
+		String[] side = {""};
+		StarClientGameTest.onAnchor(server, anchor -> {
+			anchor.eruptNow((ServerLevel) anchor.getLevel());
+			// Seen from its side, wherever it leaves.
+			Vec3 out = fr.vyral.protostar.star.Eruption.direction(anchor.star().direction());
+			Vec3 place = Vec3.atBottomCenterOf(ANCHOR).add(out.scale(12)).add(out.cross(new Vec3(0, 1, 0)).scale(44));
+			Vec3 look = Vec3.atBottomCenterOf(ANCHOR).add(out.scale(12)).subtract(place);
+			side[0] = String.format(java.util.Locale.ROOT, "%.1f -58 %.1f %.1f -24", place.x, place.z, Math.toDegrees(Math.atan2(-look.x, look.z)));
+		});
+		ProtostarClientGameTest.view(context, server, side[0]);
+		context.waitTicks(186);
 		StarClientGameTest.shot(context, "p6-eruption-200", false);
 		context.waitTicks(185);
 		StarClientGameTest.shot(context, "p6-eruption-385", false);
