@@ -116,5 +116,6 @@ public final class StarPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Swallowed.TYPE, Swallowed.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Iris.TYPE, Iris.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Pulled.TYPE, Pulled.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DugPayload.TYPE, DugPayload.CODEC);
 	}
 }

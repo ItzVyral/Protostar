@@ -24,6 +24,7 @@ public final class ClientStars {
 	}
 
 	public static void initialize() {
+		DugChunks.initialize();
 		ClientPlayNetworking.registerGlobalReceiver(StarPayloads.Sky.TYPE, (payload, context) -> replace(payload.stars()));
 		ClientPlayNetworking.registerGlobalReceiver(StarPayloads.Changed.TYPE, (payload, context) -> put(payload.star()));
 		ClientPlayNetworking.registerGlobalReceiver(StarPayloads.Gone.TYPE, (payload, context) -> STARS.remove(payload.anchor()));
