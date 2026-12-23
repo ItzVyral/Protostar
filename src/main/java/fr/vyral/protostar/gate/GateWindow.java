@@ -63,6 +63,11 @@ final class GateWindow {
 		this.gate = gate;
 	}
 
+	/** The gate has closed: whoever comes back is told again. */
+	void forget() {
+		told.clear();
+	}
+
 	void tick(ServerLevel level, ServerLevel there, Vec3 eye) {
 		rest--;
 		if (drawing == null && rest <= 0 && level.players().stream().anyMatch(player -> player.position().closerThan(gate.middle(), DRAWN_FOR))) {

@@ -368,6 +368,7 @@ public final class GateCoreBlockEntity extends MachineBlockEntity implements Por
 			setOpen(level, false);
 			sound(level, ModSounds.GATE_CLOSES, 1.2F, 1);
 			crossing.forget();
+			window.forget();
 		}
 	}
 

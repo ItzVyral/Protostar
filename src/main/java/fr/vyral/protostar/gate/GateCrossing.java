@@ -142,12 +142,15 @@ final class GateCrossing {
 			refuse(entity, way, Component.translatable("message.protostar.gate_hungry", price));
 			return false;
 		}
-		letGo(entity, company.keySet());
+		Map<Entity, ServerPlayer> held = letGo(entity, company.keySet());
 		Entity arrived = send(level, there, entity, exits.get(entity), way);
 		if (arrived == null) {
+			held.forEach((one, holder) -> ((Leashable) one).setLeashedTo(holder, true));
 			refund(price);
 			return false;
 		}
+		held.forEach((one, holder) -> arrived.getSelfAndPassengers().filter(found -> found.getUUID().equals(one.getUUID()))
+				.forEach(found -> ((Leashable) found).setLeashedTo(holder, true)));
 		sound(level, there, other);
 		arrived.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).forEach(traveller -> {
 			ServerPlayNetworking.send(traveller, new StarPayloads.Iris(false));
@@ -224,16 +227,31 @@ final class GateCrossing {
 		return company;
 	}
 
-	/** A lead never stretches from one world to another. What is tied to something that leaves falls on the ground, except the animals that follow. */
-	private static void letGo(Entity entity, Set<Entity> company) {
-		if (entity instanceof Leashable leashed && leashed.isLeashed()) {
-			leashed.dropLeash();
-		}
-		for (Leashable tied : Leashable.leashableLeashedTo(entity)) {
-			if (!company.contains((Entity) tied)) {
-				tied.dropLeash();
+	/**
+	 * A lead never stretches from one world to another. What is tied to something that leaves falls on the ground, except the
+	 * animals that follow, or that are carried with their holder.
+	 *
+	 * @return the carried ones, whose lead must be tied again on the other side
+	 */
+	private static Map<Entity, ServerPlayer> letGo(Entity entity, Set<Entity> company) {
+		Map<Entity, ServerPlayer> held = new LinkedHashMap<>();
+		List<Entity> carried = entity.getSelfAndPassengers().toList();
+		for (Entity one : carried) {
+			if (one instanceof Leashable leashed && leashed.isLeashed()) {
+				if (leashed.getLeashHolder() instanceof ServerPlayer holder && carried.contains(holder)) {
+					leashed.removeLeash();
+					held.put(one, holder);
+				} else {
+					leashed.dropLeash();
+				}
+			}
+			for (Leashable tied : Leashable.leashableLeashedTo(one)) {
+				if (!company.contains((Entity) tied) && !carried.contains((Entity) tied)) {
+					tied.dropLeash();
+				}
 			}
 		}
+		return held;
 	}
 
 	/** Already paid for, and known to fit. */

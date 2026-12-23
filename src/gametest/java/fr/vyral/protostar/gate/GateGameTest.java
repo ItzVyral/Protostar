@@ -296,6 +296,34 @@ public class GateGameTest {
 		});
 	}
 
+	/** A led animal in a boat that leaves without its holder: the lead falls here, it never stretches through. */
+	@GameTest(maxTicks = 700)
+	public void aLedPassengerLeavesItsLeadBehind(GameTestHelper helper) {
+		pair(helper, helper.getLevel(), pair -> {
+			ServerPlayer holder = player(helper, pair);
+			Vec3 here = pair.one.middle().add(-3, -1.5, 0);
+			holder.snapTo(here.x, here.y, here.z + 3);
+			Entity boat = EntityTypes.OAK_BOAT.create(pair.level, EntitySpawnReason.COMMAND);
+			boat.setNoGravity(true);
+			boat.snapTo(here.x, here.y, here.z, -90, 0);
+			Mob pig = EntityTypes.PIG.create(pair.level, EntitySpawnReason.COMMAND);
+			pig.setNoAi(true);
+			pig.snapTo(here.x, here.y, here.z);
+			pair.level.addFreshEntity(boat);
+			pair.level.addFreshEntity(pig);
+			helper.assertTrue(pig.startRiding(boat, true, true), "the pig boards");
+			pig.setLeashedTo(holder, true);
+			Wait.after(helper, 3, () -> boat.snapTo(here.x + 3, here.y, here.z, -90, 0));
+			Wait.after(helper, 8, () -> {
+				helper.assertTrue(boat.position().closerThan(pair.other.middle(), 5), "the boat crosses");
+				helper.assertFalse(pig.isLeashed(), "without a lead that stretches between two gates");
+				helper.assertTrue(around(pair.level, pair.one, ItemEntity.class).stream().anyMatch(found -> found.getItem().is(Items.LEAD)), "the lead is on this side");
+				pair.close();
+				helper.succeed();
+			});
+		});
+	}
+
 	@GameTest(maxTicks = 700)
 	public void parcelsAndEnergyKeepTheirCount(GameTestHelper helper) {
 		pair(helper, helper.getLevel(), pair -> {
