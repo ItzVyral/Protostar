@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.render;
 
 import fr.vyral.protostar.client.rail.SorterRenderer;
+import fr.vyral.protostar.client.lens.GateRenderer;
 import fr.vyral.protostar.registry.ModBlockEntities;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -26,5 +27,6 @@ public final class MachineRenderers {
 		BlockEntityRenderers.register(registry, ModBlockEntities.PLASMA_CORE, PlasmaChamberRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.STAR_LENS, StarLensRenderer::new);
 		BlockEntityRenderers.register(registry, ModBlockEntities.STAR_FORGE, StarForgeRenderer::new);
+		BlockEntityRenderers.register(registry, ModBlockEntities.GATE_CORE, GateRenderer::new);
 	}
 }

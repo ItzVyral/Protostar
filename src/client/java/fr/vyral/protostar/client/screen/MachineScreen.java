@@ -112,6 +112,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case PLASMA_CHAMBER -> plasma.draw(graphics, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_ANCHOR -> star.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_LENS -> drawLens(graphics, view);
+			case GATE_CORE -> GatePanel.draw(graphics, menu, font);
 			case STAR_FORGE -> forge.draw(graphics, menu, font, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 		}
 		drawStatus(graphics, view);
@@ -439,6 +440,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			case STAR_ANCHOR -> star.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case PLASMA_CHAMBER -> plasma.explain(lines, view, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case STAR_FORGE -> forge.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+			case GATE_CORE -> GatePanel.explain(lines, menu, graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
 			case BATTERY, FLUID_TANK, ELECTROLYZER, STAR_LENS -> {
 			}
 		}

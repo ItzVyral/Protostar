@@ -18,7 +18,7 @@ public final class HoleRenderer {
 		if (look.radius() <= 0 || look.shown() <= 0) {
 			return;
 		}
-		if (!simple && LensPass.ready() && LensPass.add(new LensPass.Lens(LensPass.HOLE, middle, look.reach(), numbers -> look.write(numbers, middle, steps(pixels))))) {
+		if (!simple && LensPass.ready() && LensPass.add(new LensPass.Lens(LensPass.HOLE, middle, look.reach(), numbers -> look.write(numbers, middle, steps(pixels)), null))) {
 			return;
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.SIMPLE_SURFACE, (matrix, buffer) -> SimpleHole.shadow(matrix, buffer, look, middle));
