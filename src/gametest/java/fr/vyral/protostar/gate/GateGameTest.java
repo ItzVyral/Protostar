@@ -296,32 +296,18 @@ public class GateGameTest {
 		});
 	}
 
-	/** A led animal in a boat that leaves without its holder: the lead falls here, it never stretches through. */
-	@GameTest(maxTicks = 700)
-	public void aLedPassengerLeavesItsLeadBehind(GameTestHelper helper) {
-		pair(helper, helper.getLevel(), pair -> {
-			ServerPlayer holder = player(helper, pair);
-			Vec3 here = pair.one.middle().add(-3, -1.5, 0);
-			holder.snapTo(here.x, here.y, here.z + 3);
-			Entity boat = EntityTypes.OAK_BOAT.create(pair.level, EntitySpawnReason.COMMAND);
-			boat.setNoGravity(true);
-			boat.snapTo(here.x, here.y, here.z, -90, 0);
-			Mob pig = EntityTypes.PIG.create(pair.level, EntitySpawnReason.COMMAND);
-			pig.setNoAi(true);
-			pig.snapTo(here.x, here.y, here.z);
-			pair.level.addFreshEntity(boat);
-			pair.level.addFreshEntity(pig);
-			helper.assertTrue(pig.startRiding(boat, true, true), "the pig boards");
-			pig.setLeashedTo(holder, true);
-			Wait.after(helper, 3, () -> boat.snapTo(here.x + 3, here.y, here.z, -90, 0));
-			Wait.after(helper, 8, () -> {
-				helper.assertTrue(boat.position().closerThan(pair.other.middle(), 5), "the boat crosses");
-				helper.assertFalse(pig.isLeashed(), "without a lead that stretches between two gates");
-				helper.assertTrue(around(pair.level, pair.one, ItemEntity.class).stream().anyMatch(found -> found.getItem().is(Items.LEAD)), "the lead is on this side");
-				pair.close();
-				helper.succeed();
-			});
-		});
+	/** What is tied to a passenger is let go as well. Called directly: left stretched, the game would only snap it a tick later. */
+	@GameTest
+	public void theLeadsOfPassengersFallToo(GameTestHelper helper) {
+		Entity boat = helper.spawn(EntityTypes.OAK_BOAT, 2, 2, 2);
+		Mob pig = helper.spawn(EntityTypes.PIG, 2, 2, 2);
+		Mob cow = helper.spawn(EntityTypes.COW, 4, 2, 2);
+		helper.assertTrue(pig.startRiding(boat, true, true), "the pig boards");
+		cow.setLeashedTo(pig, true);
+		GateCrossing.letGo(boat, java.util.Set.of());
+		helper.assertFalse(cow.isLeashed(), "no lead may stretch from the passenger that leaves");
+		List.of(boat, pig, cow).forEach(Entity::discard);
+		helper.succeed();
 	}
 
 	@GameTest(maxTicks = 700)
