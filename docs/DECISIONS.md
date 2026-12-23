@@ -2,6 +2,17 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Version 0.1.5 : réservoirs et batteries qui se relient (23/12/2026)
+
+- **Le contenu reste toujours dans chaque bloc.** Un groupe (`Bank`) ne possède rien : il répartit. Casser, soulever, faire exploser ou décharger la moitié d'un groupe ne peut donc rien perdre ni créer.
+- **Liquides par couches, du bas vers le haut ; gaz et énergie en parts égales.** Le partage se fait tous les quatre ticks, seulement si quelque chose a bougé.
+- **512 blocs au plus.** Le bloc de trop reste à part, et le dit.
+- **Deux faces Libres qui se touchent se relient.** Toute autre couleur de face les sépare. La clé près d'un bord fait et défait ce lien.
+- **Un réservoir qui se vide garde sa place** à côté d'un autre contenu : sinon l'eau d'une usine deviendrait de l'hydrogène au premier creux. Seul un réservoir neuf et vide rejoint son voisin.
+- **Un réseau qui touche un groupe à dix endroits le sert une fois** (`Endpoint.owner`).
+- **Le cadre est découpé en pièces** par le modèle du bloc, qui a six états « relié ». Les coins rentrants, qu'aucun bloc ne voit seul, sont fermés par le dessin animé.
+- Pas encore fait : la vague de lumière qui court dans les batteries.
+
 ## Version 0.1.5 : l'eau polluée (23/12/2026)
 
 - **Ni bouton de purge, ni torchère** : l'hydrogène en trop part dans l'eau par la Bouche de rejet, et l'eau s'en souvient (idée de l'utilisateur).
