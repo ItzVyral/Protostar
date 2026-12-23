@@ -82,6 +82,20 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![Le ciel tombe](docs/images/orbital_hammer.png)
 
+## Palier 7 : Singularité
+
+![Un trou noir au-dessus d'une base](docs/images/black_hole.png)
+
+- **Trou noir** : jette un cœur de fer dans une géante bleue. Elle s'arrête de battre, tombe sur elle-même, et le ciel devient noir. Puis les étoiles se mettent à glisser autour d'un point, et un anneau de feu s'allume. Il courbe vraiment la lumière derrière lui.
+- **Il a faim** : tout ce que tu lui jettes s'étire, tourne et disparaît. Oublie de le nourrir, et il avalera la colline.
+- **Matière exotique** : des pièces envoyées au bord du trou reviennent changées. Posée par terre, elle flotte.
+- **Portes** : quatre griffes autour d'une boule de verre, avec l'autre paysage dedans. Relie deux bases par un fil d'espace, même dans un autre monde. Tes animaux, tes colis et tout ce que tu lances passent aussi.
+- **Et quand tout est allumé**, sors, et regarde le ciel.
+
+![Une porte ouverte sur une autre base](docs/images/gate.png)
+
+![Il avale le terrain](docs/images/black_hole_accident.png)
+
 ## Versions
 
 Minecraft 26.4.1, Fabric Loader 0.20.1 ou plus, Fabric API, Java 25. Compatible avec les mods qui utilisent Team Reborn Energy.

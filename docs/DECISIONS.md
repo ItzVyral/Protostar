@@ -2,6 +2,66 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 7 : Singularité (23/12/2026)
+
+### Le trou noir
+
+- **Un cœur de fer jeté dans une géante bien lourde et calme.** Le fer est ce qui arrête vraiment les grandes étoiles. Refusé, il est recraché entier, avec la raison.
+- **Il ne maigrit jamais tout seul.** Forger ou purger sont les deux seules façons. C'est ce qui rend la forge utile, et le danger réel.
+- **Son disque est sa nourriture.** Sans hydrogène, il s'éteint, et la nuit reste noire. Après 30 secondes sans rien, il a faim : 8 minutes plus tard, l'alarme sonne. N'importe quel objet jeté dedans le calme un moment.
+- **Il mange tout, sans choisir** : chaque repas l'alourdit. Seules la matière exotique et l'étoile du Nether le calment vraiment. Ce qui appartient à quelqu'un est recraché, comme pour une étoile.
+- **Sous une masse de 35, il redevient une naine jaune**, jamais une protoétoile. La forge rappelle ses pièces avant d'en arriver là.
+- **Y plonger ne blesse pas** : un iris se ferme, puis on ressort par le haut.
+
+### La lumière courbée (`client/lens`)
+
+- **Le premier mixin du mod, un seul, côté client.** Le trou relit l'image du monde pour la courber : il doit passer après l'eau, les nuages et la transparence améliorée. Aucun événement de Fabric n'arrive aussi tard.
+- **Rien ne peut faire planter le jeu ici** : si le mixin ne s'applique pas, si un shader ne compile pas ou si une erreur survient, l'aspect simplifié prend le relais.
+- **Une vraie trajectoire, pas une image.** Chaque rayon est suivi autour du trou. Les arches au-dessus et au-dessous de l'ombre, et l'anneau fin, apparaissent tout seuls.
+- **La scène derrière est supposée à 14 rayons du trou.** Avec la vraie distance, un trou lointain aurait retourné la moitié du ciel.
+- **Loin du disque, une seule formule suffit** (`pass`) : les deux tiers des pixels ne suivent aucun rayon. Les matrices sont calculées trois fois par image, et non une fois par pixel.
+- **Les traînées du disque sont une petite image** dessinée une fois (`DiscPicture`) : la carte graphique lit bien plus vite qu'elle ne calcule.
+- **Mesure :** en 1080p, sur la puce graphique d'un portable (Ryzen 5 5500U), un trou qui remplit l'écran laisse 65 images par seconde. Sans trou : 129. Vu de loin ou en mode simplifié : environ 120.
+- **`starBending`** (0 à 1) règle la courbure, avec l'option du jeu pour les effets de distorsion. À 0, il reste l'ombre et le disque.
+
+### Matière exotique
+
+- **Elle ne se forge qu'autour d'un trou noir.** Une recette de forge peut maintenant demander un stade, et dire ce que rapporte chaque tour osé.
+- **Posée par terre, elle flotte** là où on l'a laissée.
+
+### Portes (`gate`)
+
+- **Une boule, donc aucun sens** : on entre par où on veut, on ressort en face, à la même hauteur, sans ralentir.
+- **Une porte refuse plutôt que de perdre.** Tout est vérifié avant le premier geste : autre porte présente, entière, nourrie, sortie libre. Un refus ne coûte rien et dit pourquoi.
+- **Tout le trajet depuis le tick précédent est regardé**, pas seulement la position : sous la Voile, on traverse la boule entre deux ticks.
+- **Celui qui est repoussé doit sortir de la boule avant de réessayer.** Sinon, en reculant, il passait pour quelqu'un qui arrive de l'autre côté.
+- **Les animaux suivent leur joueur** : apprivoisés et debout, ou au bout d'une laisse, qui reste attachée.
+- **Un colis ne se trouve jamais entre deux portes** : il est pris ici et posé là-bas dans le même instant.
+- **L'autre côté ne se réveille que pour quelqu'un.** Un ticket de 3 secondes, renouvelé tant qu'un joueur est à moins de 16 blocs. Rien de permanent.
+- **Le nom d'une porte voyage dans son cœur** (`GateIndex`) : on peut la déplacer sans refaire le lien. Une copie reçoit un nouveau nom.
+- **Ce qu'on voit dedans est une petite image**, 128 × 64 points aux couleurs des cartes du jeu, redessinée toutes les 20 secondes. Une vraie vue en direct aurait demandé d'envoyer l'autre monde à chaque joueur. La porte garde sa dernière image quand l'autre côté dort.
+
+### Accident
+
+- **Il fait l'inverse d'une étoile** : il avale le terrain du bord vers le centre pendant 12 secondes, se tait, puis rend tout. Le plus lourd creuse 48 blocs autour de l'ancre.
+- **La roche et la terre ordinaires sont broyées**, le reste retombe en piles entières. Sinon, environ 2 000 piles de pierre tomberaient.
+- **Toutes les garanties de la phase 5 tiennent** : 75 secondes d'alarme, zone rouge, contenus, cadres, animaux et terrains protégés épargnés, personne n'en meurt. Un arrêt du serveur en plein repas rend d'abord ce qui est en bouche.
+
+- **Mesures :** le plus gros repas demande 540 à 570 ms de travail en tout, répartis sur 381 ticks, à 4 ms par tick au plus. Huit portes ouvertes, dont une regardée : 0,05 à 0,07 ms par tick (`SingularityGameTest`, `GateGameTest`).
+
+### La fin
+
+- **Quand les 84 points de l'Observatoire sont allumés, ils s'allument aussi dans le vrai ciel**, dans l'ordre, une note chacun. Le spectacle attend que le joueur soit dehors, et recommence s'il part au milieu.
+- **S'accroupir le passe.** Dans les deux cas, les constellations restent là-haut chaque nuit, et un trou noir les courbe.
+
+### Pièges rencontrés
+
+- Les secousses du mod modifient la matrice de vue après l'extraction : la passe de lumière courbée lit la même, sinon l'image tremble à côté.
+- Une entité qui change de dimension est une **nouvelle** entité, et sa laisse disparaît sans tomber.
+- Un bloc lancé par le gant refuse tous les portails du jeu : les portes le laissent passer elles-mêmes, et changent l'endroit où il rentre s'il tombe dans le vide.
+- Une dimension vide s'arrête après 15 secondes, même avec des chunks chargés : le ticket des portes la garde active.
+- Dans un test, préparer une étape depuis une autre étape fait parfois planter le jeu : `Wait` tient sa propre liste.
+
 ## Phase 6 : Stellaire (22/12/2026)
 
 ### Les nouveaux stades
