@@ -83,19 +83,21 @@ vec3 hash3(vec3 cell) {
     return fract((p.xxy + p.yxx) * p.zyx);
 }
 
-float hash1(vec3 cell) {
-    vec3 p = fract(cell * 0.1031);
-    p += dot(p, p.zyx + 31.32);
-    return fract((p.x + p.y) * p.z);
-}
-
+// The eight corners of a cell at once, with what they share worked out only once: this is what costs the most in a fire that fills the screen.
 float valueNoise(vec3 p) {
     vec3 cell = floor(p);
-    vec3 f = fract(p);
+    vec3 f = p - cell;
     f = f * f * (3.0 - 2.0 * f);
-    float near = mix(mix(hash1(cell), hash1(cell + vec3(1, 0, 0)), f.x), mix(hash1(cell + vec3(0, 1, 0)), hash1(cell + vec3(1, 1, 0)), f.x), f.y);
-    float far = mix(mix(hash1(cell + vec3(0, 0, 1)), hash1(cell + vec3(1, 0, 1)), f.x), mix(hash1(cell + vec3(0, 1, 1)), hash1(cell + vec3(1, 1, 1)), f.x), f.y);
-    return mix(near, far, f.z);
+    vec3 a = fract(cell * 0.1031);
+    vec3 b = fract((cell + 1.0) * 0.1031);
+    vec4 x = vec4(a.x, b.x, a.x, b.x);
+    vec4 z = vec4(a.z, a.z, b.z, b.z);
+    vec4 both = 2.0 * x * z + 31.32 * (x + z);
+    vec4 low = both + a.y * (a.y + 31.32);
+    vec4 high = both + b.y * (b.y + 31.32);
+    vec4 sides = mix(fract((x + a.y + 2.0 * low) * (z + low)), fract((x + b.y + 2.0 * high) * (z + high)), f.y);
+    vec2 row = mix(sides.xz, sides.yw, f.x);
+    return mix(row.x, row.y, f.z);
 }
 
 // Between -1 and 1, mostly near 0.

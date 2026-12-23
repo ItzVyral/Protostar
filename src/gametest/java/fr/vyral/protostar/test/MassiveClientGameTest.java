@@ -80,12 +80,8 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 				context.getInput().resizeWindow(1280, 720);
 			}
 			if (only.isEmpty() || only.contains("cost")) {
-				// Without the hole, then with it.
 				context.getInput().resizeWindow(1920, 1080);
-				for (boolean digs : new boolean[] {false, true}) {
-					StarClientGameTest.setting("starTerrainDamage", digs);
-					cost(context, server, digs);
-				}
+				cost(context, server);
 				context.getInput().resizeWindow(1280, 720);
 			}
 			if (only.contains("bang")) {
@@ -184,7 +180,7 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The end of the heaviest giant, without a single picture: they would stop the game themselves. */
-	private static void cost(ClientGameTestContext context, TestServerContext server, boolean digs) {
+	private static void cost(ClientGameTestContext context, TestServerContext server) {
 		unleash(context);
 		light(context, server, StarStage.BLUE_GIANT, 100);
 		server.runOnServer(running -> {
@@ -204,8 +200,8 @@ public class MassiveClientGameTest implements FabricClientGameTest {
 				longest.append(' ').append(Math.round(server.computeOnServer(running -> java.util.Arrays.stream(running.getTickTimesNanos()).max().orElse(0)) / 1.0E6));
 			}
 		}
-		Protostar.LOGGER.info("Benchmark: in {}p, the end of a giant {} its hole, pictures per second each second:{}. The longest tick of the server, in ms, every five seconds:{}", context.computeOnClient(client -> client.getWindow().getHeight()),
-				digs ? "with" : "without", pictures, longest);
+		Protostar.LOGGER.info("Benchmark: in {}p, the end of a giant, pictures per second each second:{}. The longest tick of the server, in ms, every five seconds:{}", context.computeOnClient(client -> client.getWindow().getHeight()),
+				pictures, longest);
 		server.runCommand("gamemode spectator @a");
 		context.waitTicks(40);
 	}

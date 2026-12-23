@@ -18,8 +18,11 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ### Grands cratères
 
-- **Un chunk à la fois** au-delà de 45 blocs de portée. Personne n'est prévenu de chaque bloc : une fois creusé, le chunk est renvoyé entier, avec sa lumière. Les petits se creusent toujours bloc par bloc.
-- **C'est encore le moment le plus lourd du mod.** Mesuré en 1080p sur un portable (Ryzen 5 5500U), pour la plus grosse géante : 52 à 96 images par seconde sans le trou, 12 à 28 pendant une vingtaine de secondes avec lui. Le cratère s'ouvre donc lentement, sous sa fumée. À alléger.
+- **Un chunk à la fois** au-delà de 45 blocs de portée, anneau après anneau. Les joueurs reçoivent ce qui a changé par groupes de huit chunks (`DugPayload`) : seulement les tranches touchées et leur lumière. Les petits se creusent toujours bloc par bloc.
+- **Creuser ne coûte plus rien à l'image** : 111 à 157 images par seconde pendant que le plus grand cratère s'ouvre, sans son nuage. Avant, des chunks entiers étaient renvoyés des dizaines de fois.
+- **Le nuage est maintenant ce qui coûte** : une dizaine d'écrans pleins de fumée, les uns derrière les autres. Mesuré en 1080p sur un portable (Ryzen 5 5500U), pour la plus grosse géante : 25 à 42 images par seconde pendant une dizaine de secondes, 12 à 28 avant. Le dessiner deux fois plus petit, puis l'agrandir, est gardé pour la finition.
+- **Les bosses de la fumée sont lues dans une petite image de nombres** (`puff_noise.png`), et une boule trop proche rapetisse au lieu de se trouer : trouée, elle ne cachait rien.
+- **Les longs ticks du serveur sont des pauses de Java**, pas la pelle : 35 à 49 ms au pire, 161 avant.
 - **Une étoile qui remplit l'écran**, dans les mêmes conditions : 65 à 71 images par seconde pour une géante, 60 pour une naine jaune.
 - **Le plan d'abord, la pelle ensuite.** Le fond de chaque colonne est calculé sur les premiers ticks, dans la même limite de temps que le reste.
 - **La roche et la terre deviennent de la poussière après 48 piles.** Tout le reste est rendu, comme avant. Une colline entière aurait fait des milliers de piles par terre.

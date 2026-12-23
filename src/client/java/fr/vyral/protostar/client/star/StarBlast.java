@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  * long, and leave a ring of light in the sky. Everything follows from the time and
  * from the star, so whoever arrives in the middle sees the same as the others. It grows with {@link StarFury}.
  *
- * <p>Fire and smoke are balls painted on flat squares by star_puff.fsh. The closest are drawn first, so that the graphics
+ * <p>Fire and smoke are balls painted on flat squares by puff.glsl. The closest are drawn first, so that the graphics
  * card skips what they hide.
  */
 final class StarBlast {
@@ -472,6 +472,11 @@ final class StarBlast {
 		float glow = 0.55F * (float) Math.exp(-scene.t / 60);
 		int sky = ARGB.colorFromFloat(1, Math.min(1, Mth.lerp(night, 1, 0.36F) + glow), Math.min(1, Mth.lerp(night, 1, 0.34F) + glow * 0.6F), Math.min(1, Mth.lerp(night, 1, 0.42F) + glow * 0.35F));
 		Vec3 heart = scene.middle.add(0, rise(scene) * 0.8, 0).subtract(camera.pos);
+		if (!StarRenderer.simplified()) {
+			for (int index : order) {
+				open(puffs, index * FIELDS);
+			}
+		}
 		if (StarRenderer.simplified()) {
 			collector.submitCustomGeometry(pose, StarPipelines.SIMPLE_SURFACE, (matrix, buffer) -> {
 				for (int index : order) {
@@ -482,7 +487,7 @@ final class StarBlast {
 		}
 		float time = scene.t / 20;
 		for (boolean hot : scene.vast() && scene.t < BLINDING ? new boolean[] {true, false} : new boolean[] {false}) {
-			collector.submitCustomGeometry(pose, hot ? StarPipelines.FLAT_PUFFS : StarPipelines.PUFFS, (matrix, buffer) -> {
+			collector.submitCustomGeometry(pose, hot ? StarPipelines.FLAT_PUFFS : StarPipelines.puffs(), (matrix, buffer) -> {
 				for (int index : order) {
 					if (puffs[index * FIELDS + 10] > 0 == hot) {
 						square(matrix, buffer, puffs, index * FIELDS, shrunk, sky, heart, time);
@@ -492,24 +497,48 @@ final class StarBlast {
 		}
 	}
 
+	/**
+	 * Smoke never puts its whole self in the player's face: it opens before them. A ball as big as a hill shrinks instead: full of
+	 * holes, it would hide nothing, and everything behind it would have to be painted too.
+	 */
+	private static void open(float[] puffs, int at) {
+		float size = puffs[at + 3];
+		float away = Mth.sqrt(puffs[at] * puffs[at] + puffs[at + 1] * puffs[at + 1] + puffs[at + 2] * puffs[at + 2]);
+		float close = 1 - StarShow.smooth(away, size, size * 3.2F);
+		float hill = StarShow.smooth(size, 7, 14);
+		puffs[at + 5] = Math.max(puffs[at + 5], 0.92F * close * (1 - hill));
+		puffs[at + 3] = size * (1 - 0.8F * close * hill);
+	}
+
+	/** What to multiply a place by, to bring it closer by so many blocks. */
+	private static float closer(double blocks, double far) {
+		return (float) Math.clamp(1 - Math.min(blocks, far * 0.9) / Math.max(far, 1.0E-6), 0.05, 0.99);
+	}
+
+	private static float pixels(float size) {
+		return Math.clamp(Math.round(size * 5), 5, 22) + Math.max(0, Math.round((size - 5) * 1.3F));
+	}
+
 	private static void square(PoseStack.Pose pose, VertexConsumer buffer, float[] puffs, int at, float shrunk, int sky, Vec3 heart, float time) {
 		Vec3 middle = new Vec3(puffs[at], puffs[at + 1], puffs[at + 2]);
 		float size = puffs[at + 3];
 		Vec3 forward = middle.normalize();
 		Vec3 right = forward.cross(Math.abs(forward.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
 		Vec3 up = right.cross(forward);
-		// Smoke never puts its whole self in the player's face: it opens before them.
-		float gone = Math.max(puffs[at + 5], 0.92F * (1 - StarShow.smooth((float) middle.length(), size, size * 3.2F)));
+		float gone = puffs[at + 5];
 		// Pixels of the same size as those of the blocks up close, and never too many.
-		float pixels = Math.clamp(Math.round(size * 5), 5, 22) + Math.max(0, Math.round((size - 5) * 1.3F));
+		float pixels = pixels(size);
 		Vec3 fire = heart.subtract(middle).normalize();
 		int light = ARGB.color(puffs[at + 9], sky);
+		// The square touches the front of the ball, a little closer than the shader will ever ask for.
+		double far = middle.length();
+		float front = puffs[at + 10] > 0 ? 0.99F : closer(size * 0.82, far);
 		for (int corner = 0; corner < 4; corner++) {
 			float x = corner == 0 || corner == 3 ? -1 : 1;
 			float y = corner < 2 ? -1 : 1;
-			Vec3 place = middle.add(right.scale(x * size)).add(up.scale(y * size)).scale(shrunk);
+			Vec3 place = middle.add(right.scale(x * size)).add(up.scale(y * size)).scale(shrunk * front);
 			buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(light).setUv(x, y).setUv1(Math.round(puffs[at + 4] * 1_000), Math.round(gone * 1_000))
-					.setUv2((int) puffs[at + 8], Math.round(puffs[at + 6] * 1_000)).setUv3(puffs[at + 7], pixels).setNormal((float) fire.x, (float) fire.y, (float) fire.z).setLineWidth(time);
+					.setUv2((int) puffs[at + 8], Math.round(puffs[at + 6] * 1_000)).setUv3(puffs[at + 7], pixels + front).setNormal((float) fire.x, (float) fire.y, (float) fire.z).setLineWidth(time);
 		}
 	}
 

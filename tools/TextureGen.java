@@ -25,6 +25,7 @@ import javax.imageio.ImageIO;
  *   scroll FRAMES TIME     animates by rolling the rows upwards, a full turn in FRAMES frames of TIME ticks
  *   frames COUNT TIME      the rows hold COUNT frames, one above the other
  *   nineslice BORDER       interface sprite whose borders keep their size when it is stretched
+ * The only picture without a grid is the sheet of numbers behind the folds of the smoke: nobody ever sees it as it is.
  * Enlarged previews, alone and tiled, go to tools/out (not versioned).
  */
 public final class TextureGen {
@@ -63,7 +64,21 @@ public final class TextureGen {
 			String name = SOURCES.relativize(file).toString().replace('\\', '/').replace(".grid", "");
 			generate(name, read(name, shared));
 		}
+		smoke();
 		System.out.println(files.size() + " texture(s) generated");
+	}
+
+	/** For puff.glsl. Each point holds its own number, and that of the floor above, which is the same sheet moved by 37 and 17 points. */
+	private static void smoke() throws IOException {
+		int side = 128;
+		int[] numbers = new java.util.Random(20_261_223).ints(side * side, 0, 256).toArray();
+		BufferedImage sheet = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
+		for (int x = 0; x < side; x++) {
+			for (int y = 0; y < side; y++) {
+				sheet.setRGB(x, y, 0xFF000000 | numbers[x + y * side] << 16 | numbers[(x + 37) % side + (y + 17) % side * side] << 8);
+			}
+		}
+		write(sheet, ASSETS.resolve("textures/effect/puff_noise.png"));
 	}
 
 	private static Grid read(String name, Map<Character, Integer> shared) throws IOException {

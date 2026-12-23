@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.star;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -9,15 +10,18 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import fr.vyral.protostar.Protostar;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /** How the stars are painted. Everything see-through also exists for the game's improved transparency, which draws it in three stages. */
@@ -81,23 +85,34 @@ public final class StarPipelines {
 			.withFragmentShader("core/position_color")
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR));
 
+	private static final Identifier PUFF_NOISE = Protostar.id("textures/effect/puff_noise.png");
+
 	/** The fire and the smoke of an explosion: balls painted on flat squares. They hide what is behind them, so their order does not matter. */
-	public static final RenderType PUFFS = puffs("star_puffs", false);
+	private static final RenderType PUFFS = puffs("star_puffs", "star_puff", false);
+	/** The same, painted from the front to the back without what is hidden. */
+	private static final RenderType FRONT_PUFFS = puffs("star_front_puffs", "star_puff_front", false);
 
 	/** The same for the hottest moments of the big ones, far from the ground: their balls are flat, and what they hide costs nothing. */
-	public static final RenderType FLAT_PUFFS = puffs("star_flat_puffs", true);
+	public static final RenderType FLAT_PUFFS = puffs("star_flat_puffs", "star_puff", true);
 
-	private static RenderType puffs(String name, boolean flat) {
+	/** Vulkan always knows the newer language that {@link #FRONT_PUFFS} is written in. */
+	public static RenderType puffs() {
+		return RenderSystem.getDevice().getDeviceInfo().backendName().equals("Vulkan") ? FRONT_PUFFS : PUFFS;
+	}
+
+	private static RenderType puffs(String name, String shader, boolean flat) {
 		RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 				.withLocation(Protostar.id("pipeline/" + name))
 				.withVertexShader(Protostar.id("core/star"))
-				.withFragmentShader(Protostar.id("core/star_puff"))
+				.withFragmentShader(Protostar.id("core/" + shader))
+				.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 				.withVertexBinding(0, FORMAT)
 				.withPrimitiveTopology(PrimitiveTopology.QUADS)
 				.withCull(false)
 				.withColorTargetState(ColorTargetState.DEFAULT)
 				.withDepthStencilState(DepthStencilState.DEFAULT);
-		return RenderType.create("protostar_" + name, RenderSetup.nonOitBuilder((flat ? builder.withShaderDefine("FLAT_PUFF") : builder).build()).createRenderSetup());
+		return RenderType.create("protostar_" + name, RenderSetup.nonOitBuilder((flat ? builder.withShaderDefine("FLAT_PUFF") : builder).build())
+				.withTexture("Sampler0", PUFF_NOISE, () -> RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR)).createRenderSetup());
 	}
 
 	/** The ball of the simplified mode, painted corner by corner with a shader of the game. */
