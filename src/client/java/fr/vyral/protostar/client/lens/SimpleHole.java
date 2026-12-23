@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.lens;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.client.star.StarMesh;
+import fr.vyral.protostar.star.HoleShape;
 import fr.vyral.protostar.star.StarTint;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -35,31 +36,31 @@ final class SimpleHole {
 		if (there <= 0) {
 			return;
 		}
-		double grown = Math.log(HoleLook.DISC_OUTER / HoleLook.DISC_INNER) / ROWS;
-		Vec3 axis = HoleLook.axis(look.seed());
+		double grown = Math.log(HoleShape.DISC_OUTER / HoleShape.DISC_INNER) / ROWS;
+		Vec3 axis = HoleShape.axis(look.seed());
 		for (int row = 0; row < ROWS; row++) {
 			float out = (row + 0.5F) / ROWS;
 			float lit = 1 - Math.clamp((out - look.open() * 1.25F + 0.25F) / 0.25F, 0F, 1F);
 			if (lit <= 0) {
 				continue;
 			}
-			double near = look.radius() * HoleLook.DISC_INNER * Math.exp(row * grown);
+			double near = look.radius() * HoleShape.DISC_INNER * Math.exp(row * grown);
 			double far = near * Math.exp(grown);
-			double speed = Mth.TWO_PI / INNER_TURN * Math.pow(HoleLook.DISC_INNER * look.radius() / near, 1.5);
+			double speed = Mth.TWO_PI / INNER_TURN * Math.pow(HoleShape.DISC_INNER * look.radius() / near, 1.5);
 			for (int side = 0; side < SIDES; side++) {
 				double from = Mth.TWO_PI * side / SIDES + speed * look.time() % (Mth.TWO_PI / SIDES);
 				double to = from + Mth.TWO_PI / SIDES;
 				float grain = grain(side - (int) Math.floor(speed * look.time() / (Mth.TWO_PI / SIDES)), row, look);
-				Vec3 place = HoleLook.onDisc(look.seed(), (from + to) / 2, 1);
+				Vec3 place = HoleShape.onDisc(look.seed(), (from + to) / 2, 1);
 				// What comes towards the eye is brighter than what runs away.
 				float towards = (float) -axis.cross(place).dot(middle.normalize());
 				float level = (0.16F + 0.7F * (1 - out) + 0.24F * grain + 0.2F * towards) * (0.52F + 0.48F * Math.min(1, look.heat() / 0.7F));
 				float solid = there * lit * Math.clamp((1 - out) * 2.4F + 0.9F * grain, 0F, 1F);
 				int color = ARGB.color(solid, StarTint.of(StarTint.HOLE, Math.round(level * 14) / 14F));
-				point(pose, buffer, middle.add(HoleLook.onDisc(look.seed(), from, near)), color);
-				point(pose, buffer, middle.add(HoleLook.onDisc(look.seed(), to, near)), color);
-				point(pose, buffer, middle.add(HoleLook.onDisc(look.seed(), to, far)), color);
-				point(pose, buffer, middle.add(HoleLook.onDisc(look.seed(), from, far)), color);
+				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), from, near)), color);
+				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), to, near)), color);
+				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), to, far)), color);
+				point(pose, buffer, middle.add(HoleShape.onDisc(look.seed(), from, far)), color);
 			}
 		}
 	}
@@ -78,7 +79,7 @@ final class SimpleHole {
 			return;
 		}
 		Vec3 forward = middle.normalize();
-		Vec3 axis = HoleLook.axis(look.seed());
+		Vec3 axis = HoleShape.axis(look.seed());
 		Vec3 up = axis.subtract(forward.scale(axis.dot(forward)));
 		up = up.lengthSqr() < 1.0E-4 ? forward.cross(new Vec3(1, 0, 0)).normalize() : up.normalize();
 		Vec3 right = forward.cross(up);
@@ -98,7 +99,7 @@ final class SimpleHole {
 					double wide = 1 + (rings[edge] - 1) * (high > 0 ? 1 + 0.5 * high * side : 1 - 0.55 * -high);
 					corners[corner] = middle.add(right.scale(Math.cos(angle) * wide * look.radius())).add(up.scale(high * wide * look.radius()));
 					float strong = light[edge] * there * (0.3F + 0.6F * side * (float) Math.abs(high));
-					colors[corner] = ARGB.color(Math.clamp(strong, 0F, 1F), StarTint.of(StarTint.HOLE, 0.55F + 0.35F * light[edge]));
+					colors[corner] = ARGB.color(Math.clamp(strong, 0F, 1F), StarTint.of(StarTint.HOLE, 0.42F + 0.38F * light[edge]));
 				}
 				for (int corner = 0; corner < 4; corner++) {
 					point(pose, buffer, corners[corner], colors[corner]);

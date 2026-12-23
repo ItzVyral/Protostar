@@ -7,11 +7,13 @@ import fr.vyral.protostar.machine.FireboxGeneratorBlockEntity;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.plasma.PlasmaAccident;
 import fr.vyral.protostar.registry.ModComponents;
+import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModTags;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +45,13 @@ public final class StarEater {
 	private static final double MOUTH = 0.5;
 	private static final double HOT = 1.5;
 	private static final int SPAT_TICKS = 80;
+	/** Around a hole, everything ends where its disc begins. Only a player goes further. */
+	private static final double DISC_MOUTH = 2.6;
+	private static final double HOLE_PULL_REACH = 6;
+	/** This close to its middle, a player comes out on the other side of everything. */
+	private static final double PLUNGE = 0.8;
+	private static final double PLUNGE_SPEED = 2.2;
+	private static final int PLUNGE_SPARED = 300;
 	/** Four hearts at most, and never the last one. */
 	private static final float WORST_BURN = 8;
 	private static final int FIRE_SECONDS = 5;
@@ -75,15 +84,19 @@ public final class StarEater {
 			return;
 		}
 		Vec3 middle = anchor.middle();
-		double radius = star.radius();
-		for (Entity entity : level.getEntities((Entity) null, new AABB(middle, middle).inflate(radius + PULL_REACH), StarEater::concerned)) {
+		boolean hole = star.stage() == StarStage.BLACK_HOLE;
+		double radius = star.radius() * (hole ? DISC_MOUTH : 1);
+		double reach = hole ? HOLE_PULL_REACH : PULL_REACH;
+		for (Entity entity : level.getEntities((Entity) null, new AABB(middle, middle).inflate(radius + reach), StarEater::concerned)) {
 			Vec3 towards = middle.subtract(entity.getBoundingBox().getCenter());
 			double distance = towards.length();
-			if (distance > radius + PULL_REACH) {
+			if (distance > radius + reach) {
 				continue;
 			}
 			if (entity instanceof Player player) {
-				if (distance < radius + HOT) {
+				if (hole && distance < star.radius() * PLUNGE && SPAT.getOrDefault(entity, 0L) <= level.getGameTime()) {
+					plunge(level, star, middle, player);
+				} else if (!hole && distance < radius + HOT) {
 					scorch(level, player, towards);
 				}
 			} else if (SPAT.getOrDefault(entity, 0L) > level.getGameTime()) {
@@ -94,8 +107,28 @@ public final class StarEater {
 			} else if (distance < radius + MOUTH) {
 				meet(level, anchor, entity, towards.scale(-1 / Math.max(0.01, distance)));
 			} else {
-				pull(entity, towards.scale(1 / distance), (distance - radius) / PULL_REACH);
+				pull(entity, towards.scale(1 / distance), (distance - radius) / reach);
 			}
+		}
+	}
+
+	/** Nobody knows what is inside. One only remembers coming out of it, very fast, and in one piece. */
+	private static void plunge(ServerLevel level, StarState star, Vec3 middle, Player player) {
+		SPAT.put(player, level.getGameTime() + SPAT_TICKS);
+		Survivors.protect(level, player, PLUNGE_SPARED);
+		player.setDeltaMovement(HoleShape.axis(star.seed()).scale(PLUNGE_SPEED));
+		player.syncVelocity = true;
+		player.resetFallDistance();
+		if (player instanceof ServerPlayer diver) {
+			ServerPlayNetworking.send(diver, new StarPayloads.Iris(true));
+			ModCriteria.MACHINE_EVENT.trigger(diver, "hole_plunge");
+		}
+	}
+
+	/** Around a hole, the picture of what was eaten goes on without it. */
+	private static void show(ServerLevel level, StarAnchorBlockEntity anchor, ItemStack stack, Entity entity) {
+		if (anchor.star() != null && anchor.star().stage() == StarStage.BLACK_HOLE && !stack.isEmpty()) {
+			StarIndex.tell(level, new StarPayloads.Swallowed(anchor.getBlockPos(), stack.copyWithCount(1), entity.getBoundingBox().getCenter()));
 		}
 	}
 
@@ -131,8 +164,10 @@ public final class StarEater {
 			return;
 		}
 		if (entity instanceof ItemEntity item) {
+			show(level, anchor, item.getItem(), entity);
 			swallow(level, anchor, item.getItem(), from);
 		} else if (entity instanceof LiftedBlockEntity block) {
+			show(level, anchor, new ItemStack(block.state().getBlock()), entity);
 			swallow(level, anchor, new ItemStack(block.state().getBlock()), from);
 		} else {
 			anchor.feed(level, StarFoods.of(level.registryAccess(), entity), 1, from);

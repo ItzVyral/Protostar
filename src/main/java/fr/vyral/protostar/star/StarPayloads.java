@@ -59,6 +59,29 @@ public final class StarPayloads {
 		}
 	}
 
+	/** Something has just gone past the edge of a hole, at a place of the world. It is already eaten: this is only for the eyes. */
+	public record Swallowed(BlockPos anchor, ItemStack stack, Vec3 at) implements CustomPacketPayload {
+		public static final Type<Swallowed> TYPE = new Type<>(Protostar.id("star_swallowed"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Swallowed> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Swallowed::anchor, ItemStack.OPTIONAL_STREAM_CODEC, Swallowed::stack,
+				Vec3.STREAM_CODEC, Swallowed::at, Swallowed::new);
+
+		@Override
+		public Type<Swallowed> type() {
+			return TYPE;
+		}
+	}
+
+	/** This player has gone through something that no eye can follow: an iris closes, and opens again on the other side. */
+	public record Iris(boolean hole) implements CustomPacketPayload {
+		public static final Type<Iris> TYPE = new Type<>(Protostar.id("iris"));
+		public static final StreamCodec<ByteBuf, Iris> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Iris::hole, Iris::new);
+
+		@Override
+		public Type<Iris> type() {
+			return TYPE;
+		}
+	}
+
 	/** One item leaves the anchor and climbs towards the star. It is already eaten: this is only for the eyes. */
 	public record Rising(BlockPos anchor, ItemStack stack) implements CustomPacketPayload {
 		public static final Type<Rising> TYPE = new Type<>(Protostar.id("star_rising"));
@@ -90,6 +113,8 @@ public final class StarPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Gone.TYPE, Gone.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Ate.TYPE, Ate.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Rising.TYPE, Rising.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Swallowed.TYPE, Swallowed.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Iris.TYPE, Iris.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Pulled.TYPE, Pulled.CODEC);
 	}
 }
