@@ -43,6 +43,7 @@ public final class ProtostarCommand {
 				.then(Commands.literal("accident").then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(ProtostarCommand::startAccident)))
 				.then(StarCommand.create())
 				.then(GateCommand.create())
+				.then(DomeCommand.create())
 				.then(ApheliaCommand.create())
 				.then(Commands.literal("sky").executes(ProtostarCommand::showSky))
 				.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, TIERS.size())).executes(ProtostarCommand::setTier)))));

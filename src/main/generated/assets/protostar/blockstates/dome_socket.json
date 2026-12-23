@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "cannon=false,lit=false,rib=false": {
+      "model": "protostar:block/dome_socket_empty"
+    },
+    "cannon=false,lit=false,rib=true": {
+      "model": "protostar:block/dome_socket_rib"
+    },
+    "cannon=false,lit=true,rib=false": {
+      "model": "protostar:block/dome_socket_empty_lit"
+    },
+    "cannon=false,lit=true,rib=true": {
+      "model": "protostar:block/dome_socket_rib_lit"
+    },
+    "cannon=true,lit=false,rib=false": {
+      "model": "protostar:block/dome_socket_empty"
+    },
+    "cannon=true,lit=false,rib=true": {
+      "model": "protostar:block/dome_socket_armed"
+    },
+    "cannon=true,lit=true,rib=false": {
+      "model": "protostar:block/dome_socket_empty_lit"
+    },
+    "cannon=true,lit=true,rib=true": {
+      "model": "protostar:block/dome_socket_armed_lit"
+    }
+  }
+}

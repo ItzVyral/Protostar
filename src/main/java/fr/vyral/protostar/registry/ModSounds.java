@@ -55,6 +55,13 @@ public final class ModSounds {
 	public static final SoundEvent LANCE_OVERHEAT = register("item.lance.overheat");
 	public static final SoundEvent LANCE_READY = register("item.lance.ready");
 	public static final SoundEvent LANCE_MELT = register("item.lance.melt");
+	/** The dome: its ribs, its motors, its shutters when they reach their end, its lights. */
+	public static final SoundEvent DOME_UNFOLDS = register("dome.unfolds");
+	public static final SoundEvent DOME_MOTOR = register("dome.motor");
+	public static final SoundEvent DOME_SLAMS = register("dome.slams");
+	public static final SoundEvent DOME_WAKES = register("dome.wakes");
+	public static final SoundEvent DOME_SLEEPS = register("dome.sleeps");
+	public static final SoundEvent DOME_LIFT = register("dome.lift");
 	/** One note for each pylon, by its pitch. */
 	public static final SoundEvent STAR_PYLON = register("star.pylon");
 	public static final SoundEvent STAR_FLOW = register("star.flow");

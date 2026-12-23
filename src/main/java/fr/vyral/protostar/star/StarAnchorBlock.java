@@ -6,6 +6,7 @@ import fr.vyral.protostar.machine.MachineKind;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.MultiblockCore;
 import fr.vyral.protostar.multiblock.PartPlacer;
+import fr.vyral.protostar.registry.ModBlocks;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -47,6 +48,10 @@ public final class StarAnchorBlock extends MachineBlock {
 	/** With a missing part in hand, it flies to its place. */
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.is(ModBlocks.DOME_CORE.asItem())) {
+			// The console goes on top of it.
+			return InteractionResult.PASS;
+		}
 		InteractionResult placed = level.getBlockEntity(pos) instanceof MultiblockCore core ? PartPlacer.place(core, level, player, hand) : null;
 		return placed == null ? super.useItemOn(stack, state, level, pos, player, hand, hit) : placed;
 	}

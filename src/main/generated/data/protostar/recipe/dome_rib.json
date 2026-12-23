@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "1": "protostar:star_steel",
+    "5": "protostar:confinement_coil",
+    "7": "protostar:pylon_mast",
+    "M": "protostar:machine_casing"
+  },
+  "pattern": [
+    "717",
+    "5M5",
+    " 1 "
+  ],
+  "result": {
+    "id": "protostar:dome_rib"
+  }
+}

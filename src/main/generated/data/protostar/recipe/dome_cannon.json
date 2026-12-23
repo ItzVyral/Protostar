@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "1": "protostar:star_steel",
+    "A": "#c:gems/amethyst",
+    "D": "#c:gems/diamond",
+    "V": "protostar:chamber_glass"
+  },
+  "pattern": [
+    " V ",
+    "ADA",
+    "V1 "
+  ],
+  "result": {
+    "id": "protostar:dome_cannon"
+  }
+}

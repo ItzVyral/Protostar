@@ -78,8 +78,13 @@ public final class StarState {
 	 * @param hold     how well the field holds, between 0 and 1
 	 * @param valve    only for a pulsar: how fast it is told to spin
 	 * @param missed   only for a pulsar: the part of the last turn of its beam that no lens took
+	 * @param grip     how much of a dome holds it too, between 0 and 1
 	 */
-	public record Supply(double hydrogen, boolean helium, int squeeze, double hold, int valve, double missed) {
+	public record Supply(double hydrogen, boolean helium, int squeeze, double hold, int valve, double missed, double grip) {
+		public Supply(double hydrogen, boolean helium, int squeeze, double hold, int valve, double missed) {
+			this(hydrogen, helium, squeeze, hold, valve, missed, 0);
+		}
+
 		public Supply(double hydrogen, boolean helium, int squeeze, double hold) {
 			this(hydrogen, helium, squeeze, hold, 0, 0);
 		}
@@ -155,7 +160,7 @@ public final class StarState {
 		mass = Math.clamp(mass + StarBalance.massChange(stage, mass, supply.hydrogen, spin), 0, StarBalance.MOST_MASS);
 		kelvin += StarBalance.kelvinChange(stage, kelvin, StarBalance.settledKelvin(stage, mass, supply.squeeze, supply.helium, supply.hydrogen));
 		fasting = supply.hydrogen > 0 ? 0 : Math.min(StarBalance.FASTING_TICKS, fasting + 1);
-		stability += StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM, hungry());
+		stability += StarBalance.gripped(StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM, hungry()), supply.grip);
 		if (stage == StarStage.PULSAR) {
 			stability += StarBalance.missedChange(supply.missed, spin);
 			turn(supply.valve);

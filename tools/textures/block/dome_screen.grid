@@ -1,0 +1,21 @@
+// A screen of the console: a small dome drawn in light, and what is written beside it.
+color x #0B1B2C
+color z #12304A
+color v #1B6F8C
+grid
+xxxxxxxxxxxxxxxx
+xzzzzzzzzzzzzzzx
+xzxxxvNMMNvxxxzx
+xzxxvMxxxxMvxxzx
+xzxvMxxwwxxMvxzx
+xzxNxxwWWwxxNxzx
+xzxMxxwWWwxxMxzx
+xzxMxxxwwxxxMxzx
+xzxNNNNMMNNNNxzx
+xzxxxxxxxxxxxxzx
+xzMMMNxxvvvvxxzx
+xzvvxxxxNNNxxxzx
+xzMMNNNxvvvvvxzx
+xzxxxxxxxxxxxxzx
+xzzzzzzzzzzzzzzx
+xxxxxxxxxxxxxxxx

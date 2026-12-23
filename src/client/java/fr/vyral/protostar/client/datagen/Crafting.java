@@ -66,6 +66,7 @@ final class Crafting {
 			entry('7', null, ModBlocks.PYLON_MAST),
 			entry('8', ConventionalItemTags.STRINGS, Items.STRING),
 			entry('X', null, Items.END_CRYSTAL),
+			entry('O', null, ModBlocks.PLASMA_CORE),
 			entry('B', null, Items.DRAGON_BREATH),
 			entry('e', null, Items.ECHO_SHARD),
 			entry('9', null, Items.IRON_BARS),
@@ -110,6 +111,10 @@ final class Crafting {
 		shaped("giant_seed", ModItems.SEEDS.get(StarSeed.GIANT), 1, "aBa", "BXB", "aBa");
 		shaped("pulsar_seed", ModItems.SEEDS.get(StarSeed.PULSAR), 1, "mem", "ene", "mem");
 		shaped("iron_heart", ModItems.SEEDS.get(StarSeed.IRON_HEART), 1, "121", "232", "121");
+		shaped("dome_core", ModBlocks.DOME_CORE, 1, "1X1", "VOV", "1M1");
+		shaped("dome_socket", ModBlocks.DOME_SOCKET, 2, " A ", "5M5", " o ");
+		shaped("dome_rib", ModItems.DOME_RIB, 1, "717", "5M5", " 1 ");
+		shaped("dome_cannon", ModItems.DOME_CANNON, 1, " V ", "ADA", "V1 ");
 		shaped("gate_core", ModBlocks.GATE_CORE, 1, "x5x", "161", "x5x");
 		shaped("gate_claw", ModBlocks.GATE_CLAW, 4, "A A", "7m7", " 7 ");
 		shaped("space_thread", ModItems.SPACE_THREAD, 1, "xEx", "E8E", "xEx");

@@ -54,6 +54,10 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.STAR_FORGE);
 						ModItems.SEEDS.values().forEach(output::accept);
 						output.accept(ModItems.EXOTIC_MATTER);
+						output.accept(ModBlocks.DOME_CORE);
+						output.accept(ModBlocks.DOME_SOCKET);
+						output.accept(ModItems.DOME_RIB);
+						output.accept(ModItems.DOME_CANNON);
 						output.accept(ModBlocks.GATE_CORE);
 						output.accept(ModBlocks.GATE_CLAW);
 						output.accept(ModItems.SPACE_THREAD);

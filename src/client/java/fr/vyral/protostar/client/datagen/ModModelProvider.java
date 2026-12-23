@@ -13,13 +13,16 @@ import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.plasma.ChamberPortBlock;
 import fr.vyral.protostar.rail.RailBlock;
 import fr.vyral.protostar.rail.RailSide;
+import fr.vyral.protostar.dome.DomeSocketBlock;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.water.SlickFireBlock;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.StarAnchorBlock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -114,6 +117,13 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.registerSimpleItemModel(anchor, ModelLocationUtils.getModelLocation(anchor, "_on"));
 		machine(generators, ModBlocks.STAR_LENS, StarModels::lens);
 		machine(generators, ModBlocks.STAR_FORGE, StellarModels::forge);
+		machine(generators, ModBlocks.DOME_CORE, DomeModels::console);
+		Block socket = ModBlocks.DOME_SOCKET;
+		Map<String, MultiVariant> sockets = new HashMap<>();
+		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(socket).with(PropertyDispatch.initial(DomeSocketBlock.RIB, DomeSocketBlock.CANNON, DomeSocketBlock.LIT)
+				.generate((rib, cannon, shining) -> sockets.computeIfAbsent((rib ? cannon ? "armed" : "rib" : "empty") + (shining ? "_lit" : ""), name -> part(generators, socket, name, DomeModels.socket(rib, rib && cannon, shining))))));
+		generators.registerSimpleItemModel(socket, ModelLocationUtils.getModelLocation(socket, "_empty"));
+		generators.createParticleOnlyBlock(ModBlocks.WALKWAY, ModBlocks.MACHINE_CASING);
 		Block core = ModBlocks.GATE_CORE;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(core).with(PropertyDispatch.initial(GateCoreBlock.OPEN)
 				.generate(open -> part(generators, core, open ? "open" : "closed", StarModels.gateCore(open)))));
@@ -335,6 +345,8 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.STAR_CHART, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.TUNING_WRENCH, ModelTemplates.FLAT_HANDHELD_ITEM);
 		generators.generateFlatItem(ModItems.JETPACK, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.DOME_RIB, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.DOME_CANNON, ModelTemplates.FLAT_HANDHELD_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.CONTAMINATED_WATER_BUCKET, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.MAGNET, ModelTemplates.FLAT_ITEM);

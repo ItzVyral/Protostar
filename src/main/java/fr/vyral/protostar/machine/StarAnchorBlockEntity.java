@@ -2,6 +2,7 @@ package fr.vyral.protostar.machine;
 
 import fr.vyral.protostar.cinema.Audience;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.dome.DomeCoreBlockEntity;
 import fr.vyral.protostar.hole.Devourer;
 import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.multiblock.Blueprint;
@@ -10,6 +11,7 @@ import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModBlockEntities;
+import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModFluids;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.Collapse;
@@ -526,9 +528,13 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		wantedField = StarBalance.fieldWanted(star.stage(), star.mass(), squeeze, star.shuddering()) * modifiers.energyUse() * ProtostarConfig.get().energyCost();
 		long asked = Math.max(1, (long) Math.ceil(wantedField));
 		used = (int) energy.consume(asked);
+		DomeCoreBlockEntity dome = level.getBlockEntity(worldPosition.above()) instanceof DomeCoreBlockEntity core ? core : null;
+		if (dome != null && used < asked) {
+			used += (int) dome.lend(asked - used);
+		}
 		hold = StarBalance.hold(used, asked, standing, Pylons.COUNT);
 		var stage = star.stage();
-		star.live(new StarState.Supply((double) hydrogen / MILLIBUCKET, heated, squeeze, hold, hydrogen < wantedHydrogen ? 0 : valve, missed), level.getRandom());
+		star.live(new StarState.Supply((double) hydrogen / MILLIBUCKET, heated, squeeze, hold, hydrogen < wantedHydrogen ? 0 : valve, missed, dome == null ? 0 : dome.grip()), level.getRandom());
 		if (star.stage() == StarStage.PULSAR && star.turned() == 0) {
 			endTurn(level, star);
 		}
@@ -640,7 +646,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 					}
 					for (BlockPos pos : BlockPos.betweenClosed(SectionPos.of(x, y, z).origin(), SectionPos.of(x, y, z).origin().offset(15, 15, 15))) {
 						if (Math.abs(pos.getY() - middle.getY()) <= high && pos.distSqr(flat ? middle.atY(pos.getY()) : middle) <= room * room
-								&& !section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15).isAir()) {
+								&& isInTheWay(section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15))) {
 							blocked++;
 							first = first == null ? pos.immutable() : first;
 						}
@@ -649,6 +655,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			}
 		}
 		return first == null ? null : Component.translatable("message.protostar.seed_blocked", blocked, first.getX() + " " + first.getY() + " " + first.getZ());
+	}
+
+	/** The walkways of a dome were laid by somebody who knew how big a star gets. */
+	private static boolean isInTheWay(BlockState state) {
+		return !state.isAir() && !state.is(ModBlocks.WALKWAY);
 	}
 
 	/** Nothing can go wrong during these seconds: its stability waits, and the ring stays awake. */

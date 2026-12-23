@@ -1,5 +1,6 @@
 package fr.vyral.protostar.registry;
 
+import fr.vyral.protostar.dome.DomePartItem;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.GravityGloveItem;
 import fr.vyral.protostar.gadget.JetpackItem;
@@ -81,6 +82,9 @@ public final class ModItems {
 	public static final Map<StarSeed, Item> SEEDS = new EnumMap<>(StarSeed.class);
 	/** Ties two gates together. */
 	public static final Item SPACE_THREAD = register("space_thread", SpaceThreadItem::new, new Item.Properties().stacksTo(16).fireResistant());
+	/** Folded: each one unfolds from its socket into an arch of a hundred blocks, or into a cannon of seventeen. */
+	public static final Item DOME_RIB = register("dome_rib", DomePartItem::new, new Item.Properties().stacksTo(16).fireResistant());
+	public static final Item DOME_CANNON = register("dome_cannon", DomePartItem::new, new Item.Properties().stacksTo(16).fireResistant());
 	/** Torn from the edge of a black hole. */
 	public static final Item EXOTIC_MATTER = register("exotic_matter", MagnetItem::new, new Item.Properties().fireResistant());
 

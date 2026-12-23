@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "5": "protostar:confinement_coil",
+    "A": "#c:gems/amethyst",
+    "M": "protostar:machine_casing",
+    "o": "protostar:copper_coil"
+  },
+  "pattern": [
+    " A ",
+    "5M5",
+    " o "
+  ],
+  "result": {
+    "count": 2,
+    "id": "protostar:dome_socket"
+  }
+}

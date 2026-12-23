@@ -214,6 +214,15 @@ public final class StarBalance {
 		return change - (stage == StarStage.PROTOSTAR ? 2 * strain : strain);
 	}
 
+	/**
+	 * What a dome changes: a star calms down twice as fast in it, and slips away twice as slowly.
+	 *
+	 * @param grip how much of the dome is there, between 0 and 1
+	 */
+	public static double gripped(double change, double grip) {
+		return change * (change > 0 ? 1 + grip : 1 - 0.5 * grip);
+	}
+
 	/** How long a star that is held again takes to get out of its alarm, in ticks. Letting go of it is three times quicker. */
 	public static double rescueTicks(double stability, int squeeze) {
 		return calmest(squeeze) <= RESCUED ? Double.POSITIVE_INFINITY : Math.max(0, RESCUED - stability) * CALM_TICKS / (squeeze == 0 ? 3 : 1);

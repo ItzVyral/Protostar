@@ -135,7 +135,19 @@ public enum MachineStatus {
 	PRESSURE_HELD(Signal.OFF),
 	CHOKED(Signal.BLOCKED),
 	/** Makes clean water out of a spoiled one. */
-	WASHING_WATER(Signal.ON);
+	WASHING_WATER(Signal.ON),
+	/** A part of the dome is not loaded. */
+	DOME_ASLEEP(Signal.OFF),
+	/** The value is how many feet have no rib. */
+	DOME_RIBS(Signal.OFF),
+	DOME_UNFOLDING(Signal.ON),
+	/** No energy at all: nothing shines, nothing holds. */
+	DOME_DARK(Signal.BLOCKED),
+	/** The value is how many ribs have no cannon. */
+	DOME_CANNONS(Signal.ON),
+	DOME_READY(Signal.ON),
+	/** The value is the star that it holds, as for the anchor. */
+	DOME_HOLDS(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 
@@ -159,12 +171,12 @@ public enum MachineStatus {
 	}
 
 	/** The number that goes with {@link #STAR_BURNING}: which star it is, and how steady. */
-	static int burning(StarState star) {
+	public static int burning(StarState star) {
 		return star.stage().ordinal() * 1_000 + (int) Math.round(star.stability() * 100);
 	}
 
 	public Component text(int value) {
-		if (this == STAR_BURNING) {
+		if (this == STAR_BURNING || this == DOME_HOLDS) {
 			StarStage stage = StarStage.values()[Math.clamp(value / 1_000, 0, StarStage.values().length - 1)];
 			return Component.translatable(key(), Component.translatable(stage.translationKey()), value % 1_000);
 		}

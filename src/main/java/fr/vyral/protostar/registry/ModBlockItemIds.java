@@ -35,6 +35,8 @@ public final class ModBlockItemIds {
 
 	public static final BlockItemId GATE_CORE = create("gate_core");
 	public static final BlockItemId GATE_CLAW = create("gate_claw");
+	public static final BlockItemId DOME_CORE = create("dome_core");
+	public static final BlockItemId DOME_SOCKET = create("dome_socket");
 	public static final BlockItemId ASH = create("ash");
 	public static final BlockItemId PALE_STONE = create("pale_stone");
 	public static final BlockItemId TORN_ROCK = create("torn_rock");
@@ -44,7 +46,7 @@ public final class ModBlockItemIds {
 	public static final List<BlockItemId> ALL = List.of(MACHINE_CASING, FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, ENERGY_CABLE, FLUID_TANK, FLUID_PIPE,
 			HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, OUTFALL, MAGNETIC_RAIL, RESONANCE_SORTER,
 			PLASMA_CORE, CHAMBER_PORT, CONFINEMENT_COIL, CHAMBER_GLASS, RADIATOR, WATER_JACKET, THERMOPILE,
-			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS, STAR_FORGE, GATE_CORE, GATE_CLAW, ASH, PALE_STONE, TORN_ROCK, BLACK_GLASS, GLOWING_VEIN);
+			STAR_ANCHOR, PYLON_MAST, PYLON_HEAD, STAR_LENS, STAR_FORGE, GATE_CORE, GATE_CLAW, DOME_CORE, DOME_SOCKET, ASH, PALE_STONE, TORN_ROCK, BLACK_GLASS, GLOWING_VEIN);
 
 	private ModBlockItemIds() {
 	}

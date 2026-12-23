@@ -171,6 +171,30 @@
 		"sounds": [{"name": "minecraft:block/amethyst/shimmer", "volume": 0.6}]
 	}
 ,
+	"dome.unfolds": {
+		"subtitle": "subtitles.protostar.dome.unfolds",
+		"sounds": [{"name": "minecraft:ambient/nether/basalt_deltas/long_debris1", "volume": 1, "pitch": 0.55}, {"name": "minecraft:ambient/nether/basalt_deltas/long_debris2", "volume": 1, "pitch": 0.55}]
+	},
+	"dome.motor": {
+		"subtitle": "subtitles.protostar.dome.motor",
+		"sounds": [{"name": "minecraft:block/trial_spawner/open_shutter", "volume": 1, "pitch": 0.5}, {"name": "minecraft:block/vault/open_shutter", "volume": 1, "pitch": 0.45}]
+	},
+	"dome.slams": {
+		"subtitle": "subtitles.protostar.dome.slams",
+		"sounds": [{"name": "minecraft:random/anvil_land", "volume": 0.9, "pitch": 0.5}, {"name": "minecraft:block/heavy_core/break1", "volume": 1, "pitch": 0.5}, {"name": "minecraft:block/heavy_core/break3", "volume": 1, "pitch": 0.5}]
+	},
+	"dome.wakes": {
+		"subtitle": "subtitles.protostar.dome.wakes",
+		"sounds": [{"name": "minecraft:block/beacon/power1", "volume": 1, "pitch": 0.6}]
+	},
+	"dome.sleeps": {
+		"subtitle": "subtitles.protostar.dome.sleeps",
+		"sounds": [{"name": "minecraft:block/beacon/deactivate", "volume": 1, "pitch": 0.5}]
+	},
+	"dome.lift": {
+		"subtitle": "subtitles.protostar.dome.lift",
+		"sounds": [{"name": "minecraft:block/beacon/ambient", "volume": 0.5, "pitch": 1.5}]
+	},
 	"star.pylon": {
 		"subtitle": "subtitles.protostar.star.pylon",
 		"sounds": [{"name": "minecraft:note/icechime", "volume": 0.9, "pitch": 1}]

@@ -91,7 +91,12 @@ public enum MachineKind {
 			List.of(),
 			List.of(FaceMode.OPEN, FaceMode.INPUT, FaceMode.CLOSED),
 			EnumSet.of(UpgradeType.SILENCE),
-			List.of(new TankSpec(TankSpec.Role.INPUT, 1, OutfallBlockEntity::carries)));
+			List.of(new TankSpec(TankSpec.Role.INPUT, 1, OutfallBlockEntity::carries))),
+	/** The console of the dome. What it keeps holds a heavy giant for about twenty minutes when nothing else does. */
+	DOME_CORE(12_000_000, 5_120, 0,
+			List.of(),
+			List.of(FaceMode.OPEN, FaceMode.ENERGY, FaceMode.CLOSED),
+			EnumSet.of(UpgradeType.EFFICIENCY, UpgradeType.SILENCE));
 
 	/** In a class of its own, because an enum cannot use its own constants while it is being built. */
 	private static final class Modes {

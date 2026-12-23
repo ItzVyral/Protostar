@@ -2,6 +2,10 @@ package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.cable.CableBlock;
+import fr.vyral.protostar.dome.DomeCoreBlock;
+import fr.vyral.protostar.dome.DomeCoreItem;
+import fr.vyral.protostar.dome.DomeSocketBlock;
+import fr.vyral.protostar.dome.WalkwayBlock;
 import fr.vyral.protostar.item.MachineBlockItem;
 import fr.vyral.protostar.gate.GateClawBlock;
 import fr.vyral.protostar.gate.GateCoreBlock;
@@ -121,6 +125,17 @@ public final class ModBlocks {
 	public static final GateCoreBlock GATE_CORE = register(ModBlockItemIds.GATE_CORE, properties -> new GateCoreBlock(MachineKind.GATE_CORE, () -> ModBlockEntities.GATE_CORE, Shapes.block(), properties),
 			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(GateCoreBlock.OPEN) ? 11 : 0), GateCoreItem::new);
 	public static final Block GATE_CLAW = register(ModBlockItemIds.GATE_CLAW, GateClawBlock::new, metal().lightLevel(state -> state.getValue(GateClawBlock.OPEN) ? 9 : 0), MachineBlockItem::new);
+
+	// The dome
+	/** On the anchor: it resists as well as it does. */
+	public static final DomeCoreBlock DOME_CORE = register(ModBlockItemIds.DOME_CORE, properties -> new DomeCoreBlock(MachineKind.DOME_CORE, () -> ModBlockEntities.DOME_CORE,
+			Shapes.or(Block.box(3, 0, 3, 13, 8, 13), Block.box(1, 8, 1, 15, 14, 15)), properties),
+			metal().strength(3.5F, 1200).lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? 10 : 3), DomeCoreItem::new);
+	public static final DomeSocketBlock DOME_SOCKET = register(ModBlockItemIds.DOME_SOCKET, DomeSocketBlock::new, metal().lightLevel(DomeSocketBlock::light), MachineBlockItem::new);
+	/** Laid and taken back by the dome. */
+	public static final WalkwayBlock WALKWAY = register("dome_walkway", WalkwayBlock::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1, 3_600_000).sound(BlockSoundSets.COPPER_GRATE).noOcclusion().dynamicShape().noLootTable().noTerrainParticles()
+					.isValidSpawn((state, level, pos, creature) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false));
 
 	private ModBlocks() {
 	}

@@ -1,5 +1,6 @@
 package fr.vyral.protostar.registry;
 
+import fr.vyral.protostar.dome.DomeCoreBlockEntity;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.cable.CableBlockEntity;
 import fr.vyral.protostar.machine.BatteryBlockEntity;
@@ -55,7 +56,9 @@ public final class ModBlockEntities {
 
 	public static final BlockEntityType<GateCoreBlockEntity> GATE_CORE = register("gate_core", GateCoreBlockEntity::new, ModBlocks.GATE_CORE);
 
-	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, OUTFALL, STAR_ANCHOR, STAR_LENS, STAR_FORGE);
+	public static final BlockEntityType<DomeCoreBlockEntity> DOME_CORE = register("dome_core", DomeCoreBlockEntity::new, ModBlocks.DOME_CORE);
+
+	public static final List<BlockEntityType<? extends MachineBlockEntity>> MACHINES = List.of(FIREBOX_GENERATOR, ROLLER_MILL, COIL_FURNACE, BATTERY, FLUID_TANK, HOSE_PUMP, ELECTROLYZER, CENTRIFUGE, OUTFALL, STAR_ANCHOR, STAR_LENS, STAR_FORGE, DOME_CORE);
 
 	private ModBlockEntities() {
 	}
