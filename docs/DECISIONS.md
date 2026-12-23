@@ -23,6 +23,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Éruptions et gouttes
 
 - **Annoncées 20 secondes avant, avec leur direction**, et jamais sans joueur à moins de 96 blocs.
+- **Sans `starEruptions`, seules les éruptions spontanées disparaissent.** Un creeper, une TNT ou un accord de lentilles donnent toujours des gouttes : sans elles, plus d'acier stellaire.
 - **Une étoile ne mange pas ses propres gouttes**, sauf si un joueur les lui rapporte.
 - **Une goutte brûle mais ne tue que les monstres.** Elle vit 45 secondes, comptées en temps de jeu et sauvegardées.
 
@@ -31,6 +32,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Les pièces ne quittent jamais la forge.** Ce qui vole est une image, calculée par chaque joueur. Tout se transforme en un seul tick, à l'atterrissage : rappel trop tôt, étoile nerveuse ou rechargement ne peuvent rien perdre ni doubler.
 - **Pendant le vol, la forge ne se mine pas** et ses pièces sont verrouillées.
 - **La nouvelle pièce garde les enchantements et le nom de l'ancienne.** Le verre des ampoules revient vide.
+- **Ce que l'étoile doit déjà compte tout de suite** (`stabilityLeft`) : plusieurs forges ou marteaux à la fois la fatiguent, mais ne la font jamais craquer.
+- **Après un rechargement, elle attend son étoile 10 secondes** avant de rappeler ses pièces.
 - **Deux tours de plus** rendent chacun un acier stellaire, et fatiguent l'étoile de plus en plus.
 
 ### Armure stellaire
@@ -46,7 +49,8 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 - **Il ne creuse jamais près de ce qui est construit** (tag `protostar:built` et tout bloc à contenu) : le sol reste alors intact, et le joueur est prévenu. Ailleurs, il ne touche que la roche de la lance et la peau du terrain (`hammer_clears`).
 - **Chaque bloc et chaque créature demande la permission**, au moment du tir et encore à l'impact. Si son propriétaire est parti, il ne tombe que de la lumière.
-- **Aucun paquet ne part du joueur** : le serveur sait déjà où il regarde.
+- **Aucun paquet ne part du joueur** : le serveur sait déjà où il regarde. Seul le bouton relâché appelle la lumière : Échap, une autre fenêtre ou l'autre main l'annulent.
+- **Se jeter en l'air avec lui ne tue pas** : la chute dans son propre trou est gratuite, comme après une charge de vent. Tomber plus bas fait mal.
 - **Réglages :** `starEruptions`, `hammerBreaksBlocks`, `hammerHurtsPlayers`.
 
 ### Accidents
@@ -57,10 +61,12 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 ### Rendu
 
 - **Un seul shader pour tous les âges** : le numéro du stade voyage dans le même nombre que la chaleur (`StarMesh`), le format des sommets n'a pas changé.
+- **Aucune lumière ne bat plus de deux fois par seconde** (`StarComfort.quickening`), et les nouvelles suivent `flashStrength`.
 - **Sans flashs, le pulsar reste supportable** : faisceaux pâles et constants, et le paysage ne clignote pas à leur passage.
 
 ### Pièges rencontrés
 
+- Une boule de feu peinte sur un carré plat se coupe en ligne droite contre le sol : `star_puff.fsh` écrit la profondeur d'une vraie boule.
 - Le jeu dessine l'icône d'un casque sur la tête de son porteur, même avec un rendu maison : il faut refuser dans `shouldRenderDefaultHeadItem`.
 - Un cube lumineux qui tourne s'assombrit par moments : le jeu ombre aussi ce qui brille, d'après la normale. `glowingBox` écrit donc toujours une normale vers le haut.
 - Un joueur de test n'a pas de connexion qui tourne : ses attributs ne suivent son armure que si le test appelle `doTick`.
