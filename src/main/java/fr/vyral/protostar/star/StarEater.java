@@ -159,6 +159,11 @@ public final class StarEater {
 		}
 	}
 
+	/** Whether a hungry hole may have it: what lies on show, what was lost by dying and what holds something stay where they are. */
+	public static boolean mayBeTaken(ItemEntity item) {
+		return concerned(item) && !holdsSomething(item.getItem()) && !GravityGlove.isOnShow(item) && !(item.getItem().getItem() instanceof StarSeedItem);
+	}
+
 	/** Never what hangs on a wall: for the game, pushing a frame tears it off. Never what somebody holds or rides. */
 	private static boolean concerned(Entity entity) {
 		if (entity.isRemoved() || entity.isSpectator() || entity.isPassenger() || entity.isVehicle() || GravityGlove.isHeld(entity)) {

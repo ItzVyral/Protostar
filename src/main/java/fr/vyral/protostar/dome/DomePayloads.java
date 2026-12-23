@@ -49,5 +49,6 @@ public final class DomePayloads {
 		PayloadTypeRegistry.clientboundPlay().register(All.TYPE, All.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Changed.TYPE, Changed.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Gone.TYPE, Gone.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FightView.TYPE, FightView.CODEC);
 	}
 }

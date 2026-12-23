@@ -3,7 +3,12 @@ package fr.vyral.protostar.machine;
 import fr.vyral.protostar.cinema.Audience;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.dome.DomeCoreBlockEntity;
+import fr.vyral.protostar.dome.DomeShape;
+import fr.vyral.protostar.dome.Experiment;
+import fr.vyral.protostar.dome.FightView;
+import fr.vyral.protostar.dome.Laboratory;
 import fr.vyral.protostar.hole.Devourer;
+import fr.vyral.protostar.hole.HoleFight;
 import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.MultiblockCore;
@@ -36,6 +41,7 @@ import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import fr.vyral.protostar.star.StarTicket;
 import fr.vyral.protostar.star.StarView;
+import fr.vyral.protostar.star.Survivors;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -47,6 +53,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -141,6 +148,19 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** The least that a hole gains from anything, and what really calms it: exotic matter, or a star of the Nether. */
 	private static final double LEAST_BITE = 0.002;
 	private static final double SOOTHING = 0.2;
+	private static final int FIGHT_SYNC = 5;
+	private static final int COME_BACK = 100;
+	/** While it fights, its disc burns with what it tears from the walls. */
+	private static final double FIGHT_KELVIN = 34_000;
+	private static final double VENTED_GRIP = 0.35;
+	/** Where the show of a pulsar starts, once the dark is over. */
+	private static final int PULSAR_SHOW = 160;
+	private static final int TEAR_STEP = 18;
+	private static final int ESCAPE_FILM = 240;
+	private static final int JOLT_WARNING = 600;
+	private static final int JOLT_TICKS = 160;
+	private static final int JOLT_HOLD = 40;
+	private static final double JOLT_COST = 0.3;
 	/** A pulsar that loses less than this has nothing to complain about. */
 	private static final double GOOD_ENOUGH = 0.1;
 
@@ -165,6 +185,15 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private long waiting = -1;
 	private int heliumRest;
 	private boolean wasReady;
+	/** Somebody dared: from the heart of iron to the last lock. */
+	private @Nullable Experiment experiment;
+	private final HoleFight.Orders orders = new HoleFight.Orders();
+	/** Before the fight goes on, once somebody is back. */
+	private int pause;
+	private int joltWait;
+	private int joltAge = -1;
+	private int joltSide;
+	private int joltHeld;
 
 	private int valve = 1;
 	private int squeeze;
@@ -292,6 +321,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				case IGNITING -> ignite(level, star);
 				case COLLAPSING -> collapse(level, star);
 				case TURNING -> turn(level, star);
+				case SQUEEZING -> squeeze(level, star);
+				case STRUGGLING -> struggle(level, star);
 				default -> burn(level, star);
 			}
 		}
@@ -339,7 +370,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Where the middle of its star is, or would be. */
 	public Vec3 middle() {
-		return star == null ? StarView.centre(worldPosition) : Vec3.atCenterOf(worldPosition).add(0, StarBalance.height(star.stage(), star.mass()), 0);
+		if (star == null) {
+			return StarView.centre(worldPosition);
+		}
+		Vec3 middle = Vec3.atCenterOf(worldPosition).add(0, StarBalance.height(star.stage(), star.mass()), 0);
+		HoleFight fight = experiment == null ? null : experiment.fight();
+		return fight == null ? middle : middle.add(fight.x() * Laboratory.SLIDE, 0, fight.z() * Laboratory.SLIDE);
 	}
 
 	/** What the end of such a star would destroy around the anchor, in blocks: 0 when this world forbids it. */
@@ -507,6 +543,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	// ---- The star
 
 	private void burn(ServerLevel level, StarState star) {
+		if (star.phase() == StarPhase.ALARM && experiment != null && experiment.fight() != null) {
+			lastChance(level, star, experiment.fight());
+			return;
+		}
 		star.setAge(star.age() + 1);
 		if (star.grown() && clock % SKY_INTERVAL == 0 && watched(level)) {
 			star.toldGrown();
@@ -552,6 +592,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			WhiteHoles.open(level, worldPosition, star.seed());
 		}
 		StarEater.tick(level, this, star.phase());
+		jolt(level, star, dome);
 		erupt(level, star);
 		if (StarBalance.goesOut(star.mass(), star.kelvin())) {
 			goOut(level);
@@ -586,11 +627,15 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	 * @return whether it has taken. Otherwise the star says why, and gives it back
 	 */
 	public boolean plant(ServerLevel level, StarSeed seed) {
-		Component refusal = star == null ? Component.translatable("message.protostar.seed_young") : refusal(level, star, seed);
+		Component refusal = star == null ? Component.translatable("message.protostar.seed_young") : seed == StarSeed.IRON_HEART ? tooDangerous(level, star) : refusal(level, star, seed);
 		if (refusal != null) {
 			tellAround(level, refusal);
 			sound(level, ModSounds.STAR_FAILED, 3, 1.3F);
 			return false;
+		}
+		if (seed == StarSeed.IRON_HEART) {
+			dare(level, star);
+			return true;
 		}
 		star.turnInto(seed.stage());
 		pendingDrops = 0;
@@ -620,6 +665,399 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return Component.translatable("message.protostar.seed_nervous", (int) (star.stability() * 100), (int) (seed.stability() * 100));
 		}
 		return seed.stage() == StarStage.PULSAR ? null : noRoom(level, seed.stage());
+	}
+
+	// ---- The controlled explosion
+
+	private @Nullable DomeCoreBlockEntity dome(ServerLevel level) {
+		return level.getBlockEntity(worldPosition.above()) instanceof DomeCoreBlockEntity dome ? dome : null;
+	}
+
+	/** What forbids to throw a heart of iron in, or null. */
+	private @Nullable Component tooDangerous(ServerLevel level, StarState star) {
+		if (star.stage() != StarStage.BLUE_GIANT) {
+			return Component.translatable("message.protostar.seed_giant");
+		}
+		if (star.eruptAge() >= 0) {
+			return Component.translatable("message.protostar.seed_eruption");
+		}
+		DomeCoreBlockEntity dome = dome(level);
+		if (dome == null || !dome.armed()) {
+			return Component.translatable("message.protostar.seed_unarmed");
+		}
+		return star.phase() != StarPhase.BURNING ? Component.translatable("message.protostar.seed_nervous", (int) (star.stability() * 100), 1) : noRoom(level, StarStage.BLACK_HOLE);
+	}
+
+	/** The heart has fallen in. Its luck is drawn here, once and for all. */
+	private void dare(ServerLevel level, StarState star) {
+		DomeCoreBlockEntity dome = dome(level);
+		RandomSource random = level.getRandom();
+		experiment = new Experiment(random.nextInt(), star.mass(), dome == null ? 0 : dome.chance(level), random.nextDouble(), random.nextDouble());
+		if (dome != null) {
+			dome.fired(level);
+		}
+		star.calmDown();
+		star.enter(StarPhase.SQUEEZING);
+		pendingDrops = 0;
+		sound(level, ModSounds.STAR_TURNING, 8, 0.8F);
+		tellAround(level, Component.translatable("message.protostar.squeeze"));
+		honour(level, "heart_thrown");
+		publish(level, true);
+		setChanged();
+	}
+
+	private void wakeDome(ServerLevel level) {
+		if (clock % StarTicket.RENEWAL == 0) {
+			StarTicket.renew(level, worldPosition, DomeShape.WIDE + 8);
+		}
+	}
+
+	/** It bulges five times, each time towards another rib. Whoever pushes it back learns the helm, and earns some luck. */
+	private void squeeze(ServerLevel level, StarState star) {
+		if (experiment == null) {
+			star.enter(StarPhase.BURNING);
+			return;
+		}
+		wakeDome(level);
+		boolean frozen = !watched(level);
+		if (!frozen) {
+			star.setAge(star.age() + 1);
+			int age = star.age();
+			int bulge = Experiment.bulge(age);
+			int side = bulge < 0 ? -1 : Experiment.bulgeSide(experiment.seed(), bulge);
+			if (bulge >= 0 && Experiment.bulgeAge(age) == 0) {
+				tellAround(level, Component.translatable("message.protostar.bulge", towards(side)));
+				Laboratory.sound(level, rib(side), ModSounds.STAR_RISING, 6, 1.2F);
+			}
+			Laboratory.helms(level, worldPosition, orders.clear());
+			if (experiment.push(age, side >= 0 && orders.pushes[side] > 0)) {
+				tellAround(level, Component.translatable("message.protostar.bulge_pushed", (int) Math.round(experiment.chance() * 100)));
+				sound(level, ModSounds.LOCK_CLOSES, 4, 1.5F);
+				honour(level, "bulge_pushed");
+				Laboratory.tell(level, FightView.squeezing(worldPosition, age, experiment, false));
+			} else if (bulge >= 0 && Experiment.bulgeAge(age) == Experiment.BULGE_TICKS - 1 && !experiment.pushedBack()) {
+				Laboratory.sound(level, rib(side), ModSounds.HOLE_STRIKES, 5, 1.3F);
+			}
+			markUnsaved();
+		}
+		if (clock % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.squeezing(worldPosition, star.age(), experiment, frozen));
+		}
+		StarEater.tick(level, this, star.phase());
+		report(MachineStatus.HOLE_SQUEEZED, seconds(Experiment.SQUEEZE - star.age()));
+		if (star.age() >= Experiment.SQUEEZE) {
+			Laboratory.tell(level, FightView.over(worldPosition));
+			star.turnInto(StarStage.BLACK_HOLE);
+			sound(level, ModSounds.STAR_TURNING, 8, 1);
+			publish(level, true);
+			Audience.invite(level, worldPosition, "draw", StarBalance.HOLE_TURNING_TICKS, DomeShape.WIDE + 8);
+			setChanged();
+		}
+	}
+
+	/** In the dark, one second too long, what was drawn long ago comes true. @return whether it is not a hole */
+	private boolean reveal(ServerLevel level, StarState star) {
+		switch (experiment.decide()) {
+			case HOLE -> {
+				return false;
+			}
+			case PULSAR -> {
+				star.set(Math.min(star.mass(), StarBalance.PULSAR_SEED_MASS), star.kelvin(), Math.max(star.stability(), 0.5));
+				star.turnInto(StarStage.PULSAR);
+				star.setAge(PULSAR_SHOW);
+				tellAround(level, Component.translatable("message.protostar.outcome.pulsar"));
+				experiment = null;
+				openDome(level);
+				publish(level, true);
+			}
+			case CONTAINED -> contained(level, star);
+		}
+		setChanged();
+		return true;
+	}
+
+	/** It blows up, and the dome holds: no crater, no wound. It costs the star, and two ribs. */
+	private void contained(ServerLevel level, StarState star) {
+		int first = Math.floorMod(experiment.seed() >> 4, DomeShape.SIDES);
+		for (int side : new int[] {first, (first + 3) % DomeShape.SIDES}) {
+			Laboratory.tear(level, this, side);
+		}
+		Survivors.protectAll(level, Vec3.atCenterOf(worldPosition), CELEBRATION_RANGE, 200);
+		StarView last = view(level, star);
+		// Its fire is that of a much smaller star: the rest of it stayed in the walls.
+		StarView small = new StarView(last.anchor(), last.name(), StarStage.YELLOW_DWARF, 30, 9_000, 0, StarPhase.BURST, level.getGameTime(), last.seed(), last.pylons(), 0, false, 0);
+		tellAround(level, Component.translatable("message.protostar.outcome.contained"));
+		sound(level, ModSounds.STAR_BURST, 10, 0.7F);
+		honour(level, "explosion_contained");
+		endStar(level);
+		openDome(level);
+		StarIndex.farewell(level, small, StarPhase.BURST);
+	}
+
+	private void openDome(ServerLevel level) {
+		DomeCoreBlockEntity dome = dome(level);
+		if (dome != null) {
+			dome.move(level, false);
+		}
+	}
+
+	/** It is born, and it does not want to stay. */
+	private void unleash(ServerLevel level, StarState star) {
+		star.become(StarStage.BLACK_HOLE);
+		HoleFight fight = experiment.start();
+		star.set(experiment.mass() * Experiment.KEPT, FIGHT_KELVIN, fight.grip());
+		star.enter(StarPhase.STRUGGLING);
+		pause = 0;
+		sound(level, ModSounds.STAR_CHOIR, 6, 0.5F);
+		tellAround(level, Component.translatable("message.protostar.temper", Component.translatable("temper.protostar." + fight.temper().id())));
+		honour(level, "stage_" + StarStage.BLACK_HOLE.id());
+		reportNow(level, MachineStatus.HOLE_FIGHTS, (int) Math.round(fight.grip() * 100));
+		publish(level, true);
+		setChanged();
+	}
+
+	/** Whatever those who hold it are doing right now. */
+	private HoleFight.Orders listen(ServerLevel level, StarState star, HoleFight fight) {
+		orders.clear();
+		Laboratory.helms(level, worldPosition, orders);
+		HoleFight.Attack hunger = fight.attack(HoleFight.Kind.HUNGER);
+		if (hunger != null && clock % 4 == 0) {
+			orders.bites = Laboratory.bites(level, this);
+		}
+		for (int side = 0; side < DomeShape.SIDES; side++) {
+			if (fight.slag(side) > 1 && (clock + side) % 4 == 0 && !Laboratory.hasSlag(level, worldPosition, side)) {
+				orders.cleared |= 1 << side;
+			}
+		}
+		DomeCoreBlockEntity dome = dome(level);
+		orders.standing = dome == null ? 0 : dome.standing(level.getGameTime());
+		wantedField = StarBalance.fieldWanted(StarStage.BLACK_HOLE, star.mass(), 0, false) * modifiers.energyUse() * ProtostarConfig.get().energyCost();
+		long asked = Math.max(1, (long) Math.ceil(wantedField));
+		used = (int) energy.consume(asked);
+		used += dome == null ? 0 : (int) dome.lend(asked - used);
+		orders.energy = (double) used / asked;
+		return orders;
+	}
+
+	private void struggle(ServerLevel level, StarState star) {
+		HoleFight fight = experiment == null ? null : experiment.fight();
+		if (fight == null) {
+			star.enter(StarPhase.BURNING);
+			return;
+		}
+		wakeDome(level);
+		boolean frozen = !watched(level);
+		if (frozen) {
+			// Nobody is there: it waits for them, and gives them five seconds.
+			pause = COME_BACK;
+		} else if (pause > 0) {
+			pause--;
+		} else {
+			star.setAge(star.age() + 1);
+			boolean told = false;
+			for (HoleFight.Event event : fight.tick(listen(level, star, fight))) {
+				happen(level, star, fight, event);
+				told = true;
+			}
+			if (this.star != star || star.phase() != StarPhase.STRUGGLING) {
+				return;
+			}
+			star.set(star.mass(), FIGHT_KELVIN, fight.grip());
+			if (told) {
+				Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, false));
+			}
+			markUnsaved();
+		}
+		if (clock % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, frozen || pause > 0));
+		}
+		StarEater.tick(level, this, star.phase());
+		report(MachineStatus.HOLE_FIGHTS, (int) Math.round(fight.grip() * 100));
+	}
+
+	private Component towards(int side) {
+		return Component.translatable("direction.protostar." + Math.floorMod(side, DomeShape.SIDES));
+	}
+
+	/** Half way up a rib, where one hears it from. */
+	private Vec3 rib(int side) {
+		return DomeShape.middle(worldPosition).add(DomeShape.at(DomeShape.angle(side), 46, DomeShape.CANNON_HEIGHT));
+	}
+
+	private void happen(ServerLevel level, StarState star, HoleFight fight, HoleFight.Event event) {
+		int side = Math.max(0, event.side());
+		switch (event.what()) {
+			case ANNOUNCED -> {
+				switch (event.kind()) {
+					case DRIFT -> Laboratory.sound(level, rib(side), ModSounds.HOLE_LUNGES, 7, 1.3F);
+					case HUNGER -> Laboratory.sound(level, middle(), ModSounds.HOLE_STARVES, 7, 1);
+					case SLAG -> {
+						Laboratory.throwSlag(level, worldPosition, side, middle());
+						Laboratory.sound(level, middle(), ModSounds.STAR_FAILED, 6, 0.7F);
+					}
+					case WAVE -> Laboratory.sound(level, middle(), ModSounds.HOLE_TIGHTENS, 8, 1);
+				}
+			}
+			case STRUCK -> {
+				switch (event.kind()) {
+					case DRIFT -> Laboratory.sound(level, rib(side), ModSounds.HOLE_LUNGES, 8, 0.8F);
+					case HUNGER -> Laboratory.sound(level, middle(), ModSounds.HOLE_STARVES, 8, 0.7F);
+					case SLAG -> Laboratory.landSlag(level, worldPosition, side);
+					case WAVE -> {
+						Laboratory.sound(level, middle(), ModSounds.HOLE_STRIKES, 9, 0.8F);
+						if (Laboratory.strike(level, worldPosition, middle())) {
+							fight.thrown();
+						}
+					}
+				}
+			}
+			case ANSWERED -> sound(level, event.kind() == HoleFight.Kind.HUNGER ? ModSounds.STAR_GULP : ModSounds.LOCK_CLOSES, 5, 1.3F);
+			case OVERHEATED -> Laboratory.sound(level, rib(side), ModSounds.CANNON_BURNS, 6, 0.8F);
+			case BLINDED -> Laboratory.sound(level, rib(side), ModSounds.DOME_SLEEPS, 6, 1.2F);
+			case RIB_TORN -> {
+				Laboratory.tear(level, this, side);
+				tellAround(level, Component.translatable("message.protostar.fight.torn"));
+			}
+			case LOCK_OPENS -> tellAround(level, Component.translatable("message.protostar.fight.lock"));
+			case LOCKED -> {
+				tellAround(level, Component.translatable("message.protostar.fight.locked", event.side() + 1, HoleFight.WAVES));
+				sound(level, ModSounds.LOCK_CLOSES, 8, 0.8F + 0.15F * event.side());
+				honour(level, "hole_lock");
+			}
+			case LOCK_MISSED -> {
+				tellAround(level, Component.translatable("message.protostar.fight.lock_missed"));
+				sound(level, ModSounds.STAR_FAILED, 5, 0.7F);
+			}
+			case WAVE_STARTS -> {
+			}
+			case WON -> tamed(level, star, fight);
+			case LOST -> loose(level, star, fight);
+		}
+	}
+
+	/** Eight beams meet, and it is held for good, or nearly. */
+	private void tamed(ServerLevel level, StarState star, HoleFight fight) {
+		experiment = null;
+		star.set(star.mass(), StarBalance.HOLE_BIRTH_KELVIN, fight.grip());
+		star.enter(StarPhase.BURNING);
+		star.setAge(BIRTH_HONOURS);
+		star.feast();
+		StarIndex.tell(level, new StarPayloads.Ate(worldPosition, StarFood.Show.NOVA, new Vec3(0, 1, 0)));
+		sound(level, ModSounds.STAR_CHOIR, 8, 0.7F);
+		tellAround(level, Component.translatable("message.protostar.fight.won"));
+		honour(level, "hole_tamed");
+		Laboratory.sweep(level, worldPosition);
+		Laboratory.tell(level, FightView.over(worldPosition));
+		openDome(level);
+		reportNow(level, MachineStatus.STAR_BURNING, MachineStatus.burning(star));
+		publish(level, true);
+		setChanged();
+	}
+
+	/** It has slipped out of their hands. Whoever fought it knows why. */
+	private void loose(ServerLevel level, StarState star, HoleFight fight) {
+		star.set(star.mass(), FIGHT_KELVIN, 0);
+		tellAround(level, Component.translatable("message.protostar.fight.lost", Component.translatable("message.protostar.fight.cause." + fight.worst().id())));
+		if (!ProtostarConfig.get().starAccidents()) {
+			Laboratory.sweep(level, worldPosition);
+			openDome(level);
+			goOut(level);
+			return;
+		}
+		star.enter(StarPhase.ALARM);
+		StarAccident.prepare(level);
+		reportNow(level, MachineStatus.STAR_ALARM, StarBalance.ALARM_TICKS / 20);
+		publish(level, true);
+		setChanged();
+	}
+
+	/** The alarm rings, and somebody still holds the helm: with the hole in the middle, the grip comes back. */
+	private void lastChance(ServerLevel level, StarState star, HoleFight fight) {
+		wakeDome(level);
+		star.setAge(star.age() + 1);
+		if (watched(level)) {
+			fight.rescue(listen(level, star, fight));
+			star.set(star.mass(), FIGHT_KELVIN, fight.grip());
+		}
+		if (clock % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, false));
+		}
+		StarEater.tick(level, this, star.phase());
+		if (star.stability() >= StarBalance.RESCUED) {
+			fight.resume();
+			star.enter(StarPhase.STRUGGLING);
+			sound(level, ModSounds.STAR_CHOIR, 4, 1);
+			tellAround(level, Component.translatable("message.protostar.fight.caught"));
+			publish(level, true);
+			return;
+		}
+		markUnsaved();
+		alarm(level, star);
+	}
+
+	// ---- Once it is held
+
+	/** A heavy hole tries again, now and then. Announced long before, always towards one rib. */
+	private void jolt(ServerLevel level, StarState star, @Nullable DomeCoreBlockEntity dome) {
+		boolean hard = ProtostarConfig.get().hard();
+		if (dome == null || dome.grip() <= 0 || star.phase() != StarPhase.BURNING || star.stage() != StarStage.BLACK_HOLE || star.mass() <= (hard ? 70 : 90) || !watched(level)) {
+			if (joltAge >= 0) {
+				joltAge = -1;
+				Laboratory.tell(level, FightView.over(worldPosition));
+			}
+			return;
+		}
+		if (joltAge < 0) {
+			if (++joltWait < (hard ? 6 : 10) * 60 * 20) {
+				return;
+			}
+			joltWait = 0;
+			joltAge = 0;
+			joltHeld = 0;
+			joltSide = level.getRandom().nextInt(DomeShape.SIDES);
+			tellAround(level, Component.translatable("message.protostar.jolt", towards(joltSide), JOLT_WARNING / 20));
+			Laboratory.sound(level, rib(joltSide), ModSounds.HOLE_LUNGES, 7, 1.2F);
+		}
+		joltAge++;
+		Laboratory.helms(level, worldPosition, orders.clear());
+		joltHeld += joltAge > JOLT_WARNING - 40 && orders.pushes[joltSide] > 0 ? 1 : 0;
+		if (joltAge % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.jolting(worldPosition, joltSide, joltAge));
+		}
+		if (joltAge == JOLT_WARNING) {
+			Laboratory.sound(level, rib(joltSide), ModSounds.HOLE_LUNGES, 8, 0.8F);
+		}
+		boolean held = joltHeld >= JOLT_HOLD;
+		if (held || joltAge >= JOLT_WARNING + JOLT_TICKS) {
+			joltAge = -1;
+			Laboratory.tell(level, FightView.over(worldPosition));
+			if (held) {
+				sound(level, ModSounds.LOCK_CLOSES, 5, 1.2F);
+				tellAround(level, Component.translatable("message.protostar.jolt_held"));
+			} else {
+				star.eat(new StarState.Meal(0, 0, -JOLT_COST));
+				Laboratory.sound(level, rib(joltSide), ModSounds.HOLE_STRIKES, 8, 0.9F);
+				tellAround(level, Component.translatable("message.protostar.jolt_missed"));
+			}
+		}
+	}
+
+	/** For the commands and the tests: the next jolt is announced now. */
+	public void joltNow() {
+		joltWait = Integer.MAX_VALUE / 2;
+	}
+
+	public @Nullable Experiment experiment() {
+		return experiment;
+	}
+
+	/** For the commands and the tests: the heart falls in, whatever the console says. */
+	public boolean dareNow(ServerLevel level) {
+		if (star == null || star.stage() != StarStage.BLUE_GIANT || star.phase() != StarPhase.BURNING) {
+			return false;
+		}
+		dare(level, star);
+		return true;
 	}
 
 	/** The whole ball that the heaviest giant would fill, or the flat place that the disc of a hole sweeps. */
@@ -671,7 +1109,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		markUnsaved();
 		int turning = StarBalance.turningTicks(star.next());
 		report(MachineStatus.TURNING, seconds(turning - star.age()));
+		if (experiment != null && star.next() == StarStage.BLACK_HOLE && star.age() == StarBalance.HOLE_REVEAL && reveal(level, star)) {
+			return;
+		}
 		if (star.age() < turning) {
+			return;
+		}
+		if (experiment != null && star.next() == StarStage.BLACK_HOLE) {
+			unleash(level, star);
 			return;
 		}
 		StarStage stage = star.next();
@@ -876,6 +1321,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		if (star.age() >= StarBalance.ALARM_TICKS) {
 			star.enter(StarPhase.COLLAPSING);
+			experiment = null;
+			Laboratory.tell(level, FightView.over(worldPosition));
+			if (dome(level) != null && star.stage() == StarStage.BLACK_HOLE) {
+				Audience.invite(level, worldPosition, "escape", ESCAPE_FILM, DomeShape.WIDE + 40);
+			}
 			keepAwake(level);
 			StarAccident.pull(level, worldPosition, danger(StarFury.of(star.stage(), star.radius())));
 			reportNow(level, MachineStatus.COLLAPSING, Collapse.TICKS / 20);
@@ -897,6 +1347,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			keepAwake(level);
 		}
 		report(MachineStatus.COLLAPSING, seconds(Collapse.TICKS - star.age()));
+		if (star.stage() == StarStage.BLACK_HOLE && star.age() % TEAR_STEP == 0 && star.age() / TEAR_STEP <= DomeShape.SIDES && star.age() > 0) {
+			// One rib after the other, it takes the dome with it.
+			Laboratory.tear(level, this, star.age() / TEAR_STEP * 3 % DomeShape.SIDES);
+		}
 		if (star.age() < Collapse.TICKS) {
 			return;
 		}
@@ -936,6 +1390,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	private void endStar(ServerLevel level) {
+		if (experiment != null) {
+			experiment = null;
+			Laboratory.tell(level, FightView.over(worldPosition));
+			Laboratory.sweep(level, worldPosition);
+		}
 		star = null;
 		shown = null;
 		lenses.clear();
@@ -1173,10 +1632,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Lets a quarter of the star go. It always works, even in the last second of the alarm. */
 	public boolean vent(ServerLevel level) {
-		if (star == null || !star.phase().alight()) {
+		if (star == null || !star.phase().alight() || star.phase() == StarPhase.SQUEEZING || star.phase() == StarPhase.STRUGGLING) {
 			return false;
 		}
 		star.vent();
+		if (experiment != null && experiment.fight() != null) {
+			// It gets its breath back, and so do they.
+			experiment.fight().setGrip(VENTED_GRIP);
+		}
 		sound(level, ModSounds.PURGE, 4, 0.6F);
 		StarIndex.tell(level, new StarPayloads.Ate(worldPosition, StarFood.Show.STEAM, new Vec3(0, 1, 0)));
 		honour(level, "star_vented");
@@ -1319,6 +1782,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		super.saveAdditional(output);
 		output.putBoolean("whole", knownWhole);
 		output.storeNullable("star", StarState.CODEC, star);
+		output.storeNullable("experiment", Experiment.CODEC, experiment);
 	}
 
 	@Override
@@ -1327,6 +1791,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		knownWhole = input.getBooleanOr("whole", false);
 		whole = false;
 		star = input.read("star", StarState.CODEC).orElse(null);
+		experiment = star == null ? null : input.read("experiment", Experiment.CODEC).orElse(null);
 	}
 
 	/** Whatever happens to it, the blocks that were flying are shown again where they really are. */

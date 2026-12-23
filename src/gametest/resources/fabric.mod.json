@@ -8,6 +8,8 @@
 		"main": ["fr.vyral.protostar.test.TestBlocks"],
 		"fabric-gametest": [
 			"fr.vyral.protostar.dome.DomeGameTest",
+			"fr.vyral.protostar.dome.ExperimentGameTest",
+			"fr.vyral.protostar.hole.HoleFightGameTest",
 			"fr.vyral.protostar.test.EnergyApiGameTest",
 			"fr.vyral.protostar.test.ContentGameTest",
 			"fr.vyral.protostar.test.MachineGameTest",

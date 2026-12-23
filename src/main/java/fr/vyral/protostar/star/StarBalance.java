@@ -1,5 +1,7 @@
 package fr.vyral.protostar.star;
 
+import fr.vyral.protostar.config.ProtostarConfig;
+
 /**
  * What a star needs, gives and risks, per tick. Only maths, so that every promise of the balance can be tested: what is
  * safe, what is risky, and that the smallest star already gives a little more than it costs.
@@ -48,6 +50,8 @@ public final class StarBalance {
 	/** The disc of a hole that has just opened. */
 	public static final double HOLE_BIRTH_KELVIN = 22_000;
 	public static final int HOLE_TURNING_TICKS = 400;
+	/** In the middle of its own night, one learns what the giant has become. */
+	public static final int HOLE_REVEAL = 236;
 	/** After this long without hydrogen nor any meal, it is hungry. */
 	public static final int FASTING_TICKS = 600;
 	/** The free space that the disc needs: a wide and flat one. */
@@ -204,7 +208,7 @@ public final class StarBalance {
 
 	/** @param hungry only for a hole: however well it is held, it pulls on everything around */
 	public static double stabilityChange(StarStage stage, double stability, double hold, int squeeze, boolean rescue, boolean hungry) {
-		double change = hungry ? -1 / HUNGER_TICKS : 0;
+		double change = hungry ? -(ProtostarConfig.get().hard() ? 2 : 1) / HUNGER_TICKS : 0;
 		if (hold < HELD) {
 			change -= (1 - hold) / SLIP_TICKS;
 		} else if (stability < calmest(squeeze) && !hungry) {

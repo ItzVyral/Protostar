@@ -62,6 +62,16 @@ public final class ModSounds {
 	public static final SoundEvent DOME_WAKES = register("dome.wakes");
 	public static final SoundEvent DOME_SLEEPS = register("dome.sleeps");
 	public static final SoundEvent DOME_LIFT = register("dome.lift");
+	public static final SoundEvent DOME_TEARS = register("dome.tears");
+	public static final SoundEvent DOME_ARMED = register("dome.armed");
+	public static final SoundEvent LOCK_CLOSES = register("dome.lock");
+	/** What a hole does when it fights. */
+	public static final SoundEvent HOLE_LUNGES = register("hole.lunges");
+	public static final SoundEvent HOLE_STARVES = register("hole.starves");
+	public static final SoundEvent HOLE_TIGHTENS = register("hole.tightens");
+	public static final SoundEvent HOLE_STRIKES = register("hole.strikes");
+	public static final SoundEvent SLAG_LANDS = register("hole.slag");
+	public static final SoundEvent CANNON_BURNS = register("dome.cannon.burns");
 	/** One note for each pylon, by its pitch. */
 	public static final SoundEvent STAR_PYLON = register("star.pylon");
 	public static final SoundEvent STAR_FLOW = register("star.flow");

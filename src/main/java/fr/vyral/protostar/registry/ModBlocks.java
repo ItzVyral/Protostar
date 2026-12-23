@@ -137,6 +137,10 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1, 3_600_000).sound(BlockSoundSets.COPPER_GRATE).noOcclusion().dynamicShape().noLootTable().noTerrainParticles()
 					.isValidSpawn((state, level, pos, creature) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false));
 
+	/** What a hole spits on the cannons. Heavy, hot, and good for nothing: what melts, breaks or carries stone gets rid of it. */
+	public static final Block SINGULAR_SLAG = register("singular_slag", Block::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(6, 4).sound(BlockSoundSets.BASALT).noOcclusion().lightLevel(state -> 6).noLootTable());
+
 	private ModBlocks() {
 	}
 

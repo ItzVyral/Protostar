@@ -17,7 +17,11 @@ public enum StarPhase {
 	/** A seed has taken: it becomes something else, and nobody can stop it. */
 	TURNING("turning"),
 	/** Only a black hole: nothing holds it any more, and it eats the land around it, gulp after gulp. */
-	DEVOURING("devouring");
+	DEVOURING("devouring"),
+	/** Only a giant, under an armed dome: it is squeezed until its heart gives way. */
+	SQUEEZING("squeezing"),
+	/** Only a black hole that has just been born: it does not want to stay. */
+	STRUGGLING("struggling");
 
 	public static final Codec<StarPhase> CODEC = Codec.STRING.xmap(StarPhase::byId, phase -> phase.id);
 
@@ -29,7 +33,7 @@ public enum StarPhase {
 
 	/** Whether there is a star to feed, to look at and to take light from. */
 	public boolean alight() {
-		return this == BURNING || this == ALARM;
+		return this == BURNING || this == ALARM || this == SQUEEZING || this == STRUGGLING;
 	}
 
 	private static StarPhase byId(String id) {

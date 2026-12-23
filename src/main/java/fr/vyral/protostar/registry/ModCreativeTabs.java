@@ -58,6 +58,7 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.DOME_SOCKET);
 						output.accept(ModItems.DOME_RIB);
 						output.accept(ModItems.DOME_CANNON);
+						output.accept(ModItems.HELM);
 						output.accept(ModBlocks.GATE_CORE);
 						output.accept(ModBlocks.GATE_CLAW);
 						output.accept(ModItems.SPACE_THREAD);

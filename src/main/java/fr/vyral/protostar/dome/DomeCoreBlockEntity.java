@@ -15,10 +15,14 @@ import fr.vyral.protostar.registry.ModBlockEntities;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.StarBalance;
+import fr.vyral.protostar.star.StarFury;
+import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -40,6 +44,11 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DomeCoreBlockEntity extends MachineBlockEntity implements MultiblockCore {
 	public static final int SHUTTERS_BUTTON = 0;
+	public static final int ARM_BUTTON = 1;
+	/** How long it stays armed, in ticks. */
+	public static final int ARMED = 1_200;
+	/** What it must have in reserve to dare. */
+	public static final double LEAST_RESERVE = 0.5;
 
 	/** What the interface shows besides the usual. The two first ones have one bit for each side. */
 	public static final int DIAL_RIBS = 0;
@@ -55,6 +64,12 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	public static final int DIAL_UNFOLDED = 8;
 	/** Where it stands, on three dials: the interface looks for its star in the sky. */
 	public static final int DIAL_PLACE = 9;
+	/** The chance of a black hole, out of a thousand, or 0 when nothing can be tried. */
+	public static final int DIAL_CHANCE = 12;
+	/** What it would destroy if it escaped, in blocks. */
+	public static final int DIAL_ZONE = 13;
+	/** Ticks before it is not armed any more. */
+	public static final int DIAL_ARMED = 14;
 
 	private static final double INTERFACE_RANGE = 20;
 	/** What the lights take, and what the ribs take for each point of field that the star wants, per tick. */
@@ -84,6 +99,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	private long since = Long.MIN_VALUE / 4;
 	private boolean lit;
 	private boolean filmSoon;
+	private int armed;
 	private int used;
 	private @Nullable DomeView shown;
 
@@ -275,10 +291,11 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			sound(level, worldPosition, lit ? ModSounds.DOME_WAKES : ModSounds.DOME_SLEEPS, 4, 1);
 			setChanged();
 		}
-		if (closing && (!lit || unfolded < DomeShape.SIDES)) {
+		if (closing && !busy(level) && (!lit || unfolded < DomeShape.SIDES)) {
 			move(level, false);
 		}
 		slam(level);
+		disarm(level, star);
 		if (!whole) {
 			report(MachineStatus.INCOMPLETE, check.missing());
 		} else if (empty > 0) {
@@ -289,6 +306,12 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			report(MachineStatus.DOME_DARK, 0);
 		} else if (unarmed > 0) {
 			report(MachineStatus.DOME_CANNONS, unarmed);
+		} else if (armed > 0) {
+			report(MachineStatus.DOME_ARMED, (armed + 19) / 20);
+		} else if (star != null && star.phase() == StarPhase.SQUEEZING) {
+			report(MachineStatus.HOLE_SQUEEZED, (Experiment.SQUEEZE - star.age() + 19) / 20);
+		} else if (star != null && star.phase() == StarPhase.STRUGGLING) {
+			report(MachineStatus.HOLE_FIGHTS, (int) Math.round(star.stability() * 100));
 		} else if (star == null || !star.phase().alight()) {
 			report(MachineStatus.DOME_READY, 0);
 		} else {
@@ -343,6 +366,86 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 				level.playSound(null, place.x, place.y, place.z, ModSounds.DOME_SLAMS, SoundSource.BLOCKS, LOUD, closing ? 0.6F : 0.75F);
 			}
 		}
+	}
+
+	// ---- The great dare
+
+	/** What still forbids to arm it, or null. */
+	public @Nullable Component unready(ServerLevel level) {
+		StarState star = star(level);
+		if (star == null || star.stage() != StarStage.BLUE_GIANT || star.phase() != StarPhase.BURNING) {
+			return Component.translatable("message.protostar.arm.giant");
+		}
+		if (!lit || ready(level.getGameTime()) < DomeShape.SIDES) {
+			return Component.translatable("message.protostar.arm.dome");
+		}
+		if (star.eruptAge() >= 0) {
+			return Component.translatable("message.protostar.seed_eruption");
+		}
+		if (energy.ratio() < LEAST_RESERVE) {
+			return Component.translatable("message.protostar.arm.reserve", (int) (energy.ratio() * 100));
+		}
+		return null;
+	}
+
+	/** The shutters close, and the heart of iron is awaited. Pressed again, it gives up. */
+	public @Nullable Component arm(ServerLevel level) {
+		if (armed > 0) {
+			armed = 1;
+			return null;
+		}
+		Component refusal = unready(level);
+		if (refusal == null) {
+			armed = ARMED;
+			move(level, true);
+			sound(level, worldPosition, ModSounds.DOME_ARMED, LOUD, 1);
+			setChanged();
+		}
+		return refusal;
+	}
+
+	private void disarm(ServerLevel level, @Nullable StarState star) {
+		if (armed <= 0) {
+			return;
+		}
+		if (armed % 40 == 0) {
+			sound(level, worldPosition, ModSounds.DOME_ARMED, 2, armed < 300 ? 1.3F : 1.1F);
+		}
+		if (--armed <= 0 || star == null || star.stage() != StarStage.BLUE_GIANT || !lit) {
+			armed = 0;
+			move(level, false);
+		}
+	}
+
+	public boolean armed() {
+		return armed > 0;
+	}
+
+	/** The heart has fallen in: from now on, the shutters stay closed. */
+	public void fired(ServerLevel level) {
+		armed = 0;
+		move(level, true);
+	}
+
+	/** What the giant above would have as a chance right now. */
+	public double chance(ServerLevel level) {
+		StarState star = star(level);
+		return star == null || star.stage() != StarStage.BLUE_GIANT ? 0 : Experiment.chance(star.mass(), energy.ratio(), star.stability());
+	}
+
+	/** One bit for each rib that stands with its cannon. */
+	public int standing(long now) {
+		int standing = 0;
+		for (int side = 0; side < DomeShape.SIDES; side++) {
+			standing |= cannons[side] != DomeView.NONE && now - cannons[side] >= DomeShape.MOUNTING ? 1 << side : 0;
+		}
+		return standing;
+	}
+
+	/** Nothing may be opened while something fights inside. */
+	private boolean busy(ServerLevel level) {
+		StarState star = star(level);
+		return star != null && (star.phase() == StarPhase.SQUEEZING || star.phase() == StarPhase.STRUGGLING || star.phase() == StarPhase.TURNING && closing || star.phase() == StarPhase.ALARM && closing);
 	}
 
 	public boolean closing() {
@@ -423,7 +526,18 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			return false;
 		}
 		if (button == SHUTTERS_BUTTON) {
+			if (armed > 0 || busy(player.level())) {
+				player.sendOverlayMessage(Component.translatable("message.protostar.shutters_busy"));
+				return false;
+			}
 			return move(player.level(), !closing);
+		}
+		if (button == ARM_BUTTON) {
+			Component refusal = arm(player.level());
+			if (refusal != null) {
+				player.sendOverlayMessage(refusal);
+			}
+			return refusal == null;
 		}
 		return false;
 	}
@@ -487,8 +601,12 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			unfolded += ribs[side] == DomeView.NONE ? 0 : Math.clamp((double) (now - ribs[side]) / DomeShape.UNFOLDING, 0, 1);
 		}
 		StarState star = level instanceof ServerLevel serverLevel ? star(serverLevel) : null;
+		double chance = level instanceof ServerLevel serverLevel ? chance(serverLevel) : 0;
+		int zone = star == null || !ProtostarConfig.get().starAccidents() || !ProtostarConfig.get().starTerrainDamage() ? 0
+				: (int) Math.ceil(StarFury.of(StarStage.BLACK_HOLE, StarBalance.radius(StarStage.BLACK_HOLE, star.stage() == StarStage.BLACK_HOLE ? star.mass() : star.mass() * Experiment.KEPT)).reach());
 		return new int[] {ribBits, cannonBits, closing ? 1 : 0, shown == null ? 0 : (int) (shown.closed(now) * 1_000), used, star == null ? 0 : star.stage().ordinal() + 1, star == null ? 0 : (int) (star.mass() * 10),
-				star == null ? 0 : (int) (star.stability() * 1_000), (int) (unfolded * 1_000 / DomeShape.SIDES), anchor().getX(), anchor().getY(), anchor().getZ()};
+				star == null ? 0 : (int) (star.stability() * 1_000), (int) (unfolded * 1_000 / DomeShape.SIDES), anchor().getX(), anchor().getY(), anchor().getZ(),
+				(int) Math.round(chance * 1_000), zone, armed};
 	}
 
 	@Override

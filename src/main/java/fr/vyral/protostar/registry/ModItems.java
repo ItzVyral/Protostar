@@ -1,6 +1,7 @@
 package fr.vyral.protostar.registry;
 
 import fr.vyral.protostar.dome.DomePartItem;
+import fr.vyral.protostar.dome.HelmItem;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gadget.GravityGloveItem;
 import fr.vyral.protostar.gadget.JetpackItem;
@@ -85,6 +86,7 @@ public final class ModItems {
 	/** Folded: each one unfolds from its socket into an arch of a hundred blocks, or into a cannon of seventeen. */
 	public static final Item DOME_RIB = register("dome_rib", DomePartItem::new, new Item.Properties().stacksTo(16).fireResistant());
 	public static final Item DOME_CANNON = register("dome_cannon", DomePartItem::new, new Item.Properties().stacksTo(16).fireResistant());
+	public static final Item HELM = register("helm", HelmItem::new, new Item.Properties().stacksTo(1).component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 0.7F)));
 	/** Torn from the edge of a black hole. */
 	public static final Item EXOTIC_MATTER = register("exotic_matter", MagnetItem::new, new Item.Properties().fireResistant());
 

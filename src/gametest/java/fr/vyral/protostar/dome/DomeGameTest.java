@@ -39,7 +39,7 @@ public class DomeGameTest {
 	}
 
 	/** A whole ring, and all the land that a dome covers. */
-	private static StarArena open(GameTestHelper helper) {
+	static StarArena open(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		ServerLevel level = arena.level();
 		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(arena.anchor()), TICKET);
@@ -68,7 +68,7 @@ public class DomeGameTest {
 		}
 	}
 
-	private static void close(StarArena arena) {
+	static void close(StarArena arena) {
 		sweep(arena);
 		arena.level().getChunkSource().removeTicketWithRadius(TicketType.DRAGON, ChunkPos.containing(arena.anchor()), TICKET);
 		arena.close();
@@ -99,17 +99,10 @@ public class DomeGameTest {
 		level.setBlock(wall, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
 		DomeCoreBlockEntity dome = DomeCommand.build(level, arena.anchor(), true, true);
 		check(helper, DomeBlueprint.PLAN.cells().size() == 1 + 1 + 8 * 16, "few blocks are placed by hand: " + DomeBlueprint.PLAN.cells().size());
-		long[] worst = {0, System.nanoTime()};
-		helper.onEachTick(() -> {
-			long now = System.nanoTime();
-			worst[0] = Math.max(worst[0], now - worst[1]);
-			worst[1] = now;
-		});
 		helper.startSequence().thenWaitUntil(() -> {
 			helper.assertValueEqual(allWalkways() - 1, walkways(arena), "walkways");
 			helper.assertValueEqual(DomeShape.SIDES, dome.ready(level.getGameTime()), "cannons in place");
 		}).thenExecute(() -> {
-			Protostar.LOGGER.info("Benchmark: a dome of {} blocks unfolds, the longest wait between two ticks is {} ms", allWalkways(), worst[0] / 1_000_000);
 			check(helper, level.getBlockState(wall).is(Blocks.OAK_PLANKS), "a block that stood there stays");
 			check(helper, dome.lit() && dome.grip() == 1, "the whole dome holds");
 			DomeView view = DomeIndex.of(level).at(arena.anchor());
@@ -136,6 +129,37 @@ public class DomeGameTest {
 			level.setBlock(wall, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 			close(arena);
 		}).thenSucceed();
+	}
+
+	/** Its console laying the walkways, then at rest: the median of many ticks, whatever the rest of the computer does. */
+	@GameTest(maxTicks = 200)
+	public void aDomeCostsLittle(GameTestHelper helper) {
+		StarArena arena = open(helper);
+		ServerLevel level = arena.level();
+		DomeCoreBlockEntity dome = DomeCommand.build(level, arena.anchor(), true, true);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			dome.ripen(level);
+			double laying = median(dome, level, 61);
+			for (int tick = 0; tick < 400; tick++) {
+				dome.serverTick(level);
+			}
+			double resting = median(dome, level, 61);
+			Protostar.LOGGER.info("Benchmark: a dome costs {} ms per tick while it lays its {} walkways, {} ms afterwards", Math.round(laying * 1_000) / 1_000.0, allWalkways(), Math.round(resting * 1_000) / 1_000.0);
+			check(helper, laying < 4, "a tick of work: " + laying + " ms");
+			check(helper, resting < 0.4, "a tick at rest: " + resting + " ms");
+			close(arena);
+		}).thenSucceed();
+	}
+
+	private static double median(DomeCoreBlockEntity dome, ServerLevel level, int ticks) {
+		double[] times = new double[ticks];
+		for (int tick = 0; tick < ticks; tick++) {
+			long start = System.nanoTime();
+			dome.serverTick(level);
+			times[tick] = (System.nanoTime() - start) / 1.0E6;
+		}
+		java.util.Arrays.sort(times);
+		return times[ticks / 2];
 	}
 
 	/** From the ground to the highest ring by the stairs, and to every cannon, with the feet of a player and never a jump. */

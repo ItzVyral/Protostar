@@ -79,9 +79,7 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, AROUND);
 		context.waitTicks(60);
 		StarClientGameTest.onAnchor(server, anchor -> {
-			if (!anchor.plant((ServerLevel) anchor.getLevel(), StarSeed.IRON_HEART)) {
-				throw new AssertionError("the heart should take");
-			}
+			anchor.star().turnInto(StarStage.BLACK_HOLE);
 		});
 		int at = 0;
 		for (int age : new int[] {74, 130, 163, 210, 268, 318, 380}) {

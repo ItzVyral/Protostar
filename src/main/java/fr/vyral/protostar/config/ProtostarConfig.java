@@ -17,6 +17,8 @@ public final class ProtostarConfig {
 	private static ProtostarConfig instance = new ProtostarConfig();
 
 	/** Rules of the world: only the values of the server count. */
+	/** "hard", as the mod was meant, or "normal": softer fights, and a better chance. */
+	private String difficulty = "hard";
 	private float machineSpeed = 1;
 	private float energyCost = 1;
 	private float generatorOutput = 1;
@@ -63,6 +65,10 @@ public final class ProtostarConfig {
 
 	public static ProtostarConfig get() {
 		return instance;
+	}
+
+	public boolean hard() {
+		return !"normal".equals(difficulty);
 	}
 
 	public float machineSpeed() {

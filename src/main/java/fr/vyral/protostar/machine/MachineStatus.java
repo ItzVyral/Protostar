@@ -147,7 +147,13 @@ public enum MachineStatus {
 	DOME_CANNONS(Signal.ON),
 	DOME_READY(Signal.ON),
 	/** The value is the star that it holds, as for the anchor. */
-	DOME_HOLDS(Signal.ON);
+	DOME_HOLDS(Signal.ON),
+	/** It waits for the heart of iron. The value is the time left, in seconds. */
+	DOME_ARMED(Signal.ON),
+	/** The giant is squeezed. The value is the time left, in seconds. */
+	HOLE_SQUEEZED(Signal.ON),
+	/** The hole fights. The value is the grip, out of a hundred. */
+	HOLE_FIGHTS(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 

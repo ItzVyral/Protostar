@@ -1,6 +1,7 @@
 package fr.vyral.protostar.star;
 
 import com.mojang.serialization.JsonOps;
+import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.machine.MachineStatus;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
@@ -62,7 +63,7 @@ public class SingularityGameTest {
 		helper.succeed();
 	}
 
-	/** Held but forgotten, it takes eight minutes and a half to open. Fed, it only gets heavier. */
+	/** Held but forgotten, it takes four minutes and a half to open, twice as long in a softer world. Fed, it only gets heavier. */
 	@GameTest
 	public void onlyAHungryHoleSlipsAway(GameTestHelper helper) {
 		RandomSource random = RandomSource.create(1);
@@ -74,7 +75,7 @@ public class SingularityGameTest {
 			ticks++;
 			helper.assertValueEqual(ticks >= StarBalance.FASTING_TICKS, forgotten.hungry(), "hunger after " + ticks + " ticks");
 		}
-		near(helper, "life of a forgotten hole", 10_200, ticks, 0.01);
+		near(helper, "life of a forgotten hole", StarBalance.FASTING_TICKS + (ProtostarConfig.get().hard() ? 4_800 : 9_600), ticks, 0.01);
 		near(helper, "mass of a forgotten hole", 60, forgotten.mass(), 0.001);
 		near(helper, "a cold disc", 4_000, forgotten.kelvin(), 0.01);
 		StarState fed = hole(60);
@@ -121,37 +122,21 @@ public class SingularityGameTest {
 		return item;
 	}
 
-	/** Only a calm, heavy giant with room around takes the iron heart. Refused, it comes back whole. */
-	@GameTest(maxTicks = 560)
-	public void theIronHeartOnlyStopsAGiant(GameTestHelper helper) {
+	/** Without an armed dome, nothing takes the iron heart. Refused, it comes back whole. What a dome changes is in ExperimentGameTest. */
+	@GameTest(maxTicks = 200)
+	public void theIronHeartWaitsForADome(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		StarAnchorBlockEntity anchor = anchor(helper, arena, StarStage.YELLOW_DWARF, 95, 9_500);
 		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "a dwarf must not become a hole");
 		anchor.star().become(StarStage.BLUE_GIANT);
-		anchor.star().set(89, 20_000, 1);
-		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "too light");
-		anchor.star().set(95, 20_000, 0.59);
-		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "too nervous");
 		anchor.star().set(95, 20_000, 1);
 		helper.assertFalse(anchor.plant(arena.level(), StarSeed.GIANT), "a giant does not take the seed of a giant");
-		anchor.star().announce(arena.level().getRandom());
-		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "not during an eruption");
-		anchor.star().calmDown();
-		BlockPos rim = arena.anchor().offset(14, 26 + 6, 0);
-		arena.level().setBlock(rim, Blocks.GLASS.defaultBlockState(), Block.UPDATE_CLIENTS);
-		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "the disc needs room");
+		helper.assertFalse(anchor.plant(arena.level(), StarSeed.IRON_HEART), "not without a dome");
 		ItemEntity refused = drop(arena, anchor.middle().add(1, 0, 0), new ItemStack(ModItems.SEEDS.get(StarSeed.IRON_HEART)));
 		Wait.after(helper, 20, () -> {
 			helper.assertTrue(!refused.isRemoved() && refused.getItem().getCount() == 1, "a refused heart must come back");
-			refused.discard();
-			arena.level().setBlock(rim, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-			anchor.star().set(95, 20_000, 1);
-			drop(arena, anchor.middle().add(1, 0, 0), new ItemStack(ModItems.SEEDS.get(StarSeed.IRON_HEART)));
-		});
-		Wait.after(helper, 60, () -> helper.assertValueEqual(StarPhase.TURNING, anchor.star().phase(), "phase"));
-		Wait.after(helper, 60 + StarBalance.HOLE_TURNING_TICKS, () -> {
-			helper.assertValueEqual(StarStage.BLACK_HOLE, anchor.star().stage(), "stage");
 			helper.assertValueEqual(StarPhase.BURNING, anchor.star().phase(), "phase");
+			refused.discard();
 			arena.close();
 			helper.succeed();
 		});
