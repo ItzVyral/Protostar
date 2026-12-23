@@ -3,6 +3,7 @@ package fr.vyral.protostar.test;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.cinema.Cinema;
 import fr.vyral.protostar.client.cinema.Film;
+import fr.vyral.protostar.client.music.Overture;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -59,12 +60,14 @@ public class CinemaClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			ProtostarClientGameTest.shot(context, "cinema-ignition-after");
 
-			// The first time only.
+			// The first time only. The music is there every time, and in step.
+			StarClientGameTest.setting("starMusic", true);
 			ignite(context, server);
 			waitForAge(context, 120);
 			if (context.computeOnClient(client -> Cinema.state()) != null) {
 				throw new AssertionError("a film that was seen should not come back by itself");
 			}
+			inStep(context, "from the start", 120, 160, 260, 360, 430, 499, 530, 559, 600, 700);
 			StarClientGameTest.setting("cinematics", "all");
 
 			// Somebody in a hurry, in the third person, who was already hiding the interface.
@@ -82,6 +85,7 @@ public class CinemaClientGameTest implements FabricClientGameTest {
 			context.getInput().holdKeyFor(options -> options.keyShift, 26);
 			context.waitTicks(4);
 			back(context, hurried, "after the skip");
+			inStep(context, "after the skip", 170, 200);
 			context.runOnClient(client -> {
 				client.options.setCameraType(CameraType.FIRST_PERSON);
 				client.gui.hud.toggle();
@@ -94,6 +98,22 @@ public class CinemaClientGameTest implements FabricClientGameTest {
 			StarClientGameTest.onAnchor(server, anchor -> anchor.extinguish((net.minecraft.server.level.ServerLevel) anchor.getLevel()));
 			context.waitTicks(6);
 			back(context, before, "after the star has gone");
+			context.waitTicks(10);
+			context.runOnClient(client -> {
+				if (Overture.isPlaying() || !Float.isNaN(Overture.drift())) {
+					throw new AssertionError("the music of a star that failed should have faded out");
+				}
+			});
+
+			// Somebody who arrives in the middle.
+			StarClientGameTest.setting("starMusic", false);
+			StarClientGameTest.setting("cinematics", "none");
+			ignite(context, server);
+			waitForAge(context, 250);
+			StarClientGameTest.setting("starMusic", true);
+			inStep(context, "for a late guest", 280, 330, 450, 559);
+			StarClientGameTest.setting("starMusic", false);
+			StarClientGameTest.setting("cinematics", "all");
 
 			ignite(context, server);
 			waitForAge(context, 130);
@@ -162,6 +182,20 @@ public class CinemaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(25);
 		server.runCommand("protostar star 0 -60 0 ignite");
 		context.waitFor(client -> ClientStars.at(ANCHOR) != null && ClientStars.at(ANCHOR).view().phase() == fr.vyral.protostar.star.StarPhase.IGNITING, 60);
+	}
+
+	/** How far the music is from the great moment: a quarter of a second at most, and it is never cut. */
+	private static void inStep(ClientGameTestContext context, String who, int... ages) {
+		StringBuilder drifts = new StringBuilder();
+		for (int age : ages) {
+			waitForAge(context, age);
+			float drift = context.computeOnClient(client -> Overture.isPlaying() ? Overture.drift() : Float.NaN);
+			drifts.append(' ').append(Math.round(drift * 50)).append(" ms");
+			if (!(Math.abs(drift) <= 5)) {
+				throw new AssertionError("the music " + who + " is " + drift + " ticks away at " + age);
+			}
+		}
+		Protostar.LOGGER.info("Benchmark: the music {} against the ignition:{}", who, drifts);
 	}
 
 	private static void waitForAge(ClientGameTestContext context, int age) {

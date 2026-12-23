@@ -54,7 +54,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Tout est en ré majeur**, même le danger, qui se joue sur ses notes sombres. Toutes les pièces viennent d'un seul thème.
 - **`checkMusic` écoute à notre place** à chaque compilation : durée, clics, saturation, silences, fausses notes, et au moins 50 fois plus vite que le temps réel.
 - **Pour écouter hors du jeu**, après une compilation : `java -cp build/classes/java/client tools/MusicRender.java`, puis `tools/out`.
-- **Pas encore jouée en jeu** : seul le chemin jusqu'au moteur de son est fait et testé.
+- **« Allumage » se joue en jeu** (`Overture`), à chaque naissance d'étoile, film ou pas, pour qui est à moins de 128 blocs. Elle suit l'âge de l'allumage et non sa propre montre : 0,19 seconde d'écart au plus, mesuré, même en arrivant au milieu. La seconde de silence avant la naissance est écrite dedans. Si l'allumage échoue, elle s'efface en une demi-seconde. L'option `starMusic` l'arrête, et le volume est celui de la musique du jeu. Les autres pièces attendent leur moment.
 
 ### Carnet (`story`)
 

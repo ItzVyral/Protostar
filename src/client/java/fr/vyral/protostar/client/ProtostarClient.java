@@ -12,6 +12,7 @@ import fr.vyral.protostar.client.lens.ClientGates;
 import fr.vyral.protostar.client.lens.Iris;
 import fr.vyral.protostar.client.lens.LensPass;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
+import fr.vyral.protostar.client.music.Overture;
 import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.client.render.JetpackRenderer;
 import fr.vyral.protostar.client.render.LiftedBlockRenderer;
@@ -119,6 +120,7 @@ public final class ProtostarClient implements ClientModInitializer {
 		Finale.initialize();
 		Iris.initialize();
 		Cinema.initialize();
+		Overture.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.client.music.Overture;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.star.Collapse;
@@ -153,7 +154,8 @@ public final class StarCues {
 		}
 		if (tick == Ignition.SILENCE) {
 			// The whole world holds its breath.
-			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS}) {
+			Overture.hushTheOthers(Minecraft.getInstance());
+			for (SoundSource source : new SoundSource[] {SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS}) {
 				Minecraft.getInstance().getSoundManager().stop(null, source);
 			}
 		}

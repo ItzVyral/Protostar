@@ -21,6 +21,8 @@ public final class MusicStream implements AudioStream {
 	/** Half a second. */
 	private static final int PIECE = 125 * Synth.BLOCK;
 	private static final int AHEAD = 2;
+	/** What the engine keeps in advance: it starts once it has them all. */
+	private static final int ENGINE_AHEAD = 4;
 	/** Late this many times, the music is made simpler for good. */
 	private static final int PATIENCE = 2;
 	private static final AudioFormat FORMAT = new AudioFormat(Score.RATE, 16, 2, true, false);
@@ -31,6 +33,9 @@ public final class MusicStream implements AudioStream {
 	private volatile boolean closed;
 	private volatile boolean over;
 	private int late;
+	private int taken;
+	/** When the engine had enough to start, or 0. */
+	private volatile long heardSince;
 
 	public MusicStream(Score score, Consumer<Synth> opening) {
 		synth = new Synth(score, false);
@@ -84,6 +89,25 @@ public final class MusicStream implements AudioStream {
 	/** Never waits for long: a moment of silence is better than a sound engine that stops. Null once the last echo is gone. */
 	@Override
 	public @Nullable ByteBuffer read(int expectedSize) {
+		try {
+			return next();
+		} finally {
+			if (++taken == ENGINE_AHEAD) {
+				heardSince = System.nanoTime();
+			}
+		}
+	}
+
+	public boolean isHeard() {
+		return heardSince != 0;
+	}
+
+	/** In seconds, since the first sound came out. */
+	public float heardFor() {
+		return isHeard() ? (System.nanoTime() - heardSince) / 1.0E9F : 0;
+	}
+
+	private @Nullable ByteBuffer next() {
 		ByteBuffer piece = ready.poll();
 		if (piece == null && !over) {
 			try {

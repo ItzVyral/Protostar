@@ -18,7 +18,10 @@ import net.minecraft.sounds.SoundSource;
 
 /** A piece of our music as the game knows it: a sound without a file, on the slider "Music", that comes from nowhere in particular. */
 public final class ProtostarMusic extends AbstractTickableSoundInstance implements FabricSoundInstance {
+	/** In ticks. Short, but never a click. */
+	private static final float FADING = 10;
 	private final MusicStream stream;
+	private boolean fading;
 
 	/** {@code opening} chooses the first section and its layers. */
 	public ProtostarMusic(Score score, Consumer<Synth> opening) {
@@ -47,6 +50,22 @@ public final class ProtostarMusic extends AbstractTickableSoundInstance implemen
 
 	@Override
 	public void tick() {
+		if (fading) {
+			volume -= 1 / FADING;
+			if (volume <= 0) {
+				volume = 0;
+				end();
+			}
+		}
+	}
+
+	/** Something went wrong with what it was for: it goes away in half a second. */
+	public void fade() {
+		fading = true;
+	}
+
+	public boolean isFading() {
+		return fading;
 	}
 
 	/** Stops it for good, at the next tick. */

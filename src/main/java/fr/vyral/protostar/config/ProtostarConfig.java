@@ -52,6 +52,8 @@ public final class ProtostarConfig {
 	private float starLight = 1;
 	/** How much a black hole bends the picture behind it. At 0, only its shadow and its disc are drawn. */
 	private float starBending = 1;
+	/** The music of the mod in its great moments. It is on the slider "Music" of the game. */
+	private boolean starMusic = true;
 	/** "all", "first" or "none": whether the camera leaves the player for the great moments, each time, the first time only, or never. */
 	private String cinematics = "first";
 	/** The black bars above and below them. */
@@ -127,6 +129,10 @@ public final class ProtostarConfig {
 
 	public float starBending() {
 		return portion(starBending);
+	}
+
+	public boolean starMusic() {
+		return starMusic;
 	}
 
 	public String cinematics() {
