@@ -51,8 +51,11 @@ import org.jspecify.annotations.Nullable;
  * the pictures sent to the players say so.
  */
 public final class StarAccident {
-	private static final int MOST_PULLED = 96;
+	/** Blocks that seem to fly away: at least this many from this far, and more of them around a big star. */
+	private static final int PULLED = 96;
+	private static final int MOST_PULLED = 280;
 	private static final int PULL_REACH = 26;
+	private static final double PULL_PART = 0.7;
 	private static final double PLAYER_SPACE = 3;
 	/** From this block of a pylon up, everything is torn off. The rest still stands, on sound ground. */
 	private static final int TORN_FROM = 4;
@@ -62,8 +65,9 @@ public final class StarAccident {
 	private static final int RETURN_TICKS = 34;
 	/** The pressure runs over the land, in blocks for each tick. */
 	private static final double WAVE_SPEED = 4;
-	/** Creatures further than this feel nothing: only the players are worth the search. */
+	/** Creatures further than this, or than this much beyond the crater, feel nothing: only the players are worth the search. */
 	private static final double CREATURES = 48;
+	private static final double CREATURES_BEYOND = 16;
 	/** Five hearts at most, and never the last one. */
 	private static final float WORST_DAMAGE = 10;
 	/** How long nobody can die of it, in ticks: the time to land, and to get out of the hole. */
@@ -116,17 +120,16 @@ public final class StarAccident {
 				boolean onTheEdge = star.danger() > 0 && fury.outward(star.seed(), foot.getX(), foot.getZ()) < 1;
 				breakPylon(level, anchor, pylon, onTheEdge ? 0 : TORN_FROM, fury);
 			}
-			if (star.stage() == StarStage.BLACK_HOLE) {
-				if (age % StarTicket.RENEWAL == 0 && since < MERCY) {
-					spare();
-				}
-				if (since == 0) {
-					leaveExotic();
-				}
+			// The ground goes from under everybody for as long as it is being dug.
+			if (age % StarTicket.RENEWAL == 0 && (crater != null || star.stage() == StarStage.BLACK_HOLE && since < MERCY)) {
+				spare();
+			}
+			if (star.stage() == StarStage.BLACK_HOLE && since == 0) {
+				leaveExotic();
 			}
 			if (crater != null || since < 0) {
 				if (age % StarTicket.RENEWAL == 0) {
-					StarTicket.renew(level, anchor);
+					StarTicket.renew(level, anchor, star.danger());
 				}
 			}
 			if (crater != null) {
@@ -138,17 +141,21 @@ public final class StarAccident {
 			if (since >= 0 && since * WAVE_SPEED < fury.wave() + WAVE_SPEED) {
 				push(this, since * WAVE_SPEED);
 			}
-			if (++age < LAST_WORD + Collapse.fuse(star.stage())) {
+			if (++age < LAST_WORD + Collapse.fuse(star.stage()) || crater != null) {
 				return true;
 			}
 			StarAnchorBlockEntity.honour(level, anchor, "star_burst");
 			return false;
 		}
 
-		/** The ground goes from under everybody for a long time: nobody may die of it, from the first block to the last stack. */
+		private double creatures() {
+			return Math.min(fury.wave(), Math.max(CREATURES, star.danger() + CREATURES_BEYOND));
+		}
+
+		/** Nobody may die of a ground that goes away, from the first block to the last stack. */
 		private void spare() {
 			double range = fury.wave();
-			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(anchor).inflate(Math.min(range, CREATURES)))) {
+			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(anchor).inflate(creatures()))) {
 				Survivors.protect(level, entity, MERCY);
 			}
 			for (ServerPlayer player : level.players()) {
@@ -237,12 +244,15 @@ public final class StarAccident {
 	// ---- The collapse
 
 	/** Chooses some blocks of the surface around, and makes the players see them fly. Not one of them is touched. */
-	public static void pull(ServerLevel level, BlockPos anchor) {
+	public static void pull(ServerLevel level, BlockPos anchor, double danger) {
 		RandomSource random = level.getRandom();
 		List<BlockPos> chosen = new ArrayList<>();
-		for (int attempt = 0; attempt < MOST_PULLED * 6 && chosen.size() < MOST_PULLED; attempt++) {
+		double reach = Math.max(PULL_REACH, danger * PULL_PART);
+		int most = (int) Math.min(MOST_PULLED, PULLED * reach / PULL_REACH);
+		Set<BlockPos> known = new HashSet<>();
+		for (int attempt = 0; attempt < most * 6 && chosen.size() < most; attempt++) {
 			double angle = random.nextDouble() * Math.PI * 2;
-			double away = 4 + random.nextDouble() * (PULL_REACH - 4);
+			double away = 4 + random.nextDouble() * (reach - 4);
 			int x = anchor.getX() + (int) Math.round(Math.cos(angle) * away);
 			int z = anchor.getZ() + (int) Math.round(Math.sin(angle) * away);
 			BlockPos column = new BlockPos(x, anchor.getY(), z);
@@ -250,7 +260,7 @@ public final class StarAccident {
 				continue;
 			}
 			BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column).below();
-			if (mayFly(level, top) && !chosen.contains(top)) {
+			if (mayFly(level, top) && known.add(top)) {
 				chosen.add(top);
 			}
 		}
@@ -333,10 +343,10 @@ public final class StarAccident {
 				strike(burst, player, reached, ground);
 			}
 		}
-		if (reached > Math.min(CREATURES, burst.fury.wave()) + WAVE_SPEED) {
+		if (reached > burst.creatures() + WAVE_SPEED) {
 			return;
 		}
-		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(burst.anchor).inflate(Math.min(CREATURES, burst.fury.wave())))) {
+		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(burst.anchor).inflate(burst.creatures()))) {
 			if (!(entity instanceof Player)) {
 				strike(burst, entity, reached, ground);
 			}
