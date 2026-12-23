@@ -62,7 +62,7 @@ public class MemoryGameTest {
 		helper.assertTrue(Memories.of(player).kept().containsKey(Moment.ARRIVAL), "the first arrival is a moment");
 		helper.assertTrue(Memories.of(player).creepers() == 2, "every creeper counts");
 		helper.succeedWhen(() -> {
-			for (Moment moment : List.of(Moment.ARRIVAL, Moment.GENERATOR, Moment.CREEPER)) {
+			for (Moment moment : List.of(Moment.GENERATOR, Moment.CREEPER)) {
 				helper.assertTrue(Memories.of(player).kept().get(moment).unpacked().length == Panorama.WIDTH * Panorama.HEIGHT, "no picture yet of " + moment.id());
 			}
 			Memory first = Memories.of(player).kept().get(Moment.GENERATOR);

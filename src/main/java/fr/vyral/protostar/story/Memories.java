@@ -217,15 +217,22 @@ public final class Memories {
 		}
 	}
 
-	/** The first one whose land is there. One that waits does not hold up the others. */
+	/** The one that has begun, or the first one whose land is there. Those that wait for theirs do not hold up the others. */
 	private static @Nullable Drawing next() {
+		Drawing tired = null;
 		for (Drawing drawing : DRAWINGS) {
-			drawing.started |= drawing.landed() || ++drawing.waited > PATIENCE;
-			if (drawing.started) {
+			if (drawing.started || drawing.landed()) {
+				drawing.started = true;
 				return drawing;
 			}
+			if (++drawing.waited > PATIENCE && tired == null) {
+				tired = drawing;
+			}
 		}
-		return null;
+		if (tired != null) {
+			tired.started = true;
+		}
+		return tired;
 	}
 
 	/** The first night spent outside under a star that burns. */
