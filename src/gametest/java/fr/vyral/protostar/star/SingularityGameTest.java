@@ -386,6 +386,7 @@ public class SingularityGameTest {
 		java.util.Arrays.sort(longest);
 		Protostar.LOGGER.info("Benchmark: the biggest hole, {} ms to prepare, {} ms in all over {} ticks, {} ms for the longest one, {} ms for the tenth longest", prepared / 1_000_000.0, all / 1_000_000.0, ticks,
 				longest[longest.length - 1] / 1_000_000.0, longest[longest.length - 10] / 1_000_000.0);
+		Protostar.LOGGER.info("Benchmark: of this hole, {} ms for the slowest column, {} ms to finish", crater.slowestColumn / 1_000_000.0, crater.finishing / 1_000_000.0);
 		helper.assertFalse(busy, "it should be over by now");
 		// A pause of the machine is not ours: the ten longest ones are left out.
 		helper.assertTrue(longest[longest.length - 10] < 8_000_000, "a tick of digging is too long: " + longest[longest.length - 10] / 1_000_000.0 + " ms");
