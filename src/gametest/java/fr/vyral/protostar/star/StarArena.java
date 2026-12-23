@@ -20,24 +20,24 @@ import net.minecraft.world.level.block.state.BlockState;
 /** A place of its own for each star, far from the other tests: two stars must never stand close to each other. */
 record StarArena(ServerLevel level, BlockPos anchor) {
 	private static final AtomicInteger NEXT = new AtomicInteger();
-	private static final int RADIUS = 3;
+	private static final int RADIUS = 6;
 	/** Wide enough for the biggest crater of the tests. */
-	static final int LAND = 26;
+	static final int LAND = 56;
 	/** Further than anything can be thrown. */
-	static final int APRON = 72;
-	private static final int WIDE_RADIUS = 6;
+	static final int APRON = 100;
+	private static final int WIDE_RADIUS = 8;
 
 	/** @param awake whether the whole ring is there, or only the chunk of the anchor */
 	static StarArena open(GameTestHelper helper, boolean awake) {
 		set("starLimit", 64);
 		ServerLevel level = helper.getLevel();
 		int number = NEXT.getAndIncrement();
-		BlockPos anchor = new BlockPos(6_008 + number % 8 * 240, 100, 6_008 + number / 8 * 240);
+		BlockPos anchor = new BlockPos(6_008 + number % 8 * 512, 100, 6_008 + number / 8 * 512);
 		ChunkPos chunk = ChunkPos.containing(anchor);
 		if (awake) {
 			level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, chunk, RADIUS);
-			for (int x = -2; x <= 2; x++) {
-				for (int z = -2; z <= 2; z++) {
+			for (int x = -4; x <= 4; x++) {
+				for (int z = -4; z <= 4; z++) {
 					level.getChunk(SectionPos.blockToSectionCoord(anchor.getX()) + x, SectionPos.blockToSectionCoord(anchor.getZ()) + z);
 				}
 			}
@@ -93,8 +93,8 @@ record StarArena(ServerLevel level, BlockPos anchor) {
 	void apron() {
 		ChunkPos middle = ChunkPos.containing(anchor);
 		level.getChunkSource().addTicketWithRadius(TicketType.DRAGON, middle, WIDE_RADIUS);
-		for (int x = -4; x <= 4; x++) {
-			for (int z = -4; z <= 4; z++) {
+		for (int x = -7; x <= 7; x++) {
+			for (int z = -7; z <= 7; z++) {
 				level.getChunk(SectionPos.blockToSectionCoord(anchor.getX()) + x, SectionPos.blockToSectionCoord(anchor.getZ()) + z);
 			}
 		}

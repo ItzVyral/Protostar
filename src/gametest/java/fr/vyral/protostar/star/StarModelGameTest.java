@@ -155,7 +155,7 @@ public class StarModelGameTest {
 		star.set(63, 7_900, 0.4);
 		star.setName("Bételgeuse");
 		JsonElement saved = StarState.CODEC.encodeStart(JsonOps.INSTANCE, star).getOrThrow();
-		helper.assertTrue(saved.getAsJsonObject().get("version").getAsInt() == 2, "the format must have a version");
+		helper.assertTrue(saved.getAsJsonObject().get("version").getAsInt() == 3, "the format must have a version");
 		StarState loaded = StarState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
 		near(helper, "mass", star.mass(), loaded.mass(), 1.0E-9);
 		helper.assertTrue(loaded.name().equals("Bételgeuse") && loaded.seed() == 77 && loaded.stage() == StarStage.YELLOW_DWARF, "everything must come back");
@@ -164,6 +164,26 @@ public class StarModelGameTest {
 		star.enter(StarPhase.COLLAPSING);
 		StarState back = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, star).getOrThrow()).getOrThrow();
 		helper.assertTrue(back.phase() == StarPhase.ALARM && back.age() == 0, "after a reload, the whole alarm starts again");
+		helper.succeed();
+	}
+
+	/** A star of before the great growth: calm for a while, whatever it was doing, and its owner has to be told. */
+	@GameTest
+	public void anOlderStarGrowsWithoutHarm(GameTestHelper helper) {
+		for (String phase : new String[] {"burning", "alarm", "collapsing"}) {
+			StarState old = StarState.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"version\":2,\"stage\":\"blue_giant\",\"phase\":\"" + phase + "\",\"age\":1400,\"mass\":88,\"kelvin\":21000,\"stability\":0.03,\"seed\":5,\"name\":\"Rigel\"}")).getOrThrow();
+			helper.assertTrue(old.phase() == StarPhase.BURNING && old.stability() == 0.5 && old.grown(), phase + ": it should be calm again, it is " + old.phase() + " at " + old.stability());
+			helper.assertTrue(old.mass() == 88 && old.name().equals("Rigel") && old.stage() == StarStage.BLUE_GIANT, "and still itself");
+			near(helper, "radius", 35.2, old.radius(), 1.0E-9);
+			StarState again = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow()).getOrThrow();
+			helper.assertTrue(again.grown(), "nobody has been told yet");
+			again.set(88, 21_000, 0.1);
+			again.toldGrown();
+			StarState last = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, again).getOrThrow()).getOrThrow();
+			helper.assertTrue(!last.grown() && last.stability() == 0.1, "it only happens once");
+		}
+		StarState calm = StarState.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"version\":2,\"stage\":\"yellow_dwarf\",\"phase\":\"burning\",\"mass\":60,\"kelvin\":8000,\"stability\":0.9}")).getOrThrow();
+		helper.assertTrue(calm.stability() == 0.9, "a calm one keeps its calm");
 		helper.succeed();
 	}
 

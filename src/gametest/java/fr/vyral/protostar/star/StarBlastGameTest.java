@@ -42,10 +42,12 @@ public class StarBlastGameTest {
 
 	@GameTest
 	public void aBiggerStarEndsMoreViolently(GameTestHelper helper) {
-		size(helper, StarStage.PROTOSTAR, 12, 12, 4, 15, 60);
-		size(helper, StarStage.PROTOSTAR, 40, 20, 7, 25, 90);
-		size(helper, StarStage.YELLOW_DWARF, 50, 26, 9, 30, 110);
-		size(helper, StarStage.YELLOW_DWARF, 100, 40, 14, 45, 160);
+		size(helper, StarStage.PROTOSTAR, 12, 25, 6.2, 29.5, 83);
+		size(helper, StarStage.PROTOSTAR, 40, 43, 10.6, 50, 121);
+		size(helper, StarStage.YELLOW_DWARF, 50, 54, 13.3, 64, 144);
+		size(helper, StarStage.YELLOW_DWARF, 100, 93, 23, 109, 212);
+		size(helper, StarStage.BLUE_GIANT, 100, 160, 39, 187, 313);
+		size(helper, StarStage.BLACK_HOLE, 100, 180, 44, 211, 341);
 		double before = 0;
 		for (int mass = 5; mass <= 100; mass++) {
 			StarFury fury = StarFury.of(StarStage.PROTOSTAR, StarBalance.radius(mass));
@@ -61,13 +63,13 @@ public class StarBlastGameTest {
 			}
 			check(helper, sum / 720 > 0.87 && sum / 720 < 0.93, "and be nine tenths of it on average: " + sum / 720);
 		}
-		StarFury giant = new StarFury(80);
-		check(helper, giant.reach() <= 39 && giant.depth() <= 22, "even the stars to come have a limit");
+		StarFury giant = new StarFury(800);
+		check(helper, giant.reach() <= 90 && giant.depth() <= 40, "even the stars to come have a limit");
 		helper.succeed();
 	}
 
 	private static void size(GameTestHelper helper, StarStage stage, double mass, double wide, double deep, double fire, double wave) {
-		StarFury fury = StarFury.of(stage, StarBalance.radius(mass));
+		StarFury fury = StarFury.of(stage, StarBalance.radius(stage, mass));
 		check(helper, Math.abs(fury.reach() * 1.8 - wide) < wide * 0.08, mass + ": the crater should be " + wide + " wide, not " + fury.reach() * 1.8);
 		check(helper, Math.abs(fury.depth() - deep) < deep * 0.08, mass + ": and " + deep + " deep, not " + fury.depth());
 		check(helper, Math.abs(fury.fireball() * 2 - fire) < fire * 0.08, mass + ": the fireball " + fire + ", not " + fury.fireball() * 2);
@@ -100,7 +102,7 @@ public class StarBlastGameTest {
 	private static void crater(GameTestHelper helper, StarStage stage, int mass) {
 		StarArena arena = StarArena.open(helper, true);
 		arena.apron();
-		arena.removeLand(20);
+		arena.removeLand(30);
 		// What an older run may have left there wakes up a little after its chunk.
 		helper.runAfterDelay(20, () -> crater(helper, arena, stage, mass));
 	}
@@ -131,7 +133,7 @@ public class StarBlastGameTest {
 		List<Entity> kept = List.of(frame, dropped, cow, villager);
 		kept.forEach(level::addFreshEntity);
 		// Somebody lives far above.
-		BlockPos skyBuild = anchor.offset(1, StarView.HEIGHT + fury.danger() + 4, 1);
+		BlockPos skyBuild = anchor.offset(1, arena.last(stage, mass, true).height() + fury.danger() + 4, 1);
 		level.setBlock(skyBuild, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
 		int parts = count(arena, depth, state -> state.getBlock() instanceof PartBlock);
 		int stone = count(arena, depth, state -> state.is(Blocks.STONE));
@@ -169,7 +171,9 @@ public class StarBlastGameTest {
 			int partsNow = count(arena, depth, state -> state.getBlock() instanceof PartBlock) + flying(arena, state -> state.getBlock() instanceof PartBlock) + items(arena, item -> item instanceof BlockItem block && block.getBlock() instanceof PartBlock);
 			check(helper, partsNow == parts - 8, "every torn part should be found again: " + parts + ", then " + partsNow);
 			int stoneNow = count(arena, depth, state -> state.is(Blocks.STONE)) + flying(arena, state -> state.is(Blocks.STONE)) + items(arena, item -> item == Items.COBBLESTONE || item == Items.STONE);
-			check(helper, stoneNow == stone, "and every stone: " + stone + ", then " + stoneNow);
+			int left = count(arena, depth, state -> state.is(Blocks.STONE));
+			// Past what any house is made of, plain rock is ground to dust.
+			check(helper, stoneNow == stone || stone - left > Crater.PLAIN_KEPT && stoneNow - left >= Crater.PLAIN_KEPT, "and every stone: " + stone + ", then " + stoneNow);
 			clear(arena);
 			arena.removeLand(depth);
 			arena.removeApron();
@@ -311,7 +315,7 @@ public class StarBlastGameTest {
 		long best = Long.MAX_VALUE;
 		// A pause of the machine is not ours: the best of three rounds.
 		for (int round = 0; round < 3; round++) {
-			arena.land(18);
+			arena.land(28);
 			long start = System.nanoTime();
 			Crater crater = new Crater(level, anchor, fury, 77, StarView.HEIGHT);
 			long prepared = System.nanoTime() - start;
@@ -333,7 +337,7 @@ public class StarBlastGameTest {
 		}
 		check(helper, best < 15_000_000, "a tick of digging is too long: " + ms(best) + " ms");
 		around(arena, Entity.class).stream().filter(entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
-		arena.removeLand(18);
+		arena.removeLand(28);
 		arena.close();
 		helper.succeed();
 	}

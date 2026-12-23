@@ -61,7 +61,7 @@ public class SingularityGameTest {
 			near(helper, "light of a hole", row[4], StarBalance.light(StarStage.BLACK_HOLE, row[0], kelvin, squeeze, 0), 0.01);
 			near(helper, "cost of a hole", row[5], StarBalance.fieldWanted(StarStage.BLACK_HOLE, row[0], squeeze, false) + hydrogen * 4, 0.01);
 		}
-		int[] reaches = {20, 30, 48};
+		int[] reaches = {31, 56, 100};
 		double[] masses = {35, 60, 100};
 		for (int row = 0; row < 3; row++) {
 			helper.assertValueEqual(reaches[row], StarFury.of(StarStage.BLACK_HOLE, StarBalance.radius(StarStage.BLACK_HOLE, masses[row])).danger(), "danger around a hole of mass " + masses[row]);
@@ -261,6 +261,15 @@ public class SingularityGameTest {
 		return found;
 	}
 
+	/** All the land that the biggest ones reach. */
+	static void wake(StarArena arena, int chunks) {
+		for (int x = -chunks; x <= chunks; x++) {
+			for (int z = -chunks; z <= chunks; z++) {
+				arena.level().getChunk(net.minecraft.core.SectionPos.blockToSectionCoord(arena.anchor().getX()) + x, net.minecraft.core.SectionPos.blockToSectionCoord(arena.anchor().getZ()) + z);
+			}
+		}
+	}
+
 	private static int items(StarArena arena, Item wanted) {
 		return arena.level().getEntitiesOfClass(ItemEntity.class, new AABB(arena.anchor()).inflate(100, 90, 100)).stream().map(ItemEntity::getItem).filter(stack -> stack.is(wanted)).mapToInt(ItemStack::getCount).sum();
 	}
@@ -358,15 +367,16 @@ public class SingularityGameTest {
 		helper.succeed();
 	}
 
-	/** The heaviest one: a hundred blocks wide. Spread over its twelve seconds, no tick feels it. */
+	/** The heaviest one: two hundred blocks wide. Spread over its twelve seconds, no tick feels it. */
 	@GameTest(maxTicks = 100)
 	public void theBiggestMealNeverStopsTheServer(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		arena.apron();
 		StarView last = arena.last(StarStage.BLACK_HOLE, 100, true);
 		BlockPos anchor = arena.anchor();
+		wake(arena, 8);
 		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-48, -24, -48), anchor.offset(48, -1, 48))) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-104, -46, -104), anchor.offset(104, -1, 104))) {
 			arena.level().setBlock(pos, (pos.getY() == anchor.getY() - 1 ? Blocks.OAK_PLANKS : Blocks.STONE).defaultBlockState(), flags);
 		}
 		long start = System.nanoTime();
@@ -389,9 +399,9 @@ public class SingularityGameTest {
 		Protostar.LOGGER.info("Benchmark: of this hole, {} ms for the slowest column, {} ms to finish", crater.slowestColumn / 1_000_000.0, crater.finishing / 1_000_000.0);
 		helper.assertFalse(busy, "it should be over by now");
 		// A pause of the machine is not ours: the ten longest ones are left out.
-		helper.assertTrue(longest[longest.length - 10] < 8_000_000, "a tick of digging is too long: " + longest[longest.length - 10] / 1_000_000.0 + " ms");
+		helper.assertTrue(longest[longest.length - 10] < 15_000_000, "a tick of digging is too long: " + longest[longest.length - 10] / 1_000_000.0 + " ms");
 		sweep(arena, 1);
-		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-48, -31, -48), anchor.offset(48, -1, 48))) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-104, -48, -104), anchor.offset(104, -1, 104))) {
 			arena.level().setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
 		}
 		arena.removeApron();

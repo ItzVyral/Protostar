@@ -614,9 +614,11 @@ public class StellarGameTest {
 	public void theLastCratersStayInsideTheirLine(GameTestHelper helper) {
 		StarArena arena = StarArena.open(helper, true);
 		BlockPos anchor = arena.anchor();
-		int wide = 42;
+		int wide = 92;
+		int deep = 44;
+		SingularityGameTest.wake(arena, 7);
 		for (StarStage stage : new StarStage[] {StarStage.BLUE_GIANT, StarStage.PULSAR}) {
-			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, -1, wide))) {
+			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -deep, -wide), anchor.offset(wide, -1, wide))) {
 				arena.level().setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 			StarFury fury = StarFury.of(stage, StarBalance.radius(stage, 100));
@@ -639,7 +641,7 @@ public class StellarGameTest {
 			}
 			int furthest = 0;
 			int deepest = 0;
-			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, -1, wide))) {
+			for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -deep, -wide), anchor.offset(wide, -1, wide))) {
 				if (arena.level().getBlockState(pos).isAir()) {
 					int x = pos.getX() - anchor.getX();
 					int z = pos.getZ() - anchor.getZ();
@@ -652,10 +654,10 @@ public class StellarGameTest {
 			fr.vyral.protostar.Protostar.LOGGER.info("Benchmark: the crater of a {} reaches {} blocks, {} deep, dug in {} ticks, {} ms on average, {} ms for the longest one (slowest column {}, end {})", stage.id(), furthest, deepest, ticks,
 					String.format(java.util.Locale.ROOT, "%.2f", all / 1.0E6 / ticks),
 					String.format(java.util.Locale.ROOT, "%.2f", longest / 1.0E6), String.format(java.util.Locale.ROOT, "%.2f", crater.slowestColumn / 1.0E6), String.format(java.util.Locale.ROOT, "%.2f", crater.finishing / 1.0E6));
-			helper.assertTrue(stage == StarStage.PULSAR ? furthest > 20 && deepest < 12 : furthest > 30 && deepest > 15, "a " + stage.id() + " dug " + furthest + " wide and " + deepest + " deep");
+			helper.assertTrue(stage == StarStage.PULSAR ? furthest > 40 && deepest < 14 : furthest > 75 && deepest > 34, "a " + stage.id() + " dug " + furthest + " wide and " + deepest + " deep");
 			arena.level().removeBlock(chest, false);
 		}
-		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -24, -wide), anchor.offset(wide, 2, wide))) {
+		for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-wide, -deep, -wide), anchor.offset(wide, 2, wide))) {
 			if (!arena.level().getBlockState(pos).isAir()) {
 				arena.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}

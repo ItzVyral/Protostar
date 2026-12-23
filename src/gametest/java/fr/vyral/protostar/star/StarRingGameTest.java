@@ -412,7 +412,7 @@ public class StarRingGameTest {
 		BlockPos chestPos = arena.anchor().offset(3, 0, 3);
 		level.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
 		((ChestBlockEntity) level.getBlockEntity(chestPos)).setItem(4, new ItemStack(Items.EMERALD, 9));
-		StarAccident.burst(level, arena.last(StarStage.PROTOSTAR, 40, true));
+		StarAccident.burst(level, arena.last(StarStage.PROTOSTAR, 12, true));
 		helper.runAfterDelay(90, () -> {
 			int holes = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(-14, -1, -14), arena.anchor().offset(14, -1, 14))) {
