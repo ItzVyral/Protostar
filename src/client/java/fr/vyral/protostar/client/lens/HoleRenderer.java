@@ -18,7 +18,7 @@ public final class HoleRenderer {
 		if (look.radius() <= 0 || look.shown() <= 0) {
 			return;
 		}
-		if (!simple && LensPass.ready() && LensPass.add(new LensPass.Lens(LensPass.HOLE, middle, look.reach(), numbers -> look.write(numbers, middle, steps(pixels)), null))) {
+		if (!simple && LensPass.ready() && LensPass.add(new LensPass.Lens(LensPass.HOLE, middle, look.reach(), numbers -> look.write(numbers, middle, steps(pixels)), DiscPicture.view()))) {
 			return;
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.SIMPLE_SURFACE, (matrix, buffer) -> SimpleHole.shadow(matrix, buffer, look, middle));
@@ -28,6 +28,6 @@ public final class HoleRenderer {
 
 	/** The light is followed more closely when the hole is big, but not when it fills the whole screen. */
 	private static int steps(float pixels) {
-		return pixels >= 330 ? 32 : pixels >= 200 ? 40 : pixels >= 60 ? 30 : 18;
+		return pixels >= 300 ? 24 : pixels >= 150 ? 28 : pixels >= 60 ? 26 : 18;
 	}
 }

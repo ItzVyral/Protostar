@@ -1,7 +1,6 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:projection.glsl>
 #include <protostar:lens.glsl>
 #include <protostar:star.glsl>
 
@@ -9,6 +8,8 @@
 uniform sampler2D PictureSampler;
 
 layout(location = 0) in vec2 texCoord;
+layout(location = 1) flat in mat4 onto;
+layout(location = 5) flat in mat4 back;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -18,10 +19,6 @@ const float BEHIND = 6.0;
 const vec3 VIOLET = vec3(0.6157, 0.5255, 1.0);
 const vec3 PALE = vec3(0.8627, 0.8235, 1.0);
 
-vec2 screenOf(vec3 place) {
-    vec4 clip = ProjMat * View * vec4(place, 1.0);
-    return clip.w <= 0.001 ? vec2(-9.0) : clip.xy / clip.w * 0.5 + 0.5;
-}
 
 vec3 otherSide(vec3 way) {
     vec2 place = vec2(fract(atan(way.z, way.x) / TURN), acos(clamp(way.y, -1.0, 1.0)) / 3.14159265);
@@ -38,7 +35,7 @@ vec3 otherSide(vec3 way) {
 }
 
 void main() {
-    mat4 back = inverse(ProjMat * View);
+
     vec3 eye = unproject(back, texCoord, 1.0).xyz;
     vec3 way = normalize(unproject(back, texCoord, 0.2).xyz - eye);
     float unit = Middle.w;
@@ -70,7 +67,7 @@ void main() {
         float near = 1.0 - smoothstep(1.0, FAR, beside);
         float turn = 0.85 * near * near / (beside * beside) * Look.z;
         vec3 seen = Middle.xyz + (from + way * along + normalize(way * cos(turn) - side * sin(turn)) * BEHIND) * unit;
-        vec2 bent = screenOf(seen);
+        vec2 bent = screenOf(onto, seen);
         vec2 place = bent.x < -8.0 ? texCoord : 1.0 - abs(1.0 - mod(bent, 2.0));
         for (int back_ = 0; back_ < 4 && sceneAway(back, place, eye, way) / unit < along; back_++) {
             place = mix(place, texCoord, 0.34);

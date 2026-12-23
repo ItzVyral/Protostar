@@ -16,6 +16,7 @@ layout(std140) uniform Lens {
     vec4 Low;
 };
 
+#ifndef LENS_NUMBERS_ONLY
 uniform sampler2D SceneSampler;
 uniform sampler2D DepthSampler;
 
@@ -32,5 +33,11 @@ float sceneAway(mat4 back, vec2 screen, vec3 eye, vec3 way) {
     float depth = texture(DepthSampler, screen).r;
     return depth <= 0.0 ? 1.0e6 : dot(unproject(back, screen, depth).xyz - eye, way);
 }
+
+vec2 screenOf(mat4 onto, vec3 place) {
+    vec4 clip = onto * vec4(place, 1.0);
+    return clip.w <= 0.001 ? vec2(-9.0) : clip.xy / clip.w * 0.5 + 0.5;
+}
+#endif
 
 #endif

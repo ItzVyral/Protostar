@@ -10,6 +10,8 @@ const float INNER = 3.0;
 const float OUTER = 7.3;
 // Past this one, the light goes straight.
 const float FAR = 12.0;
+// A ray that stays further than this never meets the disc: one line is enough to know where it goes.
+const float PASSING = 7.6;
 // The disc is cut into square pixels, all along its turns.
 const float CELLS = 256.0;
 const float CELL = TURN / CELLS;
@@ -40,11 +42,31 @@ Hole holeAround(vec3 axis) {
     return hole;
 }
 
-float streaks(float angle, float row, float seed) {
-    vec2 around = vec2(cos(angle), sin(angle));
-    return valueNoise(vec3(around * 2.3 + 9.0, row * 0.33 + seed)) * 0.5 + valueNoise(vec3(around * 7.0 + 31.0, row * 0.8 + seed)) * 0.3
-        + valueNoise(vec3(around * 21.0 + 77.0, row * 1.0 + seed * 3.0)) * 0.2;
+#ifdef DISC_PICTURE
+// The same streaks, drawn beforehand: see DiscPicture.
+uniform sampler2D PictureSampler;
+
+float streaks(float cell, float row, float layer) {
+    return texelFetch(PictureSampler, ivec2(int(mod(cell, CELLS)), int(row) + int(layer) * int(ROWS)), 0).r;
 }
+#else
+// Soft spots along a ring. Every turn has the same number of them, so nothing breaks where it closes.
+float ringNoise(float cell, float row, float spots, float seed) {
+    float along = cell / CELLS * spots;
+    vec2 corner = floor(vec2(along, row));
+    vec2 f = vec2(along, row) - corner;
+    f = f * f * (3.0 - 2.0 * f);
+    float first = mod(corner.x, spots);
+    float second = mod(corner.x + 1.0, spots);
+    return mix(mix(hash3(vec3(first, corner.y, seed)).x, hash3(vec3(second, corner.y, seed)).x, f.x),
+        mix(hash3(vec3(first, corner.y + 1.0, seed)).x, hash3(vec3(second, corner.y + 1.0, seed)).x, f.x), f.y);
+}
+
+float streaks(float cell, float row, float layer) {
+    float seed = 13.0 * layer;
+    return ringNoise(cell, row * 0.33, 13.0, seed) * 0.5 + ringNoise(cell, row * 0.8, 40.0, seed + 40.0) * 0.3 + ringNoise(cell, row, 128.0, seed + 80.0) * 0.2;
+}
+#endif
 
 // The light of the disc where a ray crosses it: its colour, and how much it hides.
 vec4 discLight(Hole hole, vec3 place, vec3 way) {
@@ -62,7 +84,7 @@ vec4 discLight(Hole hole, vec3 place, vec3 way) {
     for (int layer = 0; layer < 2; layer++) {
         float life = fract(hole.time / PATTERN + 0.5 * float(layer));
         float cell = floor((angle - speed * (life - 0.5) * PATTERN) / CELL);
-        grain += (1.0 - abs(2.0 * life - 1.0)) * streaks((cell + 0.5) * CELL, row, hole.seed + 13.0 * float(layer));
+        grain += (1.0 - abs(2.0 * life - 1.0)) * streaks(cell + 0.5 + floor(hole.seed * 7.0), row, float(layer));
     }
     grain = (grain - 0.5) * 2.0;
     // What comes towards the eye is brighter than what runs away.
@@ -93,6 +115,15 @@ struct Ray {
     bool caught;
 };
 
+// The same for a ray that only passes by: what bends it is known in advance.
+// closest: where it would pass if it went straight.
+Ray pass(Hole hole, vec3 closest, vec3 way) {
+    float beside = length(closest);
+    float turn = (2.0 / beside + 2.95 / (beside * beside)) * hole.bend * (1.0 - smoothstep(5.0, FAR, beside));
+    vec3 bent = way * cos(turn) - closest / beside * sin(turn);
+    return Ray(closest + bent * sqrt(max(0.0, FAR * FAR - beside * beside)), bent, vec3(0.0), 1.0, beside, false);
+}
+
 // Follows the light backwards, from the eye to where it came from.
 // reach: how far the ray may go before it meets something of the world.
 Ray follow(Hole hole, vec3 place, vec3 way, int steps, float reach) {
@@ -117,7 +148,9 @@ Ray follow(Hole hole, vec3 place, vec3 way, int steps, float reach) {
             break;
         }
         float t = stride * away * (away < 4.0 ? 0.8 : 1.0);
-        ray.way -= pull * ray.place / (away * away * away * away * away) * t;
+        float near = 1.0 / away;
+        float near2 = near * near;
+        ray.way -= pull * near2 * near2 * near * t * ray.place;
         vec3 next = ray.place + ray.way * t;
         float after = dot(next, hole.axis);
         if (high * after < 0.0 && ray.left > 0.02) {
@@ -127,8 +160,10 @@ Ray follow(Hole hole, vec3 place, vec3 way, int steps, float reach) {
             ray.left *= 1.0 - disc.a;
         }
         // The disc glows a little above and below itself.
-        float flat_ = length(next - hole.axis * after);
-        haze += ray.left * t * exp(-abs(after) * 2.6) * smoothstep(INNER - 0.6, INNER + 0.4, flat_) * (1.0 - smoothstep(INNER, OUTER, flat_));
+        if (abs(after) < 1.6 && away < OUTER + 1.0) {
+            float flat_ = length(next - hole.axis * after);
+            haze += ray.left * t * exp(-abs(after) * 2.6) * smoothstep(INNER - 0.6, INNER + 0.4, flat_) * (1.0 - smoothstep(INNER, OUTER, flat_));
+        }
         high = after;
         gone += t;
         ray.place = next;

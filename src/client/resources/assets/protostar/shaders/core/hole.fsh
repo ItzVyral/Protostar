@@ -1,24 +1,20 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:projection.glsl>
+#define DISC_PICTURE
 #include <protostar:lens.glsl>
 #include <protostar:hole.glsl>
 
 layout(location = 0) in vec2 texCoord;
+layout(location = 1) flat in mat4 onto;
+layout(location = 5) flat in mat4 back;
 
 layout(location = 0) out vec4 fragColor;
 
 // The scene behind is taken to hang this far from the hole: the ring of bent light then stays close to the disc, from anywhere.
 const float BEHIND = 14.0;
 
-vec2 screenOf(vec3 place) {
-    vec4 clip = ProjMat * View * vec4(place, 1.0);
-    return clip.w <= 0.001 ? vec2(-9.0) : clip.xy / clip.w * 0.5 + 0.5;
-}
-
 void main() {
-    mat4 back = inverse(ProjMat * View);
     vec3 eye = unproject(back, texCoord, 1.0).xyz;
     vec3 way = normalize(unproject(back, texCoord, 0.2).xyz - eye);
     float unit = Middle.w;
@@ -45,11 +41,11 @@ void main() {
     hole.strain = Look.w;
     hole.seed = More.y;
     hole.trace = Trace;
-    Ray ray = follow(hole, from + way * enters, way, int(More.x), reach - enters);
+    Ray ray = beside > PASSING * PASSING ? pass(hole, from + way * along, way) : follow(hole, from + way * enters, way, int(More.x), reach - enters);
     vec3 behind = scene.rgb;
     if (!ray.caught && hole.bend > 0.0) {
         vec3 seen = Middle.xyz + (ray.place + normalize(ray.way) * BEHIND) * unit;
-        vec2 bent = screenOf(seen);
+        vec2 bent = screenOf(onto, seen);
         // Out of the picture: what is just inside its edge is the best guess.
         vec2 folded = 1.0 - abs(1.0 - mod(bent, 2.0));
         float lost = bent.x < -8.0 ? 1.0 : smoothstep(0.0, 0.6, max(max(-bent.x, bent.x - 1.0), max(-bent.y, bent.y - 1.0)));

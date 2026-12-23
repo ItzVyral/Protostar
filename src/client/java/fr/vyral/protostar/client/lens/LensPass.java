@@ -49,13 +49,13 @@ public final class LensPass {
 	 * @param middle  from the camera, along the axes of the world
 	 * @param reach   how far from its middle it touches the picture, in blocks
 	 * @param numbers writes what follows the matrix in lens.glsl
-	 * @param picture only for a gate: what is on the other side, or null when nobody knows
+	 * @param picture the streaks of a disc, or what is on the other side of a gate. Null when nobody knows
 	 */
 	public record Lens(RenderPipeline pipeline, Vec3 middle, double reach, Consumer<Std140Builder> numbers, @Nullable GpuTextureView picture) {
 	}
 
-	public static final RenderPipeline HOLE = pipeline("hole", false);
-	public static final RenderPipeline GATE = pipeline("gate", true);
+	public static final RenderPipeline HOLE = pipeline("hole");
+	public static final RenderPipeline GATE = pipeline("gate");
 
 	private static final List<Lens> LENSES = new ArrayList<>();
 	private static @Nullable TextureTarget copy;
@@ -66,18 +66,14 @@ public final class LensPass {
 	private LensPass() {
 	}
 
-	private static RenderPipeline pipeline(String name, boolean picture) {
-		BindGroupLayout.Builder own = BindGroupLayout.builder().withUniform("Lens", UniformType.UNIFORM_BUFFER)
-				.withUniform("SceneSampler", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("DepthSampler", UniformType.COMBINED_IMAGE_SAMPLER);
-		if (picture) {
-			own.withUniform("PictureSampler", UniformType.COMBINED_IMAGE_SAMPLER);
-		}
+	private static RenderPipeline pipeline(String name) {
 		return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
 				.withLocation(Protostar.id("pipeline/" + name))
-				.withVertexShader("core/screentriangle")
+				.withVertexShader(Protostar.id("core/lens"))
 				.withFragmentShader(Protostar.id("core/" + name))
 				.withBindGroupLayout(BindGroupLayouts.PROJECTION)
-				.withBindGroupLayout(own.build())
+				.withBindGroupLayout(BindGroupLayout.builder().withUniform("Lens", UniformType.UNIFORM_BUFFER).withUniform("SceneSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+						.withUniform("DepthSampler", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("PictureSampler", UniformType.COMBINED_IMAGE_SAMPLER).build())
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withColorTargetState(ColorTargetState.DEFAULT)
 				.build();
@@ -163,9 +159,7 @@ public final class LensPass {
 				pass.setPipeline(pipeline);
 				pass.setUniform("SceneSampler", copy.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setUniform("DepthSampler", main.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-				if (lens.pipeline == GATE) {
-					pass.setUniform("PictureSampler", lens.picture == null ? copy.getColorTextureView() : lens.picture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-				}
+				pass.setUniform("PictureSampler", lens.picture == null ? copy.getColorTextureView() : lens.picture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
 				pass.setUniform("Lens", buffer.slice(index * SLICE, SLICE));
 				pass.enableScissor(box[0], box[1], box[2], box[3]);
 				pass.draw(3, 1, 0, 0);
