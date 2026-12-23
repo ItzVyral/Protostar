@@ -86,7 +86,8 @@ final class DangerZone {
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.PAINT, (matrix, buffer) -> {
 			for (Cell cell : seen) {
-				boolean far = wide && Math.max(Math.abs(cell.x - camera.x), Math.abs(cell.z - camera.z)) > PLAIN;
+				// Asked for the whole square: all of its blocks are painted one by one, or none.
+				boolean far = wide && Math.max(Math.abs(Math.floorDiv(cell.x, TILE) * TILE - camera.x), Math.abs(Math.floorDiv(cell.z, TILE) * TILE - camera.z)) > PLAIN;
 				if (far && cell.sides == 0) {
 					if (Math.floorMod(cell.x, TILE) == 0 && Math.floorMod(cell.z, TILE) == 0) {
 						tile(matrix, buffer, cell, camera, place, last, flashes, lit);
