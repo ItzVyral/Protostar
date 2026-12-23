@@ -6,6 +6,7 @@ import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.multiblock.MultiblockCore;
 import fr.vyral.protostar.multiblock.PartBlock;
+import fr.vyral.protostar.multiblock.PortCore;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,8 +70,8 @@ public final class ChamberPortBlock extends PartBlock implements EntityBlock {
 
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
-		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port && port.chamber() != null) {
-			port.chamber().redstoneChanged();
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port && port.chamber() instanceof PortCore core) {
+			core.redstoneChanged();
 		}
 	}
 

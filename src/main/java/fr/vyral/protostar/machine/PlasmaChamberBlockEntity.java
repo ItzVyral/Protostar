@@ -2,7 +2,7 @@ package fr.vyral.protostar.machine;
 
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.multiblock.Blueprint;
-import fr.vyral.protostar.multiblock.MultiblockCore;
+import fr.vyral.protostar.multiblock.PortCore;
 import fr.vyral.protostar.multiblock.StructureCheck;
 import fr.vyral.protostar.network.Cluster;
 import fr.vyral.protostar.plasma.ChamberBlueprint;
@@ -46,7 +46,7 @@ import org.jspecify.annotations.Nullable;
  * A ring of plasma held by magnets, that vaporizes four ores at once. Its heat is a balance: the lever and the fusion
  * push it up, the crown and the ore pull it down. Everything it holds lives in the core, whatever happens to the walls.
  */
-public final class PlasmaChamberBlockEntity extends MachineBlockEntity implements MultiblockCore {
+public final class PlasmaChamberBlockEntity extends MachineBlockEntity implements PortCore {
 	public static final int LANES = 4;
 	public static final int HYDROGEN = 0;
 	public static final int WATER = 1;
@@ -160,28 +160,12 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 	/** Turns the ports outwards, and tells the cables, pipes and rails around that there is something to serve. */
 	private void connectPorts(ServerLevel level) {
 		shownSignal = status().signal();
-		for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
-			BlockPos pos = worldPosition.offset(cell.offset());
-			if (cell.part() == ChamberBlueprint.PORT && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock) {
-				BlockState state = level.getBlockState(pos).setValue(ChamberPortBlock.FACING, cell.outward()).setValue(ChamberPortBlock.SIGNAL, shownSignal);
-				level.setBlock(pos, state, Block.UPDATE_CLIENTS);
-				if (level.getBlockEntity(pos) instanceof ChamberPortBlockEntity port) {
-					port.belongTo(this);
-				}
-				level.updateNeighborsAt(pos, state.getBlock());
-			}
-		}
+		ChamberPortBlockEntity.connect(level, this, ChamberBlueprint.PLAN, shownSignal);
 	}
 
 	/** Turns the lamps off, and tells the cables that nothing is there any more. The core may already be gone. */
 	public static void releasePorts(ServerLevel level, BlockPos core) {
-		for (Blueprint.Cell cell : ChamberBlueprint.PLAN.cells()) {
-			BlockPos pos = core.offset(cell.offset());
-			if (cell.part() == ChamberBlueprint.PORT && Cluster.isPresent(level, pos) && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock port) {
-				level.setBlock(pos, level.getBlockState(pos).setValue(ChamberPortBlock.SIGNAL, Signal.OFF), Block.UPDATE_CLIENTS);
-				level.updateNeighborsAt(pos, port);
-			}
-		}
+		ChamberPortBlockEntity.release(level, core, ChamberBlueprint.PLAN);
 	}
 
 	private static BlockPos portOffset(Direction side) {
@@ -219,7 +203,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 		}
 	}
 
-	/** One of the ports has a new neighbour, or a new signal. */
+	@Override
 	public void redstoneChanged() {
 		redstoneKnown = false;
 	}
@@ -242,12 +226,7 @@ public final class PlasmaChamberBlockEntity extends MachineBlockEntity implement
 			return;
 		}
 		shownSignal = signal;
-		for (Direction side : Direction.values()) {
-			BlockPos pos = worldPosition.offset(portOffset(side));
-			if (Cluster.isPresent(level, pos) && level.getBlockState(pos).getBlock() instanceof ChamberPortBlock) {
-				level.setBlock(pos, level.getBlockState(pos).setValue(ChamberPortBlock.SIGNAL, signal), Block.UPDATE_CLIENTS);
-			}
-		}
+		ChamberPortBlockEntity.show(level, worldPosition, ChamberBlueprint.PLAN, signal);
 	}
 
 	// ---- Work
