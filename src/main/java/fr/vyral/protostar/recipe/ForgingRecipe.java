@@ -3,13 +3,19 @@ package fr.vyral.protostar.recipe;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModRecipes;
+import fr.vyral.protostar.star.StarStage;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -28,8 +34,19 @@ import org.jspecify.annotations.Nullable;
  * @param pieces what it takes, wherever it lies on the forge. The result keeps the enchantments and the name of the first one
  * @param laps   the turns around the star before it is ready
  * @param doubled whether a giant gives twice as much
+ * @param stage  the only stage that can make it, or empty for any grown star
+ * @param bonus  what each lap that was dared gives
  */
-public record ForgingRecipe(List<Piece> pieces, ItemStackTemplate result, int laps, boolean doubled) implements Recipe<ForgingRecipe.Input> {
+public record ForgingRecipe(List<Piece> pieces, ItemStackTemplate result, int laps, boolean doubled, Optional<StarStage> stage, Item bonus) implements Recipe<ForgingRecipe.Input> {
+	public ForgingRecipe(List<Piece> pieces, ItemStackTemplate result, int laps, boolean doubled) {
+		this(pieces, result, laps, doubled, Optional.empty(), ModItems.STAR_STEEL);
+	}
+
+	/** Whether this kind of star can make it. */
+	public boolean suits(StarStage star) {
+		return stage.isEmpty() || stage.get() == star;
+	}
+
 	public static final int SLOTS = 4;
 	/** What a player has written or enchanted on the first piece is never lost. */
 	private static final List<DataComponentType<?>> KEPT = List.of(DataComponents.CUSTOM_NAME, DataComponents.LORE, DataComponents.ENCHANTMENTS, DataComponents.REPAIR_COST);
@@ -59,13 +76,17 @@ public record ForgingRecipe(List<Piece> pieces, ItemStackTemplate result, int la
 			Piece.CODEC.listOf(1, SLOTS).fieldOf("pieces").forGetter(ForgingRecipe::pieces),
 			ItemStackTemplate.CODEC.fieldOf("result").forGetter(ForgingRecipe::result),
 			Codec.intRange(1, 12).optionalFieldOf("laps", 3).forGetter(ForgingRecipe::laps),
-			Codec.BOOL.optionalFieldOf("doubled", false).forGetter(ForgingRecipe::doubled)
+			Codec.BOOL.optionalFieldOf("doubled", false).forGetter(ForgingRecipe::doubled),
+			StarStage.CODEC.optionalFieldOf("stage").forGetter(ForgingRecipe::stage),
+			BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("bonus", ModItems.STAR_STEEL).forGetter(ForgingRecipe::bonus)
 	).apply(instance, ForgingRecipe::new));
 	public static final StreamCodec<RegistryFriendlyByteBuf, ForgingRecipe> STREAM_CODEC = StreamCodec.composite(
 			Piece.STREAM_CODEC.apply(ByteBufCodecs.list(SLOTS)), ForgingRecipe::pieces,
 			ItemStackTemplate.STREAM_CODEC, ForgingRecipe::result,
 			ByteBufCodecs.VAR_INT, ForgingRecipe::laps,
 			ByteBufCodecs.BOOL, ForgingRecipe::doubled,
+			ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8.map(StarStage::byId, StarStage::id)), ForgingRecipe::stage,
+			ByteBufCodecs.registry(Registries.ITEM), ForgingRecipe::bonus,
 			ForgingRecipe::new);
 
 	/** The slot that holds each piece, or null when something is missing, or lies there for nothing. */

@@ -9,6 +9,7 @@ import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.registry.ModSounds;
 import fr.vyral.protostar.registry.ModTags;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarDropEntity;
 import fr.vyral.protostar.star.StarIndex;
 import fr.vyral.protostar.star.StarLink;
@@ -69,6 +70,10 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	/** Two more laps may be dared, and each one tires the star more. */
 	public static final int BONUS_LAPS = 2;
 	private static final double LAP_MASS = 0.1;
+	/** A hole gives some of itself. This is also how it loses weight. */
+	private static final double HOLE_LAP_MASS = 1;
+	/** Everything comes home before the hole gets too light to be one. */
+	private static final double HOLE_LEAST_LEFT = StarBalance.HOLE_LEAST_MASS + 1.5;
 	private static final double LAP_STABILITY = 0.02;
 	private static final double[] BONUS_STABILITY = {0.06, 0.12};
 	/** Too nervous to throw anything at. */
@@ -210,8 +215,14 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		if (star.stage() == StarStage.PROTOSTAR) {
 			return Plan.no(MachineStatus.STAR_TOO_YOUNG, 0);
 		}
+		if (!recipe.suits(star.stage())) {
+			return Plan.no(MachineStatus.NEEDS_HOLE, 0);
+		}
 		if (star.phase() != StarPhase.BURNING || star.stability() < CALM) {
 			return Plan.no(MachineStatus.STAR_TIRED, Math.round(star.stability() * 100));
+		}
+		if (star.stage() == StarStage.BLACK_HOLE && star.mass() < StarBalance.HOLE_FORGE_MASS) {
+			return Plan.no(MachineStatus.HOLE_TOO_LIGHT, (int) star.mass());
 		}
 		if (!hasRoom(recipe, pieces, star)) {
 			return Plan.no(MachineStatus.OUTPUT_FULL, 0);
@@ -233,7 +244,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	}
 
 	private boolean hasRoom(ForgingRecipe recipe, List<ItemStack> pieces, @Nullable StarView star) {
-		return canFit(result(recipe, pieces, star), RESULT) && canFit(new ItemStack(ModItems.STAR_STEEL, BONUS_LAPS), BONUS);
+		return canFit(result(recipe, pieces, star), RESULT) && canFit(new ItemStack(recipe.bonus(), BONUS_LAPS), BONUS);
 	}
 
 	/** Returns the reason why nothing left, or null. */
@@ -247,6 +258,10 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		if (ring != null && ring.star().stabilityLeft() < CALM) {
 			anchor = null;
 			return MachineStatus.STAR_TIRED;
+		}
+		if (ring != null && ring.star().stage() == StarStage.BLACK_HOLE && ring.star().massLeft() < StarBalance.HOLE_FORGE_MASS) {
+			anchor = null;
+			return MachineStatus.HOLE_TOO_LIGHT;
 		}
 		laps = 0;
 		needed = plan.recipe.laps();
@@ -268,7 +283,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			age = 0;
 			laps++;
 			double cost = laps <= needed ? LAP_STABILITY : BONUS_STABILITY[Math.min(laps - needed, BONUS_STABILITY.length) - 1];
-			ring.star().eat(new StarState.Meal(-LAP_MASS, 0, -cost));
+			ring.star().eat(new StarState.Meal(ring.star().stage() == StarStage.BLACK_HOLE ? -HOLE_LAP_MASS : -LAP_MASS, 0, -cost));
 			ring.setChanged();
 			sound(level, laps == needed ? ModSounds.FORGE_READY : ModSounds.FORGE_LAP, 2, NOTES[Math.min(laps, NOTES.length) - 1]);
 			if (laps >= needed + BONUS_LAPS) {
@@ -297,7 +312,8 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	/** The star is not in a state to play: everything comes home as it left. */
 	private boolean troubled(ServerLevel level) {
 		StarAnchorBlockEntity ring = ring(level);
-		return ring == null || ring.star().phase() != StarPhase.BURNING || ring.star().stabilityLeft() < SCARED;
+		return ring == null || ring.star().phase() != StarPhase.BURNING || ring.star().stabilityLeft() < SCARED
+				|| ring.star().stage() == StarStage.BLACK_HOLE && ring.star().massLeft() < HOLE_LEAST_LEFT;
 	}
 
 	private int lapTicks(ServerLevel level) {
@@ -329,13 +345,14 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 		ForgingRecipe recipe = laps >= needed ? recipe(level, pieces) : null;
 		StarView star = anchor == null ? null : StarIndex.of(level).at(anchor);
 		Vec3 cradle = cradle(worldPosition);
-		if (recipe != null && recipe.laps() <= laps && hasRoom(recipe, pieces, star)) {
+		boolean suited = recipe != null && (recipe.stage().isEmpty() || star != null && recipe.suits(star.stage()));
+		if (suited && recipe.laps() <= laps && hasRoom(recipe, pieces, star)) {
 			ItemStack made = result(recipe, pieces, star);
 			int[] slots = recipe.match(new ForgingRecipe.Input(pieces));
 			int flasks = 0;
 			for (int piece = 0; piece < slots.length; piece++) {
 				ItemStack used = getItem(slots[piece]);
-				flasks += used.is(ModItems.STAR_AMPOULE) ? recipe.pieces().get(piece).count() : 0;
+				flasks += used.is(ModItems.STAR_AMPOULE) || used.is(ModItems.PLASMA_AMPOULE) ? recipe.pieces().get(piece).count() : 0;
 				used.shrink(recipe.pieces().get(piece).count());
 				if (used.isEmpty()) {
 					super.setItem(slots[piece], ItemStack.EMPTY);
@@ -344,12 +361,12 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 			addTo(RESULT, made);
 			int bonus = Math.min(BONUS_LAPS, laps - recipe.laps());
 			if (bonus > 0) {
-				addTo(BONUS, new ItemStack(ModItems.STAR_STEEL, bonus));
+				addTo(BONUS, new ItemStack(recipe.bonus(), bonus));
 			}
 			giveBack(level, flasks);
 			level.sendParticles(ParticleTypes.LAVA, cradle.x, cradle.y, cradle.z, 24, 0.2, 0.1, 0.2, 0);
 			sound(level, ModSounds.FORGE_LANDING, 1.5F, 1);
-			celebrate(level, made.is(ModItems.STAR_STEEL) ? "steel_forged" : "piece_forged");
+			celebrate(level, made.is(ModItems.STAR_STEEL) ? "steel_forged" : made.is(ModItems.EXOTIC_MATTER) ? "exotic_forged" : "piece_forged");
 		} else {
 			level.sendParticles(ParticleTypes.CLOUD, cradle.x, cradle.y, cradle.z, 16, 0.25, 0.05, 0.25, 0.04);
 			sound(level, ModSounds.FORGE_LANDING, 0.8F, 1.4F);
@@ -461,7 +478,7 @@ public final class StarForgeBlockEntity extends MachineBlockEntity {
 	}
 
 	private int statusValueFor(MachineStatus reason) {
-		return reason == MachineStatus.STAR_TIRED && seen.star() != null ? Math.round(seen.star().stability() * 100) : 0;
+		return seen.star() == null ? 0 : reason == MachineStatus.STAR_TIRED ? Math.round(seen.star().stability() * 100) : reason == MachineStatus.HOLE_TOO_LIGHT ? (int) seen.star().mass() : 0;
 	}
 
 	public boolean flying() {

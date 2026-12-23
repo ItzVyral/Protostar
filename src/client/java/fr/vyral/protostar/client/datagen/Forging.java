@@ -2,10 +2,12 @@ package fr.vyral.protostar.client.datagen;
 
 import fr.vyral.protostar.gadget.SuitModule;
 import fr.vyral.protostar.recipe.ForgingRecipe;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.registry.ModItems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.tags.TagKey;
@@ -22,10 +24,14 @@ final class Forging {
 	record Piece(@Nullable TagKey<Item> tag, Item shown, int count) {
 	}
 
-	record Work(List<Piece> pieces, Item result, int count, int laps, boolean doubled) {
+	record Work(List<Piece> pieces, Item result, int count, int laps, boolean doubled, Optional<StarStage> stage, Item bonus) {
+		Work(List<Piece> pieces, Item result, int count, int laps, boolean doubled) {
+			this(pieces, result, count, laps, doubled, Optional.empty(), ModItems.STAR_STEEL);
+		}
+
 		ForgingRecipe recipe(HolderGetter<Item> items) {
 			return new ForgingRecipe(pieces.stream().map(piece -> new ForgingRecipe.Piece(piece.tag == null ? Ingredient.of(piece.shown) : Ingredient.of(items.getOrThrow(piece.tag)), piece.count)).toList(),
-					new ItemStackTemplate(result, count), laps, doubled);
+					new ItemStackTemplate(result, count), laps, doubled, stage, bonus);
 		}
 	}
 
@@ -42,6 +48,10 @@ final class Forging {
 		module(SuitModule.TRAIL, 3, piece(Items.SHULKER_SHELL, 1), piece(ModItems.MAGNET, 4), piece(ModItems.STAR_STEEL, 1));
 		module(SuitModule.IMPACT, 3, piece(Items.BREEZE_ROD, 2), piece(ModItems.STAR_STEEL, 2));
 		WORKS.put("orbital_hammer", new Work(List.of(piece(ModItems.STAR_STEEL, 6), piece(Items.END_CRYSTAL, 1), piece(Items.BREEZE_ROD, 2), piece(ModItems.STAR_AMPOULE, 2)), ModItems.ORBITAL_HAMMER, 1, 5, false));
+	}
+
+	static {
+		WORKS.put("exotic_matter", new Work(List.of(piece(ModItems.PLASMA_AMPOULE, 1), piece(Items.ENDER_PEARL, 2)), ModItems.EXOTIC_MATTER, 1, 3, false, Optional.of(StarStage.BLACK_HOLE), ModItems.EXOTIC_MATTER));
 	}
 
 	private Forging() {

@@ -3,6 +3,8 @@ package fr.vyral.protostar.client.render;
 import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.machine.StarForgeBlockEntity;
+import fr.vyral.protostar.star.HoleShape;
+import fr.vyral.protostar.star.StarStage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +26,8 @@ final class ForgeFlight {
 		this.flight = flight;
 		cradle = StarForgeBlockEntity.cradle(forge).add(0, 0.25, 0);
 		middle = star.view().centre();
-		reach = star.view().radius() + StarForgeBlockEntity.ALTITUDE;
+		// Around a hole, right above the outer rim of its disc.
+		reach = star.view().radius() * (star.view().stage() == StarStage.BLACK_HOLE ? HoleShape.DISC_OUTER : 1) + StarForgeBlockEntity.ALTITUDE;
 		Vec3 flat = cradle.subtract(middle).multiply(1, 0, 1);
 		out = flat.lengthSqr() < 0.5 ? new Vec3(0, 0, 1) : flat.normalize();
 		// Two forges side by side do not throw on the same circle.
