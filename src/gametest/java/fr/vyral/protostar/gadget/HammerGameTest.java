@@ -146,6 +146,30 @@ public class HammerGameTest {
 		});
 	}
 
+	/** Escape, another window or the other hand: the light only comes when the button really goes up. */
+	@GameTest(maxTicks = 140)
+	public void givingUpCallsNothing(GameTestHelper helper) {
+		Range range = new Range(helper, StarStage.YELLOW_DWARF);
+		range.player.snapTo(range.top.getX() + 0.5, range.top.getY() + 4, range.top.getZ() - 6.5, 0, 45);
+		range.player.setYHeadRot(0);
+		helper.runAfterDelay(5, () -> {
+			range.hammer.set(ModComponents.STAR_LINK, range.star.link());
+			range.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+		});
+		helper.runAfterDelay(40, range.player::cancelUsingItem);
+		helper.runAfterDelay(45, () -> {
+			helper.assertValueEqual(OrbitalHammerItem.CAPACITY, OrbitalHammerItem.getStored(range.hammer), "energy after giving up");
+			helper.assertFalse(range.player.getCooldowns().isOnCooldown(range.hammer), "nothing was called");
+			range.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+		});
+		helper.runAfterDelay(80, range.player::releaseUsingItem);
+		helper.runAfterDelay(83, () -> {
+			helper.assertValueEqual(OrbitalHammerItem.CAPACITY - OrbitalHammer.USE, OrbitalHammerItem.getStored(range.hammer), "energy after letting go");
+			range.close();
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 120)
 	public void withoutItsOwnerItIsOnlyLight(GameTestHelper helper) {
 		Range range = new Range(helper, StarStage.PULSAR);

@@ -231,10 +231,6 @@ public final class OrbitalHammer {
 		}
 		if (!OrbitalHammerItem.isUsedBy(player) || player.getUseItem() != session.hammer) {
 			SESSIONS.remove(player.getUUID());
-			// Only a button that goes up calls the light: another item in the hand does not.
-			if (session.age >= CLOSING && (player.getMainHandItem() == session.hammer || player.getOffhandItem() == session.hammer)) {
-				release(session);
-			}
 			return;
 		}
 		aim(session);
@@ -325,8 +321,12 @@ public final class OrbitalHammer {
 
 	// ---- Calling
 
-	private static void release(Session session) {
-		ServerPlayer player = session.player;
+	/** The button goes up. Nothing falls if the ring had no time to close. */
+	static void released(ServerPlayer player) {
+		Session session = SESSIONS.remove(player.getUUID());
+		if (session == null || session.age < CLOSING || player.getUseItem() != session.hammer) {
+			return;
+		}
 		String refusal = call(player, session.hammer, target(player, 1));
 		if (refusal != null) {
 			player.sendOverlayMessage(Component.translatable("message.protostar.hammer_" + refusal));

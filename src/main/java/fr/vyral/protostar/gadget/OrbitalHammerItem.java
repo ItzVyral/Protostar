@@ -91,6 +91,15 @@ public final class OrbitalHammerItem extends Item implements SimpleEnergyItem {
 		return 72_000;
 	}
 
+	/** Only this calls the light. Escape, another window or the other hand also end the use, but without coming here. */
+	@Override
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
+		if (user instanceof ServerPlayer player) {
+			OrbitalHammer.released(player);
+		}
+		return false;
+	}
+
 	/** Raised towards the sky. */
 	@Override
 	public ItemUseAnimation getUseAnimation(ItemStack stack) {
