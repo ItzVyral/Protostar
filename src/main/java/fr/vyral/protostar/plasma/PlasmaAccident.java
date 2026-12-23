@@ -47,6 +47,14 @@ public final class PlasmaAccident {
 		throwPanes(level, core);
 	}
 
+	/** Hydrogen and oxygen that were waiting for a spark. Smaller, and all pink: the clients draw the ball of fire. */
+	public static void gasBlast(ServerLevel level, Vec3 center) {
+		level.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.5, center.z, 20, 0.5, 0.3, 0.5, 0);
+		level.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.3, center.z, 30, 0.4, 0.3, 0.4, 0.25);
+		level.playSound(null, BlockPos.containing(center), ModSounds.GAS_BLAST, SoundSource.BLOCKS, 4, 1);
+		push(level, center);
+	}
+
 	/** A ring of smoke that opens at the height of the window. */
 	private static void ring(ServerLevel level, Vec3 center) {
 		for (int step = 0; step < 48; step++) {

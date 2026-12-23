@@ -1,6 +1,7 @@
 package fr.vyral.protostar.item;
 
 import fr.vyral.protostar.gate.GateCoreBlockEntity;
+import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
 import fr.vyral.protostar.machine.MachineAccess;
@@ -25,12 +26,14 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
@@ -58,6 +61,10 @@ public final class TuningWrenchItem extends Item {
 		if (!player.level().mayInteract(player, machine.getBlockPos())) {
 			// The wall may stand outside of a protected place, and its machine inside.
 			player.sendOverlayMessage(Component.translatable("message.protostar.glove_protected"));
+			return InteractionResult.SUCCESS;
+		}
+		if (machine instanceof ElectrolyzerBlockEntity electrolyzer && electrolyzer.isChoked()) {
+			repair(player, electrolyzer);
 			return InteractionResult.SUCCESS;
 		}
 		ItemStack wrench = context.getItemInHand();
@@ -88,6 +95,21 @@ public final class TuningWrenchItem extends Item {
 		}
 		level.playSound(null, context.getClickedPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		return InteractionResult.SUCCESS;
+	}
+
+	/** Two copper ingots from the pockets of the player, and a choked electrolyzer breathes again. */
+	private static void repair(ServerPlayer player, ElectrolyzerBlockEntity electrolyzer) {
+		if (!player.hasInfiniteMaterials()) {
+			if (player.getInventory().countItem(Items.COPPER_INGOT) < ElectrolyzerBlockEntity.REPAIR) {
+				player.sendOverlayMessage(Component.translatable("message.protostar.repair_needs", ElectrolyzerBlockEntity.REPAIR));
+				return;
+			}
+			ContainerHelper.clearOrCountMatchingItems(player.getInventory(), stack -> stack.is(Items.COPPER_INGOT), ElectrolyzerBlockEntity.REPAIR, false);
+			player.containerMenu.broadcastChanges();
+		}
+		electrolyzer.repair();
+		player.sendOverlayMessage(Component.translatable("message.protostar.repaired"));
+		player.level().playSound(null, electrolyzer.getBlockPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 1, 0.7F);
 	}
 
 	/** A click on a lens takes it in charge, and the next click says what it must shine on. The same lens again lets go of its target. */

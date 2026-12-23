@@ -1,6 +1,7 @@
 package fr.vyral.protostar.machine;
 
 import fr.vyral.protostar.registry.ModBlockEntities;
+import fr.vyral.protostar.registry.ModFluids;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Queue;
@@ -18,11 +19,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Lowers a hose until it touches a liquid, then drinks one bucket after the other.
- * Water that renews itself is never used up. Anything else is taken block by block, the farthest first.
+ * Water that renews itself is never used up. Anything else is taken block by block, the farthest first: a spoiled water too,
+ * and that cleans the lake.
  */
 public final class HosePumpBlockEntity extends PoweredMachineBlockEntity {
 	public static final int MAX_DEPTH = 32;
@@ -89,7 +92,11 @@ public final class HosePumpBlockEntity extends PoweredMachineBlockEntity {
 			tank.produce(fluid, FluidConstants.BUCKET);
 			celebrate(level, "first_pumped");
 		}
-		reportDriving();
+		if (fluid.isOf(ModFluids.CONTAMINATED_WATER) && momentum > 0.05F) {
+			report(MachineStatus.PUMPING_SPOILED, 0);
+		} else {
+			reportDriving();
+		}
 	}
 
 	private boolean hoseIsFree(ServerLevel level, int length) {
@@ -113,7 +120,7 @@ public final class HosePumpBlockEntity extends PoweredMachineBlockEntity {
 
 	/** The usual rule of the game: water with two sources beside it comes back by itself. */
 	private static boolean renewsItself(ServerLevel level, BlockPos pos, FluidState liquid) {
-		if (!liquid.is(net.minecraft.tags.FluidTags.WATER)) {
+		if (!liquid.is(Fluids.WATER)) {
 			return false;
 		}
 		int sources = 0;
@@ -131,6 +138,8 @@ public final class HosePumpBlockEntity extends PoweredMachineBlockEntity {
 		if (liquid.isSource() && renewsItself(level, tip, liquid)) {
 			return tip;
 		}
+		// A spoiled water is looked for through the clean one: its patches do not always touch each other.
+		boolean spoiled = liquid.is(ModFluids.CONTAMINATED_WATER);
 		Queue<BlockPos> queue = new ArrayDeque<>();
 		Set<BlockPos> seen = new HashSet<>();
 		queue.add(tip);
@@ -138,12 +147,12 @@ public final class HosePumpBlockEntity extends PoweredMachineBlockEntity {
 		BlockPos farthest = null;
 		while (!queue.isEmpty() && seen.size() < SEARCH_LIMIT) {
 			BlockPos pos = queue.remove();
-			if (level.getFluidState(pos).isSource() && level.getBlockState(pos).getBlock() instanceof LiquidBlock) {
+			if (level.getFluidState(pos).isSource() && still(level.getFluidState(pos)) == still(liquid) && level.getBlockState(pos).getBlock() instanceof LiquidBlock) {
 				farthest = pos;
 			}
 			for (Direction side : Direction.values()) {
 				BlockPos next = pos.relative(side);
-				if (side != Direction.UP && level.isLoaded(next) && still(level.getFluidState(next)) == still(liquid) && seen.add(next)) {
+				if (side != Direction.UP && level.isLoaded(next) && (still(level.getFluidState(next)) == still(liquid) || spoiled && level.getFluidState(next).is(Fluids.WATER)) && seen.add(next)) {
 					queue.add(next);
 				}
 			}
