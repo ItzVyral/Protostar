@@ -2,6 +2,41 @@
 
 Une entrée par choix qui engage la suite. La plus récente en haut.
 
+## Phase 8 : Cataclysme (en cours)
+
+### Tailles
+
+- **Une seule formule** : `rayon = base + pente × masse`, deux nombres par stade (`StarStage`). Une géante fait jusqu'à 80 blocs de large. L'énergie, le champ et la nourriture dépendent de la masse : l'équilibre n'a pas bougé.
+- **Toutes les explosions suivent** : cratère, boule de feu, onde, bruit et durée partent du rayon (`StarFury`, `Collapse.slowness`). La plus grosse géante creuse à 89 blocs de l'ancre et 39 de profondeur. La plus petite étoile : 14 et 6.
+- **Grand veut dire lent.** Une géante tourne quatre fois moins vite qu'une braise. La vitesse dépend du stade, jamais de la taille du moment : l'image sauterait.
+- **Plus de grains, jamais des grains plus gros.** Les pixels et les cellules gardent leur taille en blocs, donc une géante en a des milliers.
+- **Tout se mesure depuis la surface** : une lentille ou une forge déjà posée ne perd jamais son étoile parce qu'elle a grandi.
+- **La bouche d'un trou noir est son ombre et son disque**, plus une boule autour : à sa nouvelle taille, elle aurait mangé la base. Rien n'est attiré à moins de 8 blocs au-dessus de l'ancre.
+- **Les étoiles déjà allumées grandissent au chargement** (format 3). Elles reçoivent au moins 50 % de stabilité, une alarme en cours s'arrête, et le joueur est prévenu avec la nouvelle zone. Rien de ce qui se trouve sur leur place n'est touché.
+- **Il faut plus de place** : 42 blocs de vide autour du centre pour une géante, 45 pour un trou noir, 160 blocs entre deux nouvelles étoiles.
+- **L'alarme avance tant que quelqu'un est à moins de 96 blocs de la zone**, et non de l'ancre : sinon, fuir assez loin aurait suffi à l'arrêter.
+
+### Grands cratères
+
+- **Un chunk à la fois** au-delà de 45 blocs de portée : chaque morceau de terrain n'est redessiné que deux ou trois fois chez les joueurs. Les petits se creusent toujours bloc par bloc.
+- **Le plan d'abord, la pelle ensuite.** Le fond de chaque colonne est calculé sur les premiers ticks, dans la même limite de temps que le reste.
+- **La roche et la terre deviennent de la poussière après 48 piles.** Tout le reste est rendu, comme avant. Une colline entière aurait fait des milliers de piles par terre.
+- **Une pièce de pylône retombée dans la zone est rendue en objet.** Avant, elle protégeait la colonne sous elle.
+- **Le cœur explose une seconde fois** dans les grosses explosions, et un voile de lumière reste dans le ciel. Il n'y a pas de deuxième flash quand les flashs sont coupés.
+
+### Musique (`client/music`)
+
+- **Aucun enregistrement** : le mod calcule chaque son pendant qu'il joue. Une partition est un petit fichier texte dans `assets/protostar/music`.
+- **Tout est en ré majeur**, même le danger, qui se joue sur ses notes sombres. Toutes les pièces viennent d'un seul thème.
+- **`checkMusic` écoute à notre place** à chaque compilation : durée, clics, saturation, silences, fausses notes, et au moins 50 fois plus vite que le temps réel.
+- **Pour écouter hors du jeu**, après une compilation : `java -cp build/classes/java/client tools/MusicRender.java`, puis `tools/out`.
+- **Pas encore jouée en jeu** : seul le chemin jusqu'au moteur de son est fait et testé.
+
+### Carnet (`story`)
+
+- **Quelques grands moments de chaque joueur sont gardés dans son propre fichier**, au plus 3 Ko chacun. Rien n'est envoyé à personne. L'option `memories` l'arrête.
+- **Un seul dessin à la fois pour tout le serveur** : environ 0,16 ms par tick pendant quatre secondes.
+
 ## Phase 7 : Singularité (23/12/2026)
 
 ### Le trou noir
