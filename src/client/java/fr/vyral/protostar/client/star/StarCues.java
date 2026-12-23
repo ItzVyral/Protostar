@@ -108,7 +108,14 @@ public final class StarCues {
 				case IGNITING -> igniting(star, tick);
 				case ALARM -> alarm(star, tick, distance);
 				case COLLAPSING -> collapsing(star, tick);
-				case BURST -> burst(star, tick, distance);
+				case BURST -> {
+					int since = tick - Collapse.fuse(star.view().stage());
+					if (since >= 0) {
+						burst(star, since, distance);
+					} else {
+						eating(star, tick);
+					}
+				}
 				case TURNING -> turning(star, tick);
 				default -> {
 				}
@@ -208,8 +215,26 @@ public final class StarCues {
 		if (tick == Collapse.TICKS - 30) {
 			play(ModSounds.HUSH, star.view().centre(), 9, 0.6F);
 		}
-		if (tick == Collapse.TICKS - Collapse.HELD) {
+		if (tick == Collapse.TICKS - Collapse.HELD && star.view().stage() != StarStage.BLACK_HOLE) {
 			// Not one sound is left in the world.
+			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {
+				Minecraft.getInstance().getSoundManager().stop(null, source);
+			}
+		}
+	}
+
+	/** The land goes in, and it can be heard. Then nothing can. */
+	private static void eating(ClientStar star, int tick) {
+		if (tick == 0) {
+			play(ModSounds.HOLE_NOTE, star.view().centre(), 12, 0.7F);
+		}
+		if (tick < Collapse.HOLE_EATS - 20 && tick % 22 == 0) {
+			play(ModSounds.STAR_RUBBLE, star.view().centre().add(0, -StarView.HEIGHT, 0), 7, 0.6F + tick / 500F);
+		}
+		if (tick < Collapse.HOLE_EATS && tick % 50 == 25) {
+			play(ModSounds.HOLE_GULP, star.view().centre(), 8, 0.5F);
+		}
+		if (tick == Collapse.HOLE_EATS) {
 			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {
 				Minecraft.getInstance().getSoundManager().stop(null, source);
 			}
@@ -219,6 +244,10 @@ public final class StarCues {
 	/** What a change sounds like: a breath held, then the blow of the new light. For a pulsar, the silence before it. */
 	private static void turning(ClientStar star, int tick) {
 		Vec3 middle = star.centre(Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime(), 0);
+		if (star.view().motion().next() == StarStage.BLACK_HOLE) {
+			intoHole(middle, tick);
+			return;
+		}
 		boolean pulsar = star.view().motion().next() == StarStage.PULSAR;
 		if (pulsar) {
 			if (tick == 40 || tick == 70) {
@@ -245,6 +274,29 @@ public final class StarCues {
 		if (tick == StarShow.GIANT_WAVE) {
 			play(ModSounds.STAR_BIRTH, middle, 12, 0.5F);
 			play(ModSounds.STAR_CHOIR, middle, 9, 0.5F);
+		}
+	}
+
+	/** Three beats that slow down, a fall, one crack. Then the longest silence of the mod, and a single note. */
+	private static void intoHole(Vec3 middle, int tick) {
+		for (int beat = 0; beat < StarShow.HOLE_BEATS.length; beat++) {
+			if (tick == StarShow.HOLE_BEATS[beat]) {
+				play(ModSounds.STAR_HEARTBEAT, middle, 9, 0.75F - 0.12F * beat);
+			}
+		}
+		if (tick == StarShow.HOLE_FALL) {
+			play(ModSounds.STAR_COLLAPSE, middle, 9, 0.6F);
+		}
+		if (tick == StarShow.HOLE_FLASH) {
+			play(ModSounds.STAR_CRACK, middle, 9, 0.6F);
+		}
+		if (tick == StarShow.HOLE_FLASH + 16) {
+			for (SoundSource source : new SoundSource[] {SoundSource.MUSIC, SoundSource.BLOCKS, SoundSource.AMBIENT, SoundSource.WEATHER, SoundSource.RECORDS, SoundSource.NEUTRAL}) {
+				Minecraft.getInstance().getSoundManager().stop(null, source);
+			}
+		}
+		if (tick == StarShow.HOLE_LIGHTS) {
+			play(ModSounds.HOLE_NOTE, middle, 12, 1);
 		}
 	}
 
@@ -328,6 +380,10 @@ public final class StarCues {
 
 	/** What the star that eats has to say. */
 	static void ate(ClientStar star, StarFood.Show show) {
+		if (star.view().stage() == StarStage.BLACK_HOLE) {
+			play(ModSounds.HOLE_GULP, star.view().centre(), show == StarFood.Show.PUFF ? 1.2F : 2.5F, show == StarFood.Show.CREEPER ? 0.6F : 0.9F);
+			return;
+		}
 		SoundEvent sound = switch (show) {
 			case PUFF, STEAM, SMOTHER -> ModSounds.STAR_PUFF;
 			case CHIME, NAMING, GOLDEN_RAIN -> ModSounds.STAR_CHIME;
@@ -342,6 +398,10 @@ public final class StarCues {
 
 	/** The creeper has gone off, far below the surface. */
 	static void digested(ClientStar star) {
+		if (star.view().stage() == StarStage.BLACK_HOLE) {
+			// Whatever happened in there, nobody will ever hear it.
+			return;
+		}
 		play(ModSounds.STAR_BURST, star.view().centre(), 2.5F, 0.5F);
 	}
 
@@ -359,8 +419,8 @@ public final class StarCues {
 			if (distance > SEEN) {
 				continue;
 			}
-			float age = star.view().phase() == StarPhase.BURST ? star.age(level.getGameTime(), partialTick) : star.sinceBirth(level.getGameTime(), partialTick);
-			if (age >= FLASH_TICKS) {
+			float age = star.view().phase() == StarPhase.BURST ? star.blown(level.getGameTime(), partialTick) : star.sinceBirth(level.getGameTime(), partialTick);
+			if (age < 0 || age >= FLASH_TICKS) {
 				continue;
 			}
 			float left = 1 - age / FLASH_TICKS;
@@ -391,7 +451,8 @@ public final class StarCues {
 		}
 
 		private static boolean wanted(ClientStar star, int age) {
-			return star.view().phase().alight() || star.view().phase() == StarPhase.IGNITING && age > 10 && age < Ignition.SILENCE;
+			// A hole has no voice at all. That is worse.
+			return star.view().phase().alight() && star.view().stage() != StarStage.BLACK_HOLE || star.view().phase() == StarPhase.IGNITING && age > 10 && age < Ignition.SILENCE;
 		}
 
 		@Override

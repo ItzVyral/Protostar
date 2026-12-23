@@ -900,5 +900,26 @@
 	"message.protostar.star_alarm.valve": "ferme la vanne, il ralentira",
 
 	"tag.item.protostar.star_steel": "Aciers stellaires",
-	"tag.item.protostar.stellar": "Équipement stellaire"
+	"tag.item.protostar.stellar": "Équipement stellaire",
+
+	"item.protostar.iron_heart": "Cœur de fer",
+	"item.protostar.iron_heart.tooltip": "Jette-le dans une géante bleue : elle s'arrête de battre.",
+	"item.protostar.iron_heart.tooltip.wants": "Il faut : masse 90, stabilité 60 %%, et 15 blocs de libre autour.",
+	"item.protostar.exotic_matter": "Matière exotique",
+	"item.protostar.exotic_matter.tooltip": "Arrachée au bord d'un trou noir. Elle ne sait pas tomber.",
+	"gui.protostar.next_stage.black_hole": "Il ne maigrit qu'en forgeant ou en purgeant. Sous une masse de 35, il redevient une naine jaune.",
+	"gui.protostar.valve.hole.hint": "L'hydrogène nourrit son disque : c'est lui qui brille, et qui le garde calme.",
+	"message.protostar.seed_giant": "La graine veut une géante bleue.",
+	"message.protostar.seed_eruption": "Attends la fin de l'éruption.",
+	"message.protostar.star_alarm.hole": "nourris-le, ou purge deux fois",
+	"status.protostar.hole_hungry": "Il a faim : %s %%",
+	"status.protostar.hole_hungry.hint": "Ouvre la vanne, ou jette-lui n'importe quoi.",
+	"status.protostar.hole_heavy": "Il est lourd : masse %s",
+	"status.protostar.hole_heavy.hint": "Forge autour de lui, il maigrira.",
+	"status.protostar.hole_too_light": "Trop léger pour forger : masse %s",
+	"status.protostar.hole_too_light.hint": "Nourris-le jusqu'à 42.",
+	"status.protostar.needs_hole": "Il faut un trou noir",
+	"status.protostar.needs_hole.hint": "Cette pièce ne se forge qu'au bord d'un trou noir.",
+	"subtitles.protostar.hole.note": "Un trou noir s'ouvre",
+	"subtitles.protostar.hole.gulp": "Quelque chose disparaît"
 }

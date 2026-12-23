@@ -900,5 +900,26 @@
 	"message.protostar.star_alarm.valve": "close the valve, it will slow down",
 
 	"tag.item.protostar.star_steel": "Star Steels",
-	"tag.item.protostar.stellar": "Stellar Gear"
+	"tag.item.protostar.stellar": "Stellar Gear",
+
+	"item.protostar.iron_heart": "Iron Heart",
+	"item.protostar.iron_heart.tooltip": "Throw it into a blue giant: it stops beating.",
+	"item.protostar.iron_heart.tooltip.wants": "Needs mass 90, stability 60%%, and 15 free blocks around.",
+	"item.protostar.exotic_matter": "Exotic Matter",
+	"item.protostar.exotic_matter.tooltip": "Torn from the edge of a black hole. It has not heard of falling.",
+	"gui.protostar.next_stage.black_hole": "It only loses weight by forging or purging. Under a mass of 35, it is a yellow dwarf again.",
+	"gui.protostar.valve.hole.hint": "Hydrogen feeds its disc: that is what shines, and what keeps it calm.",
+	"message.protostar.seed_giant": "This seed wants a blue giant.",
+	"message.protostar.seed_eruption": "Wait for the eruption to end.",
+	"message.protostar.star_alarm.hole": "feed it, or purge twice",
+	"status.protostar.hole_hungry": "It is hungry: %s%%",
+	"status.protostar.hole_hungry.hint": "Open the valve, or throw anything at it.",
+	"status.protostar.hole_heavy": "It is heavy: mass %s",
+	"status.protostar.hole_heavy.hint": "Forge around it, it will slim down.",
+	"status.protostar.hole_too_light": "Too light to forge: mass %s",
+	"status.protostar.hole_too_light.hint": "Feed it up to 42.",
+	"status.protostar.needs_hole": "Needs a black hole",
+	"status.protostar.needs_hole.hint": "This piece is only forged at the edge of a black hole.",
+	"subtitles.protostar.hole.note": "A black hole opens",
+	"subtitles.protostar.hole.gulp": "Something is gone"
 }

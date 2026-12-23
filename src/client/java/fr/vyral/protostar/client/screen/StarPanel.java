@@ -227,12 +227,15 @@ final class StarPanel {
 		StarStage stage = stage(view);
 		bar(graphics, GAUGES_Y[1], shownKelvin, x -> StarTint.of(stage.tint(), x));
 		if (stage != StarStage.PULSAR) {
-			mark(graphics, GAUGES_Y[1], stage.heat(stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_KELVIN : StarBalance.DWARF_KELVIN));
+			// The disc of a hole may go as cold as it likes.
+			if (stage != StarStage.BLACK_HOLE) {
+				mark(graphics, GAUGES_Y[1], stage.heat(stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_KELVIN : StarBalance.DWARF_KELVIN));
+			}
 			needle(graphics, GAUGES_Y[1], stage.heat(dial(view, StarAnchorBlockEntity.DIAL_SETTLED_KELVIN)));
 		}
 		if (stage.ordinal() > StarStage.YELLOW_DWARF.ordinal()) {
 			// Under this mark, it is only a dwarf again.
-			mark(graphics, GAUGES_Y[0], (float) (stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_MASS : StarBalance.PULSAR_LEAST_MASS) / 100);
+			mark(graphics, GAUGES_Y[0], (float) (stage == StarStage.BLUE_GIANT ? StarBalance.GIANT_LEAST_MASS : stage == StarStage.PULSAR ? StarBalance.PULSAR_LEAST_MASS : StarBalance.HOLE_LEAST_MASS) / 100);
 		}
 		boolean danger = shownStability < 0.25F && Util.getMillis() / 300 % 2 == 0;
 		bar(graphics, GAUGES_Y[2], shownStability, x -> danger ? 0xFFFF6A3D : Theme.MAGNETISM);
@@ -338,7 +341,7 @@ final class StarPanel {
 				return;
 			}
 			lines.add(Component.translatable("gui.protostar.valve", valve, Math.round(StarBalance.hydrogenUse(stage(view), valve))));
-			hint(lines, Component.translatable("gui.protostar.valve.hint", dial(view, StarAnchorBlockEntity.DIAL_SETTLED_MASS)));
+			hint(lines, alight(view) && stage(view) == StarStage.BLACK_HOLE ? Component.translatable("gui.protostar.valve.hole.hint") : Component.translatable("gui.protostar.valve.hint", dial(view, StarAnchorBlockEntity.DIAL_SETTLED_MASS)));
 		} else if (overRow(mouseX, mouseY, SQUEEZE_Y, SLIDER_WIDTH, SLIDER_HEIGHT)) {
 			int squeeze = dial(view, StarAnchorBlockEntity.DIAL_SQUEEZE);
 			lines.add(Component.translatable("gui.protostar.squeeze", squeeze));

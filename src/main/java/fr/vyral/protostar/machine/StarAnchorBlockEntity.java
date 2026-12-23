@@ -125,6 +125,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** This many lenses together make music, and this many turns of it make a drop. */
 	private static final int CHORD_LENSES = 6;
 	private static final int CHORD_TURNS = 40;
+	/** The least that a hole gains from anything, and what really calms it: exotic matter, or a star of the Nether. */
+	private static final double LEAST_BITE = 0.002;
+	private static final double SOOTHING = 0.2;
 	/** A pulsar that loses less than this has nothing to complain about. */
 	private static final double GOOD_ENOUGH = 0.1;
 
@@ -528,6 +531,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			report(star.eruptAge() < Eruption.WARNING ? MachineStatus.ERUPTION_SOON : MachineStatus.ERUPTING, seconds(Eruption.WARNING - star.eruptAge()));
 		} else if (star.stage() == StarStage.PULSAR && StarBalance.missedChange(missed, star.spin()) < 0 && missed > GOOD_ENOUGH) {
 			report(outOfTune > 0 ? MachineStatus.OUT_OF_TUNE : MachineStatus.BEAM_WASTED, outOfTune > 0 ? outOfTune : (int) Math.round(missed * 100));
+		} else if (star.stage() == StarStage.BLACK_HOLE) {
+			report(star.hungry() ? MachineStatus.HOLE_HUNGRY : star.mass() > StarBalance.HOLE_HEAVY ? MachineStatus.HOLE_HEAVY : MachineStatus.STAR_BURNING,
+					star.hungry() ? (int) Math.round(star.stability() * 100) : star.mass() > StarBalance.HOLE_HEAVY ? (int) star.mass() : MachineStatus.burning(star));
 		} else if (hydrogen < wantedHydrogen || valve == 0 && star.stage() != StarStage.PULSAR) {
 			report(MachineStatus.STARVING, (int) Math.round(star.mass()));
 		} else {
@@ -560,8 +566,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	private @Nullable Component refusal(ServerLevel level, StarState star, StarSeed seed) {
-		if (star.stage() != StarStage.YELLOW_DWARF) {
-			return Component.translatable("message.protostar.seed_young");
+		if (star.stage() != seed.from()) {
+			return Component.translatable(seed.from() == StarStage.BLUE_GIANT ? "message.protostar.seed_giant" : "message.protostar.seed_young");
+		}
+		if (star.eruptAge() >= 0) {
+			return Component.translatable("message.protostar.seed_eruption");
 		}
 		if (star.mass() < seed.mass()) {
 			return Component.translatable("message.protostar.seed_light", (int) star.mass(), (int) seed.mass());
@@ -573,20 +582,22 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (star.phase() != StarPhase.BURNING || star.stability() < seed.stability()) {
 			return Component.translatable("message.protostar.seed_nervous", (int) (star.stability() * 100), (int) (seed.stability() * 100));
 		}
-		return seed.stage() == StarStage.BLUE_GIANT ? noRoom(level) : null;
+		return seed.stage() == StarStage.PULSAR ? null : noRoom(level, seed.stage());
 	}
 
-	/** The whole sphere that the heaviest giant would fill. */
-	private @Nullable Component noRoom(ServerLevel level) {
-		BlockPos middle = worldPosition.above((int) StarBalance.height(StarStage.BLUE_GIANT, StarBalance.MOST_MASS));
-		int room = StarBalance.GIANT_ROOM;
-		if (middle.getY() + room > level.getMaxY()) {
-			return Component.translatable("message.protostar.seed_low", middle.getY() + room - level.getMaxY());
+	/** The whole ball that the heaviest giant would fill, or the flat place that the disc of a hole sweeps. */
+	private @Nullable Component noRoom(ServerLevel level, StarStage stage) {
+		BlockPos middle = worldPosition.above((int) StarBalance.height(stage, StarBalance.MOST_MASS));
+		boolean flat = stage == StarStage.BLACK_HOLE;
+		int room = flat ? StarBalance.HOLE_ROOM : StarBalance.GIANT_ROOM;
+		int high = flat ? StarBalance.HOLE_ROOM_HIGH : room;
+		if (middle.getY() + high > level.getMaxY()) {
+			return Component.translatable("message.protostar.seed_low", middle.getY() + high - level.getMaxY());
 		}
 		int blocked = 0;
 		BlockPos first = null;
-		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-room, -room, -room), middle.offset(room, room, room))) {
-			if (pos.distSqr(middle) <= room * room && Cluster.isPresent(level, pos) && !level.getBlockState(pos).isAir()) {
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-room, -high, -room), middle.offset(room, high, room))) {
+			if (pos.distSqr(flat ? middle.atY(pos.getY()) : middle) <= room * room && Cluster.isPresent(level, pos) && !level.getBlockState(pos).isAir()) {
 				blocked++;
 				first = first == null ? pos.immutable() : first;
 			}
@@ -682,7 +693,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 
 	/** Something has just gone off inside: it hiccups, and loses a few drops. */
 	public void provoke(ServerLevel level, int drops) {
-		if (star != null && star.phase() == StarPhase.BURNING && star.provoke()) {
+		// Nothing comes out of a hole, however hard it is shaken.
+		if (star != null && star.phase() == StarPhase.BURNING && star.stage() != StarStage.BLACK_HOLE && star.provoke()) {
 			pendingDrops = drops;
 			pendingIn = PENDING_DELAY;
 			pendingWay = level.getRandom().nextInt(Pylons.COUNT);
@@ -959,7 +971,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (star == null || !star.phase().alight()) {
 			return;
 		}
-		star.eat(food.meal().times(count));
+		star.feast();
+		star.eat((star.stage() == StarStage.BLACK_HOLE ? swallowed(food.meal()) : food.meal()).times(count));
 		if (food.show() == StarFood.Show.BOOM) {
 			provoke(level, 1);
 		}
@@ -973,6 +986,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			honour(level, "creeper_swallowed");
 		}
 		setChanged();
+	}
+
+	/** A hole does not care what it eats: everything makes it heavier. Only what is made to calm a star still soothes it. */
+	private static StarState.Meal swallowed(StarState.Meal meal) {
+		return new StarState.Meal(Math.max(LEAST_BITE, Math.abs(meal.mass())), Math.max(0, meal.kelvin()), meal.stability() >= SOOTHING ? meal.stability() : 0);
 	}
 
 	public void nameStar(ServerLevel level, String name) {

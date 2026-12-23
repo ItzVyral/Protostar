@@ -75,6 +75,8 @@ public final class ModItems {
 	public static final Item STELLAR_BOOTS = armor("stellar_boots", ArmorType.BOOTS, properties -> new StellarArmorItem(ArmorType.BOOTS, properties));
 	public static final Item ORBITAL_HAMMER = register("orbital_hammer", OrbitalHammerItem::new, new Item.Properties().stacksTo(1).fireResistant().component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 0.7F)));
 	public static final Map<StarSeed, Item> SEEDS = new EnumMap<>(StarSeed.class);
+	/** Torn from the edge of a black hole. */
+	public static final Item EXOTIC_MATTER = register("exotic_matter", MagnetItem::new, new Item.Properties().fireResistant());
 
 	static {
 		for (SuitModule module : SuitModule.values()) {

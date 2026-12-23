@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarPhase;
@@ -137,6 +138,11 @@ public final class ClientStar {
 	/** Ticks spent in this phase. */
 	public float age(long gameTime, float partialTick) {
 		return Math.max(0, gameTime - view.since() + partialTick);
+	}
+
+	/** Ticks since the blow of its end. Below 0 while a black hole is still eating. */
+	float blown(long gameTime, float partialTick) {
+		return gameTime - view.since() + partialTick - Collapse.fuse(view.stage());
 	}
 
 	/** Ticks since it was lit, or a lot when nobody saw it. */

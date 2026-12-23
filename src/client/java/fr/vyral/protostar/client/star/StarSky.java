@@ -4,6 +4,7 @@ import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarTint;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
@@ -32,6 +33,9 @@ public final class StarSky {
 	private static final float LAST_DARK = 0.97F;
 	/** The sky of an explosion, once the white has gone. */
 	private static final Vector3fc BLOOD = new Vector3f(0.6F, 0.17F, 0.06F);
+	/** The same after a black hole. */
+	private static final Vector3fc VOID = new Vector3f(0.3F, 0.14F, 0.62F);
+	private static Vector3fc aftermath = BLOOD;
 	/** An alarm is seen on the grass, before it is heard. */
 	private static final Vector3fc DANGER = new Vector3f(1, 0.3F, 0.18F);
 	/** Even white hot, a star gives a warm light. */
@@ -95,6 +99,7 @@ public final class StarSky {
 			StarShow show = StarShow.of(star, gameTime, partialTick);
 			playing |= star.view().phase() != StarPhase.BURNING || star.sinceBirth(gameTime, partialTick) < Ignition.SETTLED;
 			float arrived = arrived(star, gameTime, partialTick, distance);
+			boolean eating = over && star.blown(gameTime, partialTick) < 0;
 			float before = star.view().phase() == StarPhase.BURST ? LAST_DARK : BIRTH_DARK;
 			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
 			float own = near * arrived * (show.light() + BEAM_LIGHT * PulsarBeams.passing(star, gameTime, partialTick, camera.pos)) * (star.view().asleep() ? 0.4F : 1);
@@ -103,8 +108,9 @@ public final class StarSky {
 				heat += show.heat() * own;
 				weight += own;
 			}
-			if (over) {
-				float age = star.age(gameTime, partialTick);
+			if (over && !eating) {
+				float age = star.blown(gameTime, partialTick);
+				aftermath = star.view().stage() == StarStage.BLACK_HOLE ? VOID : BLOOD;
 				boolean flashes = StarCues.flashesAllowed();
 				white = Math.max(white, flashes ? near * ProtostarConfig.get().flashStrength() * StarShow.smooth(age, 0, 3) * (float) Math.exp(-age / 11) : 0);
 				blood = Math.max(blood, near * StarShow.smooth(age, 3, flashes ? 24 : 70) * (1 - StarShow.smooth(age, 150, 270)));
@@ -154,7 +160,7 @@ public final class StarSky {
 	private static float arrived(ClientStar star, long gameTime, float partialTick, double distance) {
 		float since = switch (star.view().phase()) {
 			case BURNING, ALARM -> star.sinceBirth(gameTime, partialTick);
-			case BURST -> star.age(gameTime, partialTick);
+			case BURST -> star.blown(gameTime, partialTick) < 0 ? Float.MAX_VALUE : star.blown(gameTime, partialTick);
 			default -> Float.MAX_VALUE;
 		};
 		return StarShow.smooth(since, 0, Math.max(6, (float) distance / StarRenderer.SWEEP));
@@ -176,11 +182,11 @@ public final class StarSky {
 		SkyRenderState sky = context.levelState().skyRenderState;
 		Vector3f pale = new Vector3f(1, 0.95F, 0.84F);
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
-			sky.skyColor = new Vector3f(sky.skyColor).lerp(BLOOD, 0.72F * blood).lerp(pale, white);
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(aftermath, 0.72F * blood).lerp(pale, white);
 			sky.starBrightness *= (1 - 0.9F * blood) * (1 - white);
 		}
 		Vector4f fog = camera.fogData.color;
-		camera.fogData.color = new Vector4f(new Vector3f(fog.x, fog.y, fog.z).lerp(BLOOD, 0.8F * blood).lerp(pale, white), fog.w);
+		camera.fogData.color = new Vector4f(new Vector3f(fog.x, fog.y, fog.z).lerp(aftermath, 0.8F * blood).lerp(pale, white), fog.w);
 	}
 
 	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {

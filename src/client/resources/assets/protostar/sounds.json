@@ -180,6 +180,14 @@
 		"subtitle": "subtitles.protostar.star.gulp",
 		"sounds": [{"name": "minecraft:random/burp", "volume": 0.7, "pitch": 0.5}]
 	},
+	"hole.note": {
+		"subtitle": "subtitles.protostar.hole.note",
+		"sounds": [{"name": "minecraft:block/end_portal/endportal", "volume": 1, "pitch": 0.5}]
+	},
+	"hole.gulp": {
+		"subtitle": "subtitles.protostar.hole.gulp",
+		"sounds": [{"name": "minecraft:block/respawn_anchor/deplete1", "volume": 0.45, "pitch": 0.5}]
+	},
 	"star.collapse": {
 		"subtitle": "subtitles.protostar.star.collapse",
 		"sounds": [{"name": "minecraft:block/respawn_anchor/deplete1", "volume": 1, "pitch": 0.4}]

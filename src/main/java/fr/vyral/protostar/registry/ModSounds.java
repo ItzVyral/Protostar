@@ -56,6 +56,8 @@ public final class ModSounds {
 	public static final SoundEvent STAR_FLARE = register("star.flare");
 	public static final SoundEvent STAR_CHIME = register("star.chime");
 	public static final SoundEvent STAR_GULP = register("star.gulp");
+	public static final SoundEvent HOLE_NOTE = register("hole.note");
+	public static final SoundEvent HOLE_GULP = register("hole.gulp");
 	public static final SoundEvent STAR_COLLAPSE = register("star.collapse");
 	/** The end, in order: a crack, the blow, its echo, what falls back, and ears that whistle. */
 	public static final SoundEvent STAR_CRACK = register("star.crack");

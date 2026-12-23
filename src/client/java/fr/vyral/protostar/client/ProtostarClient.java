@@ -7,6 +7,7 @@ import fr.vyral.protostar.client.gadget.HammerClient;
 import fr.vyral.protostar.client.gadget.JetpackClient;
 import fr.vyral.protostar.client.gadget.LanceClient;
 import fr.vyral.protostar.client.gadget.SuitClient;
+import fr.vyral.protostar.client.lens.Iris;
 import fr.vyral.protostar.client.lens.LensPass;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
 import fr.vyral.protostar.client.rail.RailParcels;
@@ -111,6 +112,7 @@ public final class ProtostarClient implements ClientModInitializer {
 		StarSky.initialize();
 		StarCues.initialize();
 		StarDebris.initialize();
+		Iris.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

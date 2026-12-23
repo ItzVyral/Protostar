@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.sound;
 
+import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
@@ -98,7 +99,7 @@ public final class MachineSounds {
 		public void tick() {
 			boolean over = machine.isRemoved() || distance(machine) > RANGE + 4;
 			float intensity = machine.shownIntensity(1);
-			float target = over || !audible(machine) ? 0 : (0.35F + 0.65F * intensity) * ProtostarConfig.get().machineVolume();
+			float target = over || !audible(machine) ? 0 : (0.35F + 0.65F * intensity) * ProtostarConfig.get().machineVolume() * ClientStars.quiet(machine.getBlockPos());
 			volume += (target - volume) * 0.15F;
 			pitch = 0.75F + 0.35F * intensity;
 			if (machine.isRemoved() || target == 0 && volume < 0.02F) {

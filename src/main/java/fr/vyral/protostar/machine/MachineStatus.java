@@ -98,7 +98,15 @@ public enum MachineStatus {
 	FORGE_MISSING(Signal.OFF),
 	STAR_TOO_YOUNG(Signal.BLOCKED),
 	/** Too few lenses for the beam: the value is what is lost, out of a hundred. */
-	BEAM_WASTED(Signal.BLOCKED);
+	BEAM_WASTED(Signal.BLOCKED),
+	/** A hole that was given nothing for too long. The value is its stability, out of a hundred. */
+	HOLE_HUNGRY(Signal.BLOCKED),
+	/** The value is its mass: its end would be the worst of all. */
+	HOLE_HEAVY(Signal.ON),
+	/** For the forge: a lap would make it a star again. The value is its mass. */
+	HOLE_TOO_LIGHT(Signal.BLOCKED),
+	/** What lies on the claws is only forged around a black hole. */
+	NEEDS_HOLE(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 

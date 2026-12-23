@@ -57,6 +57,9 @@ final class Crafting {
 			entry('V', null, ModBlocks.CHAMBER_GLASS),
 			entry('a', null, ModItems.PLASMA_AMPOULE),
 			entry('C', null, ModBlocks.ENERGY_CABLE),
+			entry('1', null, ModItems.STAR_STEEL),
+			entry('2', ConventionalItemTags.STORAGE_BLOCKS_IRON, Items.IRON_BLOCK),
+			entry('3', null, Items.NETHER_STAR),
 			entry('X', null, Items.END_CRYSTAL),
 			entry('B', null, Items.DRAGON_BREATH),
 			entry('e', null, Items.ECHO_SHARD),
@@ -99,6 +102,7 @@ final class Crafting {
 		shaped("star_forge", ModBlocks.STAR_FORGE, 1, "mVm", "DSD", "MoM");
 		shaped("giant_seed", ModItems.SEEDS.get(StarSeed.GIANT), 1, "aBa", "BXB", "aBa");
 		shaped("pulsar_seed", ModItems.SEEDS.get(StarSeed.PULSAR), 1, "mem", "ene", "mem");
+		shaped("iron_heart", ModItems.SEEDS.get(StarSeed.IRON_HEART), 1, "121", "232", "121");
 		shaped("tuning_wrench", ModItems.TUNING_WRENCH, 1, " i ", " ci", "c  ");
 		shaped("star_chart", ModItems.STAR_CHART, 1, "ccc", "ppp", "ccc");
 		shaped("speed_module", ModItems.MODULES.get(UpgradeType.SPEED), 1, "rcr", "cGc", "rcr");

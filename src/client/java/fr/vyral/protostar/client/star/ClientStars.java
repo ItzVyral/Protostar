@@ -1,6 +1,8 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.star.StarPayloads;
+import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 /** The stars that this player can see, as the server tells them. */
 public final class ClientStars {
 	private static final Map<BlockPos, ClientStar> STARS = new HashMap<>();
+	private static final double HUSHED = 32;
 
 	private ClientStars() {
 	}
@@ -61,6 +64,16 @@ public final class ClientStars {
 
 	public static @Nullable ClientStar at(BlockPos anchor) {
 		return STARS.get(anchor);
+	}
+
+	/** How much of the sound of a machine is left, between 0 and 1: under a black hole, everything seems far away. */
+	public static float quiet(BlockPos machine) {
+		for (ClientStar star : STARS.values()) {
+			if (star.view().stage() == StarStage.BLACK_HOLE && star.view().phase() != StarPhase.BURST && star.view().phase() != StarPhase.FADING && star.view().anchor().closerThan(machine, HUSHED)) {
+				return 0.4F;
+			}
+		}
+		return 1;
 	}
 
 	public static @Nullable ClientStar nearest(Vec3 place) {

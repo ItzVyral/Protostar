@@ -36,6 +36,6 @@ public final class StarAdvice {
 			return "squeeze";
 		}
 		// The beams of a fast pulsar shake it more than anything else.
-		return star.stage() == StarStage.PULSAR && star.motion().spin() >= FAST ? "valve" : star.stage() == StarStage.BLUE_GIANT ? "giant" : "energy";
+		return star.stage() == StarStage.PULSAR && star.motion().spin() >= FAST ? "valve" : star.stage() == StarStage.BLUE_GIANT ? "giant" : star.stage() == StarStage.BLACK_HOLE ? "hole" : "energy";
 	}
 }

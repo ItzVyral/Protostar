@@ -1,0 +1,17 @@
+{
+  "type": "protostar:forging",
+  "bonus": "protostar:exotic_matter",
+  "pieces": [
+    {
+      "ingredient": "protostar:plasma_ampoule"
+    },
+    {
+      "count": 2,
+      "ingredient": "minecraft:ender_pearl"
+    }
+  ],
+  "result": {
+    "id": "protostar:exotic_matter"
+  },
+  "stage": "black_hole"
+}

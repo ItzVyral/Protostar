@@ -56,7 +56,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 				case BLACK_HOLE -> intoHole(star, partialTick, age);
 				default -> intoGiant(star, partialTick, age);
 			};
-			case BURST -> burst(StarFury.of(star.view()), age);
+			case BURST -> star.view().stage() == StarStage.BLACK_HOLE ? opened(star, partialTick, age) : burst(StarFury.of(star.view()), age);
 			case FADING -> fading(star, partialTick, age).in(star.view().tint());
 		};
 	}
@@ -139,7 +139,7 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			}
 			float fallen = smooth(age, HOLE_FALL, HOLE_FLASH - 12);
 			float radius = before * (1 - 0.12F * crusted) * (1 + 0.05F * beat * (1 - fallen)) * (1 - fallen * fallen);
-			float heat = Mth.lerp(crusted, star.view().heat(), 0) + 0.45F * beat * (1 - fallen) + 0.9F * fallen;
+			float heat = Mth.lerp(crusted, star.view().heat(), 0) + 0.26F * beat * (1 - fallen) + 0.9F * fallen;
 			return new StarShow(Math.max(0.12F, radius), Math.min(1, heat), 0.5F * crusted, 0.85F * fallen * fallen, 1 - 0.75F * crusted + 0.5F * beat + 0.4F * fallen, 0, 1 - fallen,
 					Math.max(0, 1.1F - 1.1F * crusted + 0.4F * beat * (1 - fallen)), 0.5F * crusted + 0.44F * fallen, StarTint.GIANT);
 		}
@@ -236,7 +236,28 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		return new StarShow(radius, heat, strain, glare, halo, 0, 1, light * Math.clamp(radius / 3, 0F, 1.15F), 0);
 	}
 
+	/** Twelve seconds during which it eats, black and wide open. One without anything. Then the blow, white and violet. */
+	private static StarShow opened(ClientStar star, float partialTick, float age) {
+		float since = age - Collapse.HOLE_BLAST;
+		if (since >= 0) {
+			float light = 2.4F * (float) Math.exp(-since / 20) + 1.1F * (float) Math.exp(-since / 80);
+			return new StarShow(0, 0.6F, 0, since < 10 ? 1 : 0, since < 40 ? 2 * (float) Math.exp(-since / 12) : 0, 0, 0, light * (1 - smooth(since, LAST_LIGHT - 80, LAST_LIGHT)), 0, StarTint.PULSAR);
+		}
+		float left = 1 - smooth(age, Collapse.HOLE_EATS - 6, Collapse.HOLE_EATS + 8);
+		float grown = star.radius(partialTick) * (1 + 0.8F * smooth(age, 0, Collapse.HOLE_EATS - 20)) * (1 + 0.02F * Mth.sin(age * 0.7F));
+		// A little light first, so that everybody sees what is happening. Then none at all.
+		float dark = 0.45F + 0.53F * (1 - left);
+		return new StarShow(Math.max(0.01F, grown * left), 0.25F * left, 1, 0, 0, 0, 0, 0.35F * left, dark, StarTint.HOLE, 0.5F * left, 1);
+	}
+
 	private static StarShow collapsing(ClientStar star, float partialTick, float age) {
+		if (star.view().stage() == StarStage.BLACK_HOLE) {
+			float done = Math.clamp(age / Collapse.TICKS, 0F, 1F);
+			float heat = Mth.lerp(smooth(done, 0, 0.5F), StarStage.BLACK_HOLE.heat(star.kelvin(partialTick)), 1);
+			float open = 1 - 0.5F * smooth(done, 0.6F, 1);
+			return new StarShow(star.radius(partialTick) * (1 + 0.04F * Mth.sin(age * 0.9F) * done), Mth.lerp(smooth(done, 0.6F, 1), heat, 0.25F), 1, 0, 1, 0, Mth.sin(age * 1.3F) > done * 2 - 1 ? 1 - 0.5F * done : 0,
+					1 - 0.65F * smooth(done, 0.5F, 1), 0.45F * done, StarTint.HOLE, open, 1);
+		}
 		if (age >= Collapse.TICKS - Collapse.HELD) {
 			// Everything is inside. One black breath.
 			return new StarShow(0.14F, 1, 0, 1, 1, 0, 0, 0, 0.97F);

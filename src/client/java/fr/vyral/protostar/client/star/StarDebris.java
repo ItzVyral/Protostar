@@ -7,6 +7,7 @@ import fr.vyral.protostar.multiblock.PartBlock;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPayloads;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,6 +129,8 @@ public final class StarDebris {
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(StarDebris::clear));
 		ClientTickEvents.END_LEVEL_TICK.register(StarDebris::tick);
 		LevelRenderEvents.COLLECT_SUBMITS.register(StarDebris::submit);
+		HoleMeals.initialize();
+		HoleBlast.initialize();
 	}
 
 	static void clear() {
@@ -212,6 +215,9 @@ public final class StarDebris {
 		}
 		if (flyer.hop > 0) {
 			hop(level, flyer, partialTick, camera, context);
+			return;
+		}
+		if (star.view().phase() == StarPhase.BURST && star.view().stage() == StarStage.BLACK_HOLE) {
 			return;
 		}
 		boolean back = star.view().phase() == StarPhase.BURST;

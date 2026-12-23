@@ -23,6 +23,7 @@ import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.registry.ModMenus;
 import fr.vyral.protostar.registry.ModRecipes;
 import fr.vyral.protostar.registry.ModSounds;
+import fr.vyral.protostar.star.ExoticMatter;
 import fr.vyral.protostar.star.QuietNights;
 import fr.vyral.protostar.star.StarAccident;
 import fr.vyral.protostar.star.StarEater;
@@ -69,6 +70,7 @@ public final class Protostar implements ModInitializer {
 		StarTicket.initialize();
 		StarAccident.initialize();
 		StarEater.initialize();
+		ExoticMatter.initialize();
 		QuietNights.initialize();
 		ProtostarCommand.register();
 	}

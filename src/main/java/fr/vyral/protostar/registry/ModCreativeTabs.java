@@ -51,6 +51,7 @@ public final class ModCreativeTabs {
 						output.accept(ModBlocks.STAR_LENS);
 						output.accept(ModBlocks.STAR_FORGE);
 						ModItems.SEEDS.values().forEach(output::accept);
+						output.accept(ModItems.EXOTIC_MATTER);
 						output.accept(ModItems.STAR_STEEL);
 						output.accept(ModItems.STAR_AMPOULE);
 						output.accept(ModItems.STELLAR_HELMET);

@@ -9,6 +9,7 @@ import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
+import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarTint;
 import fr.vyral.protostar.star.StarView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -92,6 +93,7 @@ public final class StarRenderer {
 			return;
 		}
 		float seconds = star.seconds(partialTick);
+		float age = star.age(gameTime, partialTick);
 		float standing = pylonsSeen(view, camera.pos);
 		if (standing > 0 && distance < LINES_SEEN && camera.cullFrustum.isVisible(new AABB(view.anchor()).inflate(18, 24, 18).move(0, 8, 0))) {
 			lines(view, centre, show, standing, StarShow.alert(star, gameTime, partialTick), star.age(gameTime, partialTick), seconds, camera.pos, pose, collector);
@@ -100,7 +102,7 @@ public final class StarRenderer {
 			star.zone.draw(level(), view, star.age(gameTime, partialTick), StarCues.flashesAllowed(), camera.pos, pose, collector);
 		}
 		// The first light of the star, or the last one.
-		float born = view.phase() == StarPhase.BURST ? star.age(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
+		float born = view.phase() == StarPhase.BURST ? star.blown(gameTime, partialTick) : star.sinceBirth(gameTime, partialTick);
 		boolean over = view.phase() == StarPhase.BURST;
 		float far = over ? (float) StarFury.of(view).wave() : SWEEP_REACH;
 		if (born * SWEEP < far && distance < Math.max(LINES_SEEN, far)) {
@@ -113,8 +115,11 @@ public final class StarRenderer {
 		}
 		if (view.phase() == StarPhase.COLLAPSING) {
 			StarBlast.swallow(view, star.age(gameTime, partialTick), camera.pos, pose, collector);
-		} else if (over) {
+		} else if (over && born >= 0) {
 			StarBlast.draw(star, born, camera, level(), pose, collector);
+			if (view.stage() == StarStage.BLACK_HOLE) {
+				HoleBlast.jets(view, born, camera.pos, pose, collector);
+			}
 		}
 		if (show.radius() <= 0) {
 			if (show.halo() > 0) {
@@ -149,7 +154,9 @@ public final class StarRenderer {
 		float pixels = (float) (radius / inside * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2);
 		boolean simple = simplified();
 		if (show.kind() == StarTint.HOLE && show.glare() <= 0) {
-			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds, view.seed(), star.mealColor(gameTime, partialTick), faded), middle, pixels, simple, pose, collector);
+			// Before its end, the disc races.
+			float race = view.phase() == StarPhase.COLLAPSING ? 0.0009F * age * age : 0;
+			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds + race, view.seed(), star.mealColor(gameTime, partialTick), faded), middle, pixels, simple, pose, collector);
 			if (pixels < 4) {
 				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(radius, radius * 3 / Math.max(pixels, 0.2F)), 0.8F * faded * show.heat() * show.open(), night, simple, pose, collector);
 			}
