@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Under a calm golden or blue star, the night is as bright as the day: no monster is born there. It never chases those who come. */
 public final class QuietNights {
+	/** From its surface. */
 	private static final double RANGE = 96;
 	private static final float LEAST_STABILITY = 0.3F;
 	/** A hungry hole leaves the night as dark as it was. */
@@ -24,7 +25,7 @@ public final class QuietNights {
 	public static boolean isLit(ServerLevel level, BlockPos pos) {
 		for (StarView star : StarIndex.of(level).stars()) {
 			if (star.stage() != StarStage.PROTOSTAR && star.stage() != StarStage.PULSAR && (star.stage() != StarStage.BLACK_HOLE || star.heat() > LEAST_DISC) && !star.asleep() && star.phase() == StarPhase.BURNING && star.stability() > LEAST_STABILITY
-					&& star.centre().closerThan(Vec3.atCenterOf(pos), RANGE) && level.canSeeSky(pos)) {
+					&& star.centre().closerThan(Vec3.atCenterOf(pos), RANGE + star.radius()) && level.canSeeSky(pos)) {
 				return true;
 			}
 		}

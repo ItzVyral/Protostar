@@ -24,7 +24,8 @@ public final class StarSight {
 		double distance = range;
 		boolean hidden = false;
 		for (StarView star : StarIndex.of(level).stars()) {
-			double away = star.centre().distanceTo(eye);
+			// From its surface: a star that grows is never further away.
+			double away = star.centre().distanceTo(eye) - star.radius();
 			if (star.asleep() || !star.phase().alight() || away > distance) {
 				continue;
 			}

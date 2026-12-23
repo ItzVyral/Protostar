@@ -194,7 +194,8 @@ public final class StarLensBlockEntity extends MachineBlockEntity {
 		blocked = false;
 		distance = STAR_RANGE;
 		for (StarView star : StarIndex.of(level).stars()) {
-			double away = star.centre().distanceTo(eye);
+			// From its surface: a star that grows is never further away.
+			double away = star.centre().distanceTo(eye) - star.radius();
 			if (star.asleep() || !star.phase().alight() || away > STAR_RANGE || anchor != null && away >= distance) {
 				continue;
 			}
