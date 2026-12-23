@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -77,6 +78,7 @@ public final class WhiteHoles {
 	/** Three days without anything to give back. */
 	private static final long CLOSES = 72_000;
 	private static final double ALONE = 128;
+	private static final int ORPHANS = 200;
 	private static final int MOST_AT_ONCE = 60_000;
 
 	/** Something in the air. It is still in the ledger: only its picture flies. */
@@ -165,8 +167,15 @@ public final class WhiteHoles {
 		Aphelia aphelia = Aphelia.of(level.getServer());
 		UUID hole = nameOf(level, anchor, seed);
 		Aphelia.Mouth known = aphelia.mouth(hole);
-		if (known != null) {
+		if (known != null && known.origin().isPresent()) {
 			return known;
+		}
+		if (known != null) {
+			// It was opened again without knowing whose it was, see orphans.
+			Aphelia.Mouth found = new Aphelia.Mouth(hole, known.slot(), seed, known.opened(), -1, known.cursor(), Optional.of(GlobalPos.of(level.dimension(), anchor.immutable())));
+			aphelia.put(found);
+			tell(level.getServer(), level.getServer().getPlayerList().getPlayers());
+			return found;
 		}
 		Aphelia.Mouth opened = aphelia.open(level.getServer(), hole, seed, GlobalPos.of(level.dimension(), anchor.immutable()));
 		tell(level.getServer(), level.getServer().getPlayerList().getPlayers());
@@ -209,6 +218,9 @@ public final class WhiteHoles {
 	private static void tick(MinecraftServer server) {
 		Aphelia aphelia = Aphelia.of(server);
 		ServerLevel level = Aphelion.level(server);
+		if (level != null && server.overworld().getGameTime() % ORPHANS == 0) {
+			orphans(server, aphelia);
+		}
 		if (level == null || aphelia.mouths().isEmpty()) {
 			return;
 		}
@@ -230,6 +242,16 @@ public final class WhiteHoles {
 					continue;
 				}
 				flow(level, aphelia, mouth, ledger, spout);
+			}
+		}
+	}
+
+	/** The game saves the list of the mouths far less often than a ledger is written: after a crash, some things may wait for a mouth that nobody remembers. */
+	private static void orphans(MinecraftServer server, Aphelia aphelia) {
+		for (UUID hole : Ledgers.all()) {
+			if (!Ledgers.of(hole).isEmpty() && aphelia.mouth(hole) == null) {
+				aphelia.put(aphelia.open(server, hole, hole.hashCode(), null).left(server.overworld().getGameTime()));
+				tell(server, server.getPlayerList().getPlayers());
 			}
 		}
 	}
