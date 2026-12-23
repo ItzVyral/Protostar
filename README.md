@@ -87,7 +87,9 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 ![Un trou noir au-dessus d'une base](docs/images/black_hole.png)
 
 - **Trou noir** : jette un cœur de fer dans une géante bleue. Elle s'arrête de battre, tombe sur elle-même, et le ciel devient noir. Puis les étoiles se mettent à glisser autour d'un point, et un anneau de feu s'allume. Il courbe vraiment la lumière derrière lui.
-- **Il a faim** : tout ce que tu lui jettes s'étire, tourne et disparaît. Oublie de le nourrir, et il avalera la colline.
+- **Il a faim** : tout ce que tu lui jettes s'étire, tourne et disparaît. Oublie de le nourrir, et il se détachera : il avale la colline par gorgées, ta base avec.
+- **Rien n'est perdu** : tout ressort par un trou blanc en **Aphélie**, un monde en ruine : des continents arrachés, une mer changée en verre en pleine tempête, une lune cassée en deux. Toi aussi, si tu sautes dans le trou.
+- **On en revient** par la Faille, au bout d'une route de dalles. Sa ligne brûle dans le ciel, on la voit de partout.
 - **Matière exotique** : des pièces envoyées au bord du trou reviennent changées. Posée par terre, elle flotte.
 - **Portes** : quatre griffes autour d'une boule de verre, avec l'autre paysage dedans. Relie deux bases par un fil d'espace, même dans un autre monde. Tes animaux, tes colis et tout ce que tu lances passent aussi.
 - **Et quand tout est allumé**, sors, et regarde le ciel.

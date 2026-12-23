@@ -29,6 +29,35 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Une pièce de pylône retombée dans la zone est rendue en objet.** Avant, elle protégeait la colonne sous elle.
 - **Le cœur explose une seconde fois** dans les grosses explosions, et un voile de lumière reste dans le ciel. Il n'y a pas de deuxième flash quand les flashs sont coupés.
 
+### Aphélie, un monde à part (`aphelia/`)
+
+- **Une dimension à elle** (décision du 23/12/2026), et non plus un coin de l'overworld : tous les trous noirs, de tous les mondes, y mènent. Elle est livrée avec le mod, rejoint les anciennes sauvegardes, et le jeu n'affiche aucun avertissement : Fabric tient les données d'un mod pour stables.
+- **Son terrain a son propre générateur.** Le bruit du jeu fait des collines et des grottes. Il ne sait pas pencher un continent, casser une vague ni laisser une route ouverte. Toute la forme est dans `AphelionShape`, sans une seule classe du jeu : on peut la dessiner et la vérifier sans lancer Minecraft. Un chunk demande environ 1 ms.
+- **La Plaie, les Continents brisés, la Mer de Verre.** Une chaussée de dalles va toujours de la Plaie à la Faille, à 1 200 blocs, sans saut de plus de 3 blocs. Un test la parcourt à pied dans dix mondes.
+- **La seule sortie est la Faille.** Elle rend chacun près du trou ou de la cicatrice par où il est venu, hors du danger, ou à son lit. Sa ligne se voit de partout, l'horizon brûle derrière elle, et une boussole la montre.
+- **Une cicatrice reste** là où un trou déchaîné s'est éteint. Elle ramène en Aphélie. Un fil d'espace la recoud et n'est pas consommé, sauf si quelque chose attend encore de l'autre côté.
+- **Le vide n'a pas de fond** : ce qui tombe revient du ciel, au-dessus de l'endroit quitté. 8 dégâts pour un joueur, aucun pour le reste. Les affaires d'un mort ne disparaissent jamais.
+- **Pluie de débris** : toutes les 2 à 5 minutes, une traînée, une ombre pendant 3 secondes, un petit cratère. Jamais à moins de 16 blocs d'un bloc que la nature n'a pas mis là : le générateur sait exactement ce qu'elle a mis.
+- **Un « plafond » dans les données** (`has_ceiling`) : c'est la seule façon propre de n'y avoir ni pluie ni orage. Rien d'autre n'en dépend, sauf les cartes, qui y sont illisibles.
+- **Les dalles les plus lointaines sont peintes sur le ciel** : la distance d'affichage ne les cache donc pas.
+
+### Les trous blancs (`hole/`)
+
+- **Chaque trou noir a son trou blanc** au-dessus de la Plaie, avec sa place réservée. Il rend dans cet ordre : les vivants, qui descendent doucement, ce qui a un contenu, les objets, rangés dans des tonneaux, puis le sol, qui devient les Remparts. Un col reste ouvert devant la route.
+- **Ce qui vole n'est qu'une image** : la vraie chose ne quitte le registre qu'à l'instant où elle est posée.
+- **Rien ne ressort avant que l'autre monde ait été enregistré sans lui.** Deux dimensions ne s'écrivent jamais en même temps sur le disque : sans cette attente de quelques secondes, un plantage entre les deux pouvait tout doubler. 48 plantages différents sont testés.
+- **Un trou blanc garde son monde éveillé** : une dimension sans joueur s'endort après 15 secondes.
+- **Il se ferme** trois jours après que son trou noir a disparu, s'il n'a plus rien à rendre. Jamais devant quelqu'un, et le dernier reste.
+
+### Le trou déchaîné (`Devourer`)
+
+- **Il n'explose plus : il descend et mange**, une gorgée toutes les 2 secondes, du centre vers le bord. De 1 min 30 à 3 minutes, jusqu'à 100 blocs de l'ancre. Coffres, machines et créatures compris : le registre garde tout.
+- **Jamais touchés** : les blocs incassables, les terrains protégés, l'ancre d'une autre étoile allumée.
+- **Il vit dans les notes de son registre**, pas dans son ancre, qu'il mange aussi. Un monde fermé en plein repas reprend au même endroit. Si le monde a été enregistré avant l'accident, l'accident n'a pas eu lieu.
+- **Les joueurs passent**, sans une égratignure, avec une boussole vers la Faille. Les créatures sauvages aussi, dans un trou calme. Ce qui appartient à quelqu'un est toujours recraché.
+- **Un repas à la fois par dimension** : l'alarme d'un autre trou s'arrête 10 secondes avant la fin, et attend.
+- **Mesuré** : le plus gros repas avale 639 000 blocs en 1,4 seconde de travail, répartie sur 3 minutes, à 6 ms au plus par tick hors pauses de Java.
+
 ### Cinématiques (`cinema/`, `client/cinema/`)
 
 - **Un film est un petit fichier texte** dans `assets/protostar/cinema` : des plans, et pour chacun plusieurs chemins de caméra. Tout se compte depuis l'étoile ou le joueur : chacun voit sa propre base.
@@ -70,7 +99,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Son disque est sa nourriture.** Sans hydrogène, il s'éteint, et la nuit reste noire. Après 30 secondes sans rien, il a faim : 8 minutes plus tard, l'alarme sonne. N'importe quel objet jeté dedans le calme un moment.
 - **Il mange tout, sans choisir** : chaque repas l'alourdit. Seules la matière exotique et l'étoile du Nether le calment vraiment. Ce qui appartient à quelqu'un est recraché, comme pour une étoile.
 - **Sous une masse de 35, il redevient une naine jaune**, jamais une protoétoile. La forge rappelle ses pièces avant d'en arriver là.
-- **Y plonger ne blesse pas** : un iris se ferme, puis on ressort par le haut.
+- **Y plonger ne blesse pas** : un iris se ferme, et on ressort en Aphélie (phase 8).
 
 ### La lumière courbée (`client/lens`)
 
@@ -105,12 +134,7 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 
 ### Accident
 
-- **Il fait l'inverse d'une étoile** : il avale le terrain du bord vers le centre pendant 12 secondes, se tait, puis rend tout. Le plus lourd creuse 48 blocs autour de l'ancre.
-- **La roche et la terre ordinaires sont broyées**, le reste retombe en piles entières. Sinon, environ 2 000 piles de pierre tomberaient.
-- **Toutes les garanties de la phase 5 tiennent** : 30 secondes d'alarme, zone rouge, contenus, cadres, animaux et terrains protégés épargnés, personne n'en meurt. Un arrêt du serveur en plein repas rend d'abord ce qui est en bouche, et la matière exotique si l'explosion n'a pas eu lieu.
-- **Limite connue : ce que le trou a mangé reste en mémoire** (environ 23 secondes) avant d'être recraché. Un plantage brutal à ce moment peut le perdre. Le garder dans la sauvegarde ne suffirait pas : les chunks s'écrivent à leur propre rythme, et on risquerait de copier des objets au lieu d'en perdre.
-
-- **Mesures :** le plus gros repas demande 430 à 570 ms de travail en tout, répartis sur 381 ticks, à environ 4 ms par tick. Selon l'essai, un seul tick a été bien plus long (15 et 53 ms au pire) : sans doute une pause de Java, mais ce n'est pas prouvé. Huit portes ouvertes, dont une regardée : 0,04 à 0,07 ms par tick (`SingularityGameTest`, `GateGameTest`).
+Remplacé par le trou déchaîné de la phase 8 : il ne garde plus rien en mémoire, et ne broie plus rien.
 
 ### La fin
 
