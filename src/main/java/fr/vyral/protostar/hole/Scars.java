@@ -22,6 +22,9 @@ public final class Scars {
 	private static final double AIMED = 1.3;
 	/** Newly opened, it lets the light go down first. */
 	private static final int YOUNG = 60;
+	/** From this close, the other side wakes up beforehand. */
+	private static final double CLOSE = 24;
+	private static final int PREPARED = 20;
 
 	private Scars() {
 	}
@@ -45,10 +48,14 @@ public final class Scars {
 				continue;
 			}
 			Vec3 foot = Vec3.atBottomCenterOf(scar.foot().pos());
+			Aphelia.Mouth mouth = Aphelia.of(level.getServer()).mouth(scar.hole());
+			if (mouth != null && level.getGameTime() % PREPARED == 0 && level.players().stream().anyMatch(player -> player.position().closerThan(foot, CLOSE))) {
+				WhiteHoles.prepare(level.getServer(), mouth);
+			}
 			for (ServerPlayer player : List.copyOf(level.players())) {
 				double up = player.getY() - foot.y;
 				if (!player.isSpectator() && player.isAlive() && up > -player.getBbHeight() && up < HIGH && Math.hypot(player.getX() - foot.x, player.getZ() - foot.z) < WIDE) {
-					Crossing.through(player, Aphelia.of(level.getServer()).mouth(scar.hole()), scar.foot());
+					Crossing.through(player, mouth, scar.foot());
 				}
 			}
 		}

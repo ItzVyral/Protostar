@@ -19,6 +19,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The void of Aphélie has no bottom: whoever falls into it comes back from its sky, above the place they left. Nothing is ever lost there. */
 final class Abyss {
@@ -66,7 +67,13 @@ final class Abyss {
 	private static void bringBack(ServerLevel level, Entity entity) {
 		Vec3 known = entity instanceof ServerPlayer player ? GROUND.get(player) : null;
 		Vec3 left = known == null ? entity.position() : known;
-		BlockPos place = ground(level, Aphelion.shape(level), left, known == null ? HIGHEST : (int) known.y);
+		int wanted = known == null ? HIGHEST : (int) known.y;
+		BlockPos place = ground(level, Aphelion.shape(level), left, wanted, true);
+		if (place == null) {
+			// Nothing that is awake: rarely, and only then, somebody has to wait for a new chunk.
+			place = ground(level, Aphelion.shape(level), left, wanted, false);
+			level.getChunk(place.getX() >> 4, place.getZ() >> 4);
+		}
 		double high = place.getY();
 		while (high < Math.min(HIGHEST, place.getY() + ABOVE) && level.getBlockState(BlockPos.containing(place.getX(), high + 3, place.getZ())).isAir()) {
 			high++;
@@ -89,12 +96,13 @@ final class Abyss {
 	}
 
 	/**
-	 * The closest place where something can lie, from the numbers of the land and not from its chunks: nothing has to wake up.
+	 * The closest place where something can lie, from the numbers of the land.
 	 *
 	 * @param high of all the slabs that hang there, the one at this height
-	 * @return the first free block above it
+	 * @param awake whether to look only where the land is loaded
+	 * @return the first free block above it. Null only when nothing is awake there
 	 */
-	static BlockPos ground(ServerLevel level, AphelionShape shape, Vec3 around, int high) {
+	static @Nullable BlockPos ground(ServerLevel level, AphelionShape shape, Vec3 around, int high, boolean awake) {
 		AphelionShape.Column column = new AphelionShape.Column();
 		// Never twice exactly the same place: somebody may have dug a well there.
 		double start = level.getRandom().nextDouble() * Math.PI * 2;
@@ -104,13 +112,16 @@ final class Abyss {
 				double turn = start + step * Math.PI * 2 / steps;
 				int x = (int) Math.floor(around.x + Math.cos(turn) * away);
 				int z = (int) Math.floor(around.z + Math.sin(turn) * away);
+				if (awake && level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+					continue;
+				}
 				int top = top(shape, column, x, z, high);
 				if (top > AphelionGenerator.MIN_Y && isWide(shape, column, x, z, top)) {
 					return free(level, new BlockPos(x, top + 1, z));
 				}
 			}
 		}
-		return Aphelion.MIDDLE.above();
+		return awake ? null : Aphelion.MIDDLE.above();
 	}
 
 	/** Something may have been built on it. */

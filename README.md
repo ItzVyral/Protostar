@@ -98,6 +98,8 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![Il avale le terrain](docs/images/black_hole_accident.png)
 
+![La route de la Faille, en Aphélie](docs/images/aphelion.png)
+
 ## Versions
 
 Minecraft 26.4.1, Fabric Loader 0.20.1 ou plus, Fabric API, Java 25. Compatible avec les mods qui utilisent Team Reborn Energy.

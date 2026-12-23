@@ -2,9 +2,7 @@ package fr.vyral.protostar.test;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.gate.GateCoreBlockEntity;
-import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.HoleShape;
-import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarSeed;
 import fr.vyral.protostar.star.StarStage;
@@ -60,9 +58,6 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 			}
 			if (wanted("lens")) {
 				lenses(context, server);
-			}
-			if (wanted("accident")) {
-				accident(context, server);
 			}
 			if (wanted("finale")) {
 				finale(context, server);
@@ -120,34 +115,6 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 			context.waitTicks(9);
 		}
 		StarClientGameTest.shot(context, "p7-meals", false);
-	}
-
-	/** From the alarm to the bowl, seen by somebody who is really there. */
-	private static void accident(ClientGameTestContext context, TestServerContext server) {
-		star(server, StarStage.BLACK_HOLE, 100, 40_000, 3);
-		server.runCommand("gamemode creative @a");
-		ProtostarClientGameTest.view(context, server, "-42.5 -48 -48.5 -41 2");
-		StarClientGameTest.onAnchor(server, anchor -> {
-			anchor.setSqueeze(4);
-			anchor.star().set(100, 40_000, 0);
-		});
-		context.waitTicks(60);
-		StarClientGameTest.shot(context, "p7-alarm", false);
-		StarClientGameTest.onAnchor(server, anchor -> anchor.star().setAge(StarBalance.ALARM_TICKS - 2));
-		context.waitTicks(130);
-		StarClientGameTest.shot(context, "p7-collapse", false);
-		int at = 130;
-		for (int age : new int[] {50, 120, 200, 262, 276, 290, 330, 420}) {
-			context.waitTicks(Collapse.TICKS + age - at - 1);
-			StarClientGameTest.shot(context, "p7-eat-" + age, false);
-			at = Collapse.TICKS + age;
-		}
-		context.waitTicks(260);
-		StarClientGameTest.shot(context, "p7-bowl", false);
-		server.runCommand("time set 6000");
-		context.waitTicks(20);
-		picture(context, server, "p7-bowl-day", "-30.5 -30 -40.5 -38 35");
-		server.runCommand("time set 18000");
 	}
 
 	/** The last minute, by day, then the sky that stays. */
