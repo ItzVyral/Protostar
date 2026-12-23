@@ -25,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public final class PulsarBeams {
 	/** Under the horizon for the lower one, over it for the other. */
 	private static final double SLOPE = Math.toRadians(40);
-	private static final double GROUND_LENGTH = 64;
-	private static final double SKY_LENGTH = 160;
+	private static final double GROUND_LENGTH = 192;
+	private static final double SKY_LENGTH = 480;
 	private static final int PIECES = 10;
 	private static final int SPOT_SIDES = 20;
 	/** From here on the beams of a new pulsar have found their pace. */
@@ -83,14 +83,14 @@ public final class PulsarBeams {
 			// The spot only lies on the ground that the beam really reaches.
 			boolean lands = length < GROUND_LENGTH;
 			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
-				beam(matrix, buffer, middle, end, camera, 2.6, violet, strength * near(camera, middle, end), lands ? 0.5F : 0, pixels);
+				beam(matrix, buffer, middle, end, camera, 4.4, violet, strength * near(camera, middle, end), lands ? 0.5F : 0, pixels);
 				if (lands && pixels >= 4) {
 					spot(matrix, buffer, level, end, low, camera, violet, strength);
 				}
 			});
 		}
 		if (frustum.isVisible(new AABB(middle, top).inflate(6))) {
-			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> beam(matrix, buffer, middle, top, camera, 6, violet, strength * near(camera, middle, top), 0, pixels));
+			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> beam(matrix, buffer, middle, top, camera, 14, violet, strength * near(camera, middle, top), 0, pixels));
 		}
 	}
 
@@ -98,7 +98,7 @@ public final class PulsarBeams {
 	private static float near(Vec3 camera, Vec3 from, Vec3 to) {
 		Vec3 along = to.subtract(from);
 		double t = Math.clamp(camera.subtract(from).dot(along) / along.lengthSqr(), 0, 1);
-		return 0.25F + 0.75F * StarShow.smooth((float) camera.distanceTo(from.add(along.scale(t))), 1.5F, 7);
+		return 0.25F + 0.75F * StarShow.smooth((float) camera.distanceTo(from.add(along.scale(t))), 2, 10);
 	}
 
 	private static double toGround(ClientLevel level, Vec3 from, Vec3 way) {
@@ -123,8 +123,8 @@ public final class PulsarBeams {
 			float lightA = strength * (float) Mth.lerp(t, 1, left);
 			// It melts into its own spot on the ground.
 			float lightB = piece == pieces - 1 ? 0 : strength * (float) Mth.lerp(u, 1, left);
-			band(pose, buffer, a, b, way, 0.35 + (wide - 0.35) * t, 0.35 + (wide - 0.35) * u, ARGB.color(0.42F * lightA, color), ARGB.color(0.42F * lightB, color));
-			band(pose, buffer, a, b, way, 0.12 + wide * 0.3 * t, 0.12 + wide * 0.3 * u, ARGB.color(0.8F * lightA, 0xFFF1ECFF), ARGB.color(0.8F * lightB, 0xFFF1ECFF));
+			band(pose, buffer, a, b, way, 1 + (wide - 1) * t, 1 + (wide - 1) * u, ARGB.color(0.42F * lightA, color), ARGB.color(0.42F * lightB, color));
+			band(pose, buffer, a, b, way, 0.34 + wide * 0.3 * t, 0.34 + wide * 0.3 * u, ARGB.color(0.8F * lightA, 0xFFF1ECFF), ARGB.color(0.8F * lightB, 0xFFF1ECFF));
 		}
 	}
 
@@ -149,7 +149,7 @@ public final class PulsarBeams {
 		Vec3[] outer = new Vec3[SPOT_SIDES];
 		for (int side = 0; side < SPOT_SIDES; side++) {
 			double angle = Mth.TWO_PI * side / SPOT_SIDES;
-			Vec3 out = along.scale(Math.cos(angle) * 4.4).add(aside.scale(Math.sin(angle) * 2.7));
+			Vec3 out = along.scale(Math.cos(angle) * 7.4).add(aside.scale(Math.sin(angle) * 4.6));
 			inner[side] = grounded(level, end.x + out.x * 0.5, end.z + out.z * 0.5, end.y).subtract(camera);
 			outer[side] = grounded(level, end.x + out.x * 1.5, end.z + out.z * 1.5, end.y).subtract(camera);
 		}

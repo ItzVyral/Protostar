@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
@@ -87,12 +88,15 @@ public final class StarSky {
 		boolean playing = false;
 		float white = 0;
 		float blood = 0;
+		float looming = 0;
 		for (ClientStar star : ClientStars.all()) {
+			// Counted from its surface, more or less: a giant is close long before its middle is.
+			float size = star.view().radius();
 			double distance = star.view().centre().distanceTo(camera.pos);
 			boolean over = star.view().phase() == StarPhase.BURST;
 			// The end of a big star is seen from the whole country.
-			float reach = over ? (float) Math.max(REACH, 3 * StarFury.of(star.view()).wave()) : (float) REACH;
-			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE, reach);
+			float reach = over ? (float) Math.max(REACH, 3 * StarFury.of(star.view()).wave()) : (float) REACH + 6 * size;
+			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE + 2.5F * size, reach);
 			if (near <= 0) {
 				continue;
 			}
@@ -107,12 +111,20 @@ public final class StarSky {
 				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
 				heat += show.heat() * own;
 				weight += own;
+				looming = Math.max(looming, StarShow.smooth(show.radius() / (float) Math.max(1, distance), 0.12F, 0.7F) * Math.min(1, own));
 			}
 			if (over && !eating) {
-				float age = star.blown(gameTime, partialTick);
+				StarFury fury = StarFury.of(star.view());
+				float slow = (float) Collapse.slowness(fury);
+				float real = star.blown(gameTime, partialTick);
+				float age = real / slow;
 				aftermath = star.view().stage() == StarStage.BLACK_HOLE ? VOID : BLOOD;
 				boolean flashes = StarCues.flashesAllowed();
 				white = Math.max(white, flashes ? near * ProtostarConfig.get().flashStrength() * StarShow.smooth(age, 0, 3) * (float) Math.exp(-age / 11) : 0);
+				int second = Collapse.secondBlow(fury);
+				if (flashes && second > 0 && real > second) {
+					white = Math.max(white, 0.6F * near * ProtostarConfig.get().flashStrength() * StarShow.smooth(real, second, second + 3) * (float) Math.exp((second - real) / 9));
+				}
 				blood = Math.max(blood, near * StarShow.smooth(age, 3, flashes ? 24 : 70) * (1 - StarShow.smooth(age, 150, 270)));
 			}
 			StarShake.feel(star, show, gameTime, partialTick, camera);
@@ -151,7 +163,7 @@ public final class StarSky {
 			lightmap.skyLightColor = new Vector3f(skyLight).lerp(color, shown);
 			lightmap.ambientColor = new Vector3f(ambient).mul(1 - 0.6F * dark);
 		}
-		sky(context, camera, color, shown, dark);
+		sky(context, camera, color, shown, dark, looming);
 		if (white > 0.001F || blood > 0.001F) {
 			burning(context, camera, white, blood);
 		}
@@ -175,7 +187,8 @@ public final class StarSky {
 		int heat = ARGB.linearLerp(show.glare(), StarTint.of(show.kind(), show.heat() - 0.03F), show.kind() == StarTint.GIANT ? BLUE_HOT : show.kind() == StarTint.PULSAR ? VIOLET_HOT : WHITE_HOT);
 		Vector3f color = new Vector3f(ARGB.redFloat(heat), ARGB.greenFloat(heat), ARGB.blueFloat(heat));
 		color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
-		return color.lerp(new Vector3f(1, 1, 1), 0.12F);
+		// Pure blue would leave the grass black: under so much light, everything gets paler.
+		return color.lerp(new Vector3f(1, 1, 1), show.kind() == StarTint.GIANT ? 0.42F : 0.12F);
 	}
 
 	/** The whole sky goes white, then the colour of blood, before the night comes back. */
@@ -193,18 +206,19 @@ public final class StarSky {
 		camera.fogData.color = new Vector4f(new Vector3f(fog.x, fog.y, fog.z).lerp(aftermath, 0.8F * blood).lerp(pale, white), fog.w);
 	}
 
-	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark) {
+	private static void sky(LevelExtractionContext context, CameraRenderState camera, Vector3f color, float shown, float dark, float looming) {
 		if (camera.fogType != FogType.NONE) {
 			return;
 		}
 		SkyRenderState sky = context.levelState().skyRenderState;
-		float dusk = 0.2F * shown * night();
+		// Under a giant, there is no sky left: only its glow.
+		float dusk = (0.2F + 0.22F * looming) * shown * night();
 		// Red smoke above an ember, but a plum sky above gold: brown would look dirty.
 		Vector3f glow = new Vector3f(color).mul(new Vector3f(0.75F, 0.55F, 0.5F).lerp(new Vector3f(0.5F, 0.42F, 0.95F), StarShow.smooth(lastHeat, 0.34F, 0.54F)));
 		if (sky.skybox == DimensionType.Skybox.OVERWORLD && sky.skyColor != null) {
 			// Deep above, warm at the horizon: the night stays a night.
-			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * 0.3F).mul(1 - dark);
-			sky.starBrightness *= 1 - 0.55F * shown * (1 - dark);
+			sky.skyColor = new Vector3f(sky.skyColor).lerp(glow, dusk * (0.3F + 0.5F * looming)).mul(1 - dark);
+			sky.starBrightness *= 1 - (0.55F + 0.35F * looming) * shown * (1 - dark);
 			sky.starBrightness = Math.max(sky.starBrightness, 0.5F * dark);
 		}
 		Vector4f fog = camera.fogData.color;

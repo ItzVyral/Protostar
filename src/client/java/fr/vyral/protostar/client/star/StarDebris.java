@@ -141,7 +141,7 @@ public final class StarDebris {
 	/** The land around the hole jumps as the shock passes under it, and falls back in place. */
 	static void heave(ClientLevel level, StarView star) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player == null || !ProtostarConfig.get().animations() || star.centre().distanceTo(player.position()) > HEAVE_SEEN) {
+		if (player == null || !ProtostarConfig.get().animations() || star.centre().distanceTo(player.position()) > HEAVE_SEEN + star.danger()) {
 			return;
 		}
 		double inside = star.danger();

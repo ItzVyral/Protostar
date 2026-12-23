@@ -26,7 +26,7 @@ public final class StarShake {
 	static void feel(ClientStar star, StarShow show, long gameTime, float partialTick, CameraRenderState camera) {
 		double distance = star.view().centre().distanceTo(camera.pos);
 		boolean over = star.view().phase() == StarPhase.BURST;
-		double range = over ? Math.max(FELT, StarFury.of(star.view()).wave() * 1.2) : FELT;
+		double range = over ? Math.max(FELT, StarFury.of(star.view()).wave() * 1.2) : FELT + 2 * star.view().radius();
 		if (distance > range) {
 			return;
 		}
@@ -49,7 +49,11 @@ public final class StarShake {
 			if (star.blown(gameTime, partialTick) < 0) {
 				felt = age < Collapse.HOLE_EATS ? 1.1F * StarShow.smooth(age, 0, 60) : 0;
 			} else if (since >= 0) {
-				felt = Math.clamp(1.4F + 1.5F * (float) StarFury.of(star.view()).scale(), 1.4F, 4) * (float) Math.exp(-since / 26) + 0.45F * (float) Math.exp(-since / 110);
+				felt = Math.clamp(1.4F + 1.5F * (float) StarFury.of(star.view()).scale(), 1.4F, 4) * (float) Math.exp(-since / 26) + 0.45F * (float) Math.exp(-since / (110 * (float) Collapse.slowness(StarFury.of(star.view()))));
+				int second = Collapse.secondBlow(StarFury.of(star.view()));
+				if (second > 0 && since > second) {
+					felt += 2.6F * (float) Math.exp((second - since) / 34);
+				}
 			}
 		} else {
 			// The shock of the birth arrives with its noise.
