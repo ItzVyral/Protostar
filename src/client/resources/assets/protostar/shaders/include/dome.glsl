@@ -29,6 +29,10 @@ layout(std140) uniform Dome {
     vec4 Aim[8];
     // How many of its rings are lit, between 0 and 1.
     vec4 Power[2];
+    // How much each side glows: something comes that way.
+    vec4 Alert[2];
+    // How far a rib that was torn off is on its way to the hole.
+    vec4 Torn[2];
 };
 
 const float SLIDE_AWAY = 7.0;

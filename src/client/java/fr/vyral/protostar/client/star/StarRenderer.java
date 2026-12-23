@@ -3,9 +3,11 @@ package fr.vyral.protostar.client.star;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.client.dome.ClientDomes;
+import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.client.lens.HoleLook;
 import fr.vyral.protostar.client.lens.HoleRenderer;
 import fr.vyral.protostar.config.ProtostarConfig;
+import fr.vyral.protostar.dome.DomeShape;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarBalance;
@@ -180,6 +182,14 @@ public final class StarRenderer {
 			} else {
 				collector.submitCustomGeometry(pose, StarPipelines.SURFACE, (matrix, buffer) -> StarMesh.surface(matrix, buffer, look, place, ball, quads, grains));
 			}
+		}
+		ClientFights.ClientFight fight = view.phase() == StarPhase.SQUEEZING ? ClientFights.at(view.anchor()) : null;
+		if (fight != null && fight.swell(partialTick) > 0.02F && pixels >= 5 && !simple) {
+			float swell = fight.swell(partialTick);
+			Vec3 out = DomeShape.at(DomeShape.angle(fight.bulge()), 1, 0.05).normalize();
+			Vec3 bulge = middle.add(out.scale(ball * (0.5 + 0.34 * swell)));
+			float wide = ball * (0.44F + 0.16F * swell) * (1 + 0.03F * Mth.sin(age * 0.7F));
+			collector.submitCustomGeometry(pose, StarPipelines.SURFACE, (matrix, buffer) -> StarMesh.surface(matrix, buffer, look, bulge, wide, 14, grains));
 		}
 		// From very far, a dot that keeps shining: never smaller than three pixels.
 		float size = Math.max(radius, radius * 3 / Math.max(pixels, 0.2F));

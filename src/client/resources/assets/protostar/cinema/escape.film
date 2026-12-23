@@ -1,0 +1,20 @@
+# It escapes. The ticks are those of the collapse: a rib every 18, the end at 160, then the first gulp.
+# x goes to the right, y up, z from the anchor towards the player.
+
+# The lasers go out one by one.
+shot 3 66 look=star fov=74>60 shake=0.35
+ path 22 33 30 | 19 32 26 | 17 32 23
+ path -22 33 30 | -19 32 26 | -17 32 23
+ path 12 8 26 | 10 8 22
+
+# What stood for ever is torn from the ground.
+shot 66 160 look=0,58,0>0,42,0 fov=66>74 shake=0.7
+ path -14 2.2 80 | -18 3.4 84 | -22 5 88
+ path 16 9 78 | 20 11 82 | 24 13 86
+ path 0 16 74 | 0 18 80
+
+# And the land starts to follow.
+shot 160 232 look=0,24,0 fov=56>62 shake=0.4
+ path -52 34 96 | -56 38 102 | -60 42 108
+ path 52 44 90 | 56 48 96 | 60 52 102
+ path 0 60 84 | 0 66 90

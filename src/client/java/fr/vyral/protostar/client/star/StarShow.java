@@ -1,5 +1,8 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.client.dome.ClientFights;
+import fr.vyral.protostar.dome.Experiment;
+import fr.vyral.protostar.hole.HoleFight;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.StarBalance;
@@ -53,7 +56,8 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 		float age = star.age(gameTime, partialTick);
 		return switch (star.view().phase()) {
 			case IGNITING -> igniting(age);
-			case BURNING, ALARM -> burning(star, gameTime, partialTick, age).in(star.view().tint());
+			case BURNING, ALARM, STRUGGLING -> burning(star, gameTime, partialTick, age).in(star.view().tint());
+			case SQUEEZING -> squeezed(star, gameTime, partialTick, age);
 			case COLLAPSING -> collapsing(star, partialTick, age).in(star.view().tint());
 			case TURNING -> switch (star.view().motion().next()) {
 				case PULSAR -> intoPulsar(star, partialTick, age);
@@ -199,6 +203,16 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 				0.3F + 2 * (float) Math.exp(-since / 20), 0, StarTint.PULSAR);
 	}
 
+	/** The lasers close around it. It gets smaller, whiter, and beats faster and faster. */
+	private static StarShow squeezed(ClientStar star, long gameTime, float partialTick, float age) {
+		StarShow quiet = burning(star, gameTime, partialTick, age).in(star.view().tint());
+		float done = smooth(age, 0, Experiment.SQUEEZE);
+		float beat = pulse(age % Mth.lerp(done, 44, 18)) * (0.3F + 0.7F * done);
+		ClientFights.ClientFight fight = ClientFights.at(star.view().anchor());
+		float swell = fight == null ? 0 : fight.swell(partialTick);
+		return new StarShow(quiet.radius * (1 - 0.3F * done + 0.02F * beat - 0.03F * swell), Math.min(1, quiet.heat + 0.35F * done), 0.25F + 0.6F * done, 0.12F + 0.3F * done * beat, 1 + 0.35F * done, 0, 1, quiet.light * (1 + 0.35F * beat * done), 0, StarTint.GIANT, 1, 1);
+	}
+
 	private static float bump(float value, float middle, float wide) {
 		float away = Math.abs(value - middle) / wide;
 		return away >= 1 ? 0 : (1 - away) * (1 - away);
@@ -240,6 +254,15 @@ public record StarShow(float radius, float heat, float strain, float glare, floa
 			light = 1 + 1.3F * (1 - smooth(born, 0, 160));
 		}
 		if (star.view().stage() == StarStage.BLACK_HOLE) {
+			ClientFights.ClientFight fight = ClientFights.at(star.view().anchor());
+			if (fight != null) {
+				// It holds its breath, small and bright, then it strikes. Hungry, its disc goes dark.
+				float tight = fight.tight(partialTick);
+				boolean hungry = fight.view().threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.HUNGER);
+				radius *= 1 - 0.22F * tight * (0.7F + 0.3F * Mth.sin(gameTime * 0.32F));
+				heat = Math.min(1, heat * (hungry ? 0.45F : 1) + 0.3F * tight);
+				strain = Math.max(strain, fight.view().fighting() ? 0.25F + 0.75F * (1 - fight.grip(partialTick)) : 0);
+			}
 			// The disc is the only light. Without it, the night is really a night.
 			return new StarShow(radius, heat, strain, 0, halo, 0, 1, light * Math.min(1.05F, 1.7F * heat), 0);
 		}

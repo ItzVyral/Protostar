@@ -17,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 
 /** The console of the dome: the dome seen from above, what it still needs, and its shutters. */
 final class DomePanel {
@@ -27,6 +28,8 @@ final class DomePanel {
 	private static final int BUTTON_Y = 59;
 	private static final int BUTTON_WIDTH = 76;
 	private static final int BUTTON_HEIGHT = 14;
+	private static final int HALF = 37;
+	private static final int ARM_X = LINES_X + BUTTON_WIDTH - HALF;
 	private static final int REACH = 23;
 	private static final int BRASS = 0xFFD8A24A;
 	private static final int CLOSED = 0xFF5B6E92;
@@ -80,11 +83,35 @@ final class DomePanel {
 			graphics.fill(x - 2, y - 2, x + 3, y + 3, rib ? BRASS : Theme.LINE);
 			graphics.fill(x - 1, y - 1, x + 2, y + 2, rib ? lit ? 0xFFDDF3FF : 0xFF3B4A66 : 0xFF12182B);
 		}
-		line(graphics, font, 0, "ribs", Integer.bitCount(ribs));
-		line(graphics, font, 1, "cannons", Integer.bitCount(cannons));
+		if (dares(view)) {
+			graphics.text(font, Component.translatable("gui.protostar.dome.chance", view.dial(DomeCoreBlockEntity.DIAL_CHANCE) / 10), LINES_X, WINDOW_Y + 1, Theme.TITLE, false);
+			graphics.text(font, Component.translatable("gui.protostar.dome.zone", view.dial(DomeCoreBlockEntity.DIAL_ZONE)), LINES_X, WINDOW_Y + 13, 0xFFFFA04A, false);
+		} else {
+			line(graphics, font, 0, "ribs", Integer.bitCount(ribs));
+			line(graphics, font, 1, "cannons", Integer.bitCount(cannons));
+		}
 		int reserve = view.capacity() == 0 ? 0 : (int) (view.energy() * 100 / view.capacity());
 		graphics.text(font, Component.translatable("gui.protostar.dome.reserve", reserve), LINES_X, WINDOW_Y + 25, reserve >= 50 ? Theme.TEXT : 0xFFFFA04A, false);
-		drawButton(graphics, view, font, over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT));
+		int width = dares(view) ? HALF : BUTTON_WIDTH;
+		drawButton(graphics, view, font, width, over(mouseX, mouseY, LINES_X, BUTTON_Y, width, BUTTON_HEIGHT));
+		if (dares(view)) {
+			drawArm(graphics, view, font, over(mouseX, mouseY, ARM_X, BUTTON_Y, HALF, BUTTON_HEIGHT));
+		}
+	}
+
+	/** Whether a giant hangs there, and the whole dome around it. */
+	private static boolean dares(MachineView view) {
+		return view.dial(DomeCoreBlockEntity.DIAL_CHANCE) > 0 && Integer.bitCount(view.dial(DomeCoreBlockEntity.DIAL_CANNONS)) == DomeShape.SIDES;
+	}
+
+	private static void drawArm(GuiGraphicsExtractor graphics, MachineView view, Font font, boolean hovered) {
+		int left = view.dial(DomeCoreBlockEntity.DIAL_ARMED);
+		boolean bright = left > 0 && Util.getMillis() / 350 % 2 == 0;
+		int edge = hovered ? 0xFFFFF7DC : 0xFFFF6A3D;
+		graphics.fill(ARM_X, BUTTON_Y, ARM_X + HALF, BUTTON_Y + BUTTON_HEIGHT, edge);
+		graphics.fill(ARM_X + 1, BUTTON_Y + 1, ARM_X + HALF - 1, BUTTON_Y + BUTTON_HEIGHT - 1, bright ? 0xFF8E2A2E : 0xFF3A1620);
+		Component text = left > 0 ? Component.translatable("gui.protostar.dome.armed", (left + 19) / 20) : Component.translatable("gui.protostar.dome.arm");
+		graphics.text(font, text, ARM_X + (HALF - font.width(text)) / 2, BUTTON_Y + 3, 0xFFFFDB7D, false);
 	}
 
 	private static void line(GuiGraphicsExtractor graphics, Font font, int row, String what, int count) {
@@ -94,17 +121,18 @@ final class DomePanel {
 	private static boolean canMove(MachineView view) {
 		return view.dial(DomeCoreBlockEntity.DIAL_CLOSING) != 0 || switch (view.status()) {
 			case DOME_CANNONS, DOME_READY, DOME_HOLDS -> true;
+			case DOME_ARMED, HOLE_SQUEEZED, HOLE_FIGHTS -> false;
 			default -> false;
 		};
 	}
 
-	private static void drawButton(GuiGraphicsExtractor graphics, MachineView view, Font font, boolean hovered) {
+	private static void drawButton(GuiGraphicsExtractor graphics, MachineView view, Font font, int width, boolean hovered) {
 		boolean useful = canMove(view);
 		int edge = hovered && useful ? 0xFFFFF7DC : useful ? BRASS : Theme.LINE;
-		graphics.fill(LINES_X, BUTTON_Y, LINES_X + BUTTON_WIDTH, BUTTON_Y + BUTTON_HEIGHT, edge);
-		graphics.fill(LINES_X + 1, BUTTON_Y + 1, LINES_X + BUTTON_WIDTH - 1, BUTTON_Y + BUTTON_HEIGHT - 1, 0xFF1D2540);
+		graphics.fill(LINES_X, BUTTON_Y, LINES_X + width, BUTTON_Y + BUTTON_HEIGHT, edge);
+		graphics.fill(LINES_X + 1, BUTTON_Y + 1, LINES_X + width - 1, BUTTON_Y + BUTTON_HEIGHT - 1, 0xFF1D2540);
 		Component text = Component.translatable(view.dial(DomeCoreBlockEntity.DIAL_CLOSING) != 0 ? "gui.protostar.dome.open" : "gui.protostar.dome.close");
-		graphics.text(font, text, LINES_X + (BUTTON_WIDTH - font.width(text)) / 2, BUTTON_Y + 3, useful ? Theme.TITLE : Theme.DIM, false);
+		graphics.text(font, text, LINES_X + (width - font.width(text)) / 2, BUTTON_Y + 3, useful ? Theme.TITLE : Theme.DIM, false);
 	}
 
 	private static void hint(List<Component> lines, Component text) {
@@ -114,7 +142,14 @@ final class DomePanel {
 	}
 
 	void explain(List<Component> lines, MachineView view, double mouseX, double mouseY) {
-		if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
+		if (dares(view) && over(mouseX, mouseY, ARM_X, BUTTON_Y, HALF, BUTTON_HEIGHT)) {
+			lines.add(Component.translatable("gui.protostar.dome.arm.title").withStyle(ChatFormatting.GOLD));
+			hint(lines, Component.translatable("gui.protostar.dome.arm.hint"));
+		} else if (dares(view) && over(mouseX, mouseY, LINES_X, WINDOW_Y, BUTTON_WIDTH, 11)) {
+			hint(lines, Component.translatable("gui.protostar.dome.chance.hint"));
+		} else if (dares(view) && over(mouseX, mouseY, LINES_X, WINDOW_Y + 12, BUTTON_WIDTH, 11)) {
+			hint(lines, Component.translatable("gui.protostar.dome.zone.hint"));
+		} else if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
 			lines.add(Component.translatable("gui.protostar.dome.shutters").withStyle(ChatFormatting.GOLD));
 			hint(lines, Component.translatable(canMove(view) ? "gui.protostar.dome.shutters.hint" : "gui.protostar.dome.shutters.not_yet"));
 		} else if (over(mouseX, mouseY, WINDOW_X, WINDOW_Y, WINDOW, WINDOW)) {
@@ -126,7 +161,11 @@ final class DomePanel {
 		}
 	}
 
-	boolean click(double mouseX, double mouseY) {
+	boolean click(MachineView view, double mouseX, double mouseY) {
+		if (dares(view) && over(mouseX, mouseY, ARM_X, BUTTON_Y, HALF, BUTTON_HEIGHT)) {
+			press.accept(MachineMenu.OWN_BUTTONS + DomeCoreBlockEntity.ARM_BUTTON);
+			return true;
+		}
 		if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
 			press.accept(MachineMenu.OWN_BUTTONS + DomeCoreBlockEntity.SHUTTERS_BUTTON);
 			return true;

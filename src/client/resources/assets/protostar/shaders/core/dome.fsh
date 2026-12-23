@@ -9,6 +9,7 @@ layout(location = 2) in vec2 sheet;
 layout(location = 3) in vec2 baked;
 layout(location = 4) flat in ivec4 kind;
 layout(location = 5) flat in vec4 own;
+layout(location = 6) in float alarm;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -214,6 +215,12 @@ void main() {
     vec3 mirror = reflect(way, normal);
     float spark = pow(max(0.0, dot(mirror, to)), 18.0) * star;
     color += (StarLight.rgb * spark * 0.55 + Strip.rgb * strips * 0.10) * gloss;
+    // Something comes this way: the plates turn to embers, wave after wave, from the ground up.
+    if (alarm > 0.0 && !outside) {
+        float wave = 0.55 + 0.45 * sin(place.y * 0.22 - State.x * 7.0);
+        shine += vec3(1.0, 0.30, 0.07) * alarm * wave * (made == HOUSING ? 0.55 : made == STRIP ? 0.0 : 0.16) * lit;
+        shine = made == STRIP ? mix(shine, vec3(1.0, 0.36, 0.10), alarm) : shine;
+    }
     // What has just unfolded.
     if (kind.y == 0) {
         shine += vec3(0.55, 0.40, 1.0) * own.x * 0.8;

@@ -56,7 +56,7 @@ public final class DomeRenderer {
 	/** More than that in one picture are not drawn. */
 	private static final int MOST = 4;
 	/** What dome.glsl reads for each of them, with the step that every graphics card accepts. */
-	private static final int SLICE = 768;
+	private static final int SLICE = 1_024;
 	private static final double SEEN = 1_400;
 
 	private static final VertexFormat FORMAT = VertexFormat.builder(0)
@@ -242,15 +242,17 @@ public final class DomeRenderer {
 				.putVec4(0.105F, 0.12F, 0.175F, 0.0085F)
 				.putVec4(strip.x, strip.y, strip.z, 1);
 		// Beyond 1, what has just come out cools down.
-		eight(numbers, side -> view.rib(side, time) < 1 ? view.rib(side, time) : (float) Math.min(1.35, (time - view.ribs().get(side)) / DomeShape.UNFOLDING));
+		eight(numbers, side -> dome.torn(side, partialTick) > 0 ? 1.35F : view.rib(side, time) < 1 ? view.rib(side, time) : (float) Math.min(1.35, (time - view.ribs().get(side)) / DomeShape.UNFOLDING));
 		eight(numbers, side -> view.shut(side, time));
-		eight(numbers, side -> view.cannon(side, time));
+		eight(numbers, side -> dome.torn(side, partialTick) > 0 ? 1 : view.cannon(side, time));
 		eight(numbers, side -> view.rib(side, time) < 1 ? 0 : (float) Math.clamp((time - view.ribs().get(side) - DomeShape.UNFOLDING) / 60, 0, 1));
 		for (int side = 0; side < DomeShape.SIDES; side++) {
 			float[] aim = dome.aim(side, partialTick);
 			numbers.putVec4(aim[0], aim[1], dome.draw[side].at(partialTick), dome.heat[side].at(partialTick));
 		}
 		eight(numbers, side -> dome.power[side].at(partialTick));
+		eight(numbers, side -> dome.alert[side].at(partialTick));
+		eight(numbers, side -> dome.torn(side, partialTick));
 	}
 
 	private interface Each {

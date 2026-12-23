@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.client.cinema.Cinema;
 import fr.vyral.protostar.client.dome.ClientDomes;
+import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.client.dome.DomeRenderer;
 import fr.vyral.protostar.client.gadget.GloveClient;
 import fr.vyral.protostar.client.gadget.HammerClient;
@@ -14,7 +15,9 @@ import fr.vyral.protostar.client.lens.ClientGates;
 import fr.vyral.protostar.client.lens.Iris;
 import fr.vyral.protostar.client.lens.LensPass;
 import fr.vyral.protostar.client.multiblock.GhostRenderer;
+import fr.vyral.protostar.client.music.FightMusic;
 import fr.vyral.protostar.client.music.Overture;
+import fr.vyral.protostar.client.music.QuietMusic;
 import fr.vyral.protostar.client.rail.RailParcels;
 import fr.vyral.protostar.client.render.JetpackRenderer;
 import fr.vyral.protostar.client.render.LiftedBlockRenderer;
@@ -25,6 +28,7 @@ import fr.vyral.protostar.client.render.StarDropRenderer;
 import fr.vyral.protostar.client.render.StarTintSource;
 import fr.vyral.protostar.client.render.StellarArmorRenderer;
 import fr.vyral.protostar.client.screen.BlueprintPicture;
+import fr.vyral.protostar.client.screen.FightOverlay;
 import fr.vyral.protostar.client.screen.GazeOverlay;
 import fr.vyral.protostar.client.screen.MachineScreen;
 import fr.vyral.protostar.client.screen.ObservatoryScreen;
@@ -113,12 +117,14 @@ public final class ProtostarClient implements ClientModInitializer {
 		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Protostar.id("machine_status"), StatusOverlay::draw);
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Protostar.id("gaze"), GazeOverlay::draw);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Protostar.id("fight"), FightOverlay::draw);
 		RaisedWords.initialize();
 
 		LensPass.initialize();
 		ClientGates.initialize();
 		ClientStars.initialize();
 		ClientDomes.initialize();
+		ClientFights.initialize();
 		DomeRenderer.initialize();
 		StarRenderer.initialize();
 		ApheliaSky.initialize();
@@ -129,6 +135,8 @@ public final class ProtostarClient implements ClientModInitializer {
 		Iris.initialize();
 		Cinema.initialize();
 		Overture.initialize();
+		FightMusic.initialize();
+		QuietMusic.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

@@ -124,6 +124,9 @@ final class ModModelProvider extends FabricModelProvider {
 				.generate((rib, cannon, shining) -> sockets.computeIfAbsent((rib ? cannon ? "armed" : "rib" : "empty") + (shining ? "_lit" : ""), name -> part(generators, socket, name, DomeModels.socket(rib, rib && cannon, shining))))));
 		generators.registerSimpleItemModel(socket, ModelLocationUtils.getModelLocation(socket, "_empty"));
 		generators.createParticleOnlyBlock(ModBlocks.WALKWAY, ModBlocks.MACHINE_CASING);
+		Identifier slag = ModelLocationUtils.getModelLocation(ModBlocks.SINGULAR_SLAG);
+		generators.modelOutput.accept(slag, DomeModels.slag());
+		generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.SINGULAR_SLAG, BlockModelGenerators.plainVariant(slag)));
 		Block core = ModBlocks.GATE_CORE;
 		generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(core).with(PropertyDispatch.initial(GateCoreBlock.OPEN)
 				.generate(open -> part(generators, core, open ? "open" : "closed", StarModels.gateCore(open)))));
@@ -347,6 +350,7 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.JETPACK, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.DOME_RIB, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.DOME_CANNON, ModelTemplates.FLAT_HANDHELD_ITEM);
+		generators.generateFlatItem(ModItems.HELM, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.COPPER_COIL, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.CONTAMINATED_WATER_BUCKET, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.MAGNET, ModelTemplates.FLAT_ITEM);

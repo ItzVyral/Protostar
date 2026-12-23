@@ -583,7 +583,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 			if (forge != null && forge.click(event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
-			if (dome != null && dome.click(event.x() - leftPos, event.y() - topPos)) {
+			if (dome != null && dome.click(menu.view(), event.x() - leftPos, event.y() - topPos)) {
 				return true;
 			}
 			if (outfall != null && outfall.click(event.x() - leftPos, event.y() - topPos)) {

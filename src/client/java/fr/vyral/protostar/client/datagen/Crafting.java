@@ -115,6 +115,7 @@ final class Crafting {
 		shaped("dome_socket", ModBlocks.DOME_SOCKET, 2, " A ", "5M5", " o ");
 		shaped("dome_rib", ModItems.DOME_RIB, 1, "717", "5M5", " 1 ");
 		shaped("dome_cannon", ModItems.DOME_CANNON, 1, " V ", "ADA", "V1 ");
+		shaped("helm", ModItems.HELM, 1, "dmd", "m1m", "dmd");
 		shaped("gate_core", ModBlocks.GATE_CORE, 1, "x5x", "161", "x5x");
 		shaped("gate_claw", ModBlocks.GATE_CLAW, 4, "A A", "7m7", " 7 ");
 		shaped("space_thread", ModItems.SPACE_THREAD, 1, "xEx", "E8E", "xEx");

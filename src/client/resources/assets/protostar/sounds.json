@@ -191,6 +191,42 @@
 		"subtitle": "subtitles.protostar.dome.sleeps",
 		"sounds": [{"name": "minecraft:block/beacon/deactivate", "volume": 1, "pitch": 0.5}]
 	},
+	"dome.tears": {
+		"subtitle": "subtitles.protostar.dome.tears",
+		"sounds": [{"name": "minecraft:block/heavy_core/break2", "volume": 1, "pitch": 0.4}, {"name": "minecraft:random/anvil_break", "volume": 1, "pitch": 0.45}]
+	},
+	"dome.armed": {
+		"subtitle": "subtitles.protostar.dome.armed",
+		"sounds": [{"name": "minecraft:block/bell/bell_use01", "volume": 0.8, "pitch": 0.5}]
+	},
+	"dome.lock": {
+		"subtitle": "subtitles.protostar.dome.lock",
+		"sounds": [{"name": "minecraft:block/end_portal/eyeplace1", "volume": 1, "pitch": 0.6}, {"name": "minecraft:block/end_portal/eyeplace3", "volume": 1, "pitch": 0.6}]
+	},
+	"dome.cannon.burns": {
+		"subtitle": "subtitles.protostar.dome.cannon.burns",
+		"sounds": [{"name": "minecraft:random/fizz", "volume": 1, "pitch": 0.5}]
+	},
+	"hole.lunges": {
+		"subtitle": "subtitles.protostar.hole.lunges",
+		"sounds": [{"name": "minecraft:mob/warden/roar_1", "volume": 1, "pitch": 0.5}, {"name": "minecraft:mob/warden/roar_3", "volume": 1, "pitch": 0.5}]
+	},
+	"hole.starves": {
+		"subtitle": "subtitles.protostar.hole.starves",
+		"sounds": [{"name": "minecraft:mob/warden/sniff_1", "volume": 1, "pitch": 0.45}, {"name": "minecraft:mob/warden/sniff_3", "volume": 1, "pitch": 0.45}]
+	},
+	"hole.tightens": {
+		"subtitle": "subtitles.protostar.hole.tightens",
+		"sounds": [{"name": "minecraft:mob/warden/sonic_charge", "volume": 1, "pitch": 0.6}]
+	},
+	"hole.strikes": {
+		"subtitle": "subtitles.protostar.hole.strikes",
+		"sounds": [{"name": "minecraft:mob/warden/sonic_boom2", "volume": 1, "pitch": 0.6}, {"name": "minecraft:mob/warden/sonic_boom3", "volume": 1, "pitch": 0.7}]
+	},
+	"hole.slag": {
+		"subtitle": "subtitles.protostar.hole.slag",
+		"sounds": [{"name": "minecraft:random/anvil_land", "volume": 1, "pitch": 0.4}]
+	},
 	"dome.lift": {
 		"subtitle": "subtitles.protostar.dome.lift",
 		"sounds": [{"name": "minecraft:block/beacon/ambient", "volume": 0.5, "pitch": 1.5}]

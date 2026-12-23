@@ -6,12 +6,14 @@ import fr.vyral.protostar.client.star.ClientStar;
 import fr.vyral.protostar.client.star.ClientStars;
 import fr.vyral.protostar.dome.DomeShape;
 import fr.vyral.protostar.dome.DomeView;
+import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import java.util.Collections;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -19,6 +21,11 @@ import org.jspecify.annotations.Nullable;
 
 /** What is filmed: a star, its base, and the player where they stood when the film began. All the places of a film are counted from here. */
 final class Scene {
+	/** After the end of any film. */
+	private static final float OVER = 1.0E6F;
+	/** Where the server starts the show of a pulsar that nobody wanted. */
+	private static final int PULSAR_SHOW = 160;
+
 	private final String film;
 	private final BlockPos anchor;
 	private final Vec3 foot;
@@ -48,7 +55,38 @@ final class Scene {
 	float clock(long gameTime, float partialTick) {
 		return switch (film) {
 			case "dome" -> unfolding(gameTime, partialTick);
+			case "draw" -> draw(gameTime, partialTick);
+			case "escape" -> escape(gameTime, partialTick);
 			default -> birth(gameTime, partialTick);
+		};
+	}
+
+	/** From the start of the change, whatever it leads to: nobody may guess it from the camera. */
+	private float draw(long gameTime, float partialTick) {
+		ClientStar star = star();
+		if (star == null) {
+			return -1;
+		}
+		float age = star.age(gameTime, partialTick);
+		return switch (star.view().phase()) {
+			case SQUEEZING -> 0;
+			case TURNING -> star.view().motion().next() == StarStage.PULSAR ? StarBalance.HOLE_REVEAL + Math.max(0, age - PULSAR_SHOW) : age;
+			case BURST -> StarBalance.HOLE_REVEAL + age;
+			default -> OVER;
+		};
+	}
+
+	/** From the end of the alarm, then on with the first gulp. */
+	private float escape(long gameTime, float partialTick) {
+		ClientStar star = star();
+		if (star == null) {
+			return -1;
+		}
+		return switch (star.view().phase()) {
+			case ALARM -> 0;
+			case COLLAPSING -> star.age(gameTime, partialTick);
+			case DEVOURING -> Collapse.TICKS + star.age(gameTime, partialTick);
+			default -> OVER;
 		};
 	}
 
@@ -88,7 +126,7 @@ final class Scene {
 	Vec3 middle() {
 		if (!film.equals("ignition")) {
 			ClientStar star = star();
-			return star == null ? foot.add(0, DomeShape.CANNON_HEIGHT, 0) : star.view().centre();
+			return star == null ? foot.add(0, DomeShape.CANNON_HEIGHT, 0) : star.centre(Minecraft.getInstance().level.getGameTime(), 0);
 		}
 		return Vec3.atCenterOf(anchor).add(0, StarBalance.height(StarStage.PROTOSTAR, StarBalance.BIRTH_MASS), 0);
 	}

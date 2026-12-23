@@ -64,6 +64,8 @@ public final class Synth {
 	private Score.@Nullable Section section;
 	private Score.@Nullable Section queued;
 	private int queuedBar;
+	/** What comes after the section that waits. */
+	private @Nullable String then;
 	private int leaveAt;
 	private int position;
 	private int next;
@@ -108,6 +110,16 @@ public final class Synth {
 		while (next < entered.notes().size() && entered.notes().get(next).start() < position - Score.RATE / 25) {
 			next++;
 		}
+		if (then != null) {
+			String following = then;
+			then = null;
+			queue(following, 0, entered.length());
+		}
+	}
+
+	/** Once the section that waits is over, this one. */
+	public void queueAfter(String name) {
+		then = name;
 	}
 
 	/** Goes to another section at the next bar, or once this one is over. */
@@ -123,6 +135,7 @@ public final class Synth {
 
 	/** The same, at a chosen moment of the current section, towards a chosen bar. */
 	void queue(String name, int bar, int at) {
+		then = null;
 		queued = score.section(name);
 		queuedBar = bar;
 		leaveAt = at;

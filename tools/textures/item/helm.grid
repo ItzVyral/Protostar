@@ -1,0 +1,18 @@
+// A wheel with eight spokes, for a sun that does not want to stay in the middle.
+grid
+_____kjjjjk_____
+___kji_MM_ijk___
+__ji___gg___ij__
+_ji_f__gg__f_ij_
+_j___f_gg_f___j_
+ki____fggf____ik
+j______UU______j
+jMggggUVVUggggMj
+jMeeeeUVVUeeeeMj
+i______UU______i
+ii____edde____ii
+_i___e_ee_e___i_
+_ii_e__ee__e_ii_
+__ih___ee___hi__
+___iih_nn_hii___
+_____hiiiih_____

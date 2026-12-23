@@ -43,6 +43,18 @@ final class DomeModels {
 		return model;
 	}
 
+	/** A heavy clot, bigger than a block, that sank into the grating. */
+	static BoxModel slag() {
+		BoxModel model = MachineModels.start("slag");
+		model.box(-3, -13, -2, 15, -6, 17, "slag");
+		model.box(1, -9, 1, 17, 2, 15, "slag");
+		model.box(-1, -4, 4, 10, 6, 18, "slag");
+		model.box(5, 0, -1, 14, 9, 9, "slag");
+		model.box(3, 6, 5, 9, 12, 12, box -> box.all("slag").glowing(6));
+		model.box(12, -10, 10, 19, -3, 18, box -> box.all("slag").glowing(4));
+		return model;
+	}
+
 	/** A jaw that waits for its rib: open while it holds nothing, closed on its light afterwards. */
 	static BoxModel socket(boolean rib, boolean cannon, boolean lit) {
 		BoxModel model = MachineModels.start("pylon_mast", "magnet_light", "core_winding", "lance_light", "stellar_plate");

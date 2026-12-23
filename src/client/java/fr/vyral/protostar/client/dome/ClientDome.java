@@ -57,6 +57,11 @@ public final class ClientDome {
 	final Glide[] draw = new Glide[DomeShape.SIDES];
 	final Glide[] power = new Glide[DomeShape.SIDES];
 	final Glide[] heat = new Glide[DomeShape.SIDES];
+	/** How much the plates around each rib glow: something comes that way. */
+	final Glide[] alert = new Glide[DomeShape.SIDES];
+	/** Ticks since a rib was torn off, or 0. */
+	private final int[] torn = new int[DomeShape.SIDES];
+	private static final int TORN = 46;
 	private int clock;
 
 	ClientDome(DomeView view) {
@@ -65,12 +70,20 @@ public final class ClientDome {
 			draw[side] = new Glide();
 			power[side] = new Glide();
 			heat[side] = new Glide();
+			alert[side] = new Glide();
 		}
 		light.set(view.lit() ? 1 : 0);
 		capLow.set(roomForCap() ? 1 : 0);
 	}
 
 	void receive(DomeView next) {
+		ClientStar star = star();
+		for (int side = 0; side < DomeShape.SIDES; side++) {
+			// A rib that goes while a hole hangs there does not fold back: it is torn away.
+			if (view.ribs().get(side) != DomeView.NONE && next.ribs().get(side) == DomeView.NONE && star != null && star.view().stage() == StarStage.BLACK_HOLE) {
+				torn[side] = 1;
+			}
+		}
 		view = next;
 	}
 
@@ -113,7 +126,8 @@ public final class ClientDome {
 		boolean working = working();
 		boolean hole = star != null && star.view().stage() == StarStage.BLACK_HOLE;
 		float strain = star == null ? 0 : Math.clamp((TIRED - star.view().stability()) / TIRED, 0F, 1F);
-		light.to(view.lit() ? view.asleep() ? 0.5F : 1 : 0, 0.09F);
+		ClientFights.ClientFight fight = ClientFights.at(view.anchor());
+		light.to((view.lit() ? view.asleep() ? 0.5F : 1 : 0) * (fight == null ? 1 : fight.strips()), fight != null && fight.strips() < 1 ? 0.7F : 0.09F);
 		capLow.to(roomForCap() ? 1 : 0, 0.03F);
 		// Closed around its console in calm times. It opens for what is dangerous.
 		flower.to(view.lit() && (view.closing() || hole) ? 1 : 0, 0.03F);
@@ -131,7 +145,13 @@ public final class ClientDome {
 			// One ring after the other, and one cannon after the other.
 			boolean on = working && ready && clock > side * 4;
 			power[side].to(on ? 1 : view.lit() && ready ? 0.3F : 0, on ? 0.05F : 0.08F);
-			heat[side].to(on ? 0.75F * strain : 0, 0.05F);
+			boolean rests = fight != null && ((fight.view().burnt() | fight.view().blind()) >> side & 1) != 0;
+			if (rests) {
+				power[side].to(0, 0.25F);
+			}
+			heat[side].to(rests ? 1 : fight != null && fight.view().fighting() ? fight.view().heat(side) : on ? 0.75F * strain : 0, 0.12F);
+			alert[side].to(fight == null ? 0 : fight.alert[side].at(1), 0.5F);
+			torn[side] = torn[side] > 0 && torn[side] < TORN ? torn[side] + 1 : 0;
 		}
 	}
 
@@ -166,6 +186,11 @@ public final class ClientDome {
 			sum.add(DomeRenderer.colorOf(show).mul(0.11F * DomeRenderer.strengthOf(show)));
 		}
 		return sum;
+	}
+
+	/** How far a rib that was torn off is on its way to the hole, between 0 and 1, or 0 when it is not. */
+	float torn(int side, float partialTick) {
+		return torn[side] == 0 ? 0 : Math.min(1, (torn[side] + partialTick) / TORN);
 	}
 
 	/** Whether all its ribs have met at the top. */

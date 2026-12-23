@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
 import fr.vyral.protostar.star.StarBalance;
@@ -127,7 +128,7 @@ public final class ClientStar {
 	/** Where its middle is drawn. */
 	public Vec3 centre(long gameTime, float partialTick) {
 		float high = Mth.lerp(partialTick, heightBefore, height) + StarShow.lift(this, gameTime, partialTick);
-		return new Vec3(view.anchor().getX() + 0.5, view.anchor().getY() + high + 0.5, view.anchor().getZ() + 0.5);
+		return new Vec3(view.anchor().getX() + 0.5, view.anchor().getY() + high + 0.5, view.anchor().getZ() + 0.5).add(ClientFights.slid(view.anchor(), partialTick));
 	}
 
 	/** In seconds, for the shaders. */

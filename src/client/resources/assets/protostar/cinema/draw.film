@@ -1,0 +1,24 @@
+# The draw. The ticks are those of the change itself: three beats until 104, the fall until 148, black, and at 236 one learns what it is.
+# x goes to the right, y up, z from the anchor towards the player.
+
+# Somebody very small, under something that is about to die.
+shot 3 104 frame=player look=star fov=64>56 shake=0.12
+ path 1.7 1.3 5.4 | 1.4 1.1 4.6
+ path -2.4 1.6 6 | -2 1.4 5
+ path 0.4 2.8 5 | 0.4 2.6 4.4
+
+# It falls into itself, and the camera falls with it.
+shot 104 160 look=0,34,0 fov=72>112 ease=even shake=0.5
+ path 1.6 98 2.4 | 1.2 86 1.8 | 0.9 66 1.3 | 0.7 52 0.9
+ path 14 84 12 | 9 70 8 | 5 56 4
+
+# Nothing. One second too long.
+shot 160 236 look=0,34,0 fov=66
+ path 0.6 30 30
+ path 24 30 18
+
+# What it is.
+shot 236 392 look=star fov=58>66 dark=6
+ path -26 30 24 | -28 32 28 | -29 34 30
+ path 26 30 24 | 28 32 28 | 29 34 30
+ path 4 12 22 | 5 13 26
