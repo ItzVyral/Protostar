@@ -61,6 +61,10 @@ public final class Ledger implements AutoCloseable {
 	/** A single thing that is bigger than this is not a thing, it is a damaged file. */
 	private static final int LONGEST = 64 << 20;
 	private static final int READ_AT_ONCE = 1 << 20;
+	/** Written with the name of a state: which number it has. */
+	private static final String NUMBER = "protostar:number";
+	/** No record of a state is shorter than this. */
+	private static final int SHORTEST_STATE = 24;
 
 	private static final byte SESSION = 1;
 	private static final byte STATE = 2;
@@ -539,7 +543,9 @@ public final class Ledger implements AutoCloseable {
 			return known;
 		}
 		ByteBuf out = Unpooled.buffer();
-		if (!writeTag(out, NbtUtils.writeBlockState(state)) || !append(STATE, out)) {
+		CompoundTag name = NbtUtils.writeBlockState(state);
+		name.putInt(NUMBER, statesIn.size());
+		if (!writeTag(out, name) || !append(STATE, out)) {
 			return -1;
 		}
 		statesIn.add(state);
@@ -637,6 +643,7 @@ public final class Ledger implements AutoCloseable {
 		long size = channel.size();
 		long at = 0;
 		long good = 0;
+		long lost = 0;
 		boolean damaged = false;
 		ByteBuffer window = ByteBuffer.allocate(0);
 		long windowAt = 0;
@@ -673,7 +680,12 @@ public final class Ledger implements AutoCloseable {
 				}
 			}
 			damaged = true;
+			lost++;
 			at++;
+		}
+		for (long state = 0; state < lost; state += SHORTEST_STATE) {
+			// The last names may be among what is lost: their numbers must not be given again.
+			statesIn.add(null);
 		}
 		end = good;
 		if (good < size) {
@@ -689,7 +701,14 @@ public final class Ledger implements AutoCloseable {
 		switch (type) {
 			case SESSION -> version = in.readInt();
 			case STATE -> {
-				BlockState state = readState(fix(References.BLOCK_STATE, readTag(in), version));
+				CompoundTag name = readTag(in);
+				int number = name.getIntOr(NUMBER, statesIn.size());
+				name.remove(NUMBER);
+				while (statesIn.size() < number) {
+					// The line of that one is damaged: its blocks wait, and no other state may take its number.
+					statesIn.add(null);
+				}
+				BlockState state = readState(fix(References.BLOCK_STATE, name, version));
 				statesIn.add(state);
 				if (state != null) {
 					statesOut.putIfAbsent(state, statesIn.size() - 1);
