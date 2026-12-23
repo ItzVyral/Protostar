@@ -38,11 +38,13 @@ import net.minecraft.world.phys.Vec3;
 final class HoleBlast {
 	private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
 	private static final int MOST = 420;
-	private static final int EACH_TICK = 11;
+	private static final int EACH_TICK = 13;
 	private static final int FLIGHT = 38;
 	private static final double SEEN = 192;
 	/** How far the two jets go, and how long they are seen, in blocks and ticks. */
 	private static final float JET = 190;
+	/** The hole for which these numbers were chosen, as the reach of its crater. A bigger one tears off whole pieces of land. */
+	private static final double SMALL = 48;
 	private static final float JET_TICKS = 150;
 
 	/** One block on its way in. It is only a picture: the server has already dealt with the real one. */
@@ -81,7 +83,7 @@ final class HoleBlast {
 		for (ClientStar star : ClientStars.all()) {
 			StarView view = star.view();
 			float age = star.age(level.getGameTime(), 0);
-			if (view.stage() != StarStage.BLACK_HOLE || view.phase() != StarPhase.BURST || view.danger() <= 0 || age >= Collapse.HOLE_EATS - 20 || view.centre().distanceTo(player.position()) > SEEN) {
+			if (view.stage() != StarStage.BLACK_HOLE || view.phase() != StarPhase.BURST || view.danger() <= 0 || age >= Collapse.HOLE_EATS - 20 || view.centre().distanceTo(player.position()) > SEEN + view.danger()) {
 				continue;
 			}
 			RandomSource random = level.getRandom();
@@ -115,7 +117,7 @@ final class HoleBlast {
 			if (!context.levelState().cameraRenderState.cullFrustum.isVisible(new AABB(place, place).inflate(1))) {
 				continue;
 			}
-			float size = 1 - 0.55F * t * t;
+			float size = (1 - 0.55F * t * t) * (float) Math.max(1, stream.star.danger() / SMALL * 1.3);
 			pose.pushPose();
 			pose.translate(place.x - camera.x, place.y - camera.y, place.z - camera.z);
 			pose.rotateDegrees(Axis.YP, t * t * 400 * stream.turn);
@@ -135,7 +137,7 @@ final class HoleBlast {
 		Vec3 middle = star.centre().subtract(camera);
 		Vec3 axis = HoleShape.axis(star.seed());
 		float strength = StarComfort.flashing(0.45F, 1) * (1 - StarShow.smooth(since, JET_TICKS * 0.35F, JET_TICKS));
-		float reach = JET * (1 - (float) Math.exp(-since / 9));
+		float reach = JET * (float) Math.max(1, StarFury.of(star).reach() / SMALL) * (1 - (float) Math.exp(-since / 9));
 		float wide = (1.5F + 3.5F * (float) Math.exp(-since / 30)) * (float) (star.radius() / 5);
 		collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> {
 			for (int way = -1; way <= 1; way += 2) {
