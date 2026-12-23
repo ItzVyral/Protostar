@@ -42,6 +42,8 @@ final class GiveBack {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	/** Of a barrel. */
 	static final int CRATE = 27;
+	/** The ground comes back without feeling its new neighbours: no charge goes off beside a torch, no sand falls and breaks. */
+	private static final int ASLEEP = Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 
 	private GiveBack() {
 	}
@@ -136,7 +138,7 @@ final class GiveBack {
 			return false;
 		}
 		for (int index = 0; index < places.size(); index++) {
-			level.setBlock(places.get(index), rooted(cells.get(index).state()), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | flags);
+			level.setBlock(places.get(index), rooted(cells.get(index).state()), ASLEEP | flags);
 		}
 		ChunkMarks.placed(chunk, hole, from, to);
 		lift(level, places);

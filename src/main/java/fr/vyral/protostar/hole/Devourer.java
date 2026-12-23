@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -254,8 +255,8 @@ public final class Devourer {
 			double deep = anchor.getY() - 1 - meal.fury.depth() * (1 - Math.min(1, away * away / (meal.fury.reach() * meal.fury.reach())));
 			boolean hangs = entity instanceof BlockAttachedEntity;
 			double far = entity instanceof ItemEntity ? front * LOOSE : hangs ? Math.min(front + HANGING, meal.fury.reach() + 1) : front;
-			// Pictures and frames belong to their walls: where those stay, so do they.
-			if (away <= far && entity.getY() > deep - 1 && (hangs ? meal.star.danger() > 0 : !entity.is(ModTags.GATE_IMMUNE)) && Crater.mayTouch(meal.level, entity.blockPosition())) {
+			// Pictures and frames belong to their walls: where those stay, so do they. A lit charge goes off here, and not later among what came back.
+			if (away <= far && entity.getY() > deep - 1 && (hangs ? meal.star.danger() > 0 : !entity.is(ModTags.GATE_IMMUNE) && !(entity instanceof PrimedTnt)) && Crater.mayTouch(meal.level, entity.blockPosition())) {
 				meal.prey.add(entity);
 			}
 		}
