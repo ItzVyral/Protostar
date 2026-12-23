@@ -16,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
 /** A giant about to burst out: an arch of fire grows on the side where the drops will leave, and the pylon below it calls. */
 final class EruptionShow {
 	private static final int STRANDS = 7;
-	private static final int STEPS = 22;
-	private static final int SPARKS = 44;
+	private static final int STEPS = 40;
+	private static final int SPARKS = 80;
+	private static final int GOLD = 0xFFFFC65A;
 
 	private EruptionShow() {
 	}
@@ -62,27 +63,31 @@ final class EruptionShow {
 			double high = radius * (0.12 + (0.4 + 0.75 * own) * grown + 0.8 * torn * own);
 			double lean = 0.1 * (strand % 2 == 0 ? 1 : -1) * (0.4 + own);
 			float strength = (0.25F + 0.75F * grown) * (1 - torn) * (0.95F - 0.35F * own);
-			Vec3 before = null;
-			int last = 0;
+			// Every point first: two pieces of a thread that share a side leave no notch between them.
+			Vec3[] points = new Vec3[STEPS + 1];
+			int[] colors = new int[STEPS + 1];
 			for (int step = 0; step <= STEPS; step++) {
 				double t = (double) step / STEPS;
 				double angle = (t * 2 - 1) * spread;
 				double arched = Math.pow(Math.sin(t * Math.PI), 0.7);
-				double wave = 0.03 * Math.sin(seconds * 3.1 + step * 0.7 + strand * 2);
+				double wave = 0.03 * Math.sin(seconds * 3.1 + step * 0.39 + strand * 2);
 				Vec3 way = out.scale(Math.cos(angle)).add(aside.scale(Math.sin(angle))).add(up.scale(0.12 + lean * arched + wave * arched)).normalize();
-				Vec3 point = middle.add(way.scale(radius * 0.97 + high * arched));
+				points[step] = middle.add(way.scale(radius * 0.97 + high * arched));
 				// What rises is white, what falls back is blue.
-				float heat = 0.95F - 0.4F * own + 0.12F * Mth.sin(seconds * 6 - step * 0.8F + strand);
-				int color = ARGB.color(Math.clamp(strength, 0F, 1F), StarTint.of(StarTint.GIANT, heat));
-				if (before != null) {
-					thread(pose, buffer, before, point, radius * (0.03 + 0.03 * (1 - own)), last, color);
-				}
-				before = point;
-				last = color;
+				float heat = 0.95F - 0.4F * own + 0.12F * Mth.sin(seconds * 6 - step * 0.44F + strand);
+				colors[step] = ARGB.color(Math.clamp(strength, 0F, 1F), StarTint.of(StarTint.GIANT, heat));
+			}
+			double width = radius * (0.03 + 0.03 * (1 - own));
+			Vec3 side = side(points[0], points[1], points[0], width);
+			for (int step = 1; step <= STEPS; step++) {
+				Vec3 next = side(points[step - 1], points[Math.min(STEPS, step + 1)], points[step], width);
+				thread(pose, buffer, points[step - 1], side, colors[step - 1], points[step], next, colors[step]);
+				side = next;
 			}
 		}
 	}
 
+	/** Sparks that leave with the drops: a tail, a head already golden, and a nose that ends in a point. */
 	private static void jet(PoseStack.Pose pose, VertexConsumer buffer, Vec3 middle, Vec3 out, float radius, float age, float strength) {
 		Vec3 aside = out.cross(new Vec3(0, 1, 0)).normalize();
 		for (int spark = 0; spark < SPARKS; spark++) {
@@ -90,20 +95,29 @@ final class EruptionShow {
 			double turn = (Mth.frac(spark * 0.755F) - 0.5) * 0.5;
 			double rise = (Mth.frac(spark * 0.569F) - 0.35) * 0.45;
 			Vec3 way = out.scale(Math.cos(turn)).add(aside.scale(Math.sin(turn))).add(0, rise, 0).normalize();
-			double far = radius * (0.95 + 2.6 * run);
+			double far = radius * (0.95 + 4.0 * run);
 			Vec3 head = middle.add(way.scale(far)).add(0, -radius * 0.9 * run * run, 0);
 			Vec3 foot = middle.add(way.scale(Math.max(radius * 0.95, far - radius * 0.6))).add(0, -radius * 0.75 * run * run, 0);
-			int color = ARGB.color(Math.clamp(strength * (1 - run) * 1.2F, 0F, 1F), StarTint.of(StarTint.GIANT, 1 - 0.5F * run));
-			thread(pose, buffer, foot, head, radius * 0.045, ARGB.color(0, color), color);
+			float bright = Math.clamp(strength * (1 - run) * 1.2F, 0F, 1F);
+			int tail = ARGB.color(0, StarTint.of(StarTint.GIANT, 1 - 0.5F * run));
+			int color = ARGB.color(bright, ARGB.linearLerp(0.55F, StarTint.of(StarTint.GIANT, 1 - 0.5F * run), GOLD));
+			Vec3 nose = head.add(head.subtract(foot).normalize().scale(radius * 0.35));
+			Vec3 side = side(foot, nose, head, radius * 0.07);
+			thread(pose, buffer, foot, side, tail, head, side, color);
+			thread(pose, buffer, head, side, color, nose, Vec3.ZERO, ARGB.color(bright * 0.6F, color));
 		}
 	}
 
-	private static void thread(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, double width, int colorA, int colorB) {
-		Vec3 side = b.subtract(a).cross(a).normalize().scale(width);
+	/** Across a thread that goes from one place to the other, for somebody who looks at the point. */
+	private static Vec3 side(Vec3 from, Vec3 to, Vec3 point, double width) {
+		return to.subtract(from).cross(point).normalize().scale(width);
+	}
+
+	private static void thread(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 sideA, int colorA, Vec3 b, Vec3 sideB, int colorB) {
 		int goneA = ARGB.color(0, colorA);
 		int goneB = ARGB.color(0, colorB);
-		StarRenderer.quad(pose, buffer, a, colorA, a.add(side), goneA, b.add(side), goneB, b, colorB);
-		StarRenderer.quad(pose, buffer, a, colorA, a.subtract(side), goneA, b.subtract(side), goneB, b, colorB);
+		StarRenderer.quad(pose, buffer, a, colorA, a.add(sideA), goneA, b.add(sideB), goneB, b, colorB);
+		StarRenderer.quad(pose, buffer, a, colorA, a.subtract(sideA), goneA, b.subtract(sideB), goneB, b, colorB);
 	}
 
 	private static void pillar(PoseStack.Pose pose, VertexConsumer buffer, Vec3 foot, double high, int color, float strength) {
