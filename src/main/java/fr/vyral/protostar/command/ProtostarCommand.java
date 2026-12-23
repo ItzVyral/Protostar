@@ -52,9 +52,15 @@ public final class ProtostarCommand {
 		if (!(context.getSource().getLevel().getBlockEntity(BlockPosArgument.getLoadedBlockPos(context, "pos")) instanceof MachineBlockEntity machine)) {
 			throw NOT_A_MACHINE.create();
 		}
-		machine.energy().setAmount(machine.energy().capacity() * IntegerArgument.getInteger(context, "percent") / 100);
-		machine.setChanged();
-		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.energy", machine.energy().amount()), true);
+		long total = 0;
+		// A battery fills those that it is joined to.
+		for (MachineBlockEntity one : machine.sharing()) {
+			one.energy().setAmount(one.energy().capacity() * IntegerArgument.getInteger(context, "percent") / 100);
+			one.setChanged();
+			total += one.energy().amount();
+		}
+		long given = total;
+		context.getSource().sendSuccess(() -> Component.translatable("commands.protostar.energy", given), true);
 		return Command.SINGLE_SUCCESS;
 	}
 

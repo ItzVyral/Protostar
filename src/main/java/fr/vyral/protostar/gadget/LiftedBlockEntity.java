@@ -2,6 +2,7 @@ package fr.vyral.protostar.gadget;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import fr.vyral.protostar.machine.BankBlock;
 import fr.vyral.protostar.plasma.ChamberGlassBlock;
 import fr.vyral.protostar.registry.ModEntities;
 import fr.vyral.protostar.registry.ModSounds;
@@ -136,7 +137,7 @@ public final class LiftedBlockEntity extends Entity {
 
 	/** Alone in the air, a pane has all its rims again. */
 	private static BlockState loose(BlockState state) {
-		return state.getBlock() instanceof ChamberGlassBlock ? state.getBlock().defaultBlockState() : state;
+		return state.getBlock() instanceof ChamberGlassBlock ? state.getBlock().defaultBlockState() : state.getBlock() instanceof BankBlock ? BankBlock.alone(state) : state;
 	}
 
 	public BlockState state() {

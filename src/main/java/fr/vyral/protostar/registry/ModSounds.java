@@ -17,6 +17,9 @@ public final class ModSounds {
 	public static final SoundEvent PUMP = register("machine.pump");
 	public static final SoundEvent BUBBLES = register("machine.bubbles");
 	public static final SoundEvent CENTRIFUGE = register("machine.centrifuge");
+	/** A tank or a battery that joins its neighbours, or leaves them. */
+	public static final SoundEvent BANK_JOINED = register("block.bank.joined");
+	public static final SoundEvent BANK_LEFT = register("block.bank.left");
 	public static final SoundEvent OUTFALL_BUBBLES = register("block.outfall.bubbles");
 	public static final SoundEvent LAKE_IGNITES = register("block.lake.ignites");
 	public static final SoundEvent LAKE_ROARS = register("block.lake.roars");

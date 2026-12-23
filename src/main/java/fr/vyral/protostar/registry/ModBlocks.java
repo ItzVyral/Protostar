@@ -6,6 +6,7 @@ import fr.vyral.protostar.item.MachineBlockItem;
 import fr.vyral.protostar.gate.GateClawBlock;
 import fr.vyral.protostar.gate.GateCoreBlock;
 import fr.vyral.protostar.gate.GateCoreItem;
+import fr.vyral.protostar.machine.BankBlock;
 import fr.vyral.protostar.machine.MachineBlock;
 import fr.vyral.protostar.machine.MachineBlockEntity;
 import fr.vyral.protostar.machine.MachineKind;
@@ -61,14 +62,12 @@ public final class ModBlocks {
 			() -> ModBlockEntities.ROLLER_MILL, 0, Shapes.or(Block.box(0, 0, 0, 16, 9, 16), Block.box(0, 9, 0, 3, 16, 16), Block.box(13, 9, 0, 16, 16, 16)));
 	public static final MachineBlock COIL_FURNACE = machine(ModBlockItemIds.COIL_FURNACE, MachineKind.COIL_FURNACE,
 			() -> ModBlockEntities.COIL_FURNACE, 10, Shapes.block());
-	public static final MachineBlock BATTERY = machine(ModBlockItemIds.BATTERY, MachineKind.BATTERY,
-			() -> ModBlockEntities.BATTERY, 6, Block.box(2, 0, 2, 14, 16, 14));
+	public static final BankBlock BATTERY = bank(ModBlockItemIds.BATTERY, MachineKind.BATTERY, () -> ModBlockEntities.BATTERY, 6, 2);
 
 	public static final Block ENERGY_CABLE = register(ModBlockItemIds.ENERGY_CABLE, CableBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
 
-	public static final MachineBlock FLUID_TANK = machine(ModBlockItemIds.FLUID_TANK, MachineKind.FLUID_TANK,
-			() -> ModBlockEntities.FLUID_TANK, 0, Block.box(1, 0, 1, 15, 16, 15));
+	public static final BankBlock FLUID_TANK = bank(ModBlockItemIds.FLUID_TANK, MachineKind.FLUID_TANK, () -> ModBlockEntities.FLUID_TANK, 0, 1);
 	public static final Block FLUID_PIPE = register(ModBlockItemIds.FLUID_PIPE, FluidPipeBlock::new,
 			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.8F, 3).sound(BlockSoundSets.COPPER_GRATE).noOcclusion(), MachineBlockItem::new);
 
@@ -141,6 +140,10 @@ public final class ModBlocks {
 	/** Machines drop whatever the tool: they carry energy and items that must never be lost. */
 	private static MachineBlock machine(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, int light, VoxelShape shape) {
 		return register(id, properties -> new MachineBlock(kind, type, shape, properties), metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? light : 0), MachineBlockItem::new);
+	}
+
+	private static BankBlock bank(BlockItemId id, MachineKind kind, Supplier<BlockEntityType<? extends MachineBlockEntity>> type, int light, double inset) {
+		return register(id, properties -> new BankBlock(kind, type, inset, properties), metal().lightLevel(state -> state.getValue(MachineBlock.SIGNAL) == Signal.ON ? light : 0), MachineBlockItem::new);
 	}
 
 	/** A block that nobody ever holds. */

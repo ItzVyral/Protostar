@@ -1,6 +1,7 @@
 package fr.vyral.protostar.item;
 
 import fr.vyral.protostar.gate.GateCoreBlockEntity;
+import fr.vyral.protostar.machine.BankBlock;
 import fr.vyral.protostar.machine.ElectrolyzerBlockEntity;
 import fr.vyral.protostar.machine.FaceLayout;
 import fr.vyral.protostar.machine.FaceMode;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** Click a side to change it. Sneak and click to copy all the sides of a machine, then to paste them on others. */
 public final class TuningWrenchItem extends Item {
@@ -76,6 +78,9 @@ public final class TuningWrenchItem extends Item {
 			player.sendOverlayMessage(Component.translatable("message.protostar.gate_cut"));
 			return InteractionResult.SUCCESS;
 		}
+		if (!player.isShiftKeyDown() && tuneLink(context, player, machine)) {
+			return InteractionResult.SUCCESS;
+		}
 		if (player.isShiftKeyDown()) {
 			FaceLayout copied = wrench.get(ModComponents.COPIED_FACES);
 			if (copied == null) {
@@ -95,6 +100,38 @@ public final class TuningWrenchItem extends Item {
 		}
 		level.playSound(null, context.getClickedPos(), ModSounds.WRENCH, SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		return InteractionResult.SUCCESS;
+	}
+
+	/** Near the edge of a tank or a battery, the wrench ties it to the neighbour behind that edge, or keeps them apart. */
+	private static boolean tuneLink(UseOnContext context, ServerPlayer player, MachineBlockEntity machine) {
+		ServerLevel level = player.level();
+		if (!(machine.getBlockState().getBlock() instanceof BankBlock)) {
+			return false;
+		}
+		Direction side = BankBlock.pointedSide(level, machine.getBlockPos(), new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), false));
+		if (!(level.getBlockEntity(machine.getBlockPos().relative(side)) instanceof MachineBlockEntity beside) || beside.kind() != machine.kind()) {
+			return false;
+		}
+		if (!level.mayInteract(player, beside.getBlockPos())) {
+			player.sendOverlayMessage(Component.translatable("message.protostar.glove_protected"));
+			return true;
+		}
+		boolean apart = machine.face(side) != FaceMode.OPEN || beside.face(side.getOpposite()) != FaceMode.OPEN;
+		boolean mixed = !machine.mayShareWith(beside);
+		open(machine, side, apart);
+		open(beside, side.getOpposite(), apart);
+		player.sendOverlayMessage(Component.translatable(!apart ? "message.protostar.bank_apart" : mixed ? "message.protostar.bank_mixed" : "message.protostar.bank_joined"));
+		level.playSound(null, machine.getBlockPos(), apart && !mixed ? ModSounds.BANK_JOINED : ModSounds.BANK_LEFT, SoundSource.BLOCKS, 0.8F, 1);
+		ModCriteria.MACHINE_EVENT.trigger(player, "side_tuned");
+		return true;
+	}
+
+	private static void open(MachineBlockEntity machine, Direction side, boolean open) {
+		RelativeSide own = RelativeSide.of(machine.getBlockState().getValue(MachineBlock.FACING), side);
+		machine.setFaces(machine.faces().with(own, open ? FaceMode.OPEN : FaceMode.CLOSED));
+		if (open) {
+			machine.meetAgain();
+		}
 	}
 
 	/** Two copper ingots from the pockets of the player, and a choked electrolyzer breathes again. */

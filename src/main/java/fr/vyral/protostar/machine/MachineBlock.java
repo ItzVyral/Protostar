@@ -121,8 +121,10 @@ public class MachineBlock extends BaseEntityBlock {
 				return true;
 			}
 			long filled = 0;
-			for (MachineTank tank : machine.tanks()) {
-				filled += JetpackItem.refuel(stack, tank);
+			for (MachineBlockEntity source : machine.sharing()) {
+				for (MachineTank tank : source.tanks()) {
+					filled += JetpackItem.refuel(stack, tank);
+				}
 			}
 			if (filled > 0) {
 				level.playSound(null, hit.getBlockPos(), ModSounds.REFUEL, SoundSource.BLOCKS, 0.8F, 1);

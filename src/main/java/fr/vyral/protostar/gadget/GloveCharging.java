@@ -22,17 +22,19 @@ public final class GloveCharging {
 			return 0;
 		}
 		long total = 0;
-		while (machine.energy().amount() > 0) {
-			long moved;
-			try (Transaction transaction = Transaction.openOuter()) {
-				moved = item.insert(machine.energy().amount(), transaction);
-				transaction.commit();
+		for (MachineBlockEntity source : machine.sharing()) {
+			while (source.energy().amount() > 0) {
+				long moved;
+				try (Transaction transaction = Transaction.openOuter()) {
+					moved = item.insert(source.energy().amount(), transaction);
+					transaction.commit();
+				}
+				if (moved == 0) {
+					break;
+				}
+				source.energy().consume(moved);
+				total += moved;
 			}
-			if (moved == 0) {
-				break;
-			}
-			machine.energy().consume(moved);
-			total += moved;
 		}
 		if (total > 0) {
 			player.level().playSound(null, player.blockPosition(), ModSounds.CHARGE, SoundSource.PLAYERS, 0.8F, 1);

@@ -61,7 +61,7 @@ public final class TabletMenu extends AbstractContainerMenu {
 			int distance = answer == RemoteAccess.Answer.OTHER_DIMENSION ? 0 : (int) Math.sqrt(player.distanceToSqr(Vec3.atCenterOf(link.place().pos())));
 			rows.add(machine == null ? new TabletView.Row(link.block(), link.place().pos(), answer, MachineStatus.WAITING_INPUT, 0, -1, distance)
 					: new TabletView.Row(link.block(), link.place().pos(), answer, machine.status(), machine.view().statusValue(),
-							machine.energy().capacity() == 0 ? -1 : Math.round(machine.energy().ratio() * 50) / 50F, distance));
+							machine.view().capacity() == 0 ? -1 : Math.round(50F * machine.view().energy() / machine.view().capacity()) / 50F, distance));
 		}
 		return new TabletView(List.copyOf(rows));
 	}

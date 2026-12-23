@@ -174,7 +174,7 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 		Set<BlockPos> counted = new HashSet<>();
 		for (List<Endpoint<Storage<FluidVariant>>> group : List.of(tanks, emptyTanks)) {
 			for (Endpoint<Storage<FluidVariant>> tank : group) {
-				if (counted.add(tank.pos())) {
+				if (counted.add(tank.owner())) {
 					for (StorageView<FluidVariant> view : tank.storage()) {
 						if (view.isResourceBlank() || view.getResource().equals(fluid)) {
 							amount += view.getAmount();
@@ -240,7 +240,7 @@ public final class PipeNetwork extends BlockNetwork<Storage<FluidVariant>, PipeC
 				if (left == 0) {
 					break;
 				}
-				if (!source.pos().equals(targets.get(index).pos())) {
+				if (!source.owner().equals(targets.get(index).owner())) {
 					long moved = StorageUtil.move(source.storage(), targets.get(index).storage(), fluid::equals, left, null);
 					left -= moved;
 					budget.left -= moved;

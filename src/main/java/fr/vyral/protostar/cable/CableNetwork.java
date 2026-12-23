@@ -123,7 +123,7 @@ public final class CableNetwork extends BlockNetwork<EnergyStorage, Flow> {
 			long left = granted[index];
 			for (int from = firstSource; from < sources.size() && left > 0; from++) {
 				Endpoint<EnergyStorage> source = sources.get(from);
-				if (source.pos().equals(target.pos())) {
+				if (source.owner().equals(target.owner())) {
 					continue;
 				}
 				long moved = EnergyStorageUtil.move(source.storage(), target.storage(), left, null);

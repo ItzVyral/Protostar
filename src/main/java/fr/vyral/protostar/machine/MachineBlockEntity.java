@@ -97,6 +97,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	};
 	protected final MachineEnergy energy;
 	protected final List<MachineTank> tanks;
+	private final Banks.Membership membership = new Banks.Membership();
 	private final EnergyStorage[] sideEnergy = new EnergyStorage[6];
 	@SuppressWarnings("unchecked")
 	private final Storage<FluidVariant>[] sideFluids = new Storage[6];
@@ -108,6 +109,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	private MachineStatus candidateStatus = MachineStatus.WAITING_INPUT;
 	private int candidateAge;
 	private Visual sentVisual = Visual.NONE;
+	private long lastGlance;
 	private int comparatorSignal = -1;
 	private int age;
 	@SuppressWarnings("unchecked")
@@ -134,6 +136,45 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			sideEnergy[side.ordinal()] = new SideEnergy(side);
 			sideFluids[side.ordinal()] = sideFluids(side);
 		}
+	}
+
+	// ---- Those that join their neighbours
+
+	/** Only for tanks and batteries: which group it belongs to. */
+	final Banks.Membership membership() {
+		return membership;
+	}
+
+	/** The group that it works with, or null when it stands alone. */
+	protected final @Nullable Bank bank() {
+		return membership.bank;
+	}
+
+	/** All those that share what they hold with this one, itself included. */
+	public List<MachineBlockEntity> sharing() {
+		return membership.bank == null ? List.of(this) : List.copyOf(membership.bank.members);
+	}
+
+	/** Its share was made equal to those of its neighbours. */
+	final void shareChanged() {
+		if (level != null) {
+			level.blockEntityChanged(worldPosition);
+		}
+	}
+
+	final boolean hasShare() {
+		return energy.amount() > 0 || !tanks.isEmpty() && tanks.getFirst().amount > 0;
+	}
+
+	/** Whether what both hold can be mixed. */
+	public boolean mayShareWith(MachineBlockEntity other) {
+		return Banks.mayMix(this, other);
+	}
+
+	/** Forgets who it was with, so that it looks at its neighbours as if it had just been placed. */
+	public void meetAgain() {
+		membership.settled = false;
+		Banks.changed(this);
 	}
 
 	// ---- What each machine defines
@@ -246,6 +287,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	}
 
 	private void ejectItems(ServerLevel level) {
+		if (items.isEmpty()) {
+			return;
+		}
 		for (Direction side : Direction.values()) {
 			BlockPos wall = facePos(side);
 			if (wall != null && kind != MachineKind.BATTERY && face(side) == FaceMode.OUTPUT && hasOutput()) {
@@ -269,11 +313,14 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	/** Feeds the machines touching this one. Cables are left out: they come and take energy by themselves. */
 	private void pushEnergy(ServerLevel level) {
-		if (kind.maxExtract() == 0 || energy.amount() == 0) {
+		if (kind.maxExtract() == 0 || energy.amount() == 0 || membership.exposed == 0) {
 			return;
 		}
 		for (Direction side : Direction.values()) {
-			FaceMode mode = face(side);
+			if ((membership.exposed & 1 << side.ordinal()) == 0) {
+				continue;
+			}
+			FaceMode mode = faces.packed() == FaceLayout.OPEN.packed() ? FaceMode.OPEN : face(side);
 			if (!givesEnergy(mode)) {
 				continue;
 			}
@@ -307,6 +354,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 	}
 
 	public int comparatorSignal() {
+		if (membership.bank != null) {
+			return membership.bank.amount() == 0 ? 0 : 1 + (int) (membership.bank.ratio() * 14);
+		}
 		if (kind == MachineKind.FLUID_TANK) {
 			return tanks.getFirst().amount == 0 ? 0 : 1 + (int) (tanks.getFirst().ratio() * 14);
 		}
@@ -350,6 +400,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		modifiers = new Modifiers(1 + 0.5F * speed, (1 + 0.8F * speed) * (float) Math.pow(0.8, count(UpgradeType.EFFICIENCY)), count(UpgradeType.SILENCE) > 0);
 		energy.setCapacity(kind.capacity() * (1 + count(UpgradeType.CAPACITY)));
 		tanks.forEach(tank -> tank.setMultiplier(1 + count(UpgradeType.CAPACITY)));
+		if (membership.bank != null) {
+			membership.bank.changed = true;
+		}
 	}
 
 	// ---- Sides
@@ -362,12 +415,18 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		return faces.get(RelativeSide.of(getBlockState().getValue(MachineBlock.FACING), side));
 	}
 
+	/** The same as asking for the mode of a side, but free for those that nobody ever tuned: a big group asks thousands of times. */
+	final boolean isOpen(Direction side) {
+		return faces.packed() == FaceLayout.OPEN.packed() || face(side) == FaceMode.OPEN;
+	}
+
 	public void setFaces(FaceLayout layout) {
 		FaceLayout adapted = layout.adaptedTo(kind);
 		if (!adapted.equals(faces)) {
 			faces = adapted;
 			setChanged();
 			if (level != null) {
+				Banks.changed(this);
 				sidesChanged(level);
 			}
 		}
@@ -404,7 +463,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 		@Override
 		public long insert(long maxAmount, TransactionContext transaction) {
-			return supportsInsertion() ? energy.insert(maxAmount, kind.maxInsert(), transaction) : 0;
+			if (!supportsInsertion()) {
+				return 0;
+			}
+			return membership.bank == null ? energy.insert(maxAmount, kind.maxInsert(), transaction) : membership.bank.insertEnergy(Math.min(maxAmount, kind.maxInsert()), transaction);
 		}
 
 		@Override
@@ -414,17 +476,20 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 		@Override
 		public long extract(long maxAmount, TransactionContext transaction) {
-			return supportsExtraction() ? energy.extract(maxAmount, kind.maxExtract(), transaction) : 0;
+			if (!supportsExtraction()) {
+				return 0;
+			}
+			return membership.bank == null ? energy.extract(maxAmount, kind.maxExtract(), transaction) : membership.bank.extractEnergy(Math.min(maxAmount, kind.maxExtract()), transaction);
 		}
 
 		@Override
 		public long getAmount() {
-			return energy.amount();
+			return membership.bank == null ? energy.amount() : membership.bank.amountNow();
 		}
 
 		@Override
 		public long getCapacity() {
-			return energy.capacity();
+			return membership.bank == null ? energy.capacity() : membership.bank.capacityNow();
 		}
 	}
 
@@ -443,7 +508,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		List<Storage<FluidVariant>> parts = new ArrayList<>();
 		for (MachineTank tank : tanks) {
 			TankSpec.Role role = tank.spec().role();
-			parts.add(new FilteringStorage<>(tank) {
+			parts.add(new FilteringStorage<>(kind == MachineKind.FLUID_TANK ? new Bank.Tank(this, tank) : tank) {
 				@Override
 				protected boolean canInsert(FluidVariant fluid) {
 					return !isRemoved() && role != TankSpec.Role.OUTPUT && face(side).insertsFluids() && takesFluids();
@@ -600,6 +665,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	/** Cheaper than setChanged: energy moves every tick and must not wake the neighbours. */
 	protected final void markUnsaved() {
+		if (membership.bank != null) {
+			membership.bank.changed = true;
+		}
 		if (level != null) {
 			level.blockEntityChanged(worldPosition);
 		}
@@ -612,6 +680,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		output.putLong("energy", energy.amount());
 		output.store("memory", MachineMemory.CODEC, memory());
 		ContainerHelper.saveAllItems(output, items);
+		if (membership.settled) {
+			// With its place: carried somewhere else, it is a newcomer again.
+			output.putLong("settled", worldPosition.asLong());
+		}
 	}
 
 	@Override
@@ -627,6 +699,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		ContainerHelper.loadAllItems(input, items);
 		input.read("memory", MachineMemory.CODEC).ifPresent(this::remember);
 		energy.setAmount(input.getLongOr("energy", 0));
+		membership.settled = input.getLongOr("settled", ~worldPosition.asLong()) == worldPosition.asLong();
+		Banks.changed(this);
 	}
 
 	private MachineMemory memory() {
@@ -666,6 +740,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		energy.setAmount(components.getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L));
 		// The cables and pipes around looked at this machine before it got its sides back.
 		if (level != null) {
+			Banks.changed(this);
 			level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
 		}
 	}
@@ -702,7 +777,25 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 				Math.round(detail() * 4) / 4F);
 	}
 
+	/** For those that are placed by the hundred: a number that only changes with what is seen, or 0 to look at everything. */
+	private long glance() {
+		if (membership.bank == null) {
+			return 0;
+		}
+		long seen = 1 + status.ordinal();
+		seen = seen * 100_003 + statusValue;
+		seen = seen * 67 + Math.round(intensity() * 32);
+		seen = seen * 131 + (kind == MachineKind.BATTERY ? 0 : Math.round(tanks.getFirst().ratio() * 64));
+		seen = seen * 131 + (kind == MachineKind.BATTERY ? Math.round(energy.ratio() * 64) : tanks.getFirst().variant.hashCode());
+		return seen * 131 + Math.round(detail() * 4);
+	}
+
 	private void syncVisual(ServerLevel level) {
+		long glance = glance();
+		if (glance != 0 && glance == lastGlance) {
+			return;
+		}
+		lastGlance = glance;
 		Visual now = currentVisual();
 		if (!now.equals(sentVisual)) {
 			sentVisual = now;

@@ -15,6 +15,7 @@ import fr.vyral.protostar.hole.Ledgers;
 import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.gadget.PlasmaLance;
 import fr.vyral.protostar.gadget.StellarSuit;
+import fr.vyral.protostar.machine.Banks;
 import fr.vyral.protostar.multiblock.CoreIndex;
 import fr.vyral.protostar.pipe.PipeNetworks;
 import fr.vyral.protostar.progress.ModCriteria;
@@ -65,6 +66,7 @@ public final class Protostar implements ModInitializer {
 		ModCreativeTabs.initialize();
 		ModCriteria.initialize();
 		CoreIndex.initialize();
+		Banks.initialize();
 		CableNetworks.initialize();
 		PipeNetworks.initialize();
 		RailNetworks.initialize();

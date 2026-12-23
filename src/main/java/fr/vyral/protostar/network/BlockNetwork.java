@@ -1,5 +1,6 @@
 package fr.vyral.protostar.network;
 
+import fr.vyral.protostar.machine.Banks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -30,15 +31,18 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 	/** The look must be steady for this long before it changes, so that nothing flickers. */
 	private static final int LOOK_DELAY = 15;
 
-	public record Endpoint<S>(BlockPos pos, long member, S storage) {
+	/** @param owner the same one for all the blocks of a bank: a network that touches it ten times serves it once */
+	public record Endpoint<S>(BlockPos pos, BlockPos owner, long member, S storage) {
 	}
 
-	private record EndpointKey(BlockPos pos, boolean takes, boolean gives) {
+	private record EndpointKey(BlockPos owner, boolean takes, boolean gives) {
 	}
 
 	private final Long2ObjectMap<List<Endpoint<S>>> endpointsByMember = new Long2ObjectOpenHashMap<>();
 	private final List<Endpoint<S>> endpoints = new ArrayList<>();
 	private int rotation;
+	/** The groups of tanks and batteries when the endpoints were last sorted out. */
+	private int bankVersion = -1;
 
 	private A look;
 	private A candidateLook;
@@ -87,11 +91,14 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 			}
 		}
 		endpoints.clear();
+		bankVersion = Banks.version();
 		Set<EndpointKey> seen = new HashSet<>();
 		for (List<Endpoint<S>> list : endpointsByMember.values()) {
-			for (Endpoint<S> endpoint : list) {
+			for (Endpoint<S> found : list) {
+				BlockPos owner = Banks.owner(level, found.pos);
+				Endpoint<S> endpoint = owner.equals(found.owner) ? found : new Endpoint<>(found.pos, owner, found.member, found.storage);
 				// A machine touched twice counts once, unless its sides do different things.
-				if (seen.add(new EndpointKey(endpoint.pos, takes(endpoint.storage), gives(endpoint.storage)))) {
+				if (seen.add(new EndpointKey(owner, takes(endpoint.storage), gives(endpoint.storage)))) {
 					endpoints.add(endpoint);
 				}
 			}
@@ -112,7 +119,7 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 			}
 			S storage = find(neighbour, state, side.getOpposite());
 			if (storage != null) {
-				found.add(new Endpoint<>(neighbour.immutable(), member, storage));
+				found.add(new Endpoint<>(neighbour.immutable(), neighbour.immutable(), member, storage));
 			}
 		}
 		return found;
@@ -120,7 +127,7 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 
 	/** Never out of date, even between two ticks: a machine of another mod can push into the network at any time. */
 	protected final List<Endpoint<S>> endpoints() {
-		if (!dirtyMembers.isEmpty()) {
+		if (!dirtyMembers.isEmpty() || bankVersion != Banks.version()) {
 			refreshEndpoints();
 		}
 		return endpoints;
@@ -145,7 +152,7 @@ public abstract class BlockNetwork<S, A> extends Cluster {
 
 	@Override
 	public final void tick() {
-		if (!dirtyMembers.isEmpty()) {
+		if (!dirtyMembers.isEmpty() || bankVersion != Banks.version()) {
 			refreshEndpoints();
 		}
 		A now = work();
