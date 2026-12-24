@@ -95,7 +95,7 @@ public final class PulsarBeams {
 	}
 
 	/** Whoever stands in the beam is not blinded: it thins out around the eyes. */
-	static float near(Vec3 camera, Vec3 from, Vec3 to) {
+	private static float near(Vec3 camera, Vec3 from, Vec3 to) {
 		Vec3 along = to.subtract(from);
 		double t = Math.clamp(camera.subtract(from).dot(along) / along.lengthSqr(), 0, 1);
 		return 0.25F + 0.75F * StarShow.smooth((float) camera.distanceTo(from.add(along.scale(t))), 2, 10);
@@ -112,7 +112,7 @@ public final class PulsarBeams {
 	}
 
 	/** Thin at the star, wider and wider: a white thread inside a violet cone. */
-	static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vec3 camera, double wide, int color, float strength, float left, float pixels) {
+	private static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vec3 camera, double wide, int color, float strength, float left, float pixels) {
 		Vec3 way = to.subtract(from);
 		int pieces = pixels < 12 ? 3 : PIECES;
 		for (int piece = 0; piece < pieces; piece++) {

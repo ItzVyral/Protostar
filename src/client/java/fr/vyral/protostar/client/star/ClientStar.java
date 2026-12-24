@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
+import fr.vyral.protostar.hole.Precession;
 import fr.vyral.protostar.star.Quasar;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
@@ -37,6 +38,14 @@ public final class ClientStar {
 	private Vec3 leanBefore = Vec3.ZERO;
 	private float jets;
 	private float jetsBefore;
+	/** How white its disc is, and how much its jets are torn when they touch something. */
+	private float white;
+	private float whiteBefore;
+	private float torn;
+	private float tornBefore;
+	/** Ticks since the omen started, then since the light, as this player saw them. */
+	private int omen;
+	private int lit;
 	/** When it was lit, if this player saw it. */
 	private long birth = Long.MIN_VALUE / 2;
 	/** The time of its surface. It stops while the ring sleeps. */
@@ -99,7 +108,14 @@ public final class ClientStar {
 		if (burns) {
 			lean = lean.lerp(new Vec3(view.quasar().leanX(), 0, view.quasar().leanZ()), jets == 0 ? 1 : SMOOTHING);
 		}
-		jets = Math.clamp(jets + (burns ? 0.08F : -0.04F), 0F, 1F);
+		jets = Math.clamp(jets + (burns ? 0.09F : -0.03F), 0F, 1F);
+		boolean waits = view.quasar().stage() == Quasar.Stage.OMEN;
+		omen = waits || burns ? omen + 1 : 0;
+		lit = burns ? lit + 1 : 0;
+		whiteBefore = white;
+		tornBefore = torn;
+		white += Math.clamp((burns ? 1 : waits ? 0.75F * Math.min(1, omen / 160F) : 0) - white, -0.02F, 0.08F);
+		torn += ((burns && Math.hypot(view.quasar().leanX(), view.quasar().leanZ()) > Precession.LICKS ? 1 : 0) - torn) * 0.15F;
 		if (creeperTime == now) {
 			StarCues.digested(this);
 		}
@@ -145,7 +161,26 @@ public final class ClientStar {
 		return angle < 1.0E-4 ? new Vec3(0, 1, 0) : now.normalize().scale(Math.sin(angle)).add(0, Math.cos(angle), 0);
 	}
 
-	float jets(float partialTick) {
+	/** Between 0 for an ordinary disc and 1 under a quasar. */
+	public float white(float partialTick) {
+		return Mth.lerp(partialTick, whiteBefore, white);
+	}
+
+	float torn(float partialTick) {
+		return Mth.lerp(partialTick, tornBefore, torn);
+	}
+
+	/** Ticks since the omen of its quasar started, or 0. */
+	public int omen() {
+		return omen;
+	}
+
+	/** Ticks since its jets left, or 0. */
+	public int lit() {
+		return lit;
+	}
+
+	public float jets(float partialTick) {
 		return Mth.lerp(partialTick, jetsBefore, jets);
 	}
 

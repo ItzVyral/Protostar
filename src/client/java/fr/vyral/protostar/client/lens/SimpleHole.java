@@ -33,7 +33,12 @@ final class SimpleHole {
 
 	/** What a black hole burns, a white one pours out like milk. */
 	private static int tint(HoleLook look, int color) {
-		return look.white() ? ARGB.color(ARGB.alpha(color), ARGB.linearLerp(0.72F, color, 0xFFEAF0FF)) : color;
+		if (look.white()) {
+			return ARGB.color(ARGB.alpha(color), ARGB.linearLerp(0.72F, color, 0xFFEAF0FF));
+		}
+		// Beyond 1, that of a quasar: as bright as before, but blue white.
+		float quasar = Math.clamp(look.heat() - 1, 0F, 1F);
+		return quasar <= 0 ? color : ARGB.color(ARGB.alpha(color), ARGB.linearLerp(quasar, color, ARGB.linearLerp(Math.min(1, 1.3F * ARGB.redFloat(color)), 0xFF2A4FD8, 0xFFFFFFFF)));
 	}
 
 	static void disc(PoseStack.Pose pose, VertexConsumer buffer, HoleLook look, Vec3 middle) {

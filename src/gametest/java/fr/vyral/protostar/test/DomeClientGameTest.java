@@ -335,7 +335,17 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.shot(context, "a4-hall");
 		picture(context, server, "a4-target", TARGET);
 		picture(context, server, "a4-outside", "-55.5 -58 -72.5 -37 -32");
+		picture(context, server, "a4-high", "-34.5 40 -40.5 -40 12");
+		picture(context, server, "a4-foot", "2.5 -60 -9.5 14 -35");
 		picture(context, server, "a4-far", "-300.5 0 -380.5 -38 -12");
+		ProtostarClientGameTest.view(context, server, "150.5 -58 -190.5 38 -16");
+		context.waitTicks(40);
+		ProtostarClientGameTest.shot(context, "a4-land");
+		server.runCommand("time set 6000");
+		context.waitTicks(20);
+		picture(context, server, "a4-day", "-55.5 -58 -72.5 -37 -32");
+		server.runCommand("time set 18000");
+		context.waitTicks(20);
 		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
 		server.runCommand("give @a protostar:helm");
 		server.runCommand("protostar dome 0 -60 0 quasar lean");
@@ -343,6 +353,9 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.shot(context, "a4-lean");
 		picture(context, server, "a4-lean-outside", "-55.5 -58 -72.5 -37 -32");
 		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
+		if (!wanted("loose")) {
+			return;
+		}
 		// Always to the east: this is where the land waits for it.
 		boolean[] loose = {false};
 		for (int tries = 0; tries < 200 && !loose[0]; tries++) {

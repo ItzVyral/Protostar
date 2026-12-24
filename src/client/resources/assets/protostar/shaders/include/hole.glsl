@@ -98,6 +98,10 @@ vec4 discLight(Hole hole, vec3 place, vec3 way) {
     float solid = smoothstep(0.0, 0.05, out_ + 0.02) * (1.0 - smoothstep(0.55, 1.0, out_ - grain * 0.34)) * (0.80 + 0.35 * grain + 0.2 * inside);
     solid *= lit * smoothstep(0.0, 0.10, hole.heat);
     vec3 color = starColor(3.0, floor(clamp(level, 0.0, 1.0) * 18.0 + 0.5) / 18.0);
+    // Under a quasar, blue white from edge to edge.
+    float quasar = clamp(hole.heat - 1.0, 0.0, 1.0);
+    vec3 blaze = mix(mix(vec3(0.10, 0.24, 0.85), vec3(0.50, 0.74, 1.0), smoothstep(0.05, 0.42, level)), vec3(1.0), smoothstep(0.36, 0.72, level)) * (0.85 + 0.55 * clamp(level, 0.0, 1.0));
+    color = mix(color, floor(blaze * 18.0 + 0.5) / 18.0, quasar);
     // White hot on the side that comes: more light than the palette can hold.
     color *= 1.0 + 0.35 * max(0.0, towards) * inside;
     // What it has just swallowed goes round once as a ring.
@@ -169,10 +173,11 @@ Ray follow(Hole hole, vec3 place, vec3 way, int steps, float reach) {
         ray.place = next;
     }
     float warm = smoothstep(0.0, 0.5, hole.heat) * hole.open;
-    ray.light += starColor(3.0, 0.42 + 0.2 * hole.heat) * haze * 0.10 * warm;
+    float quasar = clamp(hole.heat - 1.0, 0.0, 1.0);
+    ray.light += mix(starColor(3.0, 0.42 + 0.2 * hole.heat) * 0.10, vec3(0.42, 0.66, 1.0) * 0.17, quasar) * haze * warm;
     // The thread of light that went all the way round before it escaped.
     if (!ray.caught && hole.bend > 0.5) {
-        ray.light += ray.left * starColor(3.0, 0.92) * exp(-pow((ray.closest - 1.56) / 0.09, 2.0)) * 0.9 * warm;
+        ray.light += ray.left * mix(starColor(3.0, 0.92), vec3(0.9, 0.96, 1.0) * 1.3, quasar) * exp(-pow((ray.closest - 1.56) / 0.09, 2.0)) * 0.9 * warm;
     }
     if (ray.caught) {
         ray.left = 0.0;

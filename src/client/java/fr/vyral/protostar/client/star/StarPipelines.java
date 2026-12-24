@@ -61,6 +61,12 @@ public final class StarPipelines {
 			.withFragmentShader(Protostar.id("core/star_flare"))
 			.withVertexBinding(0, FORMAT));
 
+	/** The two jets of a quasar, and the glare around it. */
+	public static final RenderType JET = seeThrough("star_jet", BlendFunction.LIGHTNING, true, builder -> builder
+			.withVertexShader(Protostar.id("core/star_jet"))
+			.withFragmentShader(Protostar.id("core/star_jet"))
+			.withVertexBinding(0, FORMAT));
+
 	/** A whole black hole on one square, for the interfaces. */
 	public static final RenderType HOLE_PICTURE = RenderType.create("protostar_hole_picture", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 			.withLocation(Protostar.id("pipeline/star_hole"))

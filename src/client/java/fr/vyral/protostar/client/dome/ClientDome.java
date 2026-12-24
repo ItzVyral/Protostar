@@ -192,12 +192,18 @@ public final class ClientDome {
 	}
 
 	/** What lights the ground, the machines and the players once the shutters are closed: a little of the strips, a little of the star. */
+	/** How much a quasar floods the hall, between 0 and 1. */
+	float quasar(float partialTick) {
+		ClientStar star = star();
+		return star == null ? 0 : star.white(partialTick) * (0.4F + 0.6F * star.jets(partialTick));
+	}
+
 	public Vector3f inside(float partialTick) {
 		float lit = light.at(partialTick);
 		Vector3f sum = DomeRenderer.stripColor(this, partialTick).mul(0.045F + 0.07F * lit);
 		StarShow show = show(partialTick);
 		if (show != null && show.radius() > 0) {
-			sum.add(DomeRenderer.colorOf(show).mul(0.11F * DomeRenderer.strengthOf(show)));
+			sum.add(DomeRenderer.colorOf(show, quasar(partialTick)).mul(0.11F * DomeRenderer.strengthOf(show, quasar(partialTick))));
 		}
 		return sum;
 	}

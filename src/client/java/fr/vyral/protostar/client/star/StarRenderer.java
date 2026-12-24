@@ -136,6 +136,8 @@ public final class StarRenderer {
 			}
 			return;
 		}
+		// Seen from everywhere, however far the land is loaded.
+		QuasarJets.draw(star, gameTime, partialTick, show.radius(), camera, pose, collector);
 		float night = StarSky.night();
 		double seen = Mth.lerp(night, SEEN_BY_DAY, SEEN_BY_NIGHT) + SEEN_BIGGER * view.radius();
 		if (distance > seen) {
@@ -151,7 +153,6 @@ public final class StarRenderer {
 		}
 		// The land may be lit by a star that is behind the player.
 		float apparent = (float) (radius / Math.max(1, distance) * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2);
-		QuasarJets.draw(star, gameTime, partialTick, apparent, camera.pos, camera.cullFrustum, pose, collector);
 		PulsarBeams.draw(star, show, gameTime, partialTick, apparent, camera.pos, camera.cullFrustum,
 				level(), pose, collector);
 		EruptionShow.draw(star, show, gameTime, partialTick, seconds, camera.pos, pose, collector);
@@ -167,7 +168,7 @@ public final class StarRenderer {
 		if (show.kind() == StarTint.HOLE && show.glare() <= 0) {
 			// Before its end, the disc races.
 			float race = view.phase() == StarPhase.COLLAPSING ? 0.0009F * age * age : 0;
-			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1), show.open(), show.bend(), show.strain(), seconds + race, view.seed(), star.mealColor(gameTime, partialTick), faded, false, ClientDomes.stand(view.anchor())), middle, pixels, simple, pose, collector);
+			HoleRenderer.draw(new HoleLook(radius, show.heat() * (view.asleep() ? 0.7F : 1) + star.white(partialTick), show.open(), show.bend(), show.strain(), seconds + race, view.seed(), star.mealColor(gameTime, partialTick), faded, false, ClientDomes.stand(view.anchor())), middle, pixels, simple, pose, collector);
 			if (pixels < 4) {
 				halo(show, star, gameTime, partialTick, seconds, middle, Math.max(radius, radius * 3 / Math.max(pixels, 0.2F)), 0.8F * faded * show.heat() * show.open(), night, simple, pose, collector);
 			}

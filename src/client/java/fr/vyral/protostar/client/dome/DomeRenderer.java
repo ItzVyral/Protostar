@@ -194,6 +194,17 @@ public final class DomeRenderer {
 		return color.div(Math.max(0.2F, Math.max(color.x, Math.max(color.y, color.z))));
 	}
 
+	private static final Vector3f BLAZE = new Vector3f(0.72F, 0.87F, 1);
+
+	/** The same under a quasar: blue white, and it floods everything. */
+	static Vector3f colorOf(StarShow show, float quasar) {
+		return colorOf(show).lerp(BLAZE, quasar);
+	}
+
+	static float strengthOf(StarShow show, float quasar) {
+		return strengthOf(show) + 1.3F * quasar;
+	}
+
 	static float strengthOf(StarShow show) {
 		return Math.min(1.6F, show.kind() == StarTint.HOLE ? 1.25F * show.open() * (0.35F + 0.65F * show.heat()) : show.light());
 	}
@@ -227,8 +238,8 @@ public final class DomeRenderer {
 		crown = Math.clamp((crown - 0.9F) * 10, 0, 1);
 		StarShow show = dome.show(partialTick);
 		Vec3 star = dome.target(partialTick);
-		Vector3f color = show == null ? new Vector3f(1, 1, 1) : colorOf(show);
-		float strength = show == null ? 0 : strengthOf(show);
+		Vector3f color = show == null ? new Vector3f(1, 1, 1) : colorOf(show, dome.quasar(partialTick));
+		float strength = show == null ? 0 : strengthOf(show, dome.quasar(partialTick));
 		Vector3f sky = new Vector3f(lightmap.skyLightColor).mul(lightmap.skyFactor).add(new Vector3f(lightmap.ambientColor).mul(0.08F));
 		Vector3f strip = stripColor(dome, partialTick);
 		float light = dome.light.at(partialTick);

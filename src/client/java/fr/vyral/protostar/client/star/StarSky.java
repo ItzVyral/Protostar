@@ -47,6 +47,10 @@ public final class StarSky {
 	private static final int VIOLET_HOT = 0xFFDCD2FF;
 	/** What the beam of a pulsar adds to the night as it passes. */
 	private static final float BEAM_LIGHT = 0.3F;
+	/** That of a quasar, and how far it turns the night into a blue dusk. Its jets rise above everything: no shutter hides them. */
+	private static final Vector3fc BLAZE = new Vector3f(0.70F, 0.85F, 1);
+	private static final float QUASAR_WHOLE = 260;
+	private static final float QUASAR_REACH = 640;
 	private static final double WHOLE = 48;
 	private static final double REACH = 224;
 
@@ -104,6 +108,10 @@ public final class StarSky {
 			float near = 1 - StarShow.smooth((float) distance, over ? reach * 0.5F : (float) WHOLE + 2.5F * size, reach);
 			ClientDome own_ = ClientDomes.at(star.view().anchor());
 			near *= own_ == hall ? 1 : 1 - Math.max(shut, own_ == null ? 0 : 0.96F * own_.closed(partialTick));
+			float quasar = star.jets(partialTick);
+			if (quasar > 0 && own_ != hall) {
+				near = Math.max(near, quasar * (1 - StarShow.smooth((float) distance, QUASAR_WHOLE, QUASAR_REACH)));
+			}
 			if (near <= 0) {
 				continue;
 			}
@@ -114,8 +122,9 @@ public final class StarSky {
 			float before = star.view().phase() == StarPhase.BURST ? LAST_DARK : BIRTH_DARK;
 			dark = Math.max(dark, Math.max(show.dark(), before * (1 - arrived)) * near);
 			float own = near * arrived * (show.light() + BEAM_LIGHT * PulsarBeams.passing(star, gameTime, partialTick, camera.pos)) * (star.view().asleep() ? 0.4F : 1);
+			own += own * 0.35F * quasar;
 			if (own > 0) {
-				color.add(softened(show).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
+				color.add(softened(show).lerp(BLAZE, star.white(partialTick)).lerp(DANGER, 0.45F * StarShow.alert(star, gameTime, partialTick)).mul(own));
 				heat += show.heat() * own;
 				weight += own;
 				looming = Math.max(looming, StarShow.smooth(show.radius() / (float) Math.max(1, distance), 0.12F, 0.7F) * Math.min(1, own));
