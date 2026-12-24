@@ -22,7 +22,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -44,6 +49,12 @@ public final class Laboratory {
 	private static final int BIG = 16;
 	private static final int BIG_BITES = 3;
 	private static final double LIFTED = 4;
+	/** From the middle of the hole: where the jet takes somebody, just under the crown, and where it lets go. How wide it is there. */
+	private static final double RIDE_FROM = 46;
+	private static final double RIDE_TO = 250;
+	private static final double RIDE_WIDE = 6;
+	private static final double RIDE_SPEED = 3.2;
+	private static final int RIDE_SPARED = 900;
 	/** How far a strike throws somebody. */
 	private static final double THROW = 1.5;
 	private static final int SPARED = 120;
@@ -85,6 +96,41 @@ public final class Laboratory {
 			item.discard();
 		}
 		return bites;
+	}
+
+	/**
+	 * Whoever flies into the upper jet, or is thrown into it, goes up with it, whole, and leaves it far above the dome with a feather's
+	 * weight. It pushes the body and nothing else: what somebody wears flies as it always did.
+	 *
+	 * @param way where the jet goes
+	 */
+	public static void ride(ServerLevel level, Vec3 hole, Vec3 way) {
+		Vec3 from = hole.add(way.scale(RIDE_FROM));
+		Vec3 to = hole.add(way.scale(RIDE_TO));
+		for (Entity entity : level.getEntities((Entity) null, new AABB(from, to).inflate(RIDE_WIDE), entity -> entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof Projectile)) {
+			if (entity.isSpectator() || entity.isPassenger() || entity instanceof ItemEntity item && item.getItem().is(ModItems.QUASAR_SHARD)) {
+				continue;
+			}
+			Vec3 away = entity.position().subtract(hole);
+			double along = away.dot(way);
+			Vec3 beside = away.subtract(way.scale(along));
+			if (along < RIDE_FROM || along > RIDE_TO || beside.length() > RIDE_WIDE) {
+				continue;
+			}
+			boolean leaves = along > RIDE_TO - RIDE_SPEED * 2;
+			// It is held in the middle, then thrown out at the top.
+			Vec3 out = beside.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : beside.normalize();
+			entity.setDeltaMovement(leaves ? way.scale(1.2).add(out.scale(1.1)) : way.scale(RIDE_SPEED).subtract(beside.scale(0.12)));
+			entity.syncVelocity = true;
+			entity.resetFallDistance();
+			if (entity instanceof LivingEntity rider) {
+				Survivors.protect(level, rider, RIDE_SPARED);
+				rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, RIDE_SPARED, 0, false, false, true));
+				if (rider instanceof ServerPlayer player && leaves) {
+					level.playSound(null, player.blockPosition(), ModSounds.STAR_JET, SoundSource.PLAYERS, 1, 1.4F);
+				}
+			}
+		}
 	}
 
 	/** During the omen of a quasar, what lies in the hall leaves the ground, and stays there. Nothing is eaten that way. */

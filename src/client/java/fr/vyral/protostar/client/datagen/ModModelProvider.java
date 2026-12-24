@@ -365,6 +365,7 @@ final class ModModelProvider extends FabricModelProvider {
 		generators.generateFlatItem(ModItems.STAR_AMPOULE, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.STAR_STEEL, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.EXOTIC_MATTER, ModelTemplates.FLAT_ITEM);
+		generators.generateFlatItem(ModItems.QUASAR_SHARD, ModelTemplates.FLAT_ITEM);
 		generators.generateFlatItem(ModItems.SPACE_THREAD, ModelTemplates.FLAT_ITEM);
 		for (Item part : ModItems.SUIT_MODULES.values()) {
 			generators.generateFlatItem(part, ModelTemplates.FLAT_ITEM);

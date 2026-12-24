@@ -52,7 +52,7 @@ final class ModAdvancementProvider extends FabricAdvancementProvider {
 		for (Stars.Star star : stars) {
 			Advancement.Builder builder = Advancement.Builder.advancement()
 					.parent(star.parents().isEmpty() ? goal : done.get(star.tier() + "/" + star.parents().getFirst()))
-					.display(star.icon(), title(star.path()), description(star.path()), star.goal() ? AdvancementType.GOAL : AdvancementType.TASK, true, star.goal(), false);
+					.display(star.icon(), title(star.path()), description(star.path()), star.goal() ? AdvancementType.GOAL : AdvancementType.TASK, true, star.goal(), star.tier().equals(WholeSky.SECRET));
 			if (star.event() == null) {
 				builder.addCriterion("held", InventoryChangeTrigger.TriggerInstance.hasItems(star.icon()));
 			} else {

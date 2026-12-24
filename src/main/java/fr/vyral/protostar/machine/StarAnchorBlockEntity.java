@@ -26,6 +26,7 @@ import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.Pylons;
 import fr.vyral.protostar.star.Quasar;
+import fr.vyral.protostar.star.QuasarShards;
 import fr.vyral.protostar.star.Rhythm;
 import fr.vyral.protostar.star.RingBlueprint;
 import fr.vyral.protostar.star.StarAccident;
@@ -170,6 +171,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** The length of its cinematic, from the omen on, and how long its axis stays straight once it is lit, in ticks. */
 	private static final int QUASAR_FILM = 346;
 	private static final int QUASAR_CALM = QUASAR_FILM - Quasar.OMEN + 20;
+	private static final int QUASAR_MINUTE = 1_200;
 	/** From this angle on, the console speaks of nothing else. */
 	private static final double LEANING = 4;
 	/** Under a whole dome, a hole eats by the mouthful: this often, and this much at most. */
@@ -1146,9 +1148,32 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		if (quasar.burning() && dome != null) {
 			dome.drink((long) Math.max(0, light() - taken));
 		}
+		if (quasar.burning()) {
+			quasar.remember((int) light());
+			reward(level, quasar.age());
+		}
 		taken = 0;
 		if (quasar.axis() != null) {
 			steer(level, star, dome, quasar.axis());
+		}
+	}
+
+	/** What each minute is worth, and what goes into the upper jet. */
+	private void reward(ServerLevel level, int age) {
+		if (star != null && star.quasar().axis() != null) {
+			Laboratory.ride(level, middle(), Precession.up(star.quasar().axis()));
+		}
+		if (age == 20) {
+			honour(level, "quasar_lit");
+		}
+		if (age % QUASAR_MINUTE != 0 || age == 0) {
+			return;
+		}
+		QuasarShards.launch(level, worldPosition);
+		tellAround(level, Component.translatable("message.protostar.quasar.shard", age / QUASAR_MINUTE));
+		honour(level, "quasar_minute");
+		if (age / QUASAR_MINUTE >= 5) {
+			honour(level, "quasar_five");
 		}
 	}
 

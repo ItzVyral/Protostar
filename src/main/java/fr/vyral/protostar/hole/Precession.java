@@ -189,6 +189,12 @@ public final class Precession {
 
 	// ---- What is known of it
 
+	/** Which way its upper jet goes. */
+	public static net.minecraft.world.phys.Vec3 up(Precession axis) {
+		double lean = Math.toRadians(axis.angle());
+		return lean < 1.0E-4 ? new net.minecraft.world.phys.Vec3(0, 1, 0) : new net.minecraft.world.phys.Vec3(axis.x / axis.angle() * Math.sin(lean), Math.cos(lean), axis.z / axis.angle() * Math.sin(lean));
+	}
+
 	/** Whether a cannon can push. */
 	public boolean works(int side) {
 		return (ribs >> side & 1) != 0 && burnt[side] == 0;

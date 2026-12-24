@@ -50,12 +50,26 @@ public final class Quasar {
 	private static final double BRIGHTER = 8;
 
 	/** What is saved of it. One that burned does not burn any more when the world opens again: nobody was there to hold it. */
-	record Saved(double appetite, int gorged) {
-		static final Saved NONE = new Saved(0, 0);
+	record Saved(double appetite, int gorged, Best best) {
+		static final Saved NONE = new Saved(0, 0, Best.NONE);
 		static final Codec<Saved> CODEC = RecordCodecBuilder.create(fields -> fields.group(
 				Codec.DOUBLE.optionalFieldOf("appetite", 0.0).forGetter(Saved::appetite),
-				Codec.INT.optionalFieldOf("gorged", 0).forGetter(Saved::gorged)
+				Codec.INT.optionalFieldOf("gorged", 0).forGetter(Saved::gorged),
+				Best.CODEC.optionalFieldOf("best", Best.NONE).forGetter(Saved::best)
 		).apply(fields, Saved::new));
+	}
+
+	/** The longest that this hole was held as a quasar, in ticks, and the most that it ever gave, per tick. */
+	public record Best(int ticks, int energy) {
+		public static final Best NONE = new Best(0, 0);
+		static final Codec<Best> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+				Codec.INT.optionalFieldOf("ticks", 0).forGetter(Best::ticks),
+				Codec.INT.optionalFieldOf("energy", 0).forGetter(Best::energy)
+		).apply(fields, Best::new));
+
+		Best or(int newTicks, int newEnergy) {
+			return newTicks <= ticks && newEnergy <= energy ? this : new Best(Math.max(ticks, newTicks), Math.max(energy, newEnergy));
+		}
 	}
 
 	/**
@@ -64,19 +78,22 @@ public final class Quasar {
 	 * @param leanX how far its axis leans to the east, in degrees
 	 * @param leanZ the same to the south
 	 */
-	public record Look(Stage stage, float leanX, float leanZ) {
-		public static final Look NONE = new Look(Stage.CALM, 0, 0);
+	public record Look(Stage stage, float leanX, float leanZ, Best best) {
+		public static final Look NONE = new Look(Stage.CALM, 0, 0, Best.NONE);
 
 		void write(ByteBuf buffer) {
 			buffer.writeByte(stage.ordinal());
 			if (stage != Stage.CALM) {
 				buffer.writeFloat(leanX).writeFloat(leanZ);
 			}
+			buffer.writeInt(best.ticks).writeInt(best.energy);
 		}
 
 		static Look read(FriendlyByteBuf buffer) {
 			Stage stage = Stage.values()[Math.clamp(buffer.readByte(), 0, Stage.values().length - 1)];
-			return stage == Stage.CALM ? NONE : new Look(stage, buffer.readFloat(), buffer.readFloat());
+			float x = stage == Stage.CALM ? 0 : buffer.readFloat();
+			float z = stage == Stage.CALM ? 0 : buffer.readFloat();
+			return new Look(stage, x, z, new Best(buffer.readInt(), buffer.readInt()));
 		}
 
 		boolean looksLike(Look other) {
@@ -97,14 +114,16 @@ public final class Quasar {
 	private @Nullable Precession axis;
 	/** For the commands and the tests: it is fed by itself for this long. */
 	private int served;
+	private Best best;
 
 	Quasar(Saved saved) {
+		best = saved.best;
 		appetite = Double.isFinite(saved.appetite) ? Math.clamp(saved.appetite, 0, MOST) : 0;
 		gorged = Math.clamp(saved.gorged, 0, GORGING - 1);
 	}
 
 	Saved saved() {
-		return new Saved(appetite, lit() ? 0 : gorged);
+		return new Saved(appetite, lit() ? 0 : gorged, best);
 	}
 
 	// ---- The rules
@@ -259,7 +278,16 @@ public final class Quasar {
 	}
 
 	public Look look() {
-		return !lit() ? Look.NONE : axis == null ? new Look(stage, 0, 0) : new Look(stage, (float) axis.x(), (float) axis.z());
+		return axis == null ? new Look(stage, 0, 0, best) : new Look(stage, (float) axis.x(), (float) axis.z(), best);
+	}
+
+	/** It has burned for this long, and gives this much. */
+	public void remember(int energy) {
+		best = best.or(age, energy);
+	}
+
+	public Best best() {
+		return best;
 	}
 
 	// ---- For the commands and the tests

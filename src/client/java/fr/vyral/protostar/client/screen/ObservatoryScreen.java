@@ -14,6 +14,7 @@ import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -54,7 +55,8 @@ public final class ObservatoryScreen extends Screen {
 	/** The tiers of the mod, from the first spark to the singularity. */
 	private static final int TIERS = WholeSky.TIERS.size();
 
-	private final List<Constellation> constellations = WholeSky.TIERS.stream().map(Constellation::load).toList();
+	private final List<Constellation> constellations = new ArrayList<>(WholeSky.TIERS.stream().map(Constellation::load).toList());
+	private final Constellation secret = Constellation.load(WholeSky.SECRET);
 	private Constellation constellation = constellations.getFirst();
 	private @Nullable Star selected;
 	private int left;
@@ -74,9 +76,12 @@ public final class ObservatoryScreen extends Screen {
 	protected void init() {
 		left = (width - WIDTH) / 2;
 		top = (height - HEIGHT) / 2;
+		if (!constellations.contains(secret) && secret.stars().stream().anyMatch(this::lit)) {
+			constellations.add(secret);
+		}
 		if (selected == null) {
 			// Opens on the furthest tier the player has reached.
-			for (int index = 1; index < constellations.size() && goalLit(index - 1); index++) {
+			for (int index = 1; index < TIERS && goalLit(index - 1); index++) {
 				constellation = constellations.get(index);
 			}
 			selectNext();
@@ -106,6 +111,11 @@ public final class ObservatoryScreen extends Screen {
 
 	private int tier() {
 		return constellations.indexOf(constellation);
+	}
+
+	/** For the tests: the last page. */
+	public void last() {
+		turnTo(constellations.size() - 1);
 	}
 
 	private void turnTo(int tier) {
@@ -228,7 +238,7 @@ public final class ObservatoryScreen extends Screen {
 	/** Tiers completed so far, with the part already done of the current ones. */
 	private float awakening() {
 		float sum = 0;
-		for (Constellation tier : constellations) {
+		for (Constellation tier : constellations.subList(0, TIERS)) {
 			sum += tier.stars().isEmpty() ? 0 : (float) tier.stars().stream().filter(this::lit).count() / tier.stars().size();
 		}
 		return sum;

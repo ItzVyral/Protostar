@@ -1,0 +1,30 @@
+{
+  "parent": "protostar:quasar/minute",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "quasar_five"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.quasar.five.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "star.protostar.quasar.five"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

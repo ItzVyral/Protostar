@@ -1,0 +1,30 @@
+{
+  "parent": "protostar:quasar/lit",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "quasar_minute"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.quasar.minute.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "protostar:quasar_shard"
+    },
+    "title": {
+      "translate": "star.protostar.quasar.minute"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

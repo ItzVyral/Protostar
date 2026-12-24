@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.datagen;
 import fr.vyral.protostar.dome.DomeBlueprint;
 import fr.vyral.protostar.gadget.SuitModule;
 import fr.vyral.protostar.machine.UpgradeType;
+import fr.vyral.protostar.progress.WholeSky;
 import fr.vyral.protostar.registry.ModBlocks;
 import fr.vyral.protostar.registry.ModItems;
 import fr.vyral.protostar.star.StarSeed;
@@ -169,11 +170,21 @@ final class Stars {
 		return new Star("singularity", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw a jet. Not a tier: nobody is told about it, and nothing ever asks for it. */
+	static final List<Star> QUASAR = List.of(
+			quasar("lit", 109, 118, ModItems.HELM, "quasar_lit"),
+			quasar("minute", 109, 78, ModItems.QUASAR_SHARD, "quasar_minute", "lit"),
+			quasar("five", 109, 22, Items.NETHER_STAR, "quasar_five", "minute"));
+
+	private static Star quasar(String name, int x, int y, ItemLike icon, String event, String... parents) {
+		return new Star(WholeSky.SECRET, name, x, y, icon.asItem(), event, false, null, List.of(parents));
+	}
+
 	/** Every tier, in order. The first star of a tier follows the goal of the one before. */
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR, CATACLYSM, SINGULARITY);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR, CATACLYSM, SINGULARITY, QUASAR);
 	}
 
 	/** The stars whose page shows the plan of a multiblock, and its name. */

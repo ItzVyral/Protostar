@@ -89,6 +89,8 @@ public final class ModItems {
 	public static final Item HELM = register("helm", HelmItem::new, new Item.Properties().stacksTo(1).component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 0.7F)));
 	/** Torn from the edge of a black hole. */
 	public static final Item EXOTIC_MATTER = register("exotic_matter", MagnetItem::new, new Item.Properties().fireResistant());
+	/** One for each minute that a quasar was held. Nothing else makes any. */
+	public static final Item QUASAR_SHARD = register("quasar_shard", MagnetItem::new, new Item.Properties().fireResistant().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
 	static {
 		for (SuitModule module : SuitModule.values()) {

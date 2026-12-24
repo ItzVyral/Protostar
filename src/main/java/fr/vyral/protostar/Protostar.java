@@ -90,6 +90,7 @@ public final class Protostar implements ModInitializer {
 		StarAccident.initialize();
 		StarEater.initialize();
 		ExoticMatter.initialize();
+		fr.vyral.protostar.star.QuasarShards.initialize();
 		QuietNights.initialize();
 		WholeSky.initialize();
 		Memories.initialize();

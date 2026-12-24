@@ -9,6 +9,7 @@
 		"protostar:sail_module",
 		"protostar:gaze_module",
 		"protostar:trail_module",
-		"protostar:impact_module"
+		"protostar:impact_module",
+		"protostar:quasar_shard"
 	]
 }

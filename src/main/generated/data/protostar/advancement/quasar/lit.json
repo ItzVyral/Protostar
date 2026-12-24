@@ -1,0 +1,30 @@
+{
+  "parent": "protostar:singularity/hole",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "quasar_lit"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.quasar.lit.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "protostar:helm"
+    },
+    "title": {
+      "translate": "star.protostar.quasar.lit"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

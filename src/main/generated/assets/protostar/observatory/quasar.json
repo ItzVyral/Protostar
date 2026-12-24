@@ -1,0 +1,32 @@
+{
+  "stars": [
+    {
+      "goal": false,
+      "icon": "protostar:helm",
+      "name": "lit",
+      "parents": [],
+      "x": 109,
+      "y": 118
+    },
+    {
+      "goal": false,
+      "icon": "protostar:quasar_shard",
+      "name": "minute",
+      "parents": [
+        "lit"
+      ],
+      "x": 109,
+      "y": 78
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:nether_star",
+      "name": "five",
+      "parents": [
+        "minute"
+      ],
+      "x": 109,
+      "y": 22
+    }
+  ]
+}
