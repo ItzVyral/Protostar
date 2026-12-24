@@ -1,0 +1,58 @@
+title Quasar
+# Out of the silence of the omen, everything asks the question at once, an octave above the ignition. Then a bright drone that never rests:
+# "slow", "quick" and "wild" beat faster and faster as the jet leans.
+room decay=4.2 size=1.25 damp=0.32 wait=22 level=0.9 gain=.8 rest=3
+
+section lit
+tempo 84
+meter 4
+track high strings gain=.8 send=0.45 pan=0.2 attack=0.05 release=0.8
+| ff A5:2 D6:2 | F#6:4 | E6:3 C#6:1 | D6:2 B5:2 | A5:4& | A5:4 |
+track horns horn gain=.95 send=0.4 pan=-0.1
+| ff A4:2 D5:2 | F#5:4 | E5:3 C#5:1 | D5:2 B4:2 | A4:4& | A4:4 |
+track middle strings gain=.6 send=0.35 pan=-0.3 attack=0.06 release=0.9
+| ff D4+F#4+A4:4 | D4+A4+D5:4 | E4+A4+C#5:4 | D4+G4+B4:4 | D4+E4+A4:4 | C#4+E4+A4:4 |
+track voices choir gain=1 send=0.6
+| ff D5+A5:4 | D5+F#5:4 | C#5+E5:4 | B4+G5:4 | A4+D5+E5:4 | A4+C#5+E5:4 |
+track sparks glass gain=.8 send=0.65 pan=0.3
+| f A6:2 D6:2 | F#6:2 A6:2 | E6:3 C#6:1 | D6:2 B5:2 | A6:4 | E6:4 |
+track rain harp gain=.9 send=0.45 pan=-0.3 human=5
+| f D4:.25 A4:.25 D5:.25 F#5:.25 A5:.25 D6:.25 F#6:.25 A6:.25 F#6:.5 D6:.5 A5:.5 F#5:.5 | D4:.5 A4:.5 D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 A4:.5 | A3:.5 E4:.5 A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5 | G3:.5 D4:.5 G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5 | mf A3:.5 E4:.5 A4:.5 D5:.5 E5:.5 D5:.5 A4:.5 E4:.5 | A3:.5 E4:.5 A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5 |
+track floor bass gain=.6 send=0.15
+| ff D2:4 | B1:4 | A1:4 | G1:4 | A1:4& | A1:4 |
+track deep sub gain=0.2 send=0.02 attack=0.05 release=0.6
+| f D1:4 | B1:4 | A1:4 | G1:4 | A1:4& | A1:4 |
+track skins drum gain=0.7 send=0.3
+| ff x:4! | mf x:4 | x:4 | x:4 | mp x:2 x:2 | < x:1 x:1 x:.5 x:.5 x:.5 x:.5 f |
+track toll bell gain=.9 send=0.6
+| f D4:4 | . | A3:4 | . | D4:4 | . |
+
+section loop
+tempo 120
+meter 4
+track light strings layer=drone gain=.55 send=0.45 pan=0.2 attack=0.8 release=1.2
+| mf A4+D5+A5:4& | A4+D5+A5:4 | A4+E5+A5:4& | A4+E5+A5:4 | B4+D5+F#5:4& | B4+D5+F#5:4 | A4+D5+G5:4& | A4+C#5+E5:4 |
+track air_ choir layer=drone gain=.75 send=0.6 pan=-0.15 attack=0.8 release=1.2
+| mf D4+A4+F#5:4& | D4+A4+F#5:4 | E4+A4+C#5:4& | E4+A4+C#5:4 | D4+F#4+B4:4& | D4+F#4+B4:4 | D4+G4+B4:4& | E4+A4+C#5:4 |
+track ground sub layer=drone gain=0.18 send=0 attack=0.4 release=0.8
+| f D2:4& | D2:4 | A1:4& | A1:4 | B1:4& | B1:4 | G1:4 | A1:4 |
+track root bass layer=drone gain=.4 send=0.15 attack=0.2
+| mf D2:4& | D2:4 | A1:4& | A1:4 | B1:4& | B1:4 | G1:4 | A1:4 |
+track far glass layer=drone gain=.7 send=0.75 pan=0.35 human=16
+| . | .:2 mp A6:2 | . | .:1 E6:3 | . | .:2 F#6:2 | . | .:3 p E6:1 |
+track heart heart layer=slow gain=1 send=0.1
+| f x:2 x:2? | x:2 x:2? | x:2 x:2? | x:2 x:2? | x:2 x:2? | x:2 x:2? | x:2 x:2? | x:2 x:1 x:1? |
+track wheel spiccato layer=quick gain=1.5 send=0.28 pan=-0.25 human=4
+| mf D4:.5! A4:.5 D5:.5 A4:.5 D4:.5! A4:.5 F#5:.5 A4:.5 | % | C#4:.5! A4:.5 E5:.5 A4:.5 C#4:.5! A4:.5 C#5:.5 A4:.5 | % | B3:.5! F#4:.5 D5:.5 F#4:.5 B3:.5! F#4:.5 B4:.5 F#4:.5 | % | B3:.5! G4:.5 D5:.5 G4:.5 B3:.5! G4:.5 B4:.5 G4:.5 | C#4:.5! A4:.5 E5:.5 A4:.5 C#4:.5! E4:.5 A4:.5 C#5:.5 |
+track steps drum layer=quick gain=.6 send=0.25
+| f x:1! x:1 x:1 x:1 | x:1! x:1 x:1 x:.5 x:.5 | x:1! x:1 x:1 x:1 | x:1! x:1 x:1 x:.5 x:.5 | x:1! x:1 x:1 x:1 | x:1! x:1 x:1 x:.5 x:.5 | x:1! x:1 x:1 x:1 | x:.5 x:.5 x:.5 x:.5 x:.5 x:.5 x:.5 x:.5 |
+track fever spiccato layer=wild gain=1.1 send=0.3 pan=0.35 human=3
+| f D5:.25! A5:.25 F#5:.25 A5:.25 D5:.25! A5:.25 F#5:.25 A5:.25 D5:.25! A5:.25 F#5:.25 A5:.25 D5:.25! A5:.25 F#5:.25 A5:.25 | % | C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 | % | B4:.25! F#5:.25 D5:.25 F#5:.25 B4:.25! F#5:.25 D5:.25 F#5:.25 B4:.25! F#5:.25 D5:.25 F#5:.25 B4:.25! F#5:.25 D5:.25 F#5:.25 | % | B4:.25! G5:.25 D5:.25 G5:.25 B4:.25! G5:.25 D5:.25 G5:.25 B4:.25! G5:.25 D5:.25 G5:.25 B4:.25! G5:.25 D5:.25 G5:.25 | C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 C#5:.25! A5:.25 E5:.25 A5:.25 |
+track alarm bell layer=wild gain=.9 send=0.5 pan=-0.3
+| f F#5:2 G5:2 | F#5:4 | E5:2 F#5:2 | E5:4 | F#5:2 G5:2 | F#5:4 | G5:2 F#5:2 | E5:4 |
+
+play lit 1-6
+play loop 1-8 drone
+play loop 1-8 drone slow
+play loop 1-8 drone slow quick
+play loop 1-8 drone slow quick wild

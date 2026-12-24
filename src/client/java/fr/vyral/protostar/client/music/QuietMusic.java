@@ -40,7 +40,7 @@ public final class QuietMusic {
 
 	/** The piece of this place, or null when there is no peace here. */
 	private static @Nullable String wanted(Minecraft client) {
-		if (Overture.isPlaying() || FightMusic.isPlaying()) {
+		if (Overture.isPlaying() || FightMusic.isPlaying() || QuasarMusic.isWanted()) {
 			return null;
 		}
 		ClientStar star = ClientStars.nearest(client.player.position());
