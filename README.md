@@ -114,6 +114,12 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 ![Sur la grande passerelle, pendant le combat](docs/images/combat.png)
 
 - **Le trou noir se bat** : trois vagues, trois verrous. Tiens la barre et pousse depuis la côte que tu regardes, nourris-le quand il a faim, dégage tes canons, accroupis-toi quand il frappe. C'est vraiment dur seul, et bien meilleur à plusieurs. L'option `difficulty` propose un mode `normal`.
+
+![Un quasar : le jet sort par la couronne du dôme](docs/images/quasar.png)
+
+- **Le quasar** : gave un trou noir tenu dans son dôme, vingt objets par seconde, sans pause. Il devient blanc, et deux jets de lumière partent de ses pôles. C'est l'énergie la plus folle du mod, et elle se voit de tout le pays.
+- **Son jet penche comme une toupie.** Tiens la barre : à dix degrés, il tranche une côte. À la troisième, il tombe. Coupe la nourriture, et il s'éteint toujours sans danger.
+- **Chaque minute tenue** lance un éclat dans le ciel. Et si tu voles dans le jet, il t'emporte.
 - **Une musique qui suit le danger**, et un piano, parfois, sous ton étoile.
 
 ## Versions

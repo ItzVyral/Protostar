@@ -2,7 +2,7 @@
 # x goes to the right, y up, z from the anchor towards the player.
 
 # On the ground beside the player: what is loose lets go of the ground.
-shot 4 112 frame=player look=0,3,0>0,30,0 fov=72>60 shake=0.08
+shot 4 112 frame=player look=0,0.6,-16>0,12,-24 fov=72>62 shake=0.08
  path 1.8 0.5 4.6 | 1.5 0.7 4
  path -2.2 0.6 5 | -1.8 0.8 4.4
  path 0.5 2.4 5 | 0.4 2.2 4.4

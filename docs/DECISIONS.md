@@ -68,7 +68,14 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La tranchée reprend les règles des cratères** : rien de ce qui contient quelque chose n'est touché, elle commence après les pieds du dôme et ne dépasse jamais la zone annoncée.
 - **La dernière chance est à la barre.** L'anneau seul ne suffit plus : il faut la tenir levée 18 secondes sur les 30 de l'alarme, et s'accroupir quand il frappe. La purge marche toujours. Sans accidents dans la configuration, il s'éteint simplement.
 - **Joueurs automatiques, en difficile, seuls à la barre et nourris par l'usine** : à 80 de masse, personne à la barre perd en 28 s, un joueur moyen tient environ 2 min 40, un très bon 5 minutes une fois sur deux. À 100, un très bon tient environ 4 minutes.
-- **Reste à faire** : les vrais jets, le ciel, la lumière, les sons, la cinématique et la musique, puis les éclats. Rien n'annonce encore le quasar au joueur.
+- **Les jets sont un ruban tourné vers l'œil, peint comme un cylindre** (`star_jet.fsh`) : cœur blanc, gaine qui tourne, nœuds de lumière irréguliers, air éclairé autour. Ils sont dessinés plus près et plus petits au-delà de l'image : on les voit de toute la dimension. Mode simplifié : deux bandes croisées. Ils s'amincissent près des yeux et suivent les réglages de flash.
+- **Le disque passe au blanc bleuté**, la salle est inondée de lumière et la nuit devient un crépuscule bleu jusqu'à 640 blocs, volets fermés ou non : le jet sort par la couronne.
+- **Pendant le présage**, la poussière et les objets au sol s'élèvent, toute musique s'arrête et la zone de danger s'affiche. L'axe reste droit huit secondes après l'allumage, le temps du film.
+- **Un éclat par minute tenue** (`QuasarShards`), lancé hors du dôme sur un sol solide. Il brille, ne disparaît jamais, et une étoile le recrache. Il n'a pas encore d'usage : il est prévu pour la phase 9.
+- **Le jet emporte** tout ce qui entre dedans, vivant ou non, jusqu'à 250 blocs au-dessus du trou, et le laisse redescendre en douceur. Il pousse le corps, jamais le jetpack.
+- **Le record de chaque trou noir** (durée et énergie) est gardé avec lui et se lit en survolant l'étoile de l'Observatoire.
+- **Une constellation secrète de trois points** apparaît après le premier quasar. Elle ne compte ni dans le total, ni pour la fin (`WholeSky.SECRET`).
+- **Pas fait** : le point brillant dans le ciel des autres dimensions et la réponse du trou blanc en Aphélie.
 
 ### La musique du combat (`FightMusic`, `QuietMusic`)
 
