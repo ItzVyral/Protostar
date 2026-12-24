@@ -1170,6 +1170,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				}
 			}
 		}
+		if (axis.licking() % StarTicket.RENEWAL == 1) {
+			// The land around may be needed soon.
+			keepAwake(level);
+		}
 		if (axis.licking() > 0 && axis.licking() % 20 == 0) {
 			Laboratory.sound(level, rib(axis.side()), ModSounds.DOME_ARMED, 6, 1.4F);
 		}
@@ -1188,8 +1192,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			publish(level, true);
 			return;
 		}
-		if (ProtostarConfig.get().starTerrainDamage()) {
-			StarAccident.trench(level, worldPosition, bearing, star.seed(), (int) (middle().y - worldPosition.getY()));
+		double reach = danger(StarFury.of(star.stage(), star.radius()));
+		if (reach > 0) {
+			StarAccident.trench(level, worldPosition, bearing, reach, star.seed(), (int) (middle().y - worldPosition.getY()));
 		}
 		sound(level, ModSounds.STAR_JET, 12, 0.5F);
 		tornLoose = true;

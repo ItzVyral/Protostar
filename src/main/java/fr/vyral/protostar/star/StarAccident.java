@@ -86,6 +86,7 @@ public final class StarAccident {
 	/** From the anchor to the middle of a trench, and how far around it everybody is spared. */
 	private static final double TRENCH_MIDDLE = 80;
 	private static final double TRENCH_CREATURES = 40;
+	private static final int MOST_WAITED = 100;
 
 	private static final class Flight {
 		private final List<BlockPos> blocks;
@@ -189,30 +190,49 @@ public final class StarAccident {
 		private final BlockPos anchor;
 		private final Crater crater;
 		private final Vec3 middle;
+		private final double reach;
+		private int waited;
 		private int age;
 
 		private Trench(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height) {
 			this.level = level;
 			this.anchor = anchor.immutable();
+			reach = fury.reach();
 			crater = new Crater(level, anchor, fury, seed, height);
 			middle = Vec3.atCenterOf(anchor).add(new Vec3(Math.sin(fury.bearing()), 0, -Math.cos(fury.bearing())).scale(TRENCH_MIDDLE));
 		}
 
 		private boolean tick() {
-			if (age % StarTicket.RENEWAL == 0) {
-				StarTicket.renew(level, anchor, StarFury.of(StarStage.BLACK_HOLE, 100).reach());
+			if ((waited + age) % StarTicket.RENEWAL == 0) {
+				StarTicket.renew(level, anchor, reach);
 				Survivors.protectAll(level, middle, TRENCH_CREATURES, MERCY);
 			}
+			// The land that it is about to cut may still be on its way.
+			if (age == 0 && waited < MOST_WAITED && !isThere()) {
+				waited++;
+				return true;
+			}
 			return crater.tick(age++);
+		}
+
+		private boolean isThere() {
+			for (int x = -1; x <= 1; x++) {
+				for (int z = -1; z <= 1; z++) {
+					if (!Cluster.isPresent(level, BlockPos.containing(middle).offset(x * 28, 0, z * 28))) {
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 	}
 
 	private StarAccident() {
 	}
 
-	/** The jet of a quasar comes down, clockwise from the north. */
-	public static void trench(ServerLevel level, BlockPos anchor, double bearing, int seed, int height) {
-		TRENCHES.add(new Trench(level, anchor, StarFury.jet(bearing), seed, height));
+	/** The jet of a quasar comes down, clockwise from the north. @param reach the line that nothing crosses, from the anchor */
+	public static void trench(ServerLevel level, BlockPos anchor, double bearing, double reach, int seed, int height) {
+		TRENCHES.add(new Trench(level, anchor, StarFury.jet(bearing, reach), seed, height));
 	}
 
 	public static void initialize() {

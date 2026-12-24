@@ -9,7 +9,8 @@ package fr.vyral.protostar.star;
  *
  * @param stage whose end it is: a pulsar cuts trenches, a black hole leaves a smooth bowl
  * @param power about 13 for a star that has just been born, 25 for a young yellow dwarf, 84 for the heaviest giant
- * @param bearing only for the jet of a quasar that comes down: which way its trench goes, clockwise from the north. Otherwise not a number
+ * @param bearing only for the jet of a quasar that comes down: which way its trench goes, clockwise from the north, and then the power is
+ *                how far it reaches. Otherwise not a number
  */
 public record StarFury(StarStage stage, double power, double bearing) {
 	/** The biggest crater, whatever the star: a world has to live with it. */
@@ -27,10 +28,10 @@ public record StarFury(StarStage stage, double power, double bearing) {
 	/** The edge of a crater is uneven: it goes in by this part of its reach, never out. */
 	private static final double UNEVEN = 0.2;
 	/** The jet of a quasar only cuts the land beyond the feet of the dome, and never further than its hole would eat. */
-	public static final double JET_FROM = 64;
-	private static final double JET_TO = 94;
+	public static final double JET_FROM = 66;
 	private static final double JET_HALF = 5.5;
-	private static final double JET_POWER = 14;
+	private static final double JET_DEPTH = 6.5;
+	private static final int JET_DEBRIS = 40;
 	/** That of a hole is almost a perfect circle. */
 	private static final double SMOOTH = 0.02;
 
@@ -38,9 +39,13 @@ public record StarFury(StarStage stage, double power, double bearing) {
 		this(stage, power, Double.NaN);
 	}
 
-	/** One trench, away from the dome. */
-	public static StarFury jet(double bearing) {
-		return new StarFury(StarStage.PULSAR, JET_POWER, bearing);
+	/**
+	 * One trench, away from the dome.
+	 *
+	 * @param reach what the end of its hole would destroy, in blocks: everybody has been shown that line
+	 */
+	public static StarFury jet(double bearing, double reach) {
+		return new StarFury(StarStage.PULSAR, reach, bearing);
 	}
 
 	/** Whether it is only a jet that comes down. */
@@ -72,7 +77,7 @@ public record StarFury(StarStage stage, double power, double bearing) {
 
 	/** From the anchor to the furthest block that the crater can touch. */
 	public double reach() {
-		return isJet() ? HOLE_WIDEST : Math.min(eats() ? HOLE_WIDEST : WIDEST, (arms() > 0 ? ARM_LENGTH : 1.06) * power);
+		return isJet() ? power : Math.min(eats() ? HOLE_WIDEST : WIDEST, (arms() > 0 ? ARM_LENGTH : 1.06) * power);
 	}
 
 	/** What an interface says: beyond this many blocks, nothing is destroyed. */
@@ -82,7 +87,7 @@ public record StarFury(StarStage stage, double power, double bearing) {
 
 	/** In the middle, in blocks below the anchor. */
 	public double depth() {
-		return Math.min(eats() ? HOLE_DEEPEST : DEEPEST, 0.47 * power);
+		return isJet() ? JET_DEPTH : Math.min(eats() ? HOLE_DEEPEST : DEEPEST, 0.47 * power);
 	}
 
 	/** The ball of fire, from its middle to its edge. */
@@ -97,12 +102,12 @@ public record StarFury(StarStage stage, double power, double bearing) {
 
 	/** Blocks torn out of the ground that really fly and land somewhere. */
 	public int debris() {
-		return (int) Math.clamp(Math.round(3 * power), 12, 120);
+		return isJet() ? JET_DEBRIS : (int) Math.clamp(Math.round(3 * power), 12, 120);
 	}
 
 	/** 1 for a young yellow dwarf: for the sounds, the shakes, and how far things fly. */
 	public double scale() {
-		return power / 13.7;
+		return isJet() ? 1 : power / 13.7;
 	}
 
 	/**
@@ -147,7 +152,7 @@ public record StarFury(StarStage stage, double power, double bearing) {
 		if (isJet()) {
 			double along = x * Math.sin(bearing) - z * Math.cos(bearing);
 			double beside = Math.abs(x * Math.cos(bearing) + z * Math.sin(bearing));
-			double beyond = Math.max(0, Math.max(JET_FROM - along, along - JET_TO));
+			double beyond = Math.max(0, Math.max(JET_FROM - along, along - Math.max(JET_FROM, power - JET_HALF)));
 			return Math.sqrt(beside * beside + beyond * beyond) / (JET_HALF * (0.86 + 0.14 * Math.sin(along * 0.31 + (seed & 0xFF))));
 		}
 		return Math.sqrt(x * x + z * z) / (reach() * edge(stage, seed, Math.atan2(z, x)));
