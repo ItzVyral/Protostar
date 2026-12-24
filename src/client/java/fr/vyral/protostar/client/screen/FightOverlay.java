@@ -66,7 +66,7 @@ public final class FightOverlay {
 	}
 
 	private static Component towards(int side) {
-		return Component.translatable("direction.protostar." + Math.floorMod(side, DomeShape.SIDES));
+		return Component.translatable("towards.protostar." + Math.floorMod(side, DomeShape.SIDES));
 	}
 
 	private static int seconds(int ticks) {

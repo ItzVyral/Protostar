@@ -876,7 +876,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	private Component towards(int side) {
-		return Component.translatable("direction.protostar." + Math.floorMod(side, DomeShape.SIDES));
+		return Component.translatable("towards.protostar." + Math.floorMod(side, DomeShape.SIDES));
 	}
 
 	/** Half way up a rib, where one hears it from. */
