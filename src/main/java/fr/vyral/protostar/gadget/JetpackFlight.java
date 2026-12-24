@@ -1,5 +1,6 @@
 package fr.vyral.protostar.gadget;
 
+import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.progress.ModCriteria;
 import fr.vyral.protostar.registry.ModComponents;
 import fr.vyral.protostar.registry.ModSounds;
@@ -25,10 +26,14 @@ import net.minecraft.world.phys.Vec3;
  * The player's own client moves the player, as the game does for walking.
  */
 public final class JetpackFlight {
-	/** Droplets per tick: about four minutes of full thrust, twelve of hovering. */
-	public static final int THRUST_USE = 135;
-	public static final int HOVER_USE = 45;
-	private static final int CUSHION_USE = 900;
+	/** Droplets per tick: a full jetpack lasts about forty seconds of full thrust, or two minutes of hovering. */
+	public static final int THRUST_USE = 810;
+	public static final int HOVER_USE = 270;
+	/** Droplets for each point of damage that a landing would have done: a deadly fall takes about a tenth of what it holds. */
+	public static final int CUSHION_USE = 3_600;
+	/** Below these parts of the whole, the player is warned once, then without a break. */
+	public static final float LOW = 0.25F;
+	public static final float NEARLY_DRY = 0.1F;
 	private static final int WRITE_INTERVAL = 10;
 	private static final float SLAM_MIN_DAMAGE = 3;
 	/** Vertical speed, in blocks per tick, from which falling is over. Hover sinks more slowly than this. */
@@ -47,6 +52,16 @@ public final class JetpackFlight {
 	/** Shared by both sides, so that the client never flies on fuel the server does not see. */
 	public static Mode mode(Player player, ItemStack jetpack, boolean jump) {
 		return mode(player, jetpack, jump, player.onGround());
+	}
+
+	/** What the engine burns in one tick, in droplets, with the setting of this world. */
+	public static int use(Mode mode) {
+		return Math.round((mode == Mode.THRUST ? THRUST_USE : mode == Mode.HOVER ? HOVER_USE : 0) * ProtostarConfig.get().jetpackFuelUse());
+	}
+
+	/** How long this much fuel lasts, in ticks. */
+	public static int ticksLeft(long fuel, Mode mode) {
+		return (int) (fuel / Math.max(1, use(mode)));
 	}
 
 	private static Mode mode(Player player, ItemStack jetpack, boolean jump, boolean grounded) {
@@ -76,7 +91,7 @@ public final class JetpackFlight {
 		// "On the ground" comes from the client: believed only with something within one block below, wide enough for any lag.
 		boolean grounded = player.onGround() && !player.level().noCollision(player, player.getBoundingBox().expandTowards(0, -1, 0));
 		Mode mode = mode(player, jetpack, player.getLastClientInput().jump(), grounded);
-		int burnt = PENDING.getOrDefault(player, 0) + (mode == Mode.THRUST ? THRUST_USE : mode == Mode.HOVER ? HOVER_USE : 0);
+		int burnt = PENDING.getOrDefault(player, 0) + use(mode);
 		boolean thrusting = mode == Mode.THRUST;
 		JetpackState state = JetpackItem.state(jetpack);
 		if (burnt > 0 && (player.tickCount % WRITE_INTERVAL == 0 || burnt >= state.fuel()) || thrusting != state.thrusting()) {
@@ -107,7 +122,7 @@ public final class JetpackFlight {
 	private static boolean land(ServerPlayer player, float damage) {
 		ItemStack jetpack = JetpackItem.wornBy(player);
 		JetpackState state = JetpackItem.state(jetpack);
-		long cost = (long) Math.ceil(damage * CUSHION_USE);
+		long cost = (long) Math.ceil(damage * CUSHION_USE * ProtostarConfig.get().jetpackFuelUse());
 		if (jetpack.isEmpty() || state.fuel() < cost) {
 			return false;
 		}

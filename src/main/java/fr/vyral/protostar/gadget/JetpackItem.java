@@ -70,6 +70,8 @@ public final class JetpackItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
 		lines.accept(Component.translatable("item.protostar.jetpack.fuel", Math.round(state(stack).ratio() * 100)).withStyle(ChatFormatting.AQUA));
+		lines.accept(Component.translatable("item.protostar.jetpack.lasts", JetpackFlight.ticksLeft(CAPACITY, JetpackFlight.Mode.THRUST) / 20, JetpackFlight.ticksLeft(CAPACITY, JetpackFlight.Mode.HOVER) / 20)
+				.withStyle(ChatFormatting.GRAY));
 		for (String line : new String[] {"fly", "hover", "slam", "refuel"}) {
 			lines.accept(Component.translatable("item.protostar.jetpack.tooltip." + line, Component.keybind("key.jump"), Component.keybind("key.protostar.hover"), Component.keybind("key.sneak"))
 					.withStyle(ChatFormatting.GRAY));

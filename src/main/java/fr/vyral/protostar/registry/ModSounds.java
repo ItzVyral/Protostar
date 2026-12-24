@@ -29,6 +29,9 @@ public final class ModSounds {
 	public static final SoundEvent GAS_BLAST = register("block.electrolyzer.blast");
 	public static final SoundEvent THRUST = register("item.jetpack");
 	public static final SoundEvent SLAM = register("item.jetpack.slam");
+	/** It asks for hydrogen: once, then without a break. Then it is nearly dry. */
+	public static final SoundEvent FUEL_LOW = register("item.jetpack.low");
+	public static final SoundEvent COUGH = register("item.jetpack.cough");
 	public static final SoundEvent REFUEL = register("item.jetpack.refuel");
 	/** Items getting on or off the rails. */
 	public static final SoundEvent RAIL = register("block.rail");

@@ -23,6 +23,27 @@ public class JetpackFuelGameTest {
 		helper.succeed();
 	}
 
+	/** Hydrogen is easy to get: a flight must be short, and planned. */
+	@GameTest
+	public void aFullTankLastsAboutFortySeconds(GameTestHelper helper) {
+		try (Pilot pilot = new Pilot(helper, 10, Pilot.FULL, false)) {
+			double high = pilot.player.getY();
+			int ticks = 0;
+			while (pilot.fuel() > 0 && ticks < 2_000) {
+				if (pilot.step(true, false) == JetpackFlight.Mode.THRUST) {
+					ticks++;
+				}
+				pilot.player.setPos(pilot.player.getX(), high, pilot.player.getZ());
+			}
+			helper.assertTrue(ticks >= 35 * 20 && ticks <= 45 * 20, "a full tank lasts " + ticks / 20.0 + " s of thrust");
+			helper.assertValueEqual(JetpackFlight.Mode.OFF, pilot.step(true, false), "an empty engine");
+		}
+		helper.assertValueEqual(120, JetpackFlight.ticksLeft(Pilot.FULL, JetpackFlight.Mode.HOVER) / 20, "seconds of hovering");
+		long fall = 20L * JetpackFlight.CUSHION_USE;
+		helper.assertTrue(fall * 8 < Pilot.FULL && fall * 12 > Pilot.FULL, "a deadly fall costs about a tenth");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void standingOnTheGroundCostsNothing(GameTestHelper helper) {
 		try (Pilot pilot = new Pilot(helper, 0, Pilot.FULL, true)) {

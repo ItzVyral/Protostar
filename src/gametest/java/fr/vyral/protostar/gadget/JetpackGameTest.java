@@ -20,7 +20,7 @@ public class JetpackGameTest {
 		try (Pilot pilot = new Pilot(helper, 40, Pilot.FULL, false)) {
 			fallThenTap(pilot);
 			helper.assertValueEqual(20F, pilot.player.getHealth(), "health");
-			helper.assertTrue(Pilot.FULL - pilot.fuel() >= 30_000, "the cushion should have been paid, used " + (Pilot.FULL - pilot.fuel()));
+			helper.assertTrue(Pilot.FULL - pilot.fuel() >= 33L * JetpackFlight.CUSHION_USE, "the cushion should have been paid, used " + (Pilot.FULL - pilot.fuel()));
 		}
 		helper.succeed();
 	}

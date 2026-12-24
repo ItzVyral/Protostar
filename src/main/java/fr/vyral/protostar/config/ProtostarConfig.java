@@ -22,6 +22,8 @@ public final class ProtostarConfig {
 	private float machineSpeed = 1;
 	private float energyCost = 1;
 	private float generatorOutput = 1;
+	/** How much hydrogen a jetpack burns, between 0.1 and 5 times the usual. */
+	private float jetpackFuelUse = 1;
 	/** Without them, a chamber that overheats purges itself. */
 	private boolean chamberAccidents = true;
 	private boolean accidentDamage = true;
@@ -81,6 +83,10 @@ public final class ProtostarConfig {
 
 	public float generatorOutput() {
 		return clamp(generatorOutput);
+	}
+
+	public float jetpackFuelUse() {
+		return Float.isFinite(jetpackFuelUse) ? Math.max(0.1F, Math.min(5, jetpackFuelUse)) : 1;
 	}
 
 	public boolean chamberAccidents() {

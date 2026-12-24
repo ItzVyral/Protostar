@@ -38,6 +38,14 @@
 		"subtitle": "subtitles.protostar.item.jetpack.slam",
 		"sounds": [{"name": "minecraft:random/explode1", "volume": 0.6, "pitch": 1.4}, {"name": "minecraft:random/explode2", "volume": 0.6, "pitch": 1.4}]
 	},
+	"item.jetpack.low": {
+		"subtitle": "subtitles.protostar.item.jetpack.low",
+		"sounds": [{"name": "minecraft:note/bit", "volume": 0.5, "pitch": 1.5}]
+	},
+	"item.jetpack.cough": {
+		"subtitle": "subtitles.protostar.item.jetpack.cough",
+		"sounds": [{"name": "minecraft:random/fizz", "volume": 0.35, "pitch": 0.55}, {"name": "minecraft:fire/ignite", "volume": 0.8, "pitch": 0.5}]
+	},
 	"item.jetpack.refuel": {
 		"subtitle": "subtitles.protostar.item.jetpack.refuel",
 		"sounds": [{"name": "minecraft:block/beacon/activate", "volume": 0.5, "pitch": 1.8}]

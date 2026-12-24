@@ -100,7 +100,7 @@ public class SuitGameTest {
 				pilot.step(false, false);
 			}
 			helper.assertValueEqual(20F, pilot.player.getHealth(), "health");
-			helper.assertTrue(Pilot.FULL - pilot.fuel() >= 30_000, "the cushion of the jetpack should have been paid");
+			helper.assertTrue(Pilot.FULL - pilot.fuel() >= 33L * JetpackFlight.CUSHION_USE, "the cushion of the jetpack should have been paid");
 			helper.assertValueEqual(500_000L, StellarSuit.stored(pilot.player), "energy");
 		}
 		// Without any fuel, the boots do it.
