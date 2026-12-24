@@ -24,6 +24,7 @@ public final class QuasarShards {
 	private static final double LEAST_AWAY = 64;
 	private static final double MOST_AWAY = 82;
 	private static final int FLIGHT = 90;
+	private static final double DEEP = 8;
 	private static final double GRAVITY = 0.04;
 	private static final double DRAG = 0.98;
 	private static final int TRIES = 24;
@@ -78,6 +79,8 @@ public final class QuasarShards {
 			to = level.hasChunkAt(place) && ground > level.getMinY() ? new Vec3(place.getX() + 0.5, ground, place.getZ() + 0.5) : null;
 		}
 		to = to == null ? Vec3.atBottomCenterOf(anchor).add(LEAST_AWAY, 0, 0) : to;
+		// Over a valley it still flies as if the ground were at the feet of the dome: a steeper fall would end on a walkway.
+		to = new Vec3(to.x, Math.max(to.y, anchor.getY() - DEEP), to.z);
 		double carried = (1 - Math.pow(DRAG, FLIGHT)) / (1 - DRAG);
 		double fallen = 0;
 		double speed = 0;

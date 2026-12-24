@@ -171,7 +171,7 @@ public class QuasarGameTest {
 		player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 		player.setNoGravity(true);
 		var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-		net.minecraft.world.entity.item.ItemEntity[] shard = new net.minecraft.world.entity.item.ItemEntity[1];
+		net.minecraft.world.entity.item.ItemEntity[] shard = new net.minecraft.world.entity.item.ItemEntity[12];
 		double[] height = new double[1];
 		helper.startSequence().thenWaitUntil(() -> helper.assertFalse(anchor.asleep() || dome.asleep(), "asleep")).thenExecute(() -> {
 			dome.ripen(level);
@@ -186,7 +186,9 @@ public class QuasarGameTest {
 			pig.snapTo(middle.x + 2, middle.y + 60, middle.z);
 			height[0] = pig.getY();
 			level.addFreshEntity(pig);
-			shard[0] = fr.vyral.protostar.star.QuasarShards.launch(level, arena.anchor());
+			for (int index = 0; index < shard.length; index++) {
+				shard[index] = fr.vyral.protostar.star.QuasarShards.launch(level, arena.anchor());
+			}
 		}).thenExecuteAfter(12, () -> {
 			helper.assertTrue(pig.getY() > height[0] + 20, "carried up, from " + height[0] + " to " + pig.getY());
 			helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING) && pig.getHealth() == pig.getMaxHealth(), "and it will come down gently");
@@ -197,10 +199,16 @@ public class QuasarGameTest {
 			StarState again = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, anchor.star()).getOrThrow()).getOrThrow();
 			helper.assertTrue(best.ticks() >= 12 && best.energy() > 50_000 && again.quasar().best().equals(best), "the record is kept: " + best);
 			helper.assertFalse(fr.vyral.protostar.progress.WholeSky.TIERS.contains(fr.vyral.protostar.progress.WholeSky.SECRET), "nothing asks for the secret figure");
-		}).thenWaitUntil(() -> helper.assertTrue(shard[0].onGround() || shard[0].isNoGravity(), "still falling, at " + shard[0].position())).thenExecute(() -> {
-			double away = shard[0].position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(arena.anchor())).horizontalDistance();
-			helper.assertTrue(!shard[0].isRemoved() && away > DomeShape.WIDE && away < 100, "it lies around the dome, at " + away);
-			shard[0].discard();
+		}).thenWaitUntil(() -> {
+			for (var one : shard) {
+				helper.assertTrue(one.onGround() || one.isNoGravity(), "still falling, at " + one.position());
+			}
+		}).thenExecute(() -> {
+			for (var one : shard) {
+				double away = one.position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(arena.anchor())).horizontalDistance();
+				helper.assertTrue(!one.isRemoved() && away > DomeShape.WIDE && away < 105, "it lies around the dome, at " + away);
+				one.discard();
+			}
 			arena.leave(player);
 			anchor.extinguish(level);
 			DomeGameTest.close(arena);
