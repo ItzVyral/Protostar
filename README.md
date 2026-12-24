@@ -88,7 +88,7 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 
 ![Un trou noir au-dessus d'une base](docs/images/black_hole.png)
 
-- **Trou noir** : jette un cœur de fer dans une géante bleue. Elle s'arrête de battre, tombe sur elle-même, et le ciel devient noir. Puis les étoiles se mettent à glisser autour d'un point, et un anneau de feu s'allume. Il courbe vraiment la lumière derrière lui.
+- **Trou noir** : jette un cœur de fer dans une géante bleue, sous un dôme armé (palier 8). Elle s'arrête de battre, tombe sur elle-même, et le ciel devient noir. Puis les étoiles se mettent à glisser autour d'un point, et un anneau de feu s'allume. Il courbe vraiment la lumière derrière lui.
 - **Il a faim** : tout ce que tu lui jettes s'étire, tourne et disparaît. Oublie de le nourrir, et il se détachera : il avale la colline par gorgées, ta base avec.
 - **Rien n'est perdu** : tout ressort par un trou blanc en **Aphélie**, un monde en ruine : des continents arrachés, une mer changée en verre en pleine tempête, une lune cassée en deux. Toi aussi, si tu sautes dans le trou.
 - **On en revient** par la Faille, au bout d'une route de dalles. Sa ligne brûle dans le ciel, on la voit de partout.
@@ -109,6 +109,9 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Le dôme** : huit pieds autour de ta base, une console sur l'ancre. Donne une côte à chaque pied : elle se déplie en une arche de cent blocs. Puis viennent les passerelles, les escaliers, deux ascenseurs de lumière et huit canons plus gros que toi.
 - **Ferme les volets** : ils claquent l'un après l'autre, et il ne reste que toi, la salle et ton étoile.
 - **Il la tient avec toi** : elle se calme deux fois plus vite, et la réserve du dôme paie pendant les coupures de courant.
+- **L'explosion contrôlée** : arme la console, jette un cœur de fer dans ta géante bleue, et repousse-la quand elle enfle. La chance est écrite avant de commencer. Puis tout s'éteint, et tu sauras.
+- **Le trou noir se bat** : trois vagues, trois verrous. Tiens la barre et pousse depuis la côte que tu regardes, nourris-le quand il a faim, dégage tes canons, accroupis-toi quand il frappe. C'est vraiment dur seul, et bien meilleur à plusieurs. L'option `difficulty` propose un mode `normal`.
+- **Une musique qui suit le danger**, et un piano, parfois, sous ton étoile.
 
 ## Versions
 

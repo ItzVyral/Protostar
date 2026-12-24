@@ -39,6 +39,34 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **La couronne reste vide** en son milieu (rayon 10), et rien n'approche à moins d'un bloc de la plus grosse géante. Un test le vérifie.
 - **Près d'un dôme, la lumière ne se courbe que tout contre le trou** : plus loin, les murs de la salle restent des murs.
 
+### L'explosion contrôlée (`Experiment`, 24/12/2026)
+
+- **Le cœur de fer seul ne suffit plus.** Il faut une géante bleue, le dôme entier, la moitié de la réserve, et armer la console. Un cœur jeté sans cela revient, intact. Les trous noirs qui existent déjà continuent sans dôme.
+- **La chance est écrite sur la console avant de commencer** : 5 % au pire, 60 % au mieux, 75 % avec les cinq renflements repoussés. Elle dépend de la masse, de la réserve et de la stabilité. Le tirage se fait quand le cœur tombe et se garde dans la sauvegarde : fermer le jeu n'y change rien.
+- **Raté ne veut jamais dire cratère** : une pulsar (65 %), ou une explosion que le dôme contient au prix de l'étoile et de deux côtes (35 %).
+- **La même mise en scène pour les trois fins** jusqu'à une seconde de noir : personne ne peut deviner.
+
+### Le combat (`HoleFight`, `Laboratory`)
+
+- **Le trou noir vient de naître et ne veut pas rester.** Trois vagues, trois verrous. Il glisse vers les côtes, il a faim, il crache des scories sur les canons, il frappe toute la salle. Quatre tempéraments tirés à la naissance changent l'ordre et la force.
+- **Tout s'annonce, tout a une réponse** : la barre du dôme pousse depuis la côte qu'on regarde, n'importe quel objet jeté le nourrit, une scorie se casse, se fond ou s'arrache au gant, on s'accroupit sous une onde. Le serveur sait déjà où chacun regarde : la barre n'envoie rien.
+- **Les règles sont des calculs purs**, sans monde ni horloge. Des joueurs automatiques les jouent à chaque compilation, avec un temps de réaction et des erreurs. En difficile, masse 80 : un bon joueur gagne 6 fois sur 10, un joueur moyen 1 sur 4, celui qui ne tient que la barre jamais, et ne rien faire perd en 32 s. À masse 100 : 4 sur 10 et 1 sur 14. À deux bons joueurs : presque toujours. Seul un humain dira si c'est dur ou injuste.
+- **Perdu, il reste 30 secondes d'alarme** : ramené au centre, il se laisse reprendre et le combat continue. Sinon il s'échappe et dévore, comme avant.
+- **Personne à moins de 96 blocs : tout attend**, puis cinq secondes de répit au retour.
+- **Une côte arrachée n'est pas perdue** : elle passe par le registre du trou noir et ressort de l'autre côté.
+- **Tenu ne veut pas dire tranquille** : au-dessus de 70 de masse, un sursaut toutes les six minutes, annoncé 30 s avant. La faim va deux fois plus vite qu'avant.
+- **Une option pour tout le monde, `difficulty`** : `hard` par défaut, ou `normal`.
+- **La barre du haut et la petite carte** disent la prise, les verrous, le danger et où regarder. La carte tourne avec les yeux : en haut, c'est devant soi.
+
+### La musique du combat (`FightMusic`, `QuietMusic`)
+
+- **Elle suit le danger, pas une horloge** : un pouls d'abord, les basses quand il bouge, les cordes sous la moitié de la prise, les cloches sous le quart, le chœur à chaque verrou. Pendant l'alarme, elle retient son souffle, et le klaxon recule. Puis une fin, ou l'autre.
+- **Un piano sous son étoile, presque rien près d'un trou noir** : trois minutes de calme avant la première fois, puis toutes les douze à vingt minutes. Tout ce qui arrive les fait taire. L'option `starMusic` coupe le tout.
+
+### Observatoire
+
+- **Une huitième constellation, le Cataclysme**, avant la Singularité, qui reste au zénith. Le total passe à 91 points. Aucun ne demande un coup de chance précis, et les joueurs qui avaient tout allumé gardent leur ciel.
+
 ### Tailles
 
 - **Une seule formule** : `rayon = base + pente × masse`, deux nombres par stade (`StarStage`). Une géante fait jusqu'à 80 blocs de large. L'énergie, le champ et la nourriture dépendent de la masse : l'équilibre n'a pas bougé.
@@ -177,7 +205,7 @@ Remplacé par le trou déchaîné de la phase 8 : il ne garde plus rien en mémo
 
 ### La fin
 
-- **Quand les 84 points de l'Observatoire sont allumés, ils s'allument aussi dans le vrai ciel**, dans l'ordre, une note chacun. Le spectacle attend que le joueur soit dehors, et recommence s'il part au milieu.
+- **Quand les 91 points de l'Observatoire sont allumés, ils s'allument aussi dans le vrai ciel**, dans l'ordre, une note chacun. Le spectacle attend que le joueur soit dehors, et recommence s'il part au milieu.
 - **S'accroupir le passe.** Dans les deux cas, les constellations restent là-haut chaque nuit, et un trou noir les courbe.
 
 ### Pièges rencontrés
