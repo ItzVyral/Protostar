@@ -189,7 +189,7 @@ public class StarModelGameTest {
 		star.set(63, 7_900, 0.4);
 		star.setName("Bételgeuse");
 		JsonElement saved = StarState.CODEC.encodeStart(JsonOps.INSTANCE, star).getOrThrow();
-		helper.assertTrue(saved.getAsJsonObject().get("version").getAsInt() == 3, "the format must have a version");
+		helper.assertTrue(saved.getAsJsonObject().get("version").getAsInt() == 4, "the format must have a version");
 		StarState loaded = StarState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
 		near(helper, "mass", star.mass(), loaded.mass(), 1.0E-9);
 		helper.assertTrue(loaded.name().equals("Bételgeuse") && loaded.seed() == 77 && loaded.stage() == StarStage.YELLOW_DWARF, "everything must come back");

@@ -253,7 +253,7 @@ public class DomeGameTest {
 		ServerLevel level = arena.level();
 		StarAnchorBlockEntity anchor = arena.core();
 		DomeCoreBlockEntity dome = DomeCommand.build(level, arena.anchor(), true, true);
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> helper.assertFalse(anchor.asleep() || dome.asleep(), "still asleep")).thenExecute(() -> {
 			dome.ripen(level);
 			anchor.bear(level).set(60, 7_500, 0.5);
 			anchor.star().become(StarStage.YELLOW_DWARF);

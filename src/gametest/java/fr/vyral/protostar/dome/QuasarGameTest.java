@@ -14,6 +14,7 @@ import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarState;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -276,6 +277,13 @@ public class QuasarGameTest {
 		}).thenSucceed();
 	}
 
+	/** What one side of the console would give right now. */
+	private static long poured(DomeCoreBlockEntity dome) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			return dome.energyFrom(net.minecraft.core.Direction.EAST).extract(1_000_000, transaction);
+		}
+	}
+
 	/** In a real hall, fed through the slots of the anchor. */
 	@GameTest(maxTicks = 1_600)
 	public void theSameHoleBeforeAndAfter(GameTestHelper helper) {
@@ -316,6 +324,12 @@ public class QuasarGameTest {
 			double drunk = dome.energy().amount() - sums[0];
 			helper.assertTrue(drunk > 0.8 * sums[1] && drunk + sums[2] <= sums[1] * 1.03, "of " + sums[1] + " the console drank " + drunk + " and the lens took " + sums[2]);
 			helper.assertValueEqual(MachineStatus.QUASAR_BURNS, dome.status(), "status");
+			long now = dome.energy().amount();
+			dome.energy().setAmount(dome.energy().capacity() / 2);
+			helper.assertValueEqual(0L, poured(dome), "what the dome keeps for itself");
+			dome.energy().setAmount(dome.energy().capacity());
+			helper.assertTrue(poured(dome) > 100_000, "the console gives the rest: " + poured(dome));
+			dome.energy().setAmount(now);
 			helper.assertTrue(anchor.star().mass() == mass[0], "it does not grow: " + anchor.star().mass() + " and " + mass[0]);
 			CompoundTag saved = anchor.saveWithFullMetadata(level.registryAccess());
 			StarAnchorBlockEntity again = new StarAnchorBlockEntity(anchor.getBlockPos(), anchor.getBlockState());
@@ -332,6 +346,8 @@ public class QuasarGameTest {
 			helper.assertTrue(anchor.star().mass() == mass[0], "the same mass: " + anchor.star().mass() + " and " + mass[0]);
 			helper.assertValueEqual(DomeShape.SIDES, dome.ready(level.getGameTime()), "cannons in place");
 			long kept = dome.energy().amount();
+			dome.energy().setAmount(dome.energy().capacity());
+			helper.assertValueEqual(0L, poured(dome), "without a quasar, the reserve is only for the dome");
 			helper.assertTrue(kept > 0, "and the energy stays in the console");
 			arena.leave(player);
 			anchor.extinguish(level);

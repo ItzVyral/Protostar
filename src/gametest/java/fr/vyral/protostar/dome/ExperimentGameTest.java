@@ -80,6 +80,11 @@ public class ExperimentGameTest {
 			return DomeShape.middle(arena.anchor()).add(x, 0, z);
 		}
 
+		/** Its land comes when it can: nothing can be asked of a ring that sleeps. */
+		void awake(GameTestHelper helper) {
+			helper.assertFalse(anchor.asleep() || dome.asleep(), "still asleep");
+		}
+
 		void close() {
 			if (anchor.star() != null) {
 				Laboratory.sweep(level, arena.anchor());
@@ -138,7 +143,7 @@ public class ExperimentGameTest {
 	public void theWholeDareUpToTheFight(GameTestHelper helper) {
 		Hall hall = open(helper);
 		ServerPlayer player = helmsman(helper, hall);
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> hall.awake(helper)).thenExecute(() -> {
 			helper.assertTrue(hall.dome.arm(hall.level) != null, "nothing to arm without a giant");
 			giant(hall);
 		}).thenExecuteAfter(4, () -> {
@@ -185,7 +190,7 @@ public class ExperimentGameTest {
 		Hall hall = open(helper);
 		ServerPlayer player = helmsman(helper, hall);
 		int[] age = {0};
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> hall.awake(helper)).thenExecute(() -> {
 			giant(hall);
 			helper.assertTrue(hall.anchor.dareNow(hall.level), "dared");
 			hall.anchor.experiment().force(Experiment.Outcome.HOLE);
@@ -242,7 +247,7 @@ public class ExperimentGameTest {
 	public void aLastChanceThenThreeLocks(GameTestHelper helper) {
 		Hall hall = open(helper);
 		ServerPlayer player = helmsman(helper, hall);
-		var start = helper.startSequence().thenExecuteAfter(4, () -> {
+		var start = helper.startSequence().thenWaitUntil(() -> hall.awake(helper)).thenExecute(() -> {
 			giant(hall);
 			hall.anchor.dareNow(hall.level);
 			hall.anchor.experiment().force(Experiment.Outcome.HOLE);
@@ -287,12 +292,12 @@ public class ExperimentGameTest {
 		Hall hall = open(helper);
 		ServerPlayer player = helmsman(helper, hall);
 		double[] before = {0};
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> hall.awake(helper)).thenExecute(() -> {
 			giant(hall);
 			hall.anchor.star().become(StarStage.BLACK_HOLE);
 			hall.anchor.star().set(85, 22_000, 0.9);
 			player.stopUsingItem();
-		}).thenExecuteAfter(4, hall.anchor::joltNow).thenExecuteAfter(4, () -> helper.assertTrue(hall.anchor.joltSide() >= 0, "announced")).thenExecuteAfter(740, () -> {
+		}).thenExecuteAfter(4, hall.anchor::joltNow).thenExecuteAfter(4, () -> helper.assertTrue(hall.anchor.joltSide() >= 0, "announced, asleep: " + hall.anchor.asleep() + ", grip " + hall.dome.grip())).thenExecuteAfter(740, () -> {
 			helper.assertTrue(hall.anchor.joltSide() >= 0, "it lasts eight seconds");
 			hall.anchor.star().feast();
 			before[0] = hall.anchor.star().stability();
@@ -319,7 +324,7 @@ public class ExperimentGameTest {
 		ServerPlayer player = helmsman(helper, hall);
 		BlockPos witness = hall.arena.anchor().offset(12, 0, 5);
 		hall.level.setBlock(witness, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> hall.awake(helper)).thenExecute(() -> {
 			giant(hall);
 			hall.anchor.dareNow(hall.level);
 			hall.anchor.experiment().force(Experiment.Outcome.PULSAR);
