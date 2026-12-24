@@ -153,7 +153,18 @@ public enum MachineStatus {
 	/** The giant is squeezed. The value is the time left, in seconds. */
 	HOLE_SQUEEZED(Signal.ON),
 	/** The hole fights. The value is the grip, out of a hundred. */
-	HOLE_FIGHTS(Signal.BLOCKED);
+	HOLE_FIGHTS(Signal.BLOCKED),
+	/** What a held hole is given against what it would take to light it, out of a hundred. */
+	HOLE_APPETITE(Signal.ON),
+	/** It is full, but too light, or too nervous: the value is its mass, or its stability out of a hundred. */
+	QUASAR_TOO_LIGHT(Signal.ON),
+	QUASAR_TOO_NERVOUS(Signal.ON),
+	/** The value is the time left, in seconds: before the omen, before the light, and before it goes out. */
+	QUASAR_SOON(Signal.BLOCKED),
+	QUASAR_OMEN(Signal.BLOCKED),
+	/** The value is what it gives, per tick. */
+	QUASAR_BURNS(Signal.ON),
+	QUASAR_FADES(Signal.ON);
 
 	private static final MachineStatus[] VALUES = values();
 

@@ -86,6 +86,10 @@ final class DomePanel {
 		if (dares(view)) {
 			graphics.text(font, Component.translatable("gui.protostar.dome.chance", view.dial(DomeCoreBlockEntity.DIAL_CHANCE) / 10), LINES_X, WINDOW_Y + 1, Theme.TITLE, false);
 			graphics.text(font, Component.translatable("gui.protostar.dome.zone", view.dial(DomeCoreBlockEntity.DIAL_ZONE)), LINES_X, WINDOW_Y + 13, 0xFFFFA04A, false);
+		} else if (holdsHole(view)) {
+			int appetite = view.dial(DomeCoreBlockEntity.DIAL_APPETITE) - 1;
+			graphics.text(font, Component.translatable("gui.protostar.dome.appetite", appetite), LINES_X, WINDOW_Y + 1, appetite >= 100 ? 0xFFFFA04A : Theme.TITLE, false);
+			graphics.text(font, Component.translatable("gui.protostar.dome.zone", view.dial(DomeCoreBlockEntity.DIAL_ZONE)), LINES_X, WINDOW_Y + 13, 0xFFFFA04A, false);
 		} else {
 			line(graphics, font, 0, "ribs", Integer.bitCount(ribs));
 			line(graphics, font, 1, "cannons", Integer.bitCount(cannons));
@@ -102,6 +106,11 @@ final class DomePanel {
 	/** Whether a giant hangs there, and the whole dome around it. */
 	private static boolean dares(MachineView view) {
 		return view.dial(DomeCoreBlockEntity.DIAL_CHANCE) > 0 && Integer.bitCount(view.dial(DomeCoreBlockEntity.DIAL_CANNONS)) == DomeShape.SIDES;
+	}
+
+	/** Whether the whole dome holds a hole: how much it eats matters more than what everybody can count. */
+	private static boolean holdsHole(MachineView view) {
+		return view.dial(DomeCoreBlockEntity.DIAL_APPETITE) > 0;
 	}
 
 	private static void drawArm(GuiGraphicsExtractor graphics, MachineView view, Font font, boolean hovered) {
@@ -147,7 +156,9 @@ final class DomePanel {
 			hint(lines, Component.translatable("gui.protostar.dome.arm.hint"));
 		} else if (dares(view) && over(mouseX, mouseY, LINES_X, WINDOW_Y, BUTTON_WIDTH, 11)) {
 			hint(lines, Component.translatable("gui.protostar.dome.chance.hint"));
-		} else if (dares(view) && over(mouseX, mouseY, LINES_X, WINDOW_Y + 12, BUTTON_WIDTH, 11)) {
+		} else if (holdsHole(view) && over(mouseX, mouseY, LINES_X, WINDOW_Y, BUTTON_WIDTH, 11)) {
+			hint(lines, Component.translatable("gui.protostar.dome.appetite.hint"));
+		} else if ((dares(view) || holdsHole(view)) && over(mouseX, mouseY, LINES_X, WINDOW_Y + 12, BUTTON_WIDTH, 11)) {
 			hint(lines, Component.translatable("gui.protostar.dome.zone.hint"));
 		} else if (over(mouseX, mouseY, LINES_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
 			lines.add(Component.translatable("gui.protostar.dome.shutters").withStyle(ChatFormatting.GOLD));

@@ -70,6 +70,10 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	public static final int DIAL_ZONE = 13;
 	/** Ticks before it is not armed any more. */
 	public static final int DIAL_ARMED = 14;
+	/** Under a hole that it holds: one more than its appetite, out of a hundred. Otherwise 0. */
+	public static final int DIAL_APPETITE = 15;
+	/** What each side gives in a tick, at most, while the jet of a quasar falls on it. What the dome needs for itself stays. */
+	private static final long OUTFLOW = 102_400;
 
 	private static final double INTERFACE_RANGE = 20;
 	/** What the lights take, and what the ribs take for each point of field that the star wants, per tick. */
@@ -101,6 +105,9 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	private boolean filmSoon;
 	private int armed;
 	private int used;
+	/** What the jet of a quasar gave during the last tick. */
+	private long drunk;
+	private boolean pours;
 	private @Nullable DomeView shown;
 
 	public DomeCoreBlockEntity(BlockPos pos, BlockState state) {
@@ -173,6 +180,11 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	protected void work(ServerLevel level) {
 		clock++;
 		used = 0;
+		if (pours != drunk > 0) {
+			pours = drunk > 0;
+			sidesChanged(level);
+		}
+		drunk = 0;
 		boolean awake = feetAwake(level);
 		if (awake && check.tick(level)) {
 			applyStructure(level);
@@ -312,6 +324,8 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			report(MachineStatus.HOLE_SQUEEZED, (Experiment.SQUEEZE - star.age() + 19) / 20);
 		} else if (star != null && star.phase() == StarPhase.STRUGGLING) {
 			report(MachineStatus.HOLE_FIGHTS, (int) Math.round(star.stability() * 100));
+		} else if (star != null && level.getBlockEntity(anchor()) instanceof StarAnchorBlockEntity anchor && anchor.sayQuasar(this::report)) {
+			// It has said it.
 		} else if (star == null || !star.phase().alight()) {
 			report(MachineStatus.DOME_READY, 0);
 		} else {
@@ -339,6 +353,18 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 	/** The anchor lacks energy: the reserve pays for it. Returns what it gave. */
 	public long lend(long missing) {
 		return grip() > 0 ? energy.consume(Math.min(missing, energy.amount())) : 0;
+	}
+
+	/** The lower jet of a quasar falls right on the console: this is where most of its energy goes. */
+	public void drink(long given) {
+		drunk = Math.max(1, given);
+		energy.produce(given);
+	}
+
+	/** Only under a quasar, and never the half that the dome keeps for itself. */
+	@Override
+	protected long maxExtract() {
+		return pours ? Math.clamp(energy.amount() - (long) (energy.capacity() * LEAST_RESERVE), 0, OUTFLOW) : 0;
 	}
 
 	// ---- The shutters
@@ -585,7 +611,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 
 	@Override
 	protected int energyRate() {
-		return -used;
+		return (int) drunk - used;
 	}
 
 	@Override
@@ -610,7 +636,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 				: (int) Math.ceil(StarFury.of(StarStage.BLACK_HOLE, StarBalance.radius(StarStage.BLACK_HOLE, star.stage() == StarStage.BLACK_HOLE ? star.mass() : star.mass() * Experiment.KEPT)).reach());
 		return new int[] {ribBits, cannonBits, closing ? 1 : 0, shown == null ? 0 : (int) (shown.closed(now) * 1_000), used, star == null ? 0 : star.stage().ordinal() + 1, star == null ? 0 : (int) (star.mass() * 10),
 				star == null ? 0 : (int) (star.stability() * 1_000), (int) (unfolded * 1_000 / DomeShape.SIDES), anchor().getX(), anchor().getY(), anchor().getZ(),
-				(int) Math.round(chance * 1_000), zone, armed};
+				(int) Math.round(chance * 1_000), zone, armed, star == null || star.stage() != StarStage.BLACK_HOLE || !star.phase().alight() || grip() < 1 ? 0 : 1 + (int) (100 * Math.min(1, star.quasar().appetite()))};
 	}
 
 	@Override

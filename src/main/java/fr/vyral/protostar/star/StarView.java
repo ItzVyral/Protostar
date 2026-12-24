@@ -18,8 +18,9 @@ import net.minecraft.world.phys.Vec3;
  * @param squeeze how hard it is held, between 0 and 4
  * @param danger  how far from the anchor its end would destroy the ground, in blocks. 0 when the world forbids it
  * @param asleep  a part of the ring is not loaded: nothing changes until somebody comes back
+ * @param quasar  for a hole that is gorged. Never saved: nobody holds it once the world is closed
  */
-public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger, Motion motion) {
+public record StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger, Motion motion, Quasar.Look quasar) {
 	/**
 	 * What moves by itself in the sky, from moments that everybody knows.
 	 *
@@ -62,6 +63,10 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 			Motion.CODEC.optionalFieldOf("motion", Motion.NONE).forGetter(StarView::motion)
 	).apply(fields, StarView::new));
 
+	public StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger, Motion motion) {
+		this(anchor, name, stage, mass, kelvin, stability, phase, since, seed, pylons, squeeze, asleep, danger, motion, Quasar.Look.NONE);
+	}
+
 	/** One that does not move. */
 	public StarView(BlockPos anchor, String name, StarStage stage, float mass, float kelvin, float stability, StarPhase phase, long since, int seed, int pylons, int squeeze, boolean asleep, float danger) {
 		this(anchor, name, stage, mass, kelvin, stability, phase, since, seed, pylons, squeeze, asleep, danger, Motion.NONE);
@@ -89,13 +94,14 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 		buffer.writeLong(view.motion.eruption);
 		buffer.writeByte(view.motion.direction);
 		buffer.writeUtf(view.motion.next.id());
+		view.quasar.write(buffer);
 	}
 
 	private static StarView read(ByteBuf plain) {
 		FriendlyByteBuf buffer = new FriendlyByteBuf(plain);
 		return new StarView(buffer.readBlockPos(), buffer.readUtf(LONGEST_NAME), StarStage.byId(buffer.readUtf()), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
 				StarPhase.values()[Math.clamp(buffer.readByte(), 0, StarPhase.values().length - 1)], buffer.readVarLong(), buffer.readInt(), buffer.readByte() & ALL_PYLONS, buffer.readByte(), buffer.readBoolean(), buffer.readFloat(),
-				new Motion(buffer.readVarLong(), buffer.readByte(), buffer.readLong(), buffer.readByte(), StarStage.byId(buffer.readUtf())));
+				new Motion(buffer.readVarLong(), buffer.readByte(), buffer.readLong(), buffer.readByte(), StarStage.byId(buffer.readUtf())), Quasar.Look.read(buffer));
 	}
 
 	public static Vec3 centre(BlockPos anchor) {
@@ -174,6 +180,6 @@ public record StarView(BlockPos anchor, String name, StarStage stage, float mass
 	/** Whether the players would notice the difference. */
 	public boolean looksLike(StarView other) {
 		return phase == other.phase && since == other.since && stage == other.stage && pylons == other.pylons && squeeze == other.squeeze && asleep == other.asleep && name.equals(other.name) && motion.equals(other.motion)
-				&& Math.abs(mass - other.mass) < 0.02F && Math.abs(kelvin - other.kelvin) < 4 && Math.abs(stability - other.stability) < 0.004F;
+				&& quasar.looksLike(other.quasar) && Math.abs(mass - other.mass) < 0.02F && Math.abs(kelvin - other.kelvin) < 4 && Math.abs(stability - other.stability) < 0.004F;
 	}
 }

@@ -216,6 +216,12 @@ public final class StarEater {
 		entity.discard();
 	}
 
+	/** What one of these things is worth for a hole, as a mass. */
+	public static double worth(ServerLevel level, StarAnchorBlockEntity anchor, ItemStack stack) {
+		int burnTicks = stack.has(DataComponents.COOKING_FUEL) ? FireboxGeneratorBlockEntity.burnTime(level, anchor, stack) : 0;
+		return StarAnchorBlockEntity.swallowed(StarFoods.of(level.registryAccess(), stack, burnTicks).meal()).mass();
+	}
+
 	/** The whole stack at once: the star digests it slowly. */
 	public static void swallow(ServerLevel level, StarAnchorBlockEntity anchor, ItemStack stack, Vec3 from) {
 		int burnTicks = stack.has(DataComponents.COOKING_FUEL) ? FireboxGeneratorBlockEntity.burnTime(level, anchor, stack) : 0;

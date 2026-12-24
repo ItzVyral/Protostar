@@ -24,6 +24,7 @@ import fr.vyral.protostar.star.Eruption;
 import fr.vyral.protostar.star.Ignition;
 import fr.vyral.protostar.star.PylonHeadBlock;
 import fr.vyral.protostar.star.Pylons;
+import fr.vyral.protostar.star.Quasar;
 import fr.vyral.protostar.star.Rhythm;
 import fr.vyral.protostar.star.RingBlueprint;
 import fr.vyral.protostar.star.StarAccident;
@@ -44,6 +45,7 @@ import fr.vyral.protostar.star.StarView;
 import fr.vyral.protostar.star.Survivors;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.minecraft.core.BlockPos;
@@ -161,6 +163,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final int JOLT_TICKS = 160;
 	private static final int JOLT_HOLD = 40;
 	private static final double JOLT_COST = 0.3;
+	/** Under a whole dome, a hole eats by the mouthful: this often, and this much at most. */
+	private static final int GORGE_INTERVAL = 5;
+	private static final int MOUTHFUL = 8;
+	private static final double LEAST_ROOM = 0.01;
+	/** From here on, the console speaks of its appetite. */
+	private static final double PECKISH = 0.05;
 	/** A pulsar that loses less than this has nothing to complain about. */
 	private static final double GOOD_ENOUGH = 0.1;
 
@@ -194,6 +202,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private int joltAge = -1;
 	private int joltSide;
 	private int joltHeld;
+	/** What the lenses took from the light since the last tick: the console drinks the rest. */
+	private double taken;
 
 	private int valve = 1;
 	private int squeeze;
@@ -309,6 +319,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				StarAccident.release(level, worldPosition);
 				star.enter(StarPhase.ALARM);
 			}
+			if (star != null) {
+				// Nobody holds it any more: it goes out by itself.
+				star.quasar().calm();
+			}
 			report(MachineStatus.STAR_ASLEEP, 0);
 			publish(level, !slept);
 			return;
@@ -343,7 +357,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		StarView now = view(level, star);
-		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || !now.motion().equals(shown.motion()) || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
+		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || now.quasar().stage() != shown.quasar().stage() || !now.motion().equals(shown.motion()) || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
 			shown = now;
 			StarIndex.put(level, now);
 		}
@@ -353,8 +367,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		// Nothing is counted from the start of a quiet life: it must not look new after every sleep.
 		boolean same = star.phase() == StarPhase.BURNING && shown != null && shown.phase() == StarPhase.BURNING;
 		long since = same ? shown.since() : waiting >= 0 ? waiting : level.getGameTime() - star.age();
-		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), (float) star.kelvin(), (float) star.stability(), star.phase(), since, star.seed(),
-				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0, danger(StarFury.of(star.stage(), star.radius())), motion(level, star));
+		Quasar.Look quasar = asleep ? Quasar.Look.NONE : star.quasar().look();
+		// The disc turns white: that is only what is seen of it, and it is not hotter for its owner.
+		return new StarView(worldPosition, star.name(), star.stage(), (float) star.mass(), quasar.stage() == Quasar.Stage.CALM ? (float) star.kelvin() : star.stage().hottest(), (float) star.stability(), star.phase(), since, star.seed(),
+				asleep && shown != null ? shown.pylons() : standingPylons(), squeeze, asleep || waiting >= 0, danger(StarFury.of(star.stage(), star.radius())), motion(level, star), quasar);
 	}
 
 	private StarView.Motion motion(ServerLevel level, StarState star) {
@@ -584,7 +600,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			sound(level, ModSounds.STAR_CHOIR, 6, 0.8F);
 			tellAround(level, Component.translatable("message.protostar.new_stage", Component.translatable(star.stage().translationKey())));
 		}
-		if (clock % FEED_INTERVAL == 0) {
+		if (star.stage() == StarStage.BLACK_HOLE && dome != null && dome.grip() >= 1) {
+			if (clock % GORGE_INTERVAL == 0) {
+				gorgeFromSlots(level, star);
+			}
+		} else if (clock % FEED_INTERVAL == 0) {
 			feedFromSlots(level);
 		}
 		if (star.stage() == StarStage.BLACK_HOLE && clock % WHITE_HOLE_INTERVAL == 0) {
@@ -592,6 +612,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			WhiteHoles.open(level, worldPosition, star.seed());
 		}
 		StarEater.tick(level, this, star.phase());
+		gorge(level, star, dome, (double) hydrogen / MILLIBUCKET);
 		jolt(level, star, dome);
 		erupt(level, star);
 		if (StarBalance.goesOut(star.mass(), star.kelvin())) {
@@ -609,6 +630,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			report(star.eruptAge() < Eruption.WARNING ? MachineStatus.ERUPTION_SOON : MachineStatus.ERUPTING, seconds(Eruption.WARNING - star.eruptAge()));
 		} else if (star.stage() == StarStage.PULSAR && StarBalance.missedChange(missed, star.spin()) < 0 && missed > GOOD_ENOUGH) {
 			report(outOfTune > 0 ? MachineStatus.OUT_OF_TUNE : MachineStatus.BEAM_WASTED, outOfTune > 0 ? outOfTune : (int) Math.round(missed * 100));
+		} else if ((star.quasar().lit() || star.quasar().gorgedIn() >= 0) && sayQuasar(this::report)) {
+			// It has said it.
 		} else if (star.stage() == StarStage.BLACK_HOLE) {
 			report(star.hungry() ? MachineStatus.HOLE_HUNGRY : star.mass() > StarBalance.HOLE_HEAVY ? MachineStatus.HOLE_HEAVY : MachineStatus.STAR_BURNING,
 					star.hungry() ? (int) Math.round(star.stability() * 100) : star.mass() > StarBalance.HOLE_HEAVY ? (int) star.mass() : MachineStatus.burning(star));
@@ -1000,7 +1023,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** A heavy hole tries again, now and then. Announced long before, always towards one rib. */
 	private void jolt(ServerLevel level, StarState star, @Nullable DomeCoreBlockEntity dome) {
 		boolean hard = ProtostarConfig.get().hard();
-		if (dome == null || dome.grip() <= 0 || star.phase() != StarPhase.BURNING || star.stage() != StarStage.BLACK_HOLE || star.mass() <= (hard ? 70 : 90) || !watched(level)) {
+		if (dome == null || dome.grip() <= 0 || star.phase() != StarPhase.BURNING || star.stage() != StarStage.BLACK_HOLE || star.quasar().lit() || star.mass() <= (hard ? 70 : 90) || !watched(level)) {
 			if (joltAge >= 0) {
 				joltAge = -1;
 				Laboratory.tell(level, FightView.over(worldPosition));
@@ -1050,6 +1073,89 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** The rib that a held hole is about to jump at, or -1. */
 	public int joltSide() {
 		return joltAge < 0 ? -1 : joltSide;
+	}
+
+	// ---- The quasar
+
+	/** Whether the dome and the hole can take it. */
+	private static boolean mayLight(StarState star, @Nullable DomeCoreBlockEntity dome) {
+		return dome != null && dome.grip() >= 1 && star.mass() >= Quasar.LEAST_MASS && star.stability() >= Quasar.LEAST_STABILITY;
+	}
+
+	/** What the hole was given, and what that lights. */
+	private void gorge(ServerLevel level, StarState star, @Nullable DomeCoreBlockEntity dome, double hydrogen) {
+		Quasar quasar = star.quasar();
+		if (star.stage() != StarStage.BLACK_HOLE || star.phase() != StarPhase.BURNING) {
+			quasar.calm();
+			return;
+		}
+		switch (quasar.tick(star.mass(), StarBalance.worth(hydrogen), mayLight(star, dome), attended(level))) {
+			case NONE -> {
+			}
+			case GORGING -> {
+				tellAround(level, Component.translatable("message.protostar.quasar.gorging", Quasar.GORGING / 20));
+				Laboratory.sound(level, middle(), ModSounds.STAR_RISING, 7, 0.7F);
+			}
+			case OMEN -> {
+				tellAround(level, Component.translatable("message.protostar.quasar.omen"));
+				Laboratory.sound(level, middle(), ModSounds.HOLE_TIGHTENS, 9, 0.6F);
+				publish(level, true);
+			}
+			case LIT -> {
+				tellAround(level, Component.translatable("message.protostar.quasar.lit"));
+				sound(level, ModSounds.STAR_JET, 10, 0.6F);
+				sound(level, ModSounds.STAR_CHOIR, 8, 1.2F);
+				publish(level, true);
+			}
+			case BROKEN -> {
+				tellAround(level, Component.translatable("message.protostar.quasar.broken"));
+				sound(level, ModSounds.STAR_FAILED, 5, 0.8F);
+				publish(level, true);
+			}
+			case OUT -> {
+				tellAround(level, Component.translatable("message.protostar.quasar.out"));
+				sound(level, ModSounds.DOME_SLEEPS, 8, 0.7F);
+				publish(level, true);
+			}
+		}
+		if (quasar.burning() && dome != null) {
+			dome.drink((long) Math.max(0, light() - taken));
+		}
+		taken = 0;
+	}
+
+	/** Says what is going on with the appetite of the hole. @return whether there is something to say */
+	public boolean sayQuasar(BiConsumer<MachineStatus, Integer> report) {
+		if (star == null || star.stage() != StarStage.BLACK_HOLE || star.phase() != StarPhase.BURNING) {
+			return false;
+		}
+		Quasar quasar = star.quasar();
+		if (quasar.burning()) {
+			report.accept(quasar.outIn() >= 0 ? MachineStatus.QUASAR_FADES : MachineStatus.QUASAR_BURNS, quasar.outIn() >= 0 ? seconds(quasar.outIn()) : (int) light());
+		} else if (quasar.lit()) {
+			report.accept(MachineStatus.QUASAR_OMEN, seconds(quasar.litIn()));
+		} else if (quasar.appetite() >= 1 && star.mass() < Quasar.LEAST_MASS) {
+			report.accept(MachineStatus.QUASAR_TOO_LIGHT, (int) star.mass());
+		} else if (quasar.appetite() >= 1 && star.stability() < Quasar.LEAST_STABILITY) {
+			report.accept(MachineStatus.QUASAR_TOO_NERVOUS, (int) (star.stability() * 100));
+		} else if (quasar.gorgedIn() >= 0) {
+			report.accept(MachineStatus.QUASAR_SOON, seconds(quasar.gorgedIn()));
+		} else if (quasar.appetite() >= PECKISH) {
+			report.accept(MachineStatus.HOLE_APPETITE, (int) (100 * Math.min(1, quasar.appetite())));
+		} else {
+			return false;
+		}
+		return true;
+	}
+
+	/** For the commands and the tests: a hole that could be lit, and that is fed by itself for some ticks. @return whether it is one */
+	public boolean gorgeNow(ServerLevel level, int ticks) {
+		if (star == null || star.stage() != StarStage.BLACK_HOLE || star.phase() != StarPhase.BURNING) {
+			return false;
+		}
+		star.set(Math.max(star.mass(), Quasar.LEAST_MASS), star.kelvin(), Math.max(star.stability(), 0.9));
+		star.quasar().serve(ticks);
+		return true;
 	}
 
 	public @Nullable Experiment experiment() {
@@ -1535,7 +1641,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	/** A hole does not care what it eats: everything makes it heavier. Only what is made to calm a star still soothes it. */
-	private static StarState.Meal swallowed(StarState.Meal meal) {
+	public static StarState.Meal swallowed(StarState.Meal meal) {
 		return new StarState.Meal(Math.max(LEAST_BITE, Math.abs(meal.mass())), Math.max(0, meal.kelvin()), meal.stability() >= SOOTHING ? meal.stability() : 0);
 	}
 
@@ -1544,6 +1650,25 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			star.setName(name.length() > StarView.LONGEST_NAME ? name.substring(0, StarView.LONGEST_NAME) : name);
 			honour(level, "star_named");
 			publish(level, true);
+		}
+	}
+
+	/** As much as it wants: what the rails of a whole factory bring goes down in one go. */
+	private void gorgeFromSlots(ServerLevel level, StarState star) {
+		for (int slot = 0; slot < FEEDERS; slot++) {
+			ItemStack stack = getItem(slot);
+			double room = star.quasar().room(star.mass());
+			if (stack.isEmpty() || StarEater.holdsSomething(stack)) {
+				continue;
+			}
+			double worth = StarEater.worth(level, this, stack);
+			// What is worth more than it can take waits until it has made some room.
+			if (room >= Math.min(worth, LEAST_ROOM)) {
+				ItemStack bite = removeItem(slot, (int) Math.clamp(room / worth, 1, MOUTHFUL));
+				StarIndex.tell(level, new StarPayloads.Rising(worldPosition, bite.copyWithCount(1)));
+				StarEater.swallow(level, this, bite, new Vec3(0, -1, 0));
+				return;
+			}
 		}
 	}
 
@@ -1571,7 +1696,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return 0;
 		}
 		remember(level, lens);
-		return Math.min(star.stage() == StarStage.BLUE_GIANT || star.stage() == StarStage.BLACK_HOLE ? GREAT_LENS : LENS, light() / lenses.size()) * reach(distance);
+		double share = Math.min(star.quasar().burning() ? StarLensBlockEntity.THROUGHPUT : star.stage() == StarStage.BLUE_GIANT || star.stage() == StarStage.BLACK_HOLE ? GREAT_LENS : LENS, light() / lenses.size());
+		taken += share;
+		return share * reach(distance);
 	}
 
 	/** What the distance leaves of the light. */
@@ -1585,7 +1712,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	}
 
 	public double light() {
-		return star == null || !star.phase().alight() ? 0 : StarBalance.light(star.stage(), star.mass(), star.kelvin(), squeeze, star.spin()) * ProtostarConfig.get().generatorOutput();
+		if (star == null || !star.phase().alight()) {
+			return 0;
+		}
+		double quiet = StarBalance.light(star.stage(), star.mass(), star.kelvin(), squeeze, star.spin());
+		return (star.quasar().burning() ? Math.max(quiet, Quasar.light(star.mass(), star.quasar().appetite(), squeeze)) : quiet) * ProtostarConfig.get().generatorOutput();
 	}
 
 	// ---- Controls

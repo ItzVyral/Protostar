@@ -29,6 +29,10 @@ public final class DomeCommand {
 	private static final SimpleCommandExceptionType NOT_AN_ANCHOR = new SimpleCommandExceptionType(Component.translatable("commands.protostar.not_an_anchor"));
 	private static final SimpleCommandExceptionType NO_DOME = new SimpleCommandExceptionType(Component.translatable("commands.protostar.no_dome"));
 
+	private static final SimpleCommandExceptionType NO_HOLE = new SimpleCommandExceptionType(Component.translatable("commands.protostar.no_hole"));
+	/** How long the command feeds a quasar, in ticks. */
+	private static final int SERVED = 12_000;
+
 	private DomeCommand() {
 	}
 
@@ -43,6 +47,7 @@ public final class DomeCommand {
 					anchor(context).joltNow();
 					return done(context, "commands.protostar.dome_jolt");
 				}))
+				.then(quasar())
 				.then(Commands.literal("fill").executes(context -> {
 					dome(context).fillUp();
 					return done(context, "commands.protostar.dome_fill");
@@ -90,6 +95,23 @@ public final class DomeCommand {
 			anchor.experiment().force(outcome);
 		}
 		return done(context, "commands.protostar.dome_dare");
+	}
+
+	/** Feeds the hole above by itself for a while, straight to the omen. {@code out}: cuts the food. */
+	private static LiteralArgumentBuilder<CommandSourceStack> quasar() {
+		return Commands.literal("quasar").executes(context -> {
+			StarAnchorBlockEntity anchor = anchor(context);
+			if (!anchor.gorgeNow(context.getSource().getLevel(), SERVED)) {
+				throw NO_HOLE.create();
+			}
+			if (!anchor.star().quasar().lit()) {
+				anchor.star().quasar().hurry();
+			}
+			return done(context, "commands.protostar.dome_quasar");
+		}).then(Commands.literal("out").executes(context -> {
+			anchor(context).star().quasar().serve(0);
+			return done(context, "commands.protostar.dome_quasar_out");
+		}));
 	}
 
 	/** To the end of what is going on: the squeeze, or this wave of the fight. */

@@ -43,6 +43,7 @@
 			"fr.vyral.protostar.star.StarBlastGameTest",
 			"fr.vyral.protostar.star.SingularityGameTest",
 			"fr.vyral.protostar.gate.GateGameTest",
+			"fr.vyral.protostar.dome.QuasarGameTest",
 			"fr.vyral.protostar.story.MemoryGameTest",
 			"fr.vyral.protostar.cinema.AudienceGameTest",
 			"fr.vyral.protostar.hole.LedgerGameTest",

@@ -8,7 +8,7 @@ import net.minecraft.util.RandomSource;
 /** One star, as its anchor keeps it. The rules are in {@link StarBalance}; here is only what changes. */
 public final class StarState {
 	/** Written in every save. A later format reads the older ones from this number. */
-	private static final int VERSION = 3;
+	private static final int VERSION = 4;
 	/** Until this version the stars were four times smaller: one that comes from there has just grown over its base. */
 	private static final int GROWN = 3;
 	private static final double GROWN_STABILITY = 0.5;
@@ -34,7 +34,8 @@ public final class StarState {
 			always(Codec.INT, "shudder_in", StarBalance.SHUDDER_LEAST_WAIT).forGetter(star -> star.shudderIn),
 			Codec.INT.lenientOptionalFieldOf("seed", 0).forGetter(star -> star.seed),
 			Codec.STRING.lenientOptionalFieldOf("name", "").forGetter(star -> star.name),
-			Later.CODEC.lenientOptionalFieldOf("later", Later.NONE).forGetter(StarState::later)
+			Later.CODEC.lenientOptionalFieldOf("later", Later.NONE).forGetter(StarState::later),
+			Quasar.Saved.CODEC.lenientOptionalFieldOf("quasar", Quasar.Saved.NONE).forGetter(star -> star.quasar.saved())
 	).apply(fields, StarState::new));
 
 	/** What only the later stages need. A save without it is that of a quiet star. */
@@ -114,8 +115,11 @@ public final class StarState {
 	private int fasting;
 	/** It comes from a version where it was smaller, and its owner does not know yet. */
 	private boolean grown;
+	/** Only for a hole: how much it is gorged, and what that makes of it. */
+	private final Quasar quasar;
 
-	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name, Later later) {
+	private StarState(int version, StarStage stage, StarPhase phase, int age, double mass, double kelvin, double stability, Meal owed, int shudderIn, int seed, String name, Later later, Quasar.Saved quasar) {
+		this.quasar = new Quasar(quasar);
 		this.stage = stage;
 		boolean small = version < GROWN && phase != StarPhase.IGNITING;
 		// The accident never goes on behind the back of the players: they get the whole alarm again.
@@ -152,12 +156,13 @@ public final class StarState {
 	/** A star about to be lit. */
 	public static StarState igniting(int seed) {
 		return new StarState(VERSION, StarStage.PROTOSTAR, StarPhase.IGNITING, 0, StarBalance.BIRTH_MASS, StarBalance.BIRTH_KELVIN, StarBalance.BIRTH_STABILITY,
-				Meal.NONE, StarBalance.SHUDDER_MOST_WAIT, seed, "", Later.NONE);
+				Meal.NONE, StarBalance.SHUDDER_MOST_WAIT, seed, "", Later.NONE, Quasar.Saved.NONE);
 	}
 
 	/** One tick of the life of a star that burns. */
 	public void live(Supply supply, RandomSource random) {
-		mass = Math.clamp(mass + StarBalance.massChange(stage, mass, supply.hydrogen, spin), 0, StarBalance.MOST_MASS);
+		// What a quasar is given goes into its jets.
+		mass = Math.clamp(mass + (quasar.lit() ? 0 : StarBalance.massChange(stage, mass, supply.hydrogen, spin)), 0, StarBalance.MOST_MASS);
 		kelvin += StarBalance.kelvinChange(stage, kelvin, StarBalance.settledKelvin(stage, mass, supply.squeeze, supply.helium, supply.hydrogen));
 		fasting = supply.hydrogen > 0 ? 0 : Math.min(StarBalance.FASTING_TICKS, fasting + 1);
 		stability += StarBalance.gripped(StarBalance.stabilityChange(stage, stability, supply.hold, supply.squeeze, phase == StarPhase.ALARM, hungry()), supply.grip);
@@ -184,7 +189,7 @@ public final class StarState {
 		if (owed.equals(Meal.NONE)) {
 			return;
 		}
-		Meal bite = new Meal(Math.clamp(owed.mass, -MASS_PER_TICK, MASS_PER_TICK), Math.clamp(owed.kelvin, -KELVIN_PER_TICK, KELVIN_PER_TICK),
+		Meal bite = new Meal(Math.clamp(owed.mass, -MASS_PER_TICK, quasar.lit() ? 0 : MASS_PER_TICK), Math.clamp(owed.kelvin, -KELVIN_PER_TICK, KELVIN_PER_TICK),
 				Math.clamp(owed.stability, -STABILITY_PER_TICK, STABILITY_PER_TICK));
 		owed = new Meal(owed.mass - bite.mass, owed.kelvin - bite.kelvin, owed.stability - bite.stability);
 		mass += bite.mass;
@@ -220,7 +225,14 @@ public final class StarState {
 	}
 
 	public void eat(Meal meal) {
-		owed = owed.plus(meal);
+		if (stage == StarStage.BLACK_HOLE && meal.mass > 0) {
+			quasar.eat(meal.mass);
+		}
+		owed = owed.plus(quasar.lit() && meal.mass > 0 ? new Meal(0, meal.kelvin, meal.stability) : meal);
+	}
+
+	public Quasar quasar() {
+		return quasar;
 	}
 
 	/** Something real has fallen in: a hole forgets its hunger for a while. */
@@ -271,6 +283,7 @@ public final class StarState {
 		this.stage = stage;
 		kelvin = stage == StarStage.BLACK_HOLE ? StarBalance.HOLE_BIRTH_KELVIN : StarBalance.settledKelvin(stage, mass, 0, false);
 		fasting = 0;
+		quasar.calm();
 		owed = Meal.NONE;
 		spin = 0;
 		turned = 0;

@@ -136,13 +136,18 @@ public final class StarBalance {
 		return (hydrogen - HYDROGEN_PER_MASS * mass) / GAS_PER_MASS;
 	}
 
+	/** What a hole gains from its hydrogen. */
+	public static double worth(double hydrogen) {
+		return hydrogen / GAS_PER_MASS;
+	}
+
 	/** A pulsar only spins on its hydrogen, and wears out: it wants to be fed by hand. */
 	public static double massChange(StarStage stage, double mass, double hydrogen, int valve) {
 		return switch (stage) {
 			case BLUE_GIANT -> (hydrogen - 3 * HYDROGEN_PER_MASS * mass) / GAS_PER_MASS;
 			case PULSAR -> -(1 + valve) / 24_000.0;
 			// Nothing ever comes out by itself.
-			case BLACK_HOLE -> hydrogen / GAS_PER_MASS;
+			case BLACK_HOLE -> worth(hydrogen);
 			default -> massChange(mass, hydrogen);
 		};
 	}

@@ -313,7 +313,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
 	/** Feeds the machines touching this one. Cables are left out: they come and take energy by themselves. */
 	private void pushEnergy(ServerLevel level) {
-		if (kind.maxExtract() == 0 || energy.amount() == 0 || membership.exposed == 0) {
+		if (maxExtract() == 0 || energy.amount() == 0 || membership.exposed == 0) {
 			return;
 		}
 		for (Direction side : Direction.values()) {
@@ -337,7 +337,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			if (target.supportsExtraction() && kind == MachineKind.BATTERY && mode != FaceMode.OUTPUT) {
 				continue;
 			}
-			EnergyStorageUtil.move(sideEnergy[side.ordinal()], target, kind.maxExtract(), null);
+			EnergyStorageUtil.move(sideEnergy[side.ordinal()], target, maxExtract(), null);
 		}
 	}
 
@@ -436,8 +436,13 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 		return kind.maxInsert() > 0 && (mode.energy() || kind == MachineKind.BATTERY && mode == FaceMode.INPUT);
 	}
 
+	/** What each side may give in a tick. */
+	protected long maxExtract() {
+		return kind.maxExtract();
+	}
+
 	private boolean givesEnergy(FaceMode mode) {
-		return kind.maxExtract() > 0 && (mode.energy() || kind == MachineKind.BATTERY && mode == FaceMode.OUTPUT);
+		return maxExtract() > 0 && (mode.energy() || kind == MachineKind.BATTERY && mode == FaceMode.OUTPUT);
 	}
 
 	/** The energy seen from a side, or null when this side has nothing to do with energy. */
@@ -479,7 +484,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 			if (!supportsExtraction()) {
 				return 0;
 			}
-			return membership.bank == null ? energy.extract(maxAmount, kind.maxExtract(), transaction) : membership.bank.extractEnergy(Math.min(maxAmount, kind.maxExtract()), transaction);
+			return membership.bank == null ? energy.extract(maxAmount, maxExtract(), transaction) : membership.bank.extractEnergy(Math.min(maxAmount, maxExtract()), transaction);
 		}
 
 		@Override
