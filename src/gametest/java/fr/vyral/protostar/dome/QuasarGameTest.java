@@ -195,17 +195,17 @@ public class QuasarGameTest {
 		pig.setPersistenceRequired();
 		pig.snapTo(chest.getX() + 6.5, chest.getY() + 1, chest.getZ() + 0.5);
 		level.addFreshEntity(pig);
-		helper.startSequence().thenExecuteAfter(10, () -> fr.vyral.protostar.star.StarAccident.trench(level, arena.anchor(), Math.PI / 2, 12, 30)).thenExecuteAfter(100, () -> {
+		helper.startSequence().thenExecuteAfter(10, () -> fr.vyral.protostar.star.StarAccident.trench(level, arena.anchor(), Math.PI / 2, 90, 12, 30)).thenExecuteAfter(100, () -> {
 			int dug = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(STRIP, -12, -10), arena.anchor().offset(104, -1, 10))) {
 				boolean gone = level.getBlockState(pos).isAir();
 				int x = pos.getX() - arena.anchor().getX();
 				int z = Math.abs(pos.getZ() - arena.anchor().getZ());
 				dug += gone ? 1 : 0;
-				helper.assertTrue(!gone || x > DomeShape.WIDE && x <= 100 && z <= 6, "dug too far: " + x + " " + z);
+				helper.assertTrue(!gone || x > DomeShape.WIDE + DomeShape.RIB_OUT && x <= 90 && z <= 6, "dug too far: " + x + " " + z);
 			}
 			Protostar.LOGGER.info("Quasar: a trench of {} blocks", dug);
-			helper.assertTrue(dug > 600, "a trench, of " + dug + " blocks");
+			helper.assertTrue(dug > 500, "a trench, of " + dug + " blocks");
 			helper.assertTrue(level.getBlockEntity(chest) instanceof ChestBlockEntity box && box.getItem(4).getCount() == 7, "the chest is still there, and full");
 			helper.assertTrue(pig.isAlive() && pig.getHealth() == pig.getMaxHealth(), "nobody is hurt");
 			pig.discard();

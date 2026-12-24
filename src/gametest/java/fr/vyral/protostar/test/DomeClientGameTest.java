@@ -75,6 +75,9 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			if (wanted("dare")) {
 				dare(context, server);
 			}
+			if (wanted("quasar")) {
+				quasar(context, server);
+			}
 			if (wanted("speed")) {
 				speed(context, server);
 			}
@@ -305,6 +308,62 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			ProtostarClientGameTest.shot(context, String.format("cinema-%s-%03d", name, tick));
 		}
 		context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.state() == null, 200);
+	}
+
+	/** Gorged, lit, leaning, then loose. */
+	private static void quasar(ClientGameTestContext context, TestServerContext server) {
+		StarClientGameTest.setting("cinematics", "none");
+		SingularityClientGameTest.star(server, StarStage.BLACK_HOLE, 85, 22_000, 1);
+		server.runCommand("gamemode creative @a");
+		server.runCommand("protostar dome 0 -60 0 fill");
+		ProtostarClientGameTest.view(context, server, "0.5 -60 -2.5 0 10");
+		hud(context, true);
+		context.waitTicks(20);
+		onAnchor(server, anchor -> anchor.star().quasar().serve(600));
+		context.waitTicks(60);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(20);
+		ProtostarClientGameTest.shot(context, "a4-panel");
+		context.setScreen(() -> null);
+		server.runCommand("protostar dome 0 -60 0 quasar");
+		context.waitTicks(60);
+		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
+		context.waitTicks(20);
+		ProtostarClientGameTest.shot(context, "a4-omen");
+		context.waitFor(client -> client.level != null && fr.vyral.protostar.client.star.ClientStars.at(ANCHOR) != null && fr.vyral.protostar.client.star.ClientStars.at(ANCHOR).view().quasar().stage() == fr.vyral.protostar.star.Quasar.Stage.BURNING, 400);
+		context.waitTicks(30);
+		ProtostarClientGameTest.shot(context, "a4-hall");
+		picture(context, server, "a4-target", TARGET);
+		picture(context, server, "a4-outside", "-55.5 -58 -72.5 -37 -32");
+		picture(context, server, "a4-far", "-300.5 0 -380.5 -38 -12");
+		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
+		server.runCommand("give @a protostar:helm");
+		server.runCommand("protostar dome 0 -60 0 quasar lean");
+		context.waitTicks(30);
+		ProtostarClientGameTest.shot(context, "a4-lean");
+		picture(context, server, "a4-lean-outside", "-55.5 -58 -72.5 -37 -32");
+		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
+		// Always to the east: this is where the land waits for it.
+		boolean[] loose = {false};
+		for (int tries = 0; tries < 200 && !loose[0]; tries++) {
+			onAnchor(server, anchor -> {
+				loose[0] = anchor.star().phase() == fr.vyral.protostar.star.StarPhase.ALARM;
+				if (anchor.star().quasar().axis() != null) {
+					anchor.star().quasar().axis().push(2, 11.5);
+				}
+			});
+			context.waitTicks(5);
+			if (tries == 40) {
+				picture(context, server, "a4-cut", "-55.5 -58 -72.5 -37 -32");
+				ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
+			}
+		}
+		if (!loose[0]) {
+			throw new AssertionError("it never got loose");
+		}
+		context.waitTicks(150);
+		ProtostarClientGameTest.shot(context, "a4-last");
+		picture(context, server, "a4-trench", "72.5 -38 -26.5 0 42");
 	}
 
 	private static void hud(ClientGameTestContext context, boolean shown) {
