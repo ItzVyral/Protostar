@@ -6,6 +6,7 @@ import fr.vyral.protostar.client.star.StarShow;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.dome.DomeShape;
 import fr.vyral.protostar.dome.DomeView;
+import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import net.minecraft.util.Mth;
@@ -20,6 +21,8 @@ public final class ClientDome {
 	/** From this radius on, a star leaves no room for the upper cap. */
 	private static final float TOO_BIG = 19;
 	private static final float TIRED = 0.45F;
+	/** The giant has fallen into itself: everything goes out. */
+	private static final int NIGHT = 148;
 
 	/** Something that follows its target, softly, whatever the pace of the pictures. */
 	static final class Glide {
@@ -101,9 +104,17 @@ public final class ClientDome {
 		if (star == null) {
 			return true;
 		}
-		boolean growing = star.view().phase() == StarPhase.TURNING && star.view().motion().next() == StarStage.BLUE_GIANT;
-		boolean falling = star.view().phase() == StarPhase.TURNING && star.view().motion().next() == StarStage.BLACK_HOLE;
-		return !growing && (falling || star.view().stage() != StarStage.BLUE_GIANT || star.view().radius() < TOO_BIG);
+		StarPhase phase = star.view().phase();
+		// Whoever fights at the console must see what they fight. It closes under the hole once it is held.
+		if (phase == StarPhase.SQUEEZING || phase == StarPhase.STRUGGLING || phase == StarPhase.TURNING || fights()) {
+			return false;
+		}
+		return star.view().stage() != StarStage.BLUE_GIANT || star.view().radius() < TOO_BIG;
+	}
+
+	private boolean fights() {
+		ClientFights.ClientFight fight = ClientFights.at(view.anchor());
+		return fight != null && !fight.view().jolting();
 	}
 
 	/** Whether something is held in earnest: the machines of the dome wake up. */
@@ -127,10 +138,13 @@ public final class ClientDome {
 		boolean hole = star != null && star.view().stage() == StarStage.BLACK_HOLE;
 		float strain = star == null ? 0 : Math.clamp((TIRED - star.view().stability()) / TIRED, 0F, 1F);
 		ClientFights.ClientFight fight = ClientFights.at(view.anchor());
-		light.to((view.lit() ? view.asleep() ? 0.5F : 1 : 0) * (fight == null ? 1 : fight.strips()), fight != null && fight.strips() < 1 ? 0.7F : 0.09F);
+		// While nobody knows what the giant has become, there is no light at all.
+		boolean night = star != null && star.view().phase() == StarPhase.TURNING && star.view().motion().next() == StarStage.BLACK_HOLE && star.age(gameTime, 0) > NIGHT && star.age(gameTime, 0) < StarBalance.HOLE_REVEAL;
+		light.to(night ? 0 : (view.lit() ? view.asleep() ? 0.5F : 1 : 0) * (fight == null ? 1 : fight.strips()), night ? 0.35F : fight != null && fight.strips() < 1 ? 0.7F : 0.09F);
 		capLow.to(roomForCap() ? 1 : 0, 0.03F);
 		// Closed around its console in calm times. It opens for what is dangerous.
-		flower.to(view.lit() && (view.closing() || hole) ? 1 : 0, 0.03F);
+		boolean fighting = star != null && (star.view().phase() == StarPhase.SQUEEZING || star.view().phase() == StarPhase.STRUGGLING || star.view().phase() == StarPhase.TURNING || fight != null && !fight.view().jolting());
+		flower.to(view.lit() && (view.closing() || hole) ? fighting ? 2 : 1 : 0, 0.03F);
 		if (moving) {
 			float pace = view.lit() ? 0.0016F + 0.006F * strain + (hole ? 0.0014F : 0) : 0;
 			capTurn.add(pace);

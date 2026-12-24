@@ -324,6 +324,11 @@ public final class Cinema {
 		graphics.fill(x, y + 10, x + Math.round(wide * held), y + 11, 0xFFD8A24A);
 	}
 
+	/** For the tests: where the film is, in its own ticks, or below 0. */
+	public static float clock() {
+		return showing == null ? -1 : showing.clock;
+	}
+
 	/** For the tests: what is being shown, or null. */
 	public static @Nullable String state() {
 		Showing now = showing;

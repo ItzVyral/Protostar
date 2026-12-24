@@ -281,6 +281,37 @@ public class ExperimentGameTest {
 		}).thenSucceed();
 	}
 
+	/** Held for good, or nearly: a heavy hole jumps now and then. Whoever looks at the right rib in time loses nothing. */
+	@GameTest(maxTicks = 1_700)
+	public void aHeldHoleStillJolts(GameTestHelper helper) {
+		Hall hall = open(helper);
+		ServerPlayer player = helmsman(helper, hall);
+		double[] before = {0};
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			giant(hall);
+			hall.anchor.star().become(StarStage.BLACK_HOLE);
+			hall.anchor.star().set(85, 22_000, 0.9);
+			player.stopUsingItem();
+		}).thenExecuteAfter(4, hall.anchor::joltNow).thenExecuteAfter(4, () -> helper.assertTrue(hall.anchor.joltSide() >= 0, "announced")).thenExecuteAfter(740, () -> {
+			helper.assertTrue(hall.anchor.joltSide() >= 0, "it lasts eight seconds");
+			hall.anchor.star().feast();
+			before[0] = hall.anchor.star().stability();
+		}).thenExecuteAfter(24, () -> {
+			helper.assertTrue(hall.anchor.joltSide() < 0, "over");
+			double lost = before[0] - hall.anchor.star().stability();
+			helper.assertTrue(lost > 0.2 && lost < 0.35, "nobody held it, it lost " + lost);
+			hall.anchor.star().set(85, 22_000, 0.9);
+			hall.anchor.star().feast();
+			hall.anchor.joltNow();
+			player.startUsingItem(InteractionHand.MAIN_HAND);
+		}).thenExecuteAfter(4, () -> look(player, hall, hall.anchor.joltSide())).thenExecuteAfter(640, () -> {
+			helper.assertTrue(hall.anchor.joltSide() < 0, "held, it is over at once");
+			helper.assertTrue(hall.anchor.star().stability() > 0.85, "and nothing was lost: " + hall.anchor.star().stability());
+			hall.arena.leave(player);
+			hall.close();
+		}).thenSucceed();
+	}
+
 	/** The two other ends: a pulsar, or nothing but two ribs less. Never a crater. */
 	@GameTest(maxTicks = 700)
 	public void theOtherEndsCostNoGround(GameTestHelper helper) {

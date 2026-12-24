@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.star;
 
+import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarStage;
 import fr.vyral.protostar.star.StarView;
@@ -23,6 +24,10 @@ public final class StarAdvice {
 	}
 
 	private static String cause(StarView star, int left) {
+		ClientFights.ClientFight fight = ClientFights.at(star.anchor());
+		if (fight != null && fight.view().fighting()) {
+			return "helm";
+		}
 		int ticks = left * 20;
 		// It started from nothing: if it has some again, the player has already found an answer. Still, it must be quick enough.
 		if (star.stability() > 0.02F && StarBalance.rescueTicks(star.stability(), star.squeeze()) <= ticks) {

@@ -52,7 +52,10 @@ void main() {
         out_ = turned(out_, Caps.y);
     } else if (group == 3) {
         there = State.z;
-        at = turned(mix(Before, Place, Caps.z), Caps.w);
+        at = mix(Before, Place, min(Caps.z, 1.0));
+        // During a fight, the petals lie down on the floor: nothing stands between the helm and the hole.
+        at.y = mix(at.y, 0.12 + at.y * 0.04, clamp(Caps.z - 1.0, 0.0, 1.0) * smoothstep(6.9, 12.0, length(at.xz)));
+        at = turned(at, Caps.w);
         out_ = turned(out_, Caps.w);
     } else if (group == 4 || group == 5) {
         float mounted = of(Mount[0], Mount[1], side);

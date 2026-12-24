@@ -719,7 +719,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		wakeDome(level);
-		boolean frozen = !watched(level);
+		boolean frozen = !attended(level);
 		if (!frozen) {
 			star.setAge(star.age() + 1);
 			int age = star.age();
@@ -734,14 +734,14 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				tellAround(level, Component.translatable("message.protostar.bulge_pushed", (int) Math.round(experiment.chance() * 100)));
 				sound(level, ModSounds.LOCK_CLOSES, 4, 1.5F);
 				honour(level, "bulge_pushed");
-				Laboratory.tell(level, FightView.squeezing(worldPosition, age, experiment, false));
+				Laboratory.tell(level, FightView.squeezing(worldPosition, age, experiment, orders.pushes, false));
 			} else if (bulge >= 0 && Experiment.bulgeAge(age) == Experiment.BULGE_TICKS - 1 && !experiment.pushedBack()) {
 				Laboratory.sound(level, rib(side), ModSounds.HOLE_STRIKES, 5, 1.3F);
 			}
 			markUnsaved();
 		}
 		if (clock % FIGHT_SYNC == 0) {
-			Laboratory.tell(level, FightView.squeezing(worldPosition, star.age(), experiment, frozen));
+			Laboratory.tell(level, FightView.squeezing(worldPosition, star.age(), experiment, orders.pushes, frozen));
 		}
 		StarEater.tick(level, this, star.phase());
 		report(MachineStatus.HOLE_SQUEEZED, seconds(Experiment.SQUEEZE - star.age()));
@@ -846,7 +846,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		wakeDome(level);
-		boolean frozen = !watched(level);
+		boolean frozen = !attended(level);
 		if (frozen) {
 			// Nobody is there: it waits for them, and gives them five seconds.
 			pause = COME_BACK;
@@ -864,12 +864,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			}
 			star.set(star.mass(), FIGHT_KELVIN, fight.grip());
 			if (told) {
-				Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, false));
+				Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, orders.pushes, false));
 			}
 			markUnsaved();
 		}
 		if (clock % FIGHT_SYNC == 0) {
-			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, frozen || pause > 0));
+			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, orders.pushes, frozen || pause > 0));
 		}
 		StarEater.tick(level, this, star.phase());
 		report(MachineStatus.HOLE_FIGHTS, (int) Math.round(fight.grip() * 100));
@@ -975,12 +975,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private void lastChance(ServerLevel level, StarState star, HoleFight fight) {
 		wakeDome(level);
 		star.setAge(star.age() + 1);
-		if (watched(level)) {
+		if (attended(level)) {
 			fight.rescue(listen(level, star, fight));
 			star.set(star.mass(), FIGHT_KELVIN, fight.grip());
 		}
 		if (clock % FIGHT_SYNC == 0) {
-			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, false));
+			Laboratory.tell(level, FightView.fighting(worldPosition, experiment, fight, orders.pushes, false));
 		}
 		StarEater.tick(level, this, star.phase());
 		if (star.stability() >= StarBalance.RESCUED) {
@@ -1022,7 +1022,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		Laboratory.helms(level, worldPosition, orders.clear());
 		joltHeld += joltAge > JOLT_WARNING - 40 && orders.pushes[joltSide] > 0 ? 1 : 0;
 		if (joltAge % FIGHT_SYNC == 0) {
-			Laboratory.tell(level, FightView.jolting(worldPosition, joltSide, joltAge));
+			Laboratory.tell(level, FightView.jolting(worldPosition, joltSide, joltAge, orders.pushes));
 		}
 		if (joltAge == JOLT_WARNING) {
 			Laboratory.sound(level, rib(joltSide), ModSounds.HOLE_LUNGES, 8, 0.8F);
@@ -1045,6 +1045,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** For the commands and the tests: the next jolt is announced now. */
 	public void joltNow() {
 		joltWait = Integer.MAX_VALUE / 2;
+	}
+
+	/** The rib that a held hole is about to jump at, or -1. */
+	public int joltSide() {
+		return joltAge < 0 ? -1 : joltSide;
 	}
 
 	public @Nullable Experiment experiment() {
@@ -1402,6 +1407,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		setBurning(level, false);
 		dressHeads(level);
 		setChanged();
+	}
+
+	/** Whether somebody is close enough to fight. Otherwise everything under the dome waits for them. */
+	private boolean attended(ServerLevel level) {
+		Vec3 here = Vec3.atCenterOf(worldPosition);
+		return level.players().stream().anyMatch(player -> !player.isSpectator() && player.position().closerThan(here, WITNESS_RANGE));
 	}
 
 	private boolean watched(ServerLevel level) {

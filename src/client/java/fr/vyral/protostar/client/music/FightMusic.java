@@ -10,6 +10,7 @@ import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarStage;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -24,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 public final class FightMusic {
 	private static final String PIECE = "fight";
 	private static final int VANILLA_CHECK = 100;
+	private static final int PATIENCE = 20;
 	private static final String[] LAYERS = {"bass", "strings", "bells", "choir"};
 
 	private enum Part {
@@ -36,6 +38,7 @@ public final class FightMusic {
 	private static Part part = Part.NONE;
 	private static final Map<String, Float> LEVELS = new HashMap<>();
 	private static int clock;
+	private static int undecided;
 	private static boolean unreadable;
 
 	private FightMusic() {
@@ -137,12 +140,25 @@ public final class FightMusic {
 		client.getSoundManager().play(playing);
 	}
 
-	/** The fight is over: the star says how. */
+	/** For the tests: what is heard, and which layers. */
+	public static String heard() {
+		StringBuilder heard = new StringBuilder(playing == null ? "nothing" : part.name().toLowerCase(Locale.ROOT));
+		for (String layer : LAYERS) {
+			heard.append(part == Part.LOOP && LEVELS.getOrDefault(layer, 0F) > 0 ? " " + layer : "");
+		}
+		return heard.toString();
+	}
+
+	/** The fight is over: the star says how, sometimes a moment later. */
 	private static void end() {
 		ClientStar star = anchor == null ? null : ClientStars.at(anchor);
 		StarPhase phase = star == null ? null : star.view().phase();
 		boolean won = phase == StarPhase.BURNING && star.view().stage() == StarStage.BLACK_HOLE;
 		boolean lost = phase == StarPhase.COLLAPSING || phase == StarPhase.DEVOURING;
+		if (playing != null && !won && !lost && phase != StarPhase.TURNING && ++undecided < PATIENCE) {
+			return;
+		}
+		undecided = 0;
 		if (playing == null || !won && !lost) {
 			// The draw: nothing at all may be heard but the giant that dies.
 			stop(false);

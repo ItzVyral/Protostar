@@ -22,10 +22,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param burnt   one bit for each cannon that rests
  * @param slag    one bit for each cannon that is covered
  * @param blind   one bit for each cannon that is covered for too long
+ * @param pushed  one bit for each cannon that somebody pushes with
  * @param locking how much of the lock is closed, out of 255
  * @param frozen  nobody is there: everything waits
  */
-public record FightView(BlockPos anchor, int caught, int bulge, int clock, int stage, int wave, int temper, float x, float z, float grip, byte[] heats, int burnt, int slag, int blind, int locking, boolean frozen, List<Threat> threats)
+public record FightView(BlockPos anchor, int caught, int bulge, int clock, int stage, int wave, int temper, float x, float z, float grip, byte[] heats, int burnt, int slag, int blind, int pushed, int locking, boolean frozen, List<Threat> threats)
 		implements CustomPacketPayload {
 	private static final int JOLT = -2;
 
@@ -43,12 +44,12 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 
 	/** The end of it: nothing is shown any more. */
 	public static FightView over(BlockPos anchor) {
-		return new FightView(anchor, 0, -1, -1, -1, 0, 0, 0, 0, 0, new byte[DomeShape.SIDES], 0, 0, 0, 0, false, List.of());
+		return new FightView(anchor, 0, -1, -1, -1, 0, 0, 0, 0, 0, new byte[DomeShape.SIDES], 0, 0, 0, 0, 0, false, List.of());
 	}
 
 	/** A hole that is held tries once: the same words as for a bulge, with another clock. */
-	public static FightView jolting(BlockPos anchor, int side, int age) {
-		return new FightView(anchor, 0, side, age, JOLT, 0, 0, 0, 0, 0, new byte[DomeShape.SIDES], 0, 0, 0, 0, false, List.of());
+	public static FightView jolting(BlockPos anchor, int side, int age, int[] pushes) {
+		return new FightView(anchor, 0, side, age, JOLT, 0, 0, 0, 0, 0, new byte[DomeShape.SIDES], 0, 0, 0, bits(pushes), 0, false, List.of());
 	}
 
 	public boolean jolting() {
@@ -59,13 +60,21 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 		return clock < 0;
 	}
 
-	public static FightView squeezing(BlockPos anchor, int age, Experiment experiment, boolean frozen) {
+	public static FightView squeezing(BlockPos anchor, int age, Experiment experiment, int[] pushes, boolean frozen) {
 		int bulge = Experiment.bulge(age);
 		return new FightView(anchor, experiment.caught(), bulge < 0 || experiment.pushedBack() ? -1 : Experiment.bulgeSide(experiment.seed(), bulge), bulge < 0 ? 0 : Experiment.bulgeAge(age), -1, 0, 0, 0, 0, 0,
-				new byte[DomeShape.SIDES], 0, 0, 0, 0, frozen, List.of());
+				new byte[DomeShape.SIDES], 0, 0, 0, bits(pushes), 0, frozen, List.of());
 	}
 
-	public static FightView fighting(BlockPos anchor, Experiment experiment, HoleFight fight, boolean frozen) {
+	private static int bits(int[] pushes) {
+		int bits = 0;
+		for (int side = 0; side < pushes.length; side++) {
+			bits |= pushes[side] > 0 ? 1 << side : 0;
+		}
+		return bits;
+	}
+
+	public static FightView fighting(BlockPos anchor, Experiment experiment, HoleFight fight, int[] pushes, boolean frozen) {
 		byte[] heats = new byte[DomeShape.SIDES];
 		int burnt = 0;
 		int slag = 0;
@@ -76,7 +85,7 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 			slag |= fight.slag(side) >= 0 ? 1 << side : 0;
 			blind |= fight.slag(side) >= HoleFight.SLAG_WAKES ? 1 << side : 0;
 		}
-		return new FightView(anchor, experiment.caught(), -1, Math.max(0, fight.age()), fight.stage().ordinal(), fight.wave(), fight.temper().ordinal(), (float) fight.x(), (float) fight.z(), (float) fight.grip(), heats, burnt, slag, blind,
+		return new FightView(anchor, experiment.caught(), -1, Math.max(0, fight.age()), fight.stage().ordinal(), fight.wave(), fight.temper().ordinal(), (float) fight.x(), (float) fight.z(), (float) fight.grip(), heats, burnt, slag, blind, bits(pushes),
 				(int) Math.round(fight.locking() * 255), frozen, fight.attacks().stream().map(attack -> new Threat(attack.kind(), attack.side(), attack.age(), attack.wanted())).toList());
 	}
 
@@ -88,7 +97,7 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 		buffer.writeByte(view.stage).writeByte(view.wave).writeByte(view.temper);
 		buffer.writeFloat(view.x).writeFloat(view.z).writeFloat(view.grip);
 		buffer.writeBytes(view.heats);
-		buffer.writeByte(view.burnt).writeByte(view.slag).writeByte(view.blind).writeByte(view.locking);
+		buffer.writeByte(view.burnt).writeByte(view.slag).writeByte(view.blind).writeByte(view.pushed).writeByte(view.locking);
 		buffer.writeBoolean(view.frozen);
 		buffer.writeByte(view.threats.size());
 		for (Threat threat : view.threats) {
@@ -113,6 +122,7 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 		int burnt = buffer.readUnsignedByte();
 		int slag = buffer.readUnsignedByte();
 		int blind = buffer.readUnsignedByte();
+		int pushed = buffer.readUnsignedByte();
 		int locking = buffer.readUnsignedByte();
 		boolean frozen = buffer.readBoolean();
 		int count = buffer.readByte();
@@ -120,7 +130,7 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 		for (int index = 0; index < count; index++) {
 			threats.add(new Threat(HoleFight.Kind.values()[Math.floorMod(buffer.readByte(), HoleFight.Kind.values().length)], buffer.readByte(), buffer.readShort(), buffer.readByte()));
 		}
-		return new FightView(anchor, caught, bulge, clock, stage, wave, temper, x, z, grip, heats, burnt, slag, blind, locking, frozen, List.copyOf(threats));
+		return new FightView(anchor, caught, bulge, clock, stage, wave, temper, x, z, grip, heats, burnt, slag, blind, pushed, locking, frozen, List.copyOf(threats));
 	}
 
 	public float heat(int side) {

@@ -39,7 +39,7 @@ public final class StarBalance {
 	/** From the seed to the new star. */
 	public static final int TURNING_TICKS = 300;
 	/** What the iron heart asks of a giant, and what makes a hole a star again. */
-	public static final double HOLE_SEED_MASS = 90;
+	public static final double HOLE_SEED_MASS = GIANT_LEAST_MASS;
 	public static final double HOLE_SEED_STABILITY = 0.6;
 	public static final double HOLE_LEAST_MASS = 35;
 	/** A hole that falls back is a dwarf at once, never an ember. */

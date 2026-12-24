@@ -312,6 +312,7 @@ public final class DomeRenderer {
 		}
 		Vec3 target = dome.target(partialTick);
 		boolean hole = star.view().stage() == StarStage.BLACK_HOLE;
+		ClientFights.ClientFight fight = ClientFights.at(dome.view().anchor());
 		for (int side = 0; side < DomeShape.SIDES; side++) {
 			float power = dome.power[side].at(partialTick);
 			float shining = Math.clamp((power - 0.7F) / 0.3F, 0, 1);
@@ -324,9 +325,11 @@ public final class DomeRenderer {
 			Vec3 end = target.subtract(way.scale(show.radius() * (hole ? 0.05 : 0.97)));
 			float heat = dome.heat[side].at(partialTick);
 			int beam = ARGB.linearLerp(Math.clamp(heat * 1.4F, 0, 1), CYAN, 0xFFFFE2B8);
-			float beat = 0.9F + 0.1F * Mth.sin((float) (time % 72_000) * 0.35F + side);
-			LightBeams.beam(collector, camera.pos, middle.add(mouth), middle.add(end), 0.42F, beam, 0.8F * shining * beat, (float) (time % 72_000) * 6);
-			LightBeams.beam(collector, camera.pos, middle.add(mouth), middle.add(end), 0.17F, 0xFFFFFFFF, shining, 0);
+			// Those that somebody pushes with are twice as thick, and beat.
+			float push = fight == null ? 0 : fight.pushing[side].at(partialTick);
+			float beat = 0.9F + 0.1F * Mth.sin((float) (time % 72_000) * 0.35F + side) + 0.35F * push * (1 + 0.3F * Mth.sin((float) (time % 72_000) * 0.9F));
+			LightBeams.beam(collector, camera.pos, middle.add(mouth), middle.add(end), 0.42F * (1 + 1.1F * push), beam, Math.min(1, 0.8F * shining * beat), (float) (time % 72_000) * 6);
+			LightBeams.beam(collector, camera.pos, middle.add(mouth), middle.add(end), 0.17F * (1 + 1.4F * push), 0xFFFFFFFF, shining, 0);
 			Vec3 flare = mouth.subtract(eye);
 			collector.submitCustomGeometry(pose, StarPipelines.LIGHT, (matrix, buffer) -> flare(matrix, buffer, flare, 2.4 * beat, beam, 0.55F * shining));
 			for (double ring : new double[] {0, 1.55}) {

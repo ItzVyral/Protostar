@@ -689,7 +689,8 @@ public final class HoleFight {
 	}
 
 	public void setGrip(double grip) {
-		this.grip = Math.clamp(grip, 0, 1);
+		// Below 0, it is lost at the next tick.
+		this.grip = Math.clamp(grip, -1, 1);
 	}
 
 	public double heat(int side) {

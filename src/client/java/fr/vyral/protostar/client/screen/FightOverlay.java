@@ -6,6 +6,7 @@ import fr.vyral.protostar.dome.DomeShape;
 import fr.vyral.protostar.dome.Experiment;
 import fr.vyral.protostar.dome.FightView;
 import fr.vyral.protostar.dome.HelmItem;
+import fr.vyral.protostar.dome.Laboratory;
 import fr.vyral.protostar.hole.HoleFight;
 import java.util.ArrayList;
 import java.util.List;
@@ -193,7 +194,7 @@ public final class FightOverlay {
 		}
 		if (view.fighting()) {
 			ring(graphics, x, y, (int) (MAP * HoleFight.CENTRED), 0xFF3B4A66);
-			Vec3 slid = fight.slid(partialTick).scale(1 / fr.vyral.protostar.dome.Laboratory.SLIDE);
+			Vec3 slid = fight.slid(partialTick).scale(1 / Laboratory.SLIDE);
 			double angle = DomeShape.angleOf(slid.x, slid.z) - turn;
 			double away = Math.min(1, slid.horizontalDistance()) * (MAP - 5);
 			int px = x + (int) Math.round(Math.sin(angle) * away);
@@ -212,11 +213,14 @@ public final class FightOverlay {
 
 	/** From the middle towards a rib. */
 	private static void arrow(GuiGraphicsExtractor graphics, int x, int y, double angle, int color) {
-		for (int step = 10; step < MAP - 6; step++) {
-			int wide = step > MAP - 13 ? MAP - 6 - step : 1;
-			int px = x + (int) Math.round(Math.sin(angle) * step);
-			int py = y - (int) Math.round(Math.cos(angle) * step);
-			graphics.fill(px - wide / 2, py - wide / 2, px + wide / 2 + 1, py + wide / 2 + 1, color);
+		for (int row = -MAP; row <= MAP; row++) {
+			for (int column = -MAP; column <= MAP; column++) {
+				double along = column * Math.sin(angle) - row * Math.cos(angle);
+				double beside = Math.abs(column * Math.cos(angle) + row * Math.sin(angle));
+				if (along > 11 && along < MAP - 12 && beside < 1.1 || along >= MAP - 12 && along < MAP - 4 && beside < (MAP - 4 - along) * 0.75) {
+					graphics.fill(x + column, y + row, x + column + 1, y + row + 1, color);
+				}
+			}
 		}
 	}
 

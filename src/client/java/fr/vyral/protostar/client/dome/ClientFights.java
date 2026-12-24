@@ -33,6 +33,8 @@ public final class ClientFights {
 		private final ClientDome.Glide swell = new ClientDome.Glide();
 		private final ClientDome.Glide tight = new ClientDome.Glide();
 		final ClientDome.Glide[] alert = new ClientDome.Glide[DomeShape.SIDES];
+		/** Which beams push right now. */
+		final ClientDome.Glide[] pushing = new ClientDome.Glide[DomeShape.SIDES];
 		private int bulge = -1;
 		private int struckAgo = 1_000;
 
@@ -40,6 +42,7 @@ public final class ClientFights {
 			this.view = view;
 			for (int side = 0; side < alert.length; side++) {
 				alert[side] = new ClientDome.Glide();
+				pushing[side] = new ClientDome.Glide();
 			}
 			x.set(view.x());
 			z.set(view.z());
@@ -82,6 +85,7 @@ public final class ClientFights {
 				int own = side;
 				boolean threatened = view.bulge() == side || view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.DRIFT && threat.side() == own);
 				alert[side].to(threatened ? 1 : 0, 0.12F);
+				pushing[side].to((view.pushed() >> side & 1) != 0 ? 1 : 0, 0.3F);
 			}
 		}
 

@@ -1,6 +1,7 @@
 package fr.vyral.protostar.client.star;
 
 import fr.vyral.protostar.Protostar;
+import fr.vyral.protostar.client.music.FightMusic;
 import fr.vyral.protostar.client.music.Overture;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.registry.ModSounds;
@@ -199,10 +200,11 @@ public final class StarCues {
 			return;
 		}
 		if (tick == 0 && star.view().danger() > 0) {
-			title(Component.translatable("title.protostar.star_alarm").withStyle(ChatFormatting.RED), Component.translatable("title.protostar.star_alarm.hint"), 5, 90, 20);
+			title(Component.translatable(star.view().stage() == StarStage.BLACK_HOLE ? "title.protostar.star_alarm.hole" : "title.protostar.star_alarm").withStyle(ChatFormatting.RED), Component.translatable("title.protostar.star_alarm.hint"), 5, 90, 20);
 		}
 		if (tick == 0 || Mth.floor(StarShow.klaxons(tick)) > Mth.floor(StarShow.klaxons(tick - 1))) {
-			play(ModSounds.KLAXON, star.view().centre(), 7, (float) Math.clamp(0.95 - 0.2 * StarFury.of(star.view()).scale(), 0.6, 0.9));
+			// The music of a fight says it already: the alarm steps back.
+			play(ModSounds.KLAXON, star.view().centre(), FightMusic.isPlaying() ? 2.8F : 7, (float) Math.clamp(0.95 - 0.2 * StarFury.of(star.view()).scale(), 0.6, 0.9));
 		}
 		if (tick % 10 == 0) {
 			int left = Math.max(0, (StarBalance.ALARM_TICKS - tick + 19) / 20);

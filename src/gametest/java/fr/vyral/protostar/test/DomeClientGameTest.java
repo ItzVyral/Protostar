@@ -72,6 +72,9 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			if (wanted("calm")) {
 				calm(context, server);
 			}
+			if (wanted("dare")) {
+				dare(context, server);
+			}
 			if (wanted("speed")) {
 				speed(context, server);
 			}
@@ -188,6 +191,117 @@ public class DomeClientGameTest implements FabricClientGameTest {
 			Protostar.LOGGER.info("Benchmark: closed dome in 1080p, {}: {} pictures per second", place[0], pictures);
 			shot(context, "a3-speed-" + place[0]);
 		}
+	}
+
+	/** From the heart of iron to the first gulp, through the eyes of somebody who is really there. */
+	private static void dare(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("item replace entity @a weapon.mainhand with protostar:helm");
+		hud(context, true);
+		StarClientGameTest.setting("starMusic", true);
+		ProtostarClientGameTest.view(context, server, "4.5 -60 -9.5 24 -38");
+		SingularityClientGameTest.star(server, StarStage.BLUE_GIANT, 90, 21_000, 3);
+		server.runCommand("protostar dome 0 -60 0 close");
+		context.waitTicks(160);
+		server.runCommand("protostar dome 0 -60 0 dare hole");
+		onAnchor(server, anchor -> anchor.star().setAge(48));
+		context.waitTicks(20);
+		look(context, server);
+		context.waitTicks(75);
+		ProtostarClientGameTest.shot(context, "a3-squeeze-bulge");
+		ProtostarClientGameTest.view(context, server, "4.5 -60 -9.5 24 -38");
+		onAnchor(server, anchor -> anchor.star().setAge(700));
+		context.waitTicks(60);
+		ProtostarClientGameTest.shot(context, "a3-squeeze-late");
+		heard(context, "loop");
+		server.runCommand("protostar dome 0 -60 0 skip");
+		film(context, server, "draw", 50, 128, 200, 262, 320, 384);
+		context.waitTicks(40);
+		int at = 0;
+		for (int tick : new int[] {130, 170, 260, 340, 480}) {
+			context.waitTicks(tick - at);
+			at = tick;
+			onAnchor(server, anchor -> anchor.experiment().fight().setGrip(0.62));
+			ProtostarClientGameTest.shot(context, String.format("a3-fight-%03d", tick));
+		}
+		onAnchor(server, anchor -> anchor.experiment().fight().setGrip(0.2));
+		context.waitTicks(15);
+		heard(context, "loop bass strings bells", "loop strings bells");
+		// From the main walkway: a clot on a cannon, a rib that goes.
+		server.runCommand("item replace entity @a weapon.mainhand with minecraft:netherite_pickaxe");
+		onAnchor(server, anchor -> {
+			anchor.experiment().fight().setGrip(0.6);
+			fr.vyral.protostar.dome.Laboratory.landSlag((net.minecraft.server.level.ServerLevel) anchor.getLevel(), anchor.getBlockPos(), 1);
+		});
+		ProtostarClientGameTest.view(context, server, "25.5 -29 -38.5 -36 16");
+		ProtostarClientGameTest.shot(context, "a3-fight-slag");
+		ProtostarClientGameTest.view(context, server, "25.5 -29 -38.5 -14 -10");
+		onAnchor(server, anchor -> {
+			anchor.experiment().fight().setGrip(0.5);
+			fr.vyral.protostar.dome.Laboratory.tear((net.minecraft.server.level.ServerLevel) anchor.getLevel(), anchor, 2);
+		});
+		context.waitTicks(16);
+		ProtostarClientGameTest.shot(context, "a3-fight-torn-1");
+		context.waitTicks(14);
+		ProtostarClientGameTest.shot(context, "a3-fight-torn-2");
+		server.runCommand("item replace entity @a weapon.mainhand with protostar:helm");
+		ProtostarClientGameTest.view(context, server, "4.5 -60 -9.5 24 -38");
+		context.runOnClient(client -> client.options.keyUse.setDown(true));
+		context.waitTicks(20);
+		ProtostarClientGameTest.shot(context, "a3-fight-push");
+		onAnchor(server, anchor -> anchor.experiment().fight().openLock());
+		context.waitTicks(30);
+		ProtostarClientGameTest.shot(context, "a3-fight-lock");
+		context.runOnClient(client -> client.options.keyUse.setDown(false));
+		onAnchor(server, anchor -> anchor.experiment().fight().setGrip(-1));
+		context.waitTicks(50);
+		ProtostarClientGameTest.shot(context, "a3-fight-alarm");
+		heard(context, "held");
+		onAnchor(server, anchor -> anchor.star().setAge(fr.vyral.protostar.star.StarBalance.ALARM_TICKS - 2));
+		film(context, server, "escape", 30, 60, 95, 140, 185, 225);
+		heard(context, "ending", "nothing");
+		StarClientGameTest.setting("starMusic", false);
+		hud(context, false);
+	}
+
+	/** The music follows what happens: one of these is what must be heard. */
+	private static void heard(ClientGameTestContext context, String... wanted) {
+		String heard = context.computeOnClient(client -> fr.vyral.protostar.client.music.FightMusic.heard());
+		fr.vyral.protostar.Protostar.LOGGER.info("The music: {}", heard);
+		if (!java.util.List.of(wanted).contains(heard)) {
+			throw new AssertionError("the music should be " + String.join(" or ", wanted) + ", not " + heard);
+		}
+	}
+
+	/** Turns the player towards the bulge of now. */
+	private static void look(ClientGameTestContext context, TestServerContext server) {
+		int[] side = {0};
+		onAnchor(server, anchor -> side[0] = fr.vyral.protostar.dome.Experiment.bulgeSide(anchor.experiment().seed(), 0));
+		double angle = fr.vyral.protostar.dome.DomeShape.angle(side[0]);
+		// Clockwise from the north, when the game counts from the south.
+		ProtostarClientGameTest.view(context, server, String.format(java.util.Locale.ROOT, "%.1f -60 %.1f %.1f -48", 0.5 - 18 * Math.sin(angle + 1), 0.5 + 18 * Math.cos(angle + 1), Math.toDegrees(angle) + 180));
+	}
+
+	/** Pictures of a film at some of its own ticks. */
+	private static void film(ClientGameTestContext context, TestServerContext server, String name, int... ticks) {
+		context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.state() != null, 100);
+		for (int tick : ticks) {
+			context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.clock() >= tick, 200);
+			ProtostarClientGameTest.shot(context, String.format("cinema-%s-%03d", name, tick));
+		}
+		context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.state() == null, 200);
+	}
+
+	private static void hud(ClientGameTestContext context, boolean shown) {
+		context.runOnClient(client -> {
+			if (client.gui.hud.isHidden() == shown) {
+				client.gui.hud.toggle();
+			}
+		});
+	}
+
+	private static void onAnchor(TestServerContext server, java.util.function.Consumer<fr.vyral.protostar.machine.StarAnchorBlockEntity> action) {
+		StarClientGameTest.onAnchor(server, action::accept);
 	}
 
 	private static void panel(ClientGameTestContext context, TestServerContext server) {
