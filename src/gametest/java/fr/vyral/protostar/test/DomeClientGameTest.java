@@ -202,8 +202,16 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "4.5 -60 -9.5 24 -38");
 		SingularityClientGameTest.star(server, StarStage.BLUE_GIANT, 90, 21_000, 3);
 		server.runCommand("protostar dome 0 -60 0 close");
-		context.waitTicks(160);
+		// A calm star: the piano comes, and it goes as soon as something happens.
+		context.waitTicks(20);
+		context.runOnClient(client -> fr.vyral.protostar.client.music.QuietMusic.soon());
+		context.waitTicks(5);
+		quiet(context, "theme");
+		context.waitTicks(135);
+		quiet(context, "theme");
 		server.runCommand("protostar dome 0 -60 0 dare hole");
+		context.waitTicks(5);
+		quiet(context, "");
 		onAnchor(server, anchor -> anchor.star().setAge(48));
 		context.waitTicks(20);
 		look(context, server);
@@ -270,6 +278,13 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		fr.vyral.protostar.Protostar.LOGGER.info("The music: {}", heard);
 		if (!java.util.List.of(wanted).contains(heard)) {
 			throw new AssertionError("the music should be " + String.join(" or ", wanted) + ", not " + heard);
+		}
+	}
+
+	private static void quiet(ClientGameTestContext context, String wanted) {
+		String heard = context.computeOnClient(client -> fr.vyral.protostar.client.music.QuietMusic.heard());
+		if (!heard.equals(wanted)) {
+			throw new AssertionError("the quiet music should be [" + wanted + "], not [" + heard + "]");
 		}
 	}
 
