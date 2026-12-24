@@ -58,6 +58,18 @@ Une entrée par choix qui engage la suite. La plus récente en haut.
 - **Une option pour tout le monde, `difficulty`** : `hard` par défaut, ou `normal`.
 - **La barre du haut et la petite carte** disent la prise, les verrous, le danger et où regarder. La carte tourne avec les yeux : en haut, c'est devant soi.
 
+### Le quasar (`Quasar`, `Precession`, 24/12/2026)
+
+- **Ce n'est pas un stade de plus.** C'est le trou noir du joueur, gavé par une vraie usine sous un dôme entier. Il faut 80 de masse et 80 % de stabilité. Tant qu'il brille, tout ce qu'il mange part dans ses jets : éteint, il a exactement la même masse.
+- **L'appétit compare ce qu'il mange à ce qu'il faudrait** : vingt objets légers par seconde à 80 de masse, vingt-cinq à 100. Plein pendant une minute, puis dix secondes de présage. L'hydrogène aide de moitié au plus : l'énergie du quasar ne peut donc pas le nourrir seule. Sous un dôme entier, l'ancre avale par bouchées de huit au lieu d'un objet toutes les demi-secondes, sinon aucun rail ne suffirait.
+- **Énergie : huit fois le même trou au plus chaud**, 62 400 E/t à 80 de masse, 72 000 à 100, 100 800 serré à fond. Les lentilles prennent leur part, la console boit le reste et le rend par ses côtés tant qu'il brille, sans jamais toucher à la moitié de sa réserve.
+- **On peut toujours l'arrêter sans danger.** Sans nourriture, il s'éteint en 30 secondes et son axe ne penche plus. Personne à moins de 96 blocs, monde fermé ou morceau de base endormi : il s'éteint aussi.
+- **Son axe tourne comme une toupie et penche de plus en plus.** À 6° il lèche la couronne, et une alarme sonne 8 secondes avant toute casse. Au-delà de 10° il tranche une côte. À la troisième, le jet tombe.
+- **La tranchée reprend les règles des cratères** : rien de ce qui contient quelque chose n'est touché, elle commence après les pieds du dôme et ne dépasse jamais la zone annoncée.
+- **La dernière chance est à la barre.** L'anneau seul ne suffit plus : il faut la tenir levée 18 secondes sur les 30 de l'alarme, et s'accroupir quand il frappe. La purge marche toujours. Sans accidents dans la configuration, il s'éteint simplement.
+- **Joueurs automatiques, en difficile, seuls à la barre et nourris par l'usine** : à 80 de masse, personne à la barre perd en 28 s, un joueur moyen tient environ 2 min 40, un très bon 5 minutes une fois sur deux. À 100, un très bon tient environ 4 minutes.
+- **Reste à faire** : les vrais jets, le ciel, la lumière, les sons, la cinématique et la musique, puis les éclats. Rien n'annonce encore le quasar au joueur.
+
 ### La musique du combat (`FightMusic`, `QuietMusic`)
 
 - **Elle suit le danger, pas une horloge** : un pouls d'abord, les basses quand il bouge, les cordes sous la moitié de la prise, les cloches sous le quart, le chœur à chaque verrou. Pendant l'alarme, elle retient son souffle, et le klaxon recule. Puis une fin, ou l'autre.
