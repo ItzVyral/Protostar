@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.vyral.protostar.star.Collapse;
+import fr.vyral.protostar.star.Quasar;
 import fr.vyral.protostar.star.StarFury;
 import fr.vyral.protostar.star.StarPhase;
 import fr.vyral.protostar.star.StarView;
@@ -55,7 +56,9 @@ final class DangerZone {
 	private long looked = Long.MIN_VALUE;
 
 	static boolean shown(StarView star) {
-		return star.danger() > 0 && (star.phase() == StarPhase.ALARM && !star.asleep() || star.phase() == StarPhase.COLLAPSING || star.phase() == StarPhase.DEVOURING);
+		return star.danger() > 0 && (star.phase() == StarPhase.ALARM && !star.asleep() || star.phase() == StarPhase.COLLAPSING || star.phase() == StarPhase.DEVOURING
+				// Before it lights, one sees what is at stake.
+				|| star.quasar().stage() == Quasar.Stage.OMEN);
 	}
 
 	void draw(ClientLevel level, StarView star, float age, boolean flashes, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {

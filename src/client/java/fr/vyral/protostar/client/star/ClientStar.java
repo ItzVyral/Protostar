@@ -3,6 +3,7 @@ package fr.vyral.protostar.client.star;
 import fr.vyral.protostar.client.dome.ClientFights;
 import fr.vyral.protostar.config.ProtostarConfig;
 import fr.vyral.protostar.star.Collapse;
+import fr.vyral.protostar.star.Quasar;
 import fr.vyral.protostar.star.StarBalance;
 import fr.vyral.protostar.star.StarFood;
 import fr.vyral.protostar.star.StarPhase;
@@ -31,6 +32,11 @@ public final class ClientStar {
 	private float radiusBefore;
 	private float height;
 	private float heightBefore;
+	/** How far the axis of a quasar leans, in degrees, and how bright its jets are. */
+	private Vec3 lean = Vec3.ZERO;
+	private Vec3 leanBefore = Vec3.ZERO;
+	private float jets;
+	private float jetsBefore;
 	/** When it was lit, if this player saw it. */
 	private long birth = Long.MIN_VALUE / 2;
 	/** The time of its surface. It stops while the ring sleeps. */
@@ -87,6 +93,13 @@ public final class ClientStar {
 		heightBefore = height;
 		radius += (view.radius() - radius) * SMOOTHING;
 		height += ((float) StarBalance.height(view.stage(), view.mass()) - height) * SMOOTHING;
+		leanBefore = lean;
+		jetsBefore = jets;
+		boolean burns = view.quasar().stage() == Quasar.Stage.BURNING;
+		if (burns) {
+			lean = lean.lerp(new Vec3(view.quasar().leanX(), 0, view.quasar().leanZ()), jets == 0 ? 1 : SMOOTHING);
+		}
+		jets = Math.clamp(jets + (burns ? 0.08F : -0.04F), 0F, 1F);
 		if (creeperTime == now) {
 			StarCues.digested(this);
 		}
@@ -123,6 +136,17 @@ public final class ClientStar {
 
 	float radius(float partialTick) {
 		return Mth.lerp(partialTick, radiusBefore, radius);
+	}
+
+	/** Which way the upper jet of a quasar goes. The lower one goes the other way. */
+	Vec3 axis(float partialTick) {
+		Vec3 now = leanBefore.lerp(lean, partialTick);
+		double angle = Math.toRadians(now.length());
+		return angle < 1.0E-4 ? new Vec3(0, 1, 0) : now.normalize().scale(Math.sin(angle)).add(0, Math.cos(angle), 0);
+	}
+
+	float jets(float partialTick) {
+		return Mth.lerp(partialTick, jetsBefore, jets);
 	}
 
 	/** Where its middle is drawn. */

@@ -150,7 +150,9 @@ public final class StarRenderer {
 			distance = furthest;
 		}
 		// The land may be lit by a star that is behind the player.
-		PulsarBeams.draw(star, show, gameTime, partialTick, (float) (radius / Math.max(1, distance) * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2), camera.pos, camera.cullFrustum,
+		float apparent = (float) (radius / Math.max(1, distance) * camera.projectionMatrix.m11() * Minecraft.getInstance().getWindow().getHeight() / 2);
+		QuasarJets.draw(star, gameTime, partialTick, apparent, camera.pos, camera.cullFrustum, pose, collector);
+		PulsarBeams.draw(star, show, gameTime, partialTick, apparent, camera.pos, camera.cullFrustum,
 				level(), pose, collector);
 		EruptionShow.draw(star, show, gameTime, partialTick, seconds, camera.pos, pose, collector);
 		// Around a hole, the picture is bent further than any glow goes.
