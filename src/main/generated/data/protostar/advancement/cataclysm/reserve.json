@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/dome",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "dome_reserve"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.reserve.description"
+    },
+    "icon": {
+      "id": "protostar:dome_cannon"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.reserve"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:stellar/sail",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "dome_feet"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.feet.description"
+    },
+    "icon": {
+      "id": "protostar:dome_core"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.feet"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

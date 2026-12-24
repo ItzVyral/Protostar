@@ -1,0 +1,178 @@
+{
+  "stars": [
+    {
+      "blueprint": "dome",
+      "goal": false,
+      "icon": "protostar:dome_core",
+      "name": "feet",
+      "parents": [],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:dome_core",
+        "rows": [
+          [
+            "protostar:star_steel",
+            "minecraft:end_crystal",
+            "protostar:star_steel"
+          ],
+          [
+            "protostar:chamber_glass",
+            "protostar:plasma_core",
+            "protostar:chamber_glass"
+          ],
+          [
+            "protostar:star_steel",
+            "protostar:machine_casing",
+            "protostar:star_steel"
+          ]
+        ]
+      },
+      "x": 37,
+      "y": 112
+    },
+    {
+      "goal": false,
+      "icon": "protostar:dome_rib",
+      "name": "dome",
+      "parents": [
+        "feet"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:dome_rib",
+        "rows": [
+          [
+            "protostar:pylon_mast",
+            "protostar:star_steel",
+            "protostar:pylon_mast"
+          ],
+          [
+            "protostar:confinement_coil",
+            "protostar:machine_casing",
+            "protostar:confinement_coil"
+          ],
+          [
+            "",
+            "protostar:star_steel",
+            ""
+          ]
+        ]
+      },
+      "x": 51,
+      "y": 62
+    },
+    {
+      "goal": false,
+      "icon": "protostar:dome_cannon",
+      "name": "reserve",
+      "parents": [
+        "dome"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:dome_cannon",
+        "rows": [
+          [
+            "",
+            "protostar:chamber_glass",
+            ""
+          ],
+          [
+            "minecraft:amethyst_shard",
+            "minecraft:diamond",
+            "minecraft:amethyst_shard"
+          ],
+          [
+            "protostar:chamber_glass",
+            "protostar:star_steel",
+            ""
+          ]
+        ]
+      },
+      "x": 87,
+      "y": 28
+    },
+    {
+      "goal": false,
+      "icon": "protostar:iron_heart",
+      "name": "chance",
+      "parents": [
+        "reserve"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:iron_heart",
+        "rows": [
+          [
+            "protostar:star_steel",
+            "minecraft:iron_block",
+            "protostar:star_steel"
+          ],
+          [
+            "minecraft:iron_block",
+            "minecraft:nether_star",
+            "minecraft:iron_block"
+          ],
+          [
+            "protostar:star_steel",
+            "minecraft:iron_block",
+            "protostar:star_steel"
+          ]
+        ]
+      },
+      "x": 131,
+      "y": 28
+    },
+    {
+      "goal": false,
+      "icon": "protostar:helm",
+      "name": "bulge",
+      "parents": [
+        "chance"
+      ],
+      "recipe": {
+        "count": 1,
+        "result": "protostar:helm",
+        "rows": [
+          [
+            "minecraft:gold_ingot",
+            "protostar:magnet",
+            "minecraft:gold_ingot"
+          ],
+          [
+            "protostar:magnet",
+            "protostar:star_steel",
+            "protostar:magnet"
+          ],
+          [
+            "minecraft:gold_ingot",
+            "protostar:magnet",
+            "minecraft:gold_ingot"
+          ]
+        ]
+      },
+      "x": 167,
+      "y": 62
+    },
+    {
+      "goal": false,
+      "icon": "minecraft:ender_pearl",
+      "name": "lock",
+      "parents": [
+        "bulge"
+      ],
+      "x": 181,
+      "y": 112
+    },
+    {
+      "goal": true,
+      "icon": "minecraft:ender_eye",
+      "name": "tamed",
+      "parents": [
+        "lock"
+      ],
+      "x": 109,
+      "y": 75
+    }
+  ]
+}

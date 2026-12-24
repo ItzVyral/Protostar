@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/bulge",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hole_lock"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.lock.description"
+    },
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.lock"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -247,7 +247,7 @@ public class SingularityClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "-60.5 -60 -40.5 0 25");
 		context.waitTicks(20);
 		StarClientGameTest.shot(context, "p7-gate-ghost", false);
-		server.runCommand("execute as @a run protostar tier 6");
+		server.runCommand("execute as @a run protostar tier 7");
 		server.runCommand("advancement grant @a only protostar:singularity/heart");
 		server.runCommand("advancement grant @a only protostar:singularity/hole");
 		server.runCommand("advancement grant @a only protostar:singularity/fed");

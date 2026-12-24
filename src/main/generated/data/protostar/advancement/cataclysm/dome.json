@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/feet",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "dome_whole"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.dome.description"
+    },
+    "icon": {
+      "id": "protostar:dome_rib"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.dome"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

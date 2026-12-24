@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/reserve",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "dome_chance"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.chance.description"
+    },
+    "icon": {
+      "id": "protostar:iron_heart"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.chance"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

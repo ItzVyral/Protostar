@@ -1,5 +1,5 @@
 {
-  "parent": "protostar:stellar/sail",
+  "parent": "protostar:cataclysm/tamed",
   "criteria": {
     "held": {
       "conditions": {

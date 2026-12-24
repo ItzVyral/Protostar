@@ -1,5 +1,6 @@
 package fr.vyral.protostar.client.datagen;
 
+import fr.vyral.protostar.dome.DomeBlueprint;
 import fr.vyral.protostar.gadget.SuitModule;
 import fr.vyral.protostar.machine.UpgradeType;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -138,6 +139,20 @@ final class Stars {
 		return new Star("stellar", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
 	}
 
+	/** Together they draw a dome over the thing that it was built for. Not one of them asks for luck, only the last two ask to come back with some. */
+	static final List<Star> CATACLYSM = List.of(
+			cataclysm("feet", 37, 112, ModBlocks.DOME_CORE, "dome_feet", false, "dome_core"),
+			cataclysm("dome", 51, 62, ModItems.DOME_RIB, "dome_whole", false, "dome_rib", "feet"),
+			cataclysm("reserve", 87, 28, ModItems.DOME_CANNON, "dome_reserve", false, "dome_cannon", "dome"),
+			cataclysm("chance", 131, 28, ModItems.SEEDS.get(StarSeed.IRON_HEART), "dome_chance", false, "iron_heart", "reserve"),
+			cataclysm("bulge", 167, 62, ModItems.HELM, "bulge_pushed", false, "helm", "chance"),
+			cataclysm("lock", 181, 112, Items.ENDER_PEARL, "hole_lock", false, null, "bulge"),
+			cataclysm("tamed", 109, 75, Items.ENDER_EYE, "hole_tamed", true, null, "lock"));
+
+	private static Star cataclysm(String name, int x, int y, ItemLike icon, String event, boolean goal, @Nullable String recipe, String... parents) {
+		return new Star("cataclysm", name, x, y, icon.asItem(), event, goal, recipe, List.of(parents));
+	}
+
 	/** Together they draw an eye. The hole is its pupil, and it looks back. */
 	static final List<Star> SINGULARITY = List.of(
 			singularity("heart", 109, 128, ModItems.SEEDS.get(StarSeed.IRON_HEART), null, false, "iron_heart"),
@@ -158,11 +173,11 @@ final class Stars {
 	static List<List<Star>> tiers() {
 		List<Star> spark = new ArrayList<>(List.of(ROOT));
 		spark.addAll(SPARK);
-		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR, SINGULARITY);
+		return List.of(spark, PRESSURE, MAGNETISM, PLASMA, IGNITION, STELLAR, CATACLYSM, SINGULARITY);
 	}
 
 	/** The stars whose page shows the plan of a multiblock, and its name. */
-	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber", "ignition/ring", "confinement_ring", "singularity/gate", "gate");
+	static final java.util.Map<String, String> BLUEPRINTS = java.util.Map.of("plasma/formed", "plasma_chamber", "ignition/ring", "confinement_ring", "singularity/gate", "gate", "cataclysm/feet", DomeBlueprint.PLAN.id());
 
 	private Stars() {
 	}

@@ -32,7 +32,7 @@ import net.minecraft.world.level.dimension.DimensionType;
  */
 public final class WholeSky {
 	/** Every tier, in order: the names of the constellations. */
-	public static final List<String> TIERS = List.of("spark", "pressure", "magnetism", "plasma", "ignition", "stellar", "singularity");
+	public static final List<String> TIERS = List.of("spark", "pressure", "magnetism", "plasma", "ignition", "stellar", "cataclysm", "singularity");
 	public static final Identifier ID = Protostar.id("whole_sky");
 	/** Its two halves: every point is lit, and the show was seen. */
 	public static final String LIT = "lit";

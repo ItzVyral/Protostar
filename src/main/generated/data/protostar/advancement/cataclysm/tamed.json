@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/lock",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "hole_tamed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "star.protostar.cataclysm.tamed.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.tamed"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

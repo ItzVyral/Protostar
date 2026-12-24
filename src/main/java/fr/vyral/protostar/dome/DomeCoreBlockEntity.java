@@ -322,6 +322,10 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			if (energy.ratio() >= 0.5) {
 				StarAnchorBlockEntity.honour(level, anchor(), "dome_reserve");
 			}
+			// What the console shows as sixty in a hundred.
+			if (chance(level) >= 0.595) {
+				StarAnchorBlockEntity.honour(level, anchor(), "dome_chance");
+			}
 		}
 	}
 

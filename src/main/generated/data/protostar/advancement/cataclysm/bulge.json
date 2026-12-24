@@ -1,0 +1,29 @@
+{
+  "parent": "protostar:cataclysm/chance",
+  "criteria": {
+    "happened": {
+      "conditions": {
+        "event": "bulge_pushed"
+      },
+      "trigger": "protostar:machine_event"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "star.protostar.cataclysm.bulge.description"
+    },
+    "icon": {
+      "id": "protostar:helm"
+    },
+    "title": {
+      "translate": "star.protostar.cataclysm.bulge"
+    }
+  },
+  "requirements": [
+    [
+      "happened"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

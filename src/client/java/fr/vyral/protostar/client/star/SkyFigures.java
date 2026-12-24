@@ -19,7 +19,7 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The constellations of the Observatory in the real sky, for whoever has lit them all: six around the horizon, and the eye
+ * The constellations of the Observatory in the real sky, for whoever has lit them all: seven around the horizon, and the eye
  * of the Singularity straight above. A black hole bends them like any other star.
  */
 final class SkyFigures {
