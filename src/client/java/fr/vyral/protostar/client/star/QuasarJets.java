@@ -19,15 +19,17 @@ final class QuasarJets {
 	private static final int PIECES = 26;
 	/** Half of its width at the hole, then at the crown, which it almost fills, then where it ends. */
 	private static final double FOOT = 3.2;
-	private static final double CROWN = 9;
+	private static final double CROWN = 9.6;
 	private static final double CROWN_AT = 75;
-	private static final double TOP = 34;
+	private static final double TOP = 46;
 	private static final double BELOW = 4.2;
 	private static final double DRUNK = 1.7;
 	/** From the anchor to where the console drinks. */
 	private static final double CONSOLE = 1.6;
 	/** From very far, it is never thinner than this part of its distance. */
-	private static final double THINNEST = 0.0062;
+	private static final double THINNEST = 0.0085;
+	/** The air that it lights around itself, as many times wider. */
+	private static final double AIR = 3.4;
 	private static final float GRAIN = 0.5F;
 	private static final int BLUE = 0xFF8FC7FF;
 
@@ -56,8 +58,11 @@ final class QuasarJets {
 		}
 		collector.submitCustomGeometry(pose, StarPipelines.JET, (matrix, buffer) -> {
 			Brush brush = new Brush(matrix, buffer, smaller, seconds, seed, torn);
-			brush.jet(middle, axis, SKY_LENGTH * Math.min(1, there * 1.6), bright, true);
-			brush.jet(middle, axis.scale(-1), low, bright * 0.9F, false);
+			double high = SKY_LENGTH * Math.min(1, there * 1.6);
+			brush.jet(middle, axis, high, bright, true, true);
+			brush.jet(middle, axis, high, bright, true, false);
+			brush.jet(middle, axis.scale(-1), low, bright * 0.9F, false, true);
+			brush.jet(middle, axis.scale(-1), low, bright * 0.9F, false, false);
 			brush.glare(middle, radius, bright);
 		});
 	}
@@ -73,7 +78,7 @@ final class QuasarJets {
 	}
 
 	private record Brush(PoseStack.Pose pose, VertexConsumer buffer, double smaller, float seconds, float seed, float torn) {
-		void jet(Vec3 from, Vec3 way, double length, float strength, boolean up) {
+		void jet(Vec3 from, Vec3 way, double length, float strength, boolean up, boolean air) {
 			Vec3[] points = new Vec3[PIECES + 1];
 			double[] places = new double[PIECES + 1];
 			for (int piece = 0; piece <= PIECES; piece++) {
@@ -86,14 +91,14 @@ final class QuasarJets {
 			Vec3 closest = from.add(way.scale(Math.clamp(-from.dot(way), 0, length)));
 			Vec3 side = way.cross(closest.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : closest).normalize();
 			for (int piece = 0; piece < PIECES; piece++) {
-				double fromWide = half(points[piece], places[piece], length, up);
-				double toWide = half(points[piece + 1], places[piece + 1], length, up);
+				double fromWide = half(points[piece], places[piece], length, up) * (air ? AIR : 1);
+				double toWide = half(points[piece + 1], places[piece + 1], length, up) * (air ? AIR : 1);
 				int fromColor = color(points[piece], places[piece] / length, fromWide, strength, up);
 				int toColor = color(points[piece + 1], places[piece + 1] / length, toWide, strength, up);
-				corner(points[piece].subtract(side.scale(fromWide)), fromColor, -1, places[piece], fromWide);
-				corner(points[piece].add(side.scale(fromWide)), fromColor, 1, places[piece], fromWide);
-				corner(points[piece + 1].add(side.scale(toWide)), toColor, 1, places[piece + 1], toWide);
-				corner(points[piece + 1].subtract(side.scale(toWide)), toColor, -1, places[piece + 1], toWide);
+				corner(points[piece].subtract(side.scale(fromWide)), fromColor, -1, places[piece], fromWide, air);
+				corner(points[piece].add(side.scale(fromWide)), fromColor, 1, places[piece], fromWide, air);
+				corner(points[piece + 1].add(side.scale(toWide)), toColor, 1, places[piece + 1], toWide, air);
+				corner(points[piece + 1].subtract(side.scale(toWide)), toColor, -1, places[piece + 1], toWide, air);
 			}
 		}
 
@@ -124,9 +129,9 @@ final class QuasarJets {
 			}
 		}
 
-		private void corner(Vec3 at, int color, float across, double along, double wide) {
+		private void corner(Vec3 at, int color, float across, double along, double wide, boolean air) {
 			Vec3 place = at.scale(smaller);
-			buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(color).setUv(across, (float) along).setUv1(0, Math.round(torn * 1_000)).setUv2((int) (seed * 1_000), 0)
+			buffer.addVertex(pose, (float) place.x, (float) place.y, (float) place.z).setColor(color).setUv(across, (float) along).setUv1(air ? 2_000 : 0, Math.round(torn * 1_000)).setUv2((int) (seed * 1_000), 0)
 					.setUv3((float) wide, GRAIN).setNormal(0, 1, 0).setLineWidth(seconds);
 		}
 	}

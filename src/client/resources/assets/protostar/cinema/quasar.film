@@ -1,0 +1,24 @@
+# The quasar. The ticks are those of the omen: everything rises until 200, then the jets leave.
+# x goes to the right, y up, z from the anchor towards the player.
+
+# On the ground beside the player: what is loose lets go of the ground.
+shot 4 112 frame=player look=0,3,0>0,30,0 fov=72>60 shake=0.08
+ path 1.8 0.5 4.6 | 1.5 0.7 4
+ path -2.2 0.6 5 | -1.8 0.8 4.4
+ path 0.5 2.4 5 | 0.4 2.2 4.4
+
+# The whole dome holds its breath.
+shot 112 190 look=0,46,0>0,60,0 fov=62>56 dark=0
+ path -14 1.6 86 | -13 1.8 84 | -12 2 82
+ path 16 6 86 | 15 6 84 | 14 6 82
+
+# The jet leaves through the crown.
+shot 190 262 look=0,86,0>0,150,0 fov=70>88 shake=0.8
+ path 10 118 34 | 13 122 42 | 17 124 52
+ path -12 112 44 | -15 116 52 | -18 120 60
+
+# Very far away, a tiny base under a line of light that goes up for ever.
+shot 262 346 look=0,96,0>0,120,0 fov=60>66
+ path -60 24 150 | -66 30 162 | -72 36 174
+ path 60 34 150 | 66 40 162 | 72 46 174
+ path 0 60 140 | 0 66 156

@@ -167,6 +167,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	/** To catch a hole that its quasar tore loose: the helm held straight up for this long. It strikes at these moments. */
 	private static final int LAST_HOLD = 360;
 	private static final int[] LAST_STRIKES = {200, 420};
+	/** The length of its cinematic, from the omen on, and how long its axis stays straight once it is lit, in ticks. */
+	private static final int QUASAR_FILM = 346;
+	private static final int QUASAR_CALM = QUASAR_FILM - Quasar.OMEN + 20;
 	/** From this angle on, the console speaks of nothing else. */
 	private static final double LEANING = 4;
 	/** Under a whole dome, a hole eats by the mouthful: this often, and this much at most. */
@@ -1113,15 +1116,16 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			}
 			case OMEN -> {
 				tellAround(level, Component.translatable("message.protostar.quasar.omen"));
-				Laboratory.sound(level, middle(), ModSounds.HOLE_TIGHTENS, 9, 0.6F);
+				Laboratory.sound(level, middle(), ModSounds.QUASAR_OMEN, 9, 1);
 				publish(level, true);
+				Audience.invite(level, worldPosition, "quasar", QUASAR_FILM, DomeShape.WIDE + 40);
 			}
 			case LIT -> {
 				StarAccident.prepare(level);
 				quasar.steer(new Precession(level.getRandom().nextInt(), star.mass(), ProtostarConfig.get().hard() ? Precession.Rules.HARD : Precession.Rules.NORMAL));
 				tellAround(level, Component.translatable("message.protostar.quasar.lit"));
+				sound(level, ModSounds.QUASAR_LIT, 14, 1);
 				sound(level, ModSounds.STAR_JET, 10, 0.6F);
-				sound(level, ModSounds.STAR_CHOIR, 8, 1.2F);
 				publish(level, true);
 			}
 			case BROKEN -> {
@@ -1132,9 +1136,12 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			case OUT -> {
 				Laboratory.tell(level, FightView.over(worldPosition));
 				tellAround(level, Component.translatable("message.protostar.quasar.out"));
-				sound(level, ModSounds.DOME_SLEEPS, 8, 0.7F);
+				sound(level, ModSounds.QUASAR_OUT, 8, 1);
 				publish(level, true);
 			}
+		}
+		if (quasar.stage() == Quasar.Stage.OMEN) {
+			Laboratory.lift(level, worldPosition);
 		}
 		if (quasar.burning() && dome != null) {
 			dome.drink((long) Math.max(0, light() - taken));
@@ -1150,7 +1157,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		wakeDome(level);
 		Laboratory.helms(level, worldPosition, orders.clear());
 		orders.standing = dome == null || !dome.lit() ? 0 : dome.standing(level.getGameTime());
-		for (Precession.Event event : axis.tick(orders, star.quasar().fed())) {
+		// Everybody has the time to look at it first, and to come back from the film.
+		for (Precession.Event event : axis.tick(orders, star.quasar().fed() && star.quasar().age() > QUASAR_CALM)) {
 			int side = Math.max(0, event.side());
 			switch (event.what()) {
 				case LICKS -> {
@@ -1159,6 +1167,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				}
 				case OVERHEATED -> Laboratory.sound(level, rib(side), ModSounds.CANNON_BURNS, 6, 0.8F);
 				case CUT -> {
+					Laboratory.sound(level, rib(side), ModSounds.QUASAR_CUTS, 9, 1);
 					if (event.side() >= 0) {
 						Laboratory.tear(level, this, side);
 					}

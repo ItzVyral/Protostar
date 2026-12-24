@@ -136,6 +136,8 @@ public final class ProtostarClient implements ClientModInitializer {
 		Cinema.initialize();
 		Overture.initialize();
 		FightMusic.initialize();
+		fr.vyral.protostar.client.music.QuasarMusic.initialize();
+		fr.vyral.protostar.client.star.QuasarCues.initialize();
 		QuietMusic.initialize();
 
 		StarChartItem.openObservatory = ProtostarClient::openObservatory;

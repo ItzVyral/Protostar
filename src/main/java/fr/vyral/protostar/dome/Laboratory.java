@@ -43,6 +43,7 @@ public final class Laboratory {
 	/** A whole stack is a bigger bite, but not a feast. */
 	private static final int BIG = 16;
 	private static final int BIG_BITES = 3;
+	private static final double LIFTED = 4;
 	/** How far a strike throws somebody. */
 	private static final double THROW = 1.5;
 	private static final int SPARED = 120;
@@ -84,6 +85,16 @@ public final class Laboratory {
 			item.discard();
 		}
 		return bites;
+	}
+
+	/** During the omen of a quasar, what lies in the hall leaves the ground, and stays there. Nothing is eaten that way. */
+	public static void lift(ServerLevel level, BlockPos anchor) {
+		Vec3 middle = DomeShape.middle(anchor);
+		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(middle, middle).inflate(HALL, 2, HALL).expandTowards(0, LIFTED, 0))) {
+			double left = middle.y + LIFTED - item.getY();
+			item.setDeltaMovement(item.getDeltaMovement().multiply(0.8, 0, 0.8).add(0, 0.04 + 0.05 * Math.clamp(left / LIFTED, 0, 1), 0));
+			item.syncVelocity = true;
+		}
 	}
 
 	// ---- The slag

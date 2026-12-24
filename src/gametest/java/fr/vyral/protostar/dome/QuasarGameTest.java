@@ -237,8 +237,9 @@ public class QuasarGameTest {
 			anchor.setValve(0);
 			anchor.gorgeNow(level, 100_000);
 			anchor.star().quasar().hurry();
-		}).thenExecuteAfter(4, () -> anchor.star().quasar().hurry()).thenExecuteAfter(4, () -> {
+		}).thenExecuteAfter(4, () -> anchor.star().quasar().hurry()).thenExecuteAfter(180, () -> {
 			helper.assertTrue(anchor.star().quasar().axis() != null, "it burns");
+			helper.assertTrue(anchor.star().quasar().axis().angle() < 3, "it stays straight at first");
 			mass[0] = anchor.star().mass();
 		});
 		for (int rib = 1; rib <= 2; rib++) {

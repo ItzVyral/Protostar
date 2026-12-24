@@ -39,18 +39,27 @@ float strands(float angle, float along, float turn) {
 
 // Knots of light that run outwards, never quite regular.
 float knots(float along) {
-    float place = along / 46.0 - time * 1.25;
-    float cell = floor(place);
-    float inside = place - cell - 0.5;
-    float big = hash3(vec3(cell, look.z * 7.0, 3.0)).x;
-    return (0.35 + 0.65 * big) * exp(-inside * inside * (26.0 + 60.0 * big));
+    float light = 0.0;
+    for (int kind = 0; kind < 2; kind++) {
+        float place = along / (kind == 0 ? 74.0 : 43.0) - time * (kind == 0 ? 1.05 : 1.55) + 0.37 * float(kind);
+        float cell = floor(place);
+        vec3 any = hash3(vec3(cell, look.z * 7.0, 3.0 + float(kind)));
+        float inside = place - cell - 0.3 - 0.4 * any.y;
+        light += step(0.35, any.x) * any.x * exp(-inside * inside * (24.0 + 90.0 * any.z));
+    }
+    return min(1.0, light);
 }
 
 void main() {
     float strength = mealColor.a;
     vec3 light;
     float alpha;
-    if (look.x > 0.5) {
+    if (look.x > 1.5) {
+        // The air around it, lit from very close.
+        float across = abs(sheet.x);
+        alpha = pow(max(0.0, 1.0 - across), 2.2) * (0.30 + 0.22 * knots(sheet.y)) * smoothstep(0.0, 14.0, sheet.y);
+        light = mix(DEEP, PALE, clamp(alpha * 1.5, 0.0, 1.0));
+    } else if (look.x > 0.5) {
         // The glare: a soft ball, and four long points.
         float away = length(sheet.xy);
         float star_ = max(0.0, 1.0 - abs(sheet.x) * 26.0) * max(0.0, 1.0 - abs(sheet.y)) + max(0.0, 1.0 - abs(sheet.y) * 26.0) * max(0.0, 1.0 - abs(sheet.x));
@@ -68,7 +77,7 @@ void main() {
         float round_ = sqrt(1.0 - across * across);
         float angle = asin(across);
         float torn = look.y * (valueNoise(vec3(along * 0.4, time * 9.0, 1.0)) - 0.5);
-        float wide = 0.23 * (1.0 + 0.65 * knot + 0.10 * sin(time * 5.0 + along * 0.2) + torn);
+        float wide = 0.29 * (1.0 + 0.65 * knot + 0.10 * sin(time * 5.0 + along * 0.2) + torn);
         float core = 1.0 - smoothstep(wide * 0.72, wide, abs(across));
         float glow = exp(-across * across / (wide * wide * 3.2));
         // The sheath: its near side, then its far side seen through it.

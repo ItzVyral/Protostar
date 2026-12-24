@@ -312,7 +312,7 @@ public class DomeClientGameTest implements FabricClientGameTest {
 
 	/** Gorged, lit, leaning, then loose. */
 	private static void quasar(ClientGameTestContext context, TestServerContext server) {
-		StarClientGameTest.setting("cinematics", "none");
+		StarClientGameTest.setting("cinematics", wanted("qfilm") ? "all" : "none");
 		SingularityClientGameTest.star(server, StarStage.BLACK_HOLE, 85, 22_000, 1);
 		server.runCommand("gamemode creative @a");
 		server.runCommand("protostar dome 0 -60 0 fill");
@@ -325,13 +325,22 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		ProtostarClientGameTest.shot(context, "a4-panel");
 		context.setScreen(() -> null);
-		server.runCommand("protostar dome 0 -60 0 quasar");
-		context.waitTicks(60);
 		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
-		context.waitTicks(20);
-		ProtostarClientGameTest.shot(context, "a4-omen");
+		StarClientGameTest.setting("starMusic", true);
+		server.runCommand("protostar dome 0 -60 0 quasar");
+		if (wanted("qfilm")) {
+			film(context, server, "quasar", 50, 105, 150, 188, 204, 225, 255, 275, 335);
+		} else {
+			context.waitTicks(150);
+			ProtostarClientGameTest.shot(context, "a4-omen");
+		}
 		context.waitFor(client -> client.level != null && fr.vyral.protostar.client.star.ClientStars.at(ANCHOR) != null && fr.vyral.protostar.client.star.ClientStars.at(ANCHOR).view().quasar().stage() == fr.vyral.protostar.star.Quasar.Stage.BURNING, 400);
 		context.waitTicks(30);
+		hud(context, false);
+		String heard = context.computeOnClient(client -> fr.vyral.protostar.client.music.QuasarMusic.heard());
+		if (!heard.startsWith("quasar")) {
+			throw new AssertionError("no music under a quasar: " + heard);
+		}
 		ProtostarClientGameTest.shot(context, "a4-hall");
 		picture(context, server, "a4-target", TARGET);
 		picture(context, server, "a4-outside", "-55.5 -58 -72.5 -37 -32");
@@ -348,6 +357,7 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		ProtostarClientGameTest.view(context, server, "14.5 -60 -20.5 35 -30");
 		server.runCommand("give @a protostar:helm");
+		hud(context, true);
 		server.runCommand("protostar dome 0 -60 0 quasar lean");
 		context.waitTicks(30);
 		ProtostarClientGameTest.shot(context, "a4-lean");

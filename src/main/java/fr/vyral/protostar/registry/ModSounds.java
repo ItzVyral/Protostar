@@ -72,6 +72,11 @@ public final class ModSounds {
 	public static final SoundEvent HOLE_LUNGES = register("hole.lunges");
 	public static final SoundEvent HOLE_STARVES = register("hole.starves");
 	public static final SoundEvent HOLE_TIGHTENS = register("hole.tightens");
+	public static final SoundEvent QUASAR_OMEN = register("quasar.omen");
+	public static final SoundEvent QUASAR_LIT = register("quasar.lit");
+	public static final SoundEvent QUASAR_ROAR = register("quasar.roar");
+	public static final SoundEvent QUASAR_CUTS = register("quasar.cuts");
+	public static final SoundEvent QUASAR_OUT = register("quasar.out");
 	public static final SoundEvent HOLE_STRIKES = register("hole.strikes");
 	public static final SoundEvent SLAG_LANDS = register("hole.slag");
 	public static final SoundEvent CANNON_BURNS = register("dome.cannon.burns");

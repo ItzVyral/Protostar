@@ -58,7 +58,7 @@ final class DangerZone {
 	static boolean shown(StarView star) {
 		return star.danger() > 0 && (star.phase() == StarPhase.ALARM && !star.asleep() || star.phase() == StarPhase.COLLAPSING || star.phase() == StarPhase.DEVOURING
 				// Before it lights, one sees what is at stake.
-				|| star.quasar().stage() == Quasar.Stage.OMEN);
+				|| star.quasar().stage() == Quasar.Stage.OMEN && fr.vyral.protostar.client.cinema.Cinema.state() == null);
 	}
 
 	void draw(ClientLevel level, StarView star, float age, boolean flashes, Vec3 camera, PoseStack pose, SubmitNodeCollector collector) {

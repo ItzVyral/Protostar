@@ -48,7 +48,7 @@ public final class StarSky {
 	/** What the beam of a pulsar adds to the night as it passes. */
 	private static final float BEAM_LIGHT = 0.3F;
 	/** That of a quasar, and how far it turns the night into a blue dusk. Its jets rise above everything: no shutter hides them. */
-	private static final Vector3fc BLAZE = new Vector3f(0.70F, 0.85F, 1);
+	private static final Vector3fc BLAZE = new Vector3f(0.56F, 0.77F, 1);
 	private static final float QUASAR_WHOLE = 260;
 	private static final float QUASAR_REACH = 640;
 	private static final double WHOLE = 48;

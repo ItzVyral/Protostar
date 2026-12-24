@@ -223,6 +223,26 @@
 		"subtitle": "subtitles.protostar.hole.starves",
 		"sounds": [{"name": "minecraft:mob/warden/sniff_1", "volume": 1, "pitch": 0.45}, {"name": "minecraft:mob/warden/sniff_3", "volume": 1, "pitch": 0.45}]
 	},
+	"quasar.omen": {
+		"subtitle": "subtitles.protostar.quasar.omen",
+		"sounds": [{"name": "minecraft:mob/warden/sonic_charge", "volume": 1, "pitch": 0.4}]
+	},
+	"quasar.lit": {
+		"subtitle": "subtitles.protostar.quasar.lit",
+		"sounds": [{"name": "minecraft:mob/warden/sonic_boom2", "volume": 1, "pitch": 0.4}]
+	},
+	"quasar.roar": {
+		"subtitle": "subtitles.protostar.quasar.roar",
+		"sounds": [{"name": "minecraft:block/beacon/ambient", "volume": 1, "pitch": 0.5}]
+	},
+	"quasar.cuts": {
+		"subtitle": "subtitles.protostar.quasar.cuts",
+		"sounds": [{"name": "minecraft:mob/enderdragon/growl2", "volume": 1, "pitch": 0.5}, {"name": "minecraft:mob/enderdragon/growl3", "volume": 1, "pitch": 0.5}]
+	},
+	"quasar.out": {
+		"subtitle": "subtitles.protostar.quasar.out",
+		"sounds": [{"name": "minecraft:block/beacon/deactivate", "volume": 1, "pitch": 0.5}]
+	},
 	"hole.tightens": {
 		"subtitle": "subtitles.protostar.hole.tightens",
 		"sounds": [{"name": "minecraft:mob/warden/sonic_charge", "volume": 1, "pitch": 0.6}]

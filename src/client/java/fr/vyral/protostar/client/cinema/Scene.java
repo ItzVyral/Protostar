@@ -57,6 +57,7 @@ final class Scene {
 			case "dome" -> unfolding(gameTime, partialTick);
 			case "draw" -> draw(gameTime, partialTick);
 			case "escape" -> escape(gameTime, partialTick);
+			case "quasar" -> star() == null || star().view().quasar().stage() == fr.vyral.protostar.star.Quasar.Stage.CALM ? -1 : star().omen() + partialTick;
 			default -> birth(gameTime, partialTick);
 		};
 	}
