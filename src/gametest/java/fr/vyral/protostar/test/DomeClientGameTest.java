@@ -330,5 +330,33 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		ProtostarClientGameTest.shot(context, "a3-panel");
 		context.setScreen(() -> null);
+		// A heavy giant: the console says the chance, the danger, and offers to arm.
+		SingularityClientGameTest.star(server, StarStage.BLUE_GIANT, 96, 21_000, 3);
+		server.runCommand("protostar dome 0 -60 0 fill");
+		context.waitTicks(30);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(20);
+		ProtostarClientGameTest.shot(context, "a3-panel-dare");
+		context.setScreen(() -> null);
+		server.runCommand("execute as @a run protostar tier 6");
+		server.runCommand("advancement grant @a only protostar:cataclysm/feet");
+		server.runCommand("advancement grant @a only protostar:cataclysm/dome");
+		context.waitTicks(20);
+		context.setScreen(fr.vyral.protostar.client.screen.ObservatoryScreen::new);
+		context.waitTicks(10);
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(2);
+		ProtostarClientGameTest.shot(context, "a3-observatory");
+		context.setScreen(() -> null);
+		// The longest of its pages.
+		server.runCommand("advancement grant @a only protostar:cataclysm/reserve");
+		server.runCommand("advancement grant @a only protostar:cataclysm/chance");
+		context.waitTicks(20);
+		context.setScreen(fr.vyral.protostar.client.screen.ObservatoryScreen::new);
+		context.waitTicks(10);
+		context.runOnClient(client -> client.gui.toastManager().clear());
+		context.waitTicks(2);
+		ProtostarClientGameTest.shot(context, "a3-observatory-long");
+		context.setScreen(() -> null);
 	}
 }
