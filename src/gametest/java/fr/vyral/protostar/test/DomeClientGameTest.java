@@ -310,6 +310,21 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		context.waitFor(client -> fr.vyral.protostar.client.cinema.Cinema.state() == null, 200);
 	}
 
+	/** The same places with the hole at rest, then as a quasar. */
+	private static void quasarSpeed(ClientGameTestContext context, TestServerContext server, String when) {
+		context.runOnClient(client -> {
+			client.options.enableVsync().set(false);
+			client.options.framerateLimit().set(260);
+			client.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+		});
+		for (String[] place : new String[][] {{"hall", "14.5 -60 -20.5 35 -30"}, {"outside", "-55.5 -58 -72.5 -37 -32"}}) {
+			ProtostarClientGameTest.view(context, server, place[1]);
+			context.waitTicks(80);
+			int pictures = context.computeOnClient(net.minecraft.client.Minecraft::getFps);
+			Protostar.LOGGER.info("Benchmark: {} in 1080p, {}: {} pictures per second", when, place[0], pictures);
+		}
+	}
+
 	/** Gorged, lit, leaning, then loose. */
 	private static void quasar(ClientGameTestContext context, TestServerContext server) {
 		StarClientGameTest.setting("cinematics", wanted("qfilm") ? "all" : "none");
@@ -319,6 +334,11 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.view(context, server, "0.5 -60 -2.5 0 10");
 		hud(context, true);
 		context.waitTicks(20);
+		if (wanted("qspeed")) {
+			quasarSpeed(context, server, "a hole at rest");
+			ProtostarClientGameTest.view(context, server, "0.5 -60 -2.5 0 10");
+			context.waitTicks(20);
+		}
 		onAnchor(server, anchor -> anchor.star().quasar().serve(600));
 		context.waitTicks(60);
 		context.getInput().pressKey(options -> options.keyUse);
@@ -344,6 +364,9 @@ public class DomeClientGameTest implements FabricClientGameTest {
 		ProtostarClientGameTest.shot(context, "a4-hall");
 		picture(context, server, "a4-target", TARGET);
 		picture(context, server, "a4-outside", "-55.5 -58 -72.5 -37 -32");
+		if (wanted("qspeed")) {
+			quasarSpeed(context, server, "a quasar");
+		}
 		picture(context, server, "a4-high", "-34.5 40 -40.5 -40 12");
 		picture(context, server, "a4-foot", "2.5 -60 -9.5 14 -35");
 		picture(context, server, "a4-far", "-300.5 0 -380.5 -38 -12");
