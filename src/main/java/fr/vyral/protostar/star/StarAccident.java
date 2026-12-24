@@ -82,6 +82,10 @@ public final class StarAccident {
 	/** The blocks that the players believe to be in the air, for each anchor. */
 	private static final Map<GlobalPos, Flight> FLIGHTS = new HashMap<>();
 	private static final List<Burst> BURSTS = new ArrayList<>();
+	private static final List<Trench> TRENCHES = new ArrayList<>();
+	/** From the anchor to the middle of a trench, and how far around it everybody is spared. */
+	private static final double TRENCH_MIDDLE = 80;
+	private static final double TRENCH_CREATURES = 40;
 
 	private static final class Flight {
 		private final List<BlockPos> blocks;
@@ -179,7 +183,36 @@ public final class StarAccident {
 		}
 	}
 
+	/** The jet of a quasar comes down: its trench is dug in a few seconds, with all the care of a real crater. */
+	private static final class Trench {
+		private final ServerLevel level;
+		private final BlockPos anchor;
+		private final Crater crater;
+		private final Vec3 middle;
+		private int age;
+
+		private Trench(ServerLevel level, BlockPos anchor, StarFury fury, int seed, int height) {
+			this.level = level;
+			this.anchor = anchor.immutable();
+			crater = new Crater(level, anchor, fury, seed, height);
+			middle = Vec3.atCenterOf(anchor).add(new Vec3(Math.sin(fury.bearing()), 0, -Math.cos(fury.bearing())).scale(TRENCH_MIDDLE));
+		}
+
+		private boolean tick() {
+			if (age % StarTicket.RENEWAL == 0) {
+				StarTicket.renew(level, anchor, StarFury.of(StarStage.BLACK_HOLE, 100).reach());
+				Survivors.protectAll(level, middle, TRENCH_CREATURES, MERCY);
+			}
+			return crater.tick(age++);
+		}
+	}
+
 	private StarAccident() {
+	}
+
+	/** The jet of a quasar comes down, clockwise from the north. */
+	public static void trench(ServerLevel level, BlockPos anchor, double bearing, int seed, int height) {
+		TRENCHES.add(new Trench(level, anchor, StarFury.jet(bearing), seed, height));
 	}
 
 	public static void initialize() {
@@ -189,11 +222,19 @@ public final class StarAccident {
 		ServerLevelEvents.UNLOAD.register((server, level) -> {
 			FLIGHTS.keySet().removeIf(place -> place.dimension() == level.dimension());
 			BURSTS.removeIf(burst -> burst.level == level);
+			TRENCHES.removeIf(trench -> trench.level == level);
 		});
 	}
 
 	/** Brings to their end, at once, the bursts of these anchors. */
 	static void end(Predicate<BlockPos> which) {
+		TRENCHES.removeIf(trench -> {
+			if (!which.test(trench.anchor)) {
+				return false;
+			}
+			trench.crater.finish();
+			return true;
+		});
 		BURSTS.removeIf(burst -> {
 			if (!which.test(burst.anchor)) {
 				return false;
@@ -213,6 +254,9 @@ public final class StarAccident {
 		}
 		if (!BURSTS.isEmpty()) {
 			BURSTS.removeIf(burst -> burst.level == level && !burst.tick());
+		}
+		if (!TRENCHES.isEmpty()) {
+			TRENCHES.removeIf(trench -> trench.level == level && !trench.tick());
 		}
 	}
 

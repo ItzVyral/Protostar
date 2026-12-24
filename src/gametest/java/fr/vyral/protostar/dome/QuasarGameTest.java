@@ -22,6 +22,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /** The quasar: only a real factory lights it, it never uses up its hole, it gives no more than it should, and it always goes out in peace. */
@@ -156,6 +159,123 @@ public class QuasarGameTest {
 		helper.succeed();
 	}
 
+	private static final int STRIP = 60;
+
+	/** A strip of land to the east, where the jet will come down. Nothing is there but what the test puts there. */
+	private static void strip(StarArena arena, net.minecraft.world.level.block.state.BlockState state) {
+		for (int x = STRIP >> 4; x <= 7; x++) {
+			for (int z = -1; z <= 1; z++) {
+				arena.level().getChunk((arena.anchor().getX() >> 4) + x, (arena.anchor().getZ() >> 4) + z);
+			}
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(STRIP, state.isAir() ? -13 : -12, -10), arena.anchor().offset(104, state.isAir() ? 3 : -1, 10))) {
+			arena.level().setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
+	private static void look(ServerPlayer player, StarArena arena) {
+		var at = DomeShape.middle(arena.anchor()).add(6, 0, 0);
+		player.snapTo(at.x, at.y, at.z);
+		player.setXRot(-85);
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(fr.vyral.protostar.registry.ModItems.HELM));
+		player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+	}
+
+	/** The jet comes down on the land: a real trench, never closer than the feet of the dome, and what matters is spared. */
+	@GameTest(maxTicks = 400)
+	public void theTrenchSparesWhatMatters(GameTestHelper helper) {
+		StarArena arena = StarArena.open(helper, true);
+		ServerLevel level = arena.level();
+		arena.level().getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.DRAGON, net.minecraft.world.level.ChunkPos.containing(arena.anchor()), 9);
+		strip(arena, Blocks.STONE.defaultBlockState());
+		BlockPos chest = arena.anchor().offset(80, -1, 0);
+		level.setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+		((ChestBlockEntity) level.getBlockEntity(chest)).setItem(4, new ItemStack(Items.DIAMOND, 7));
+		var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		pig.setPersistenceRequired();
+		pig.snapTo(chest.getX() + 6.5, chest.getY() + 1, chest.getZ() + 0.5);
+		level.addFreshEntity(pig);
+		helper.startSequence().thenExecuteAfter(10, () -> fr.vyral.protostar.star.StarAccident.trench(level, arena.anchor(), Math.PI / 2, 12, 30)).thenExecuteAfter(100, () -> {
+			int dug = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(arena.anchor().offset(STRIP, -12, -10), arena.anchor().offset(104, -1, 10))) {
+				boolean gone = level.getBlockState(pos).isAir();
+				int x = pos.getX() - arena.anchor().getX();
+				int z = Math.abs(pos.getZ() - arena.anchor().getZ());
+				dug += gone ? 1 : 0;
+				helper.assertTrue(!gone || x > DomeShape.WIDE && x <= 100 && z <= 6, "dug too far: " + x + " " + z);
+			}
+			Protostar.LOGGER.info("Quasar: a trench of {} blocks", dug);
+			helper.assertTrue(dug > 600, "a trench, of " + dug + " blocks");
+			helper.assertTrue(level.getBlockEntity(chest) instanceof ChestBlockEntity box && box.getItem(4).getCount() == 7, "the chest is still there, and full");
+			helper.assertTrue(pig.isAlive() && pig.getHealth() == pig.getMaxHealth(), "nobody is hurt");
+			pig.discard();
+			level.setBlock(chest, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			strip(arena, Blocks.AIR.defaultBlockState());
+			level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(arena.anchor()).inflate(120)).forEach(net.minecraft.world.entity.Entity::discard);
+			level.getChunkSource().removeTicketWithRadius(net.minecraft.server.level.TicketType.DRAGON, net.minecraft.world.level.ChunkPos.containing(arena.anchor()), 9);
+			arena.close();
+		}).thenSucceed();
+	}
+
+	/** Eight seconds, a rib, three times. Then the hole is loose, and the alarm gives its whole last chance. */
+	@GameTest(maxTicks = 2_400)
+	public void threeRibsThenItGetsLoose(GameTestHelper helper) {
+		StarArena arena = DomeGameTest.open(helper);
+		ServerLevel level = arena.level();
+		StarAnchorBlockEntity anchor = arena.core();
+		DomeCoreBlockEntity dome = DomeCommand.build(level, arena.anchor(), true, true);
+		ServerPlayer player = arena.witness(helper);
+		player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+		player.setNoGravity(true);
+		double[] mass = new double[1];
+		var sequence = helper.startSequence().thenWaitUntil(() -> helper.assertFalse(anchor.asleep() || dome.asleep(), "asleep")).thenExecute(() -> {
+			dome.ripen(level);
+			anchor.bear(level).become(StarStage.BLACK_HOLE);
+			anchor.star().set(85, 22_000, 0.95);
+			// Otherwise its hydrogen makes it heavier as soon as it does not burn any more.
+			anchor.setValve(0);
+			anchor.gorgeNow(level, 100_000);
+			anchor.star().quasar().hurry();
+		}).thenExecuteAfter(4, () -> anchor.star().quasar().hurry()).thenExecuteAfter(4, () -> {
+			helper.assertTrue(anchor.star().quasar().axis() != null, "it burns");
+			mass[0] = anchor.star().mass();
+		});
+		for (int rib = 1; rib <= 2; rib++) {
+			int cut = rib;
+			sequence.thenExecute(() -> anchor.star().quasar().axis().push(2, 9)).thenExecuteAfter(100, () -> {
+				helper.assertValueEqual(cut - 1, anchor.star().quasar().axis().cut(), "nothing is cut in five seconds");
+				helper.assertValueEqual(MachineStatus.QUASAR_LEANS, dome.status(), "the console says it");
+				anchor.star().quasar().axis().push(2, 11);
+			}).thenExecuteAfter(75, () -> {
+				helper.assertValueEqual(cut, anchor.star().quasar().axis().cut(), "ribs cut");
+				helper.assertValueEqual(DomeShape.SIDES - cut, Integer.bitCount(dome.standing(level.getGameTime())), "ribs left");
+			});
+		}
+		sequence.thenExecute(() -> anchor.star().quasar().axis().push(2, 9)).thenExecuteAfter(100, () -> anchor.star().quasar().axis().push(2, 11)).thenWaitUntil(() -> helper.assertValueEqual(StarPhase.ALARM, anchor.star().phase(), "phase")).thenExecute(() -> {
+			helper.assertTrue(anchor.star().age() < 5 && !anchor.star().quasar().lit(), "a whole alarm");
+			helper.assertTrue(anchor.star().mass() == mass[0], "the same hole");
+		}).thenExecuteAfter(120, () -> {
+			helper.assertTrue(anchor.star().phase() == StarPhase.ALARM && anchor.star().stability() < 0.02, "its ring is not enough: " + anchor.star().stability());
+			// Kneeling, the helm straight up.
+			look(player, arena);
+			player.setShiftKeyDown(true);
+		}).thenExecuteAfter(300, () -> helper.assertValueEqual(StarPhase.ALARM, anchor.star().phase(), "not yet")).thenExecuteAfter(75, () -> {
+			helper.assertValueEqual(StarPhase.BURNING, anchor.star().phase(), "caught, at " + anchor.star().stability());
+			helper.assertTrue(anchor.star().mass() == mass[0], "and it is still the same hole");
+			player.stopUsingItem();
+			anchor.gorgeNow(level, 100_000);
+			anchor.star().quasar().hurry();
+			helper.assertTrue(!anchor.star().quasar().lit(), "five ribs are not enough to light it again");
+			anchor.star().quasar().serve(0);
+			for (net.minecraft.world.entity.item.ItemEntity item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(arena.anchor()).inflate(120))) {
+				item.discard();
+			}
+			arena.leave(player);
+			anchor.extinguish(level);
+			DomeGameTest.close(arena);
+		}).thenSucceed();
+	}
+
 	/** In a real hall, fed through the slots of the anchor. */
 	@GameTest(maxTicks = 1_600)
 	public void theSameHoleBeforeAndAfter(GameTestHelper helper) {
@@ -168,7 +288,7 @@ public class QuasarGameTest {
 		BlockPos lens = arena.anchor().offset(20, 0, 0);
 		double[] mass = new double[1];
 		double[] sums = new double[3];
-		helper.startSequence().thenExecuteAfter(4, () -> {
+		helper.startSequence().thenWaitUntil(() -> helper.assertFalse(anchor.asleep() || dome.asleep(), "asleep")).thenExecute(() -> {
 			dome.ripen(level);
 			anchor.bear(level).become(StarStage.BLACK_HOLE);
 			anchor.star().set(85, 22_000, 0.95);

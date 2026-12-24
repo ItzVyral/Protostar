@@ -9,8 +9,9 @@ package fr.vyral.protostar.star;
  *
  * @param stage whose end it is: a pulsar cuts trenches, a black hole leaves a smooth bowl
  * @param power about 13 for a star that has just been born, 25 for a young yellow dwarf, 84 for the heaviest giant
+ * @param bearing only for the jet of a quasar that comes down: which way its trench goes, clockwise from the north. Otherwise not a number
  */
-public record StarFury(StarStage stage, double power) {
+public record StarFury(StarStage stage, double power, double bearing) {
 	/** The biggest crater, whatever the star: a world has to live with it. */
 	private static final double WIDEST = 90;
 	private static final double DEEPEST = 40;
@@ -25,8 +26,27 @@ public record StarFury(StarStage stage, double power) {
 	private static final double ARM_MIDDLE = 0.32;
 	/** The edge of a crater is uneven: it goes in by this part of its reach, never out. */
 	private static final double UNEVEN = 0.2;
+	/** The jet of a quasar only cuts the land beyond the feet of the dome, and never further than its hole would eat. */
+	public static final double JET_FROM = 64;
+	private static final double JET_TO = 94;
+	private static final double JET_HALF = 5.5;
+	private static final double JET_POWER = 14;
 	/** That of a hole is almost a perfect circle. */
 	private static final double SMOOTH = 0.02;
+
+	public StarFury(StarStage stage, double power) {
+		this(stage, power, Double.NaN);
+	}
+
+	/** One trench, away from the dome. */
+	public static StarFury jet(double bearing) {
+		return new StarFury(StarStage.PULSAR, JET_POWER, bearing);
+	}
+
+	/** Whether it is only a jet that comes down. */
+	boolean isJet() {
+		return !Double.isNaN(bearing);
+	}
 
 	public StarFury(double power) {
 		this(StarStage.YELLOW_DWARF, power);
@@ -52,7 +72,7 @@ public record StarFury(StarStage stage, double power) {
 
 	/** From the anchor to the furthest block that the crater can touch. */
 	public double reach() {
-		return Math.min(eats() ? HOLE_WIDEST : WIDEST, (arms() > 0 ? ARM_LENGTH : 1.06) * power);
+		return isJet() ? HOLE_WIDEST : Math.min(eats() ? HOLE_WIDEST : WIDEST, (arms() > 0 ? ARM_LENGTH : 1.06) * power);
 	}
 
 	/** What an interface says: beyond this many blocks, nothing is destroyed. */
@@ -124,6 +144,12 @@ public record StarFury(StarStage stage, double power) {
 	}
 
 	double outward(int seed, double x, double z) {
+		if (isJet()) {
+			double along = x * Math.sin(bearing) - z * Math.cos(bearing);
+			double beside = Math.abs(x * Math.cos(bearing) + z * Math.sin(bearing));
+			double beyond = Math.max(0, Math.max(JET_FROM - along, along - JET_TO));
+			return Math.sqrt(beside * beside + beyond * beyond) / (JET_HALF * (0.86 + 0.14 * Math.sin(along * 0.31 + (seed & 0xFF))));
+		}
 		return Math.sqrt(x * x + z * z) / (reach() * edge(stage, seed, Math.atan2(z, x)));
 	}
 

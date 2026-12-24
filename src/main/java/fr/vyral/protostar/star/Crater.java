@@ -140,7 +140,8 @@ public final class Crater {
 		this.height = height;
 		eats = stomach != null;
 		size = fury.danger();
-		turns = fury.reach() > BIG || eats ? turns() : null;
+		// A single trench is long, but it is no big hole.
+		turns = fury.reach() > BIG && !fury.isJet() || eats ? turns() : null;
 		floors = new int[(2 * size + 1) * (2 * size + 1)];
 		java.util.Arrays.fill(floors, UNKNOWN);
 		places = places();
@@ -330,6 +331,9 @@ public final class Crater {
 
 	/** Whether the destruction has reached this distance from the anchor. */
 	private boolean reached(double away, int age) {
+		if (fury.isJet()) {
+			return away <= StarFury.JET_FROM - 8 + 1.2 * (age - FIRST_TICK);
+		}
 		return eats ? away <= fury.reach() * Collapse.devoured(fury, age) : away <= fury.reach() * Math.clamp((age - FIRST_TICK) / lasting(), 0, 1);
 	}
 
