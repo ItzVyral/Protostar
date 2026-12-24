@@ -298,7 +298,7 @@ public class ExperimentGameTest {
 			before[0] = hall.anchor.star().stability();
 		}).thenExecuteAfter(24, () -> {
 			helper.assertTrue(hall.anchor.joltSide() < 0, "over");
-			double lost = before[0] - hall.anchor.star().stability();
+			double lost = before[0] - hall.anchor.star().stabilityLeft();
 			helper.assertTrue(lost > 0.2 && lost < 0.35, "nobody held it, it lost " + lost);
 			hall.anchor.star().set(85, 22_000, 0.9);
 			hall.anchor.star().feast();
