@@ -2,6 +2,7 @@ package fr.vyral.protostar.dome;
 
 import fr.vyral.protostar.Protostar;
 import fr.vyral.protostar.hole.HoleFight;
+import fr.vyral.protostar.hole.Precession;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record FightView(BlockPos anchor, int caught, int bulge, int clock, int stage, int wave, int temper, float x, float z, float grip, byte[] heats, int burnt, int slag, int blind, int pushed, int locking, boolean frozen, List<Threat> threats)
 		implements CustomPacketPayload {
+	/** From this angle on, the side that a jet leans towards is said. */
+	private static final double WORTH_A_WORD = 2;
 	private static final int JOLT = -2;
+	private static final int LEAN = -3;
+	private static final int LAST = -4;
+	/** The angle of a jet that is drawn on the edge of the plan, in degrees. */
+	public static final double WIDEST = 15;
+	/** During the last chance, it strikes with this warning, as during a fight. */
+	private static final int STRIKE = HoleFight.Kind.WAVE.warning();
 
 	/** @param wanted how many bites are still missing */
 	public record Threat(HoleFight.Kind kind, int side, int age, int wanted) {
@@ -54,6 +63,42 @@ public record FightView(BlockPos anchor, int caught, int bulge, int clock, int s
 
 	public boolean jolting() {
 		return stage == JOLT;
+	}
+
+	/** A quasar burns: how far its axis leans, and what it has cut. */
+	public static FightView leaning(BlockPos anchor, Precession axis, int[] pushes, boolean fed) {
+		byte[] heats = new byte[DomeShape.SIDES];
+		int burnt = 0;
+		for (int side = 0; side < DomeShape.SIDES; side++) {
+			heats[side] = (byte) Math.round(axis.heat(side) * 255);
+			burnt |= axis.burnt(side) > 0 ? 1 << side : 0;
+		}
+		double scale = 1 / Math.max(WIDEST, axis.angle());
+		return new FightView(anchor, axis.cut(), axis.angle() > WORTH_A_WORD ? axis.side() : -1, axis.licking(), LEAN, 0, 0, (float) (axis.x() * scale), (float) (axis.z() * scale), 1, heats, burnt, 0, 0, bits(pushes), 0, !fed, List.of());
+	}
+
+	/**
+	 * Its jet has come down, and the hole is loose: the helm held straight up is all that is left.
+	 *
+	 * @param held   how much of it is done, between 0 and 1
+	 * @param strike ticks before it strikes, or below 0
+	 */
+	public static FightView lastChance(BlockPos anchor, int age, double held, int strike) {
+		return new FightView(anchor, 0, -1, age, LAST, 0, 0, 0, 0, 0, new byte[DomeShape.SIDES], 0, 0, 0, 0, (int) Math.round(Math.clamp(held, 0, 1) * 255), false,
+				strike < 0 || strike > STRIKE ? List.of() : List.of(new Threat(HoleFight.Kind.WAVE, 0, STRIKE - strike, 0)));
+	}
+
+	public boolean leaning() {
+		return stage == LEAN;
+	}
+
+	public boolean lastChance() {
+		return stage == LAST;
+	}
+
+	/** Whether the giant is being squeezed: the only one of these views that has no stage of its own. */
+	public boolean squeezing() {
+		return stage == -1;
 	}
 
 	public boolean isOver() {

@@ -8,6 +8,7 @@ import fr.vyral.protostar.dome.FightView;
 import fr.vyral.protostar.dome.HelmItem;
 import fr.vyral.protostar.dome.Laboratory;
 import fr.vyral.protostar.hole.HoleFight;
+import fr.vyral.protostar.hole.Precession;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -56,7 +57,9 @@ public final class FightOverlay {
 		int y = TOP;
 		if (view.fighting()) {
 			y = grip(graphics, font, view, fight.grip(partialTick), middle, y);
-		} else if (!view.jolting()) {
+		} else if (view.leaning()) {
+			y = quasar(graphics, font, view, middle, y);
+		} else if (view.squeezing()) {
 			y = squeeze(graphics, font, view, middle, y);
 		}
 		for (Line line : lines(view)) {
@@ -105,6 +108,18 @@ public final class FightOverlay {
 		return y + 14;
 	}
 
+	/** What its jet has cut so far. */
+	private static int quasar(GuiGraphicsExtractor graphics, Font font, FightView view, int middle, int y) {
+		int left = middle - WIDTH / 2;
+		graphics.text(font, Component.translatable("overlay.protostar.quasar"), left, y, Theme.TITLE, true);
+		for (int rib = 0; rib < Precession.MOST_CUT; rib++) {
+			int x = left + WIDTH - 9 * (Precession.MOST_CUT - rib) + 1;
+			graphics.fill(x, y, x + 7, y + 7, 0xFFD8A24A);
+			graphics.fill(x + 1, y + 1, x + 6, y + 6, rib < view.caught() ? RED : CALM);
+		}
+		return y + 12;
+	}
+
 	private static int squeeze(GuiGraphicsExtractor graphics, Font font, FightView view, int middle, int y) {
 		int left = middle - WIDTH / 2;
 		graphics.text(font, Component.translatable("overlay.protostar.squeeze"), left, y, Theme.TITLE, true);
@@ -119,6 +134,22 @@ public final class FightOverlay {
 	/** What is going on and what to do about it, the most urgent first. */
 	private static List<Line> lines(FightView view) {
 		List<Line> lines = new ArrayList<>();
+		if (view.leaning()) {
+			if (view.frozen()) {
+				lines.add(new Line(Component.translatable("overlay.protostar.quasar.fades"), 0, Theme.TEXT));
+			} else if (view.clock() > 0 && view.bulge() >= 0) {
+				int left = Math.max(0, Precession.WARNING - view.clock());
+				lines.add(new Line(left > 0 ? Component.translatable("overlay.protostar.quasar.licks", towards(view.bulge()), seconds(left)) : Component.translatable("overlay.protostar.quasar.cuts", towards(view.bulge())), (float) left / Precession.WARNING, RED));
+			} else if (view.bulge() >= 0) {
+				lines.add(new Line(Component.translatable("overlay.protostar.quasar.leans", towards(view.bulge())), 0, AMBER));
+			}
+			return lines;
+		}
+		if (view.lastChance()) {
+			lines.add(new Line(Component.translatable("overlay.protostar.quasar.last"), view.locking() / 255F, CALM));
+			view.threats().forEach(threat -> lines.add(new Line(Component.translatable("overlay.protostar.fight.wave", seconds(threat.kind().warning() - threat.age())), 1 - (float) threat.age() / threat.kind().warning(), RED)));
+			return lines;
+		}
 		if (view.frozen()) {
 			lines.add(new Line(Component.translatable("overlay.protostar.fight.waits"), 0, Theme.TEXT));
 			return lines;
@@ -202,13 +233,25 @@ public final class FightOverlay {
 			disc(graphics, px, py, 5, 0xFFFF9A4A);
 			disc(graphics, px, py, 3, 0xFF000000);
 		}
+		if (view.leaning()) {
+			// The crown, where a rib is cut, and the jet that passes through it.
+			ring(graphics, x, y, (int) (MAP * Precession.LICKS / FightView.WIDEST), 0xFF3B4A66);
+			ring(graphics, x, y, (int) (MAP * Precession.CUTS / FightView.WIDEST), 0xFF8E2A2E);
+			Vec3 lean = fight.slid(partialTick).scale(1 / Laboratory.SLIDE);
+			double angle = DomeShape.angleOf(lean.x, lean.z) - turn;
+			double away = Math.min(1, lean.horizontalDistance()) * MAP;
+			int px = x + (int) Math.round(Math.sin(angle) * away);
+			int py = y - (int) Math.round(Math.cos(angle) * away);
+			disc(graphics, px, py, 4, 0xFF8FC7FF);
+			disc(graphics, px, py, 2, 0xFFF1ECFF);
+		}
 		String key = !reaches ? "overlay.protostar.helm.far" : !HelmItem.isUsedBy(player) ? "overlay.protostar.helm.take" : HelmItem.isRaised(player) ? "overlay.protostar.helm.raised" : "overlay.protostar.helm.pushes";
 		Component hint = Component.translatable(key);
 		graphics.text(font, hint, Math.min(x - font.width(hint) / 2, graphics.guiWidth() - font.width(hint) - 4), y + MAP + 8, reaches ? Theme.TEXT : AMBER, true);
 	}
 
 	private static boolean threatened(FightView view, int side) {
-		return view.bulge() == side || view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.DRIFT && threat.side() == side);
+		return view.bulge() == side && (!view.leaning() || view.clock() > 0) || view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.DRIFT && threat.side() == side);
 	}
 
 	/** From the middle towards a rib. */

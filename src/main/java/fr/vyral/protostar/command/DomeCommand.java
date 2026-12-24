@@ -9,6 +9,7 @@ import fr.vyral.protostar.dome.DomeBlueprint;
 import fr.vyral.protostar.dome.DomeCoreBlockEntity;
 import fr.vyral.protostar.dome.DomeSocketBlock;
 import fr.vyral.protostar.dome.Experiment;
+import fr.vyral.protostar.hole.Precession;
 import fr.vyral.protostar.machine.StarAnchorBlockEntity;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.registry.ModBlocks;
@@ -108,7 +109,14 @@ public final class DomeCommand {
 				anchor.star().quasar().hurry();
 			}
 			return done(context, "commands.protostar.dome_quasar");
-		}).then(Commands.literal("out").executes(context -> {
+		}).then(Commands.literal("lean").executes(context -> {
+			Precession axis = anchor(context).star().quasar().axis();
+			if (axis == null) {
+				throw NO_HOLE.create();
+			}
+			axis.push(axis.side(), Precession.CUTS + 1);
+			return done(context, "commands.protostar.dome_quasar_lean");
+		})).then(Commands.literal("out").executes(context -> {
 			anchor(context).star().quasar().serve(0);
 			return done(context, "commands.protostar.dome_quasar_out");
 		}));

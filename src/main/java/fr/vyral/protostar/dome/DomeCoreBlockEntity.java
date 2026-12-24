@@ -308,7 +308,10 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 		}
 		slam(level);
 		disarm(level, star);
-		if (!whole) {
+		StarAnchorBlockEntity holder = level.getBlockEntity(anchor()) instanceof StarAnchorBlockEntity anchor && star != null ? anchor : null;
+		if (holder != null && star.quasar().lit() && holder.sayQuasar(this::report)) {
+			// Nothing matters more, not even a rib that it has just cut.
+		} else if (!whole) {
 			report(MachineStatus.INCOMPLETE, check.missing());
 		} else if (empty > 0) {
 			report(MachineStatus.DOME_RIBS, empty);
@@ -324,7 +327,7 @@ public final class DomeCoreBlockEntity extends MachineBlockEntity implements Mul
 			report(MachineStatus.HOLE_SQUEEZED, (Experiment.SQUEEZE - star.age() + 19) / 20);
 		} else if (star != null && star.phase() == StarPhase.STRUGGLING) {
 			report(MachineStatus.HOLE_FIGHTS, (int) Math.round(star.stability() * 100));
-		} else if (star != null && level.getBlockEntity(anchor()) instanceof StarAnchorBlockEntity anchor && anchor.sayQuasar(this::report)) {
+		} else if (holder != null && holder.sayQuasar(this::report)) {
 			// It has said it.
 		} else if (star == null || !star.phase().alight()) {
 			report(MachineStatus.DOME_READY, 0);

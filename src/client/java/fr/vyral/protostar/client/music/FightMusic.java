@@ -67,7 +67,7 @@ public final class FightMusic {
 			part = Part.NONE;
 		}
 		ClientFights.ClientFight fight = ClientFights.around(client.player.position());
-		if (fight != null && !fight.view().jolting()) {
+		if (fight != null && (fight.view().fighting() || fight.view().squeezing())) {
 			anchor = fight.view().anchor();
 			follow(client, fight);
 		} else if (part == Part.LOOP || part == Part.HELD) {

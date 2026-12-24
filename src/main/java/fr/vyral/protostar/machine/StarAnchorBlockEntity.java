@@ -9,6 +9,7 @@ import fr.vyral.protostar.dome.FightView;
 import fr.vyral.protostar.dome.Laboratory;
 import fr.vyral.protostar.hole.Devourer;
 import fr.vyral.protostar.hole.HoleFight;
+import fr.vyral.protostar.hole.Precession;
 import fr.vyral.protostar.hole.WhiteHoles;
 import fr.vyral.protostar.multiblock.Blueprint;
 import fr.vyral.protostar.multiblock.MultiblockCore;
@@ -163,6 +164,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private static final int JOLT_TICKS = 160;
 	private static final int JOLT_HOLD = 40;
 	private static final double JOLT_COST = 0.3;
+	/** To catch a hole that its quasar tore loose: the helm held straight up for this long. It strikes at these moments. */
+	private static final int LAST_HOLD = 360;
+	private static final int[] LAST_STRIKES = {200, 420};
+	/** From this angle on, the console speaks of nothing else. */
+	private static final double LEANING = 4;
 	/** Under a whole dome, a hole eats by the mouthful: this often, and this much at most. */
 	private static final int GORGE_INTERVAL = 5;
 	private static final int MOUTHFUL = 8;
@@ -202,6 +208,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private int joltAge = -1;
 	private int joltSide;
 	private int joltHeld;
+	/** The jet of its quasar has come down and tore it loose: its ring is not enough any more, somebody must hold it. */
+	private boolean tornLoose;
 	/** What the lenses took from the light since the last tick: the console drinks the rest. */
 	private double taken;
 
@@ -357,7 +365,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return;
 		}
 		StarView now = view(level, star);
-		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || now.quasar().stage() != shown.quasar().stage() || !now.motion().equals(shown.motion()) || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
+		if (shown == null || atOnce || now.phase() != shown.phase() || now.asleep() != shown.asleep() || now.stage() != shown.stage() || now.pylons() != shown.pylons() || now.quasar().stage() != shown.quasar().stage() || now.quasar().stage() == Quasar.Stage.BURNING && clock % FIGHT_SYNC == 0 && !now.looksLike(shown) || !now.motion().equals(shown.motion()) || clock % PUBLISH_INTERVAL == 0 && !now.looksLike(shown)) {
 			shown = now;
 			StarIndex.put(level, now);
 		}
@@ -590,7 +598,11 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		hold = StarBalance.hold(used, asked, standing, Pylons.COUNT);
 		var stage = star.stage();
+		double before = star.stability();
 		star.live(new StarState.Supply((double) hydrogen / MILLIBUCKET, heated, squeeze, hold, hydrogen < wantedHydrogen ? 0 : valve, missed, dome == null ? 0 : dome.grip()), level.getRandom());
+		if (tornLoose) {
+			catchIt(level, star, before);
+		}
 		if (star.stage() == StarStage.PULSAR && star.turned() == 0) {
 			endTurn(level, star);
 		}
@@ -1086,6 +1098,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private void gorge(ServerLevel level, StarState star, @Nullable DomeCoreBlockEntity dome, double hydrogen) {
 		Quasar quasar = star.quasar();
 		if (star.stage() != StarStage.BLACK_HOLE || star.phase() != StarPhase.BURNING) {
+			if (quasar.burning()) {
+				Laboratory.tell(level, FightView.over(worldPosition));
+			}
 			quasar.calm();
 			return;
 		}
@@ -1102,6 +1117,8 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				publish(level, true);
 			}
 			case LIT -> {
+				StarAccident.prepare(level);
+				quasar.steer(new Precession(level.getRandom().nextInt(), star.mass(), ProtostarConfig.get().hard() ? Precession.Rules.HARD : Precession.Rules.NORMAL));
 				tellAround(level, Component.translatable("message.protostar.quasar.lit"));
 				sound(level, ModSounds.STAR_JET, 10, 0.6F);
 				sound(level, ModSounds.STAR_CHOIR, 8, 1.2F);
@@ -1113,6 +1130,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 				publish(level, true);
 			}
 			case OUT -> {
+				Laboratory.tell(level, FightView.over(worldPosition));
 				tellAround(level, Component.translatable("message.protostar.quasar.out"));
 				sound(level, ModSounds.DOME_SLEEPS, 8, 0.7F);
 				publish(level, true);
@@ -1122,6 +1140,86 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			dome.drink((long) Math.max(0, light() - taken));
 		}
 		taken = 0;
+		if (quasar.axis() != null) {
+			steer(level, star, dome, quasar.axis());
+		}
+	}
+
+	/** Its axis turns like a top, and somebody holds the helm, or not. */
+	private void steer(ServerLevel level, StarState star, @Nullable DomeCoreBlockEntity dome, Precession axis) {
+		wakeDome(level);
+		Laboratory.helms(level, worldPosition, orders.clear());
+		orders.standing = dome == null || !dome.lit() ? 0 : dome.standing(level.getGameTime());
+		for (Precession.Event event : axis.tick(orders, star.quasar().fed())) {
+			int side = Math.max(0, event.side());
+			switch (event.what()) {
+				case LICKS -> {
+					tellAround(level, Component.translatable("message.protostar.quasar.licks", towards(side)));
+					Laboratory.sound(level, rib(side), ModSounds.DOME_ARMED, 8, 1.4F);
+				}
+				case OVERHEATED -> Laboratory.sound(level, rib(side), ModSounds.CANNON_BURNS, 6, 0.8F);
+				case CUT -> {
+					if (event.side() >= 0) {
+						Laboratory.tear(level, this, side);
+					}
+					tellAround(level, Component.translatable("message.protostar.quasar.cut", axis.cut(), Precession.MOST_CUT));
+				}
+				case FALLS -> {
+					jetFalls(level, star, axis.bearing());
+					return;
+				}
+			}
+		}
+		if (axis.licking() > 0 && axis.licking() % 20 == 0) {
+			Laboratory.sound(level, rib(axis.side()), ModSounds.DOME_ARMED, 6, 1.4F);
+		}
+		if (clock % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.leaning(worldPosition, axis, orders.pushes, star.quasar().fed()));
+		}
+	}
+
+	/** Nothing holds the jet any more: it cuts the land, and the hole is loose. The alarm starts right after, whole. */
+	private void jetFalls(ServerLevel level, StarState star, double bearing) {
+		star.quasar().calm();
+		Laboratory.tell(level, FightView.over(worldPosition));
+		if (!ProtostarConfig.get().starAccidents()) {
+			// In a world without accidents, it only goes out.
+			tellAround(level, Component.translatable("message.protostar.quasar.out"));
+			publish(level, true);
+			return;
+		}
+		if (ProtostarConfig.get().starTerrainDamage()) {
+			StarAccident.trench(level, worldPosition, bearing, star.seed(), (int) (middle().y - worldPosition.getY()));
+		}
+		sound(level, ModSounds.STAR_JET, 12, 0.5F);
+		tornLoose = true;
+		star.set(star.mass(), star.kelvin(), 0);
+	}
+
+	/** The last chance: what its ring does is not enough, only a helm held straight up brings it back. A purge always does. */
+	private void catchIt(ServerLevel level, StarState star, double before) {
+		if (star.phase() != StarPhase.ALARM) {
+			tornLoose = false;
+			Laboratory.tell(level, FightView.over(worldPosition));
+			return;
+		}
+		wakeDome(level);
+		Laboratory.helms(level, worldPosition, orders.clear());
+		double step = StarBalance.RESCUED / LAST_HOLD;
+		star.set(star.mass(), star.kelvin(), Math.clamp(before + (orders.raised > 0 ? step : -step / 2), 0, 1));
+		int strike = -1;
+		for (int at : LAST_STRIKES) {
+			strike = strike < 0 && at >= star.age() ? at - star.age() : strike;
+			if (star.age() == at - HoleFight.Kind.WAVE.warning()) {
+				Laboratory.sound(level, middle(), ModSounds.HOLE_TIGHTENS, 8, 1);
+			} else if (star.age() == at) {
+				Laboratory.sound(level, middle(), ModSounds.HOLE_STRIKES, 9, 0.8F);
+				Laboratory.strike(level, worldPosition, middle());
+			}
+		}
+		if (clock % FIGHT_SYNC == 0) {
+			Laboratory.tell(level, FightView.lastChance(worldPosition, star.age(), star.stability() / StarBalance.RESCUED, strike));
+		}
 	}
 
 	/** Says what is going on with the appetite of the hole. @return whether there is something to say */
@@ -1130,7 +1228,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 			return false;
 		}
 		Quasar quasar = star.quasar();
-		if (quasar.burning()) {
+		if (quasar.axis() != null && quasar.fed() && quasar.axis().angle() >= LEANING) {
+			report.accept(MachineStatus.QUASAR_LEANS, quasar.axis().side());
+		} else if (quasar.burning()) {
 			report.accept(quasar.outIn() >= 0 ? MachineStatus.QUASAR_FADES : MachineStatus.QUASAR_BURNS, quasar.outIn() >= 0 ? seconds(quasar.outIn()) : (int) light());
 		} else if (quasar.lit()) {
 			report.accept(MachineStatus.QUASAR_OMEN, seconds(quasar.litIn()));
@@ -1414,6 +1514,10 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 	private boolean alarm(ServerLevel level, StarState star) {
 		if (star.stability() >= StarBalance.RESCUED) {
 			star.enter(StarPhase.BURNING);
+			if (tornLoose) {
+				tornLoose = false;
+				Laboratory.tell(level, FightView.over(worldPosition));
+			}
 			sound(level, ModSounds.STAR_CHOIR, 4, 1);
 			tellAround(level, Component.translatable("message.protostar.star_rescued"));
 			honour(level, "star_rescued");
@@ -1508,6 +1612,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		}
 		star = null;
 		shown = null;
+		tornLoose = false;
 		lenses.clear();
 		energy.setCapacity(kind().capacity());
 		setBurning(level, false);
@@ -1925,6 +2030,9 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		output.putBoolean("whole", knownWhole);
 		output.storeNullable("star", StarState.CODEC, star);
 		output.storeNullable("experiment", Experiment.CODEC, experiment);
+		if (tornLoose) {
+			output.putBoolean("torn_loose", true);
+		}
 	}
 
 	@Override
@@ -1934,6 +2042,7 @@ public final class StarAnchorBlockEntity extends MachineBlockEntity implements M
 		whole = false;
 		star = input.read("star", StarState.CODEC).orElse(null);
 		experiment = star == null ? null : input.read("experiment", Experiment.CODEC).orElse(null);
+		tornLoose = star != null && input.getBooleanOr("torn_loose", false);
 	}
 
 	/** Whatever happens to it, the blocks that were flying are shown again where they really are. */

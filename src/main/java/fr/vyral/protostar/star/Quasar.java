@@ -2,8 +2,10 @@ package fr.vyral.protostar.star;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fr.vyral.protostar.hole.Precession;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.FriendlyByteBuf;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What a held black hole becomes while it is gorged: its disc outshines everything, and two jets leave by its poles. It is the same hole
@@ -90,6 +92,9 @@ public final class Quasar {
 	private int fading;
 	private double eaten;
 	private boolean told;
+	private boolean fed;
+	/** Which way its jets go, while it burns. */
+	private @Nullable Precession axis;
 	/** For the commands and the tests: it is fed by itself for this long. */
 	private int served;
 
@@ -152,7 +157,8 @@ public final class Quasar {
 			}
 			case BURNING -> {
 				age++;
-				fading = appetite < STARVING || !watched ? fading + 1 : Math.max(0, fading - 2);
+				fed = appetite >= STARVING && watched;
+				fading = fed ? Math.max(0, fading - 2) : fading + 1;
 				if (fading < FADING && mass >= KEPT_MASS) {
 					yield Event.NONE;
 				}
@@ -180,8 +186,26 @@ public final class Quasar {
 		return Event.GORGING;
 	}
 
+	/** It has just been lit: this is what will have to be held. */
+	public void steer(Precession axis) {
+		this.axis = axis;
+		fed = true;
+	}
+
+	/** Its axis, or null while it does not burn. */
+	public @Nullable Precession axis() {
+		return axis;
+	}
+
+	/** Whether it eats enough. Otherwise its jets are dying, and they do not lean any more. */
+	public boolean fed() {
+		return fed;
+	}
+
 	/** Back to what it was. Nothing breaks. */
 	public void calm() {
+		axis = null;
+		fed = false;
 		stage = Stage.CALM;
 		gorged = 0;
 		age = 0;
@@ -235,7 +259,7 @@ public final class Quasar {
 	}
 
 	public Look look() {
-		return lit() ? new Look(stage, 0, 0) : Look.NONE;
+		return !lit() ? Look.NONE : axis == null ? new Look(stage, 0, 0) : new Look(stage, (float) axis.x(), (float) axis.z());
 	}
 
 	// ---- For the commands and the tests

@@ -28,6 +28,9 @@ public final class StarAdvice {
 		if (fight != null && fight.view().fighting()) {
 			return "helm";
 		}
+		if (fight != null && fight.view().lastChance()) {
+			return "loose";
+		}
 		int ticks = left * 20;
 		// It started from nothing: if it has some again, the player has already found an answer. Still, it must be quick enough.
 		if (star.stability() > 0.02F && StarBalance.rescueTicks(star.stability(), star.squeeze()) <= ticks) {

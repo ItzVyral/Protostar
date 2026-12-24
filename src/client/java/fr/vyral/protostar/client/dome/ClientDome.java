@@ -163,7 +163,7 @@ public final class ClientDome {
 			if (rests) {
 				power[side].to(0, 0.25F);
 			}
-			heat[side].to(rests ? 1 : fight != null && fight.view().fighting() ? fight.view().heat(side) : on ? 0.75F * strain : 0, 0.12F);
+			heat[side].to(rests ? 1 : fight != null && (fight.view().fighting() || fight.view().leaning()) ? fight.view().heat(side) : on ? 0.75F * strain : 0, 0.12F);
 			alert[side].to(fight == null ? 0 : fight.alert[side].at(1), 0.5F);
 			torn[side] = torn[side] > 0 && torn[side] < TORN ? torn[side] + 1 : 0;
 		}

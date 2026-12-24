@@ -164,7 +164,9 @@ public enum MachineStatus {
 	QUASAR_OMEN(Signal.BLOCKED),
 	/** The value is what it gives, per tick. */
 	QUASAR_BURNS(Signal.ON),
-	QUASAR_FADES(Signal.ON);
+	QUASAR_FADES(Signal.ON),
+	/** The value is the side that its jet leans towards. */
+	QUASAR_LEANS(Signal.BLOCKED);
 
 	private static final MachineStatus[] VALUES = values();
 
@@ -196,6 +198,9 @@ public enum MachineStatus {
 		if (this == STAR_BURNING || this == DOME_HOLDS) {
 			StarStage stage = StarStage.values()[Math.clamp(value / 1_000, 0, StarStage.values().length - 1)];
 			return Component.translatable(key(), Component.translatable(stage.translationKey()), value % 1_000);
+		}
+		if (this == QUASAR_LEANS) {
+			return Component.translatable(key(), Component.translatable("towards.protostar." + Math.floorMod(value, 8)));
 		}
 		return Component.translatable(this == GATE_OPEN && value == 0 ? key() + ".elsewhere" : key(), value);
 	}

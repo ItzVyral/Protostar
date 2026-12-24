@@ -75,15 +75,16 @@ public final class ClientFights {
 			x.to(view.x(), 0.25F);
 			z.to(view.z(), 0.25F);
 			grip.to(view.grip(), 0.2F);
-			if (view.bulge() >= 0 && !view.jolting()) {
+			if (view.bulge() >= 0 && view.squeezing()) {
 				bulge = view.bulge();
 			}
-			swell.to(view.bulge() >= 0 && !view.jolting() ? 1 : 0, view.bulge() >= 0 ? 0.035F : 0.12F);
+			swell.to(view.bulge() >= 0 && view.squeezing() ? 1 : 0, view.bulge() >= 0 ? 0.035F : 0.12F);
 			boolean tightens = view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.WAVE);
 			tight.to(tightens ? 1 : 0, tightens ? 0.06F : 0.3F);
 			for (int side = 0; side < alert.length; side++) {
 				int own = side;
-				boolean threatened = view.bulge() == side || view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.DRIFT && threat.side() == own);
+				// The plates of the crown only glow once the jet touches them.
+				boolean threatened = view.bulge() == side && (!view.leaning() || view.clock() > 0) || view.threats().stream().anyMatch(threat -> threat.kind() == HoleFight.Kind.DRIFT && threat.side() == own);
 				alert[side].to(threatened ? 1 : 0, 0.12F);
 				pushing[side].to((view.pushed() >> side & 1) != 0 ? 1 : 0, 0.3F);
 			}
