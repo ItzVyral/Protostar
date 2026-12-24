@@ -110,6 +110,9 @@ Une machine arrêtée dit toujours pourquoi, et comment la relancer. Une machine
 - **Ferme les volets** : ils claquent l'un après l'autre, et il ne reste que toi, la salle et ton étoile.
 - **Il la tient avec toi** : elle se calme deux fois plus vite, et la réserve du dôme paie pendant les coupures de courant.
 - **L'explosion contrôlée** : arme la console, jette un cœur de fer dans ta géante bleue, et repousse-la quand elle enfle. La chance est écrite avant de commencer. Puis tout s'éteint, et tu sauras.
+
+![Sur la grande passerelle, pendant le combat](docs/images/combat.png)
+
 - **Le trou noir se bat** : trois vagues, trois verrous. Tiens la barre et pousse depuis la côte que tu regardes, nourris-le quand il a faim, dégage tes canons, accroupis-toi quand il frappe. C'est vraiment dur seul, et bien meilleur à plusieurs. L'option `difficulty` propose un mode `normal`.
 - **Une musique qui suit le danger**, et un piano, parfois, sous ton étoile.
 
