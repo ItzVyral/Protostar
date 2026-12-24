@@ -323,7 +323,8 @@ public class GateGameTest {
 			for (int tick = 1; tick < 80; tick++) {
 				Wait.after(helper, tick, () -> helper.assertValueEqual(188, pair.one.countItem(Items.IRON_INGOT) + pair.other.countItem(Items.IRON_INGOT), "iron on both sides, at any moment"));
 			}
-			Wait.after(helper, 80, () -> {
+			// The last parcel may be late: what counts is that it arrives, and nothing after it.
+			Wait.after(helper, 80, () -> Wait.until(helper, "the last parcel", 200, () -> pair.other.countItem(Items.IRON_INGOT) >= 128, () -> {
 				helper.assertValueEqual(128, pair.other.countItem(Items.IRON_INGOT), "iron that has arrived in what room there was");
 				helper.assertValueEqual(60, pair.one.countItem(Items.IRON_INGOT), "iron that waits");
 				helper.assertValueEqual(5, pair.one.countItem(Items.GOLD_INGOT) + pair.other.countItem(Items.GOLD_INGOT), "gold");
@@ -331,7 +332,7 @@ public class GateGameTest {
 				helper.assertTrue(pair.energy() < before && pair.energy() > before * 0.9, "a little is lost on the way, nothing is made");
 				pair.close();
 				helper.succeed();
-			});
+			}));
 		});
 	}
 

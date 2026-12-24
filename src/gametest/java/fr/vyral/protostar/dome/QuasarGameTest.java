@@ -160,6 +160,53 @@ public class QuasarGameTest {
 		helper.succeed();
 	}
 
+	/** Each minute, a shard falls around the dome. It shines, it stays, and no star may eat it. Whoever enters the jet goes up unhurt. */
+	@GameTest(maxTicks = 1_200)
+	public void theJetThrowsAndCarries(GameTestHelper helper) {
+		StarArena arena = DomeGameTest.open(helper);
+		ServerLevel level = arena.level();
+		StarAnchorBlockEntity anchor = arena.core();
+		DomeCoreBlockEntity dome = DomeCommand.build(level, arena.anchor(), true, true);
+		ServerPlayer player = arena.witness(helper);
+		player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+		player.setNoGravity(true);
+		var pig = net.minecraft.world.entity.EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		net.minecraft.world.entity.item.ItemEntity[] shard = new net.minecraft.world.entity.item.ItemEntity[1];
+		double[] height = new double[1];
+		helper.startSequence().thenWaitUntil(() -> helper.assertFalse(anchor.asleep() || dome.asleep(), "asleep")).thenExecute(() -> {
+			dome.ripen(level);
+			anchor.bear(level).become(StarStage.BLACK_HOLE);
+			anchor.star().set(85, 22_000, 0.95);
+			anchor.setValve(0);
+			anchor.gorgeNow(level, 100_000);
+			anchor.star().quasar().hurry();
+		}).thenExecuteAfter(4, () -> anchor.star().quasar().hurry()).thenExecuteAfter(4, () -> {
+			helper.assertTrue(anchor.star().quasar().burning(), "it burns");
+			var middle = anchor.middle();
+			pig.snapTo(middle.x + 2, middle.y + 60, middle.z);
+			height[0] = pig.getY();
+			level.addFreshEntity(pig);
+			shard[0] = fr.vyral.protostar.star.QuasarShards.launch(level, arena.anchor());
+		}).thenExecuteAfter(12, () -> {
+			helper.assertTrue(pig.getY() > height[0] + 20, "carried up, from " + height[0] + " to " + pig.getY());
+			helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING) && pig.getHealth() == pig.getMaxHealth(), "and it will come down gently");
+			pig.discard();
+			helper.assertTrue(shard[0].isCurrentlyGlowing() && fr.vyral.protostar.star.StarEater.holdsSomething(shard[0].getItem()), "a shard shines, and no star keeps it");
+			anchor.star().quasar().serve(0);
+			var best = anchor.star().quasar().best();
+			StarState again = StarState.CODEC.parse(JsonOps.INSTANCE, StarState.CODEC.encodeStart(JsonOps.INSTANCE, anchor.star()).getOrThrow()).getOrThrow();
+			helper.assertTrue(best.ticks() >= 12 && best.energy() > 50_000 && again.quasar().best().equals(best), "the record is kept: " + best);
+			helper.assertFalse(fr.vyral.protostar.progress.WholeSky.TIERS.contains(fr.vyral.protostar.progress.WholeSky.SECRET), "nothing asks for the secret figure");
+		}).thenWaitUntil(() -> helper.assertTrue(shard[0].onGround() || shard[0].isNoGravity(), "still falling, at " + shard[0].position())).thenExecute(() -> {
+			double away = shard[0].position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(arena.anchor())).horizontalDistance();
+			helper.assertTrue(!shard[0].isRemoved() && away > DomeShape.WIDE && away < 100, "it lies around the dome, at " + away);
+			shard[0].discard();
+			arena.leave(player);
+			anchor.extinguish(level);
+			DomeGameTest.close(arena);
+		}).thenSucceed();
+	}
+
 	private static final int STRIP = 60;
 
 	/** A strip of land to the east, where the jet will come down. Nothing is there but what the test puts there. */

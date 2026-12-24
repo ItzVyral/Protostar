@@ -212,7 +212,11 @@ public class AphelionGameTest {
 			x = random.nextInt(8_000) - 4_000;
 			z = random.nextInt(8_000) - 4_000;
 			shape.column(x, z, column);
-			if (column.count > 0 && column.kind[0] == AphelionShape.Kind.SLAB && column.top() < 200 && Math.hypot(x, z) > 600) {
+			// Never close to the road nor to the Rift, where something always stands: this test is about bare land.
+			double rift = Math.hypot(shape.riftX(), shape.riftZ());
+			double along = (x * shape.riftX() + z * shape.riftZ()) / rift;
+			double beside = Math.abs(x * shape.riftZ() - z * shape.riftX()) / rift;
+			if (column.count > 0 && column.kind[0] == AphelionShape.Kind.SLAB && column.top() < 200 && Math.hypot(x, z) > 600 && (beside > 400 || along < -400 || along > rift + 700)) {
 				break;
 			}
 		}
